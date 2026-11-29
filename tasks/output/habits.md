@@ -108,6 +108,7 @@
 🔲 🐈 Raiva (Rabies): This is required annually in Brazil to maintain immunity and comply with local laws.
 ### Notes
 
+🔲 Smoothie Fruit Buying & Freezing Guide
 🔲 Birth date & age Birth date: July 19, 2026 Age: 3 months
 
 ℹ️ Fluvoxamina (Revoc brand) (watch for GI/activation; review interactions when add
