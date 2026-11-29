@@ -2481,6 +2481,11 @@ Palace_QuickAttachDesktopImage(*) {
         Palace_Notify(result.err, 2800, BANNER_ACCENT_ERROR)
         return false
     }
+    if (FileExist(src)) {
+        try FileRecycle(src)
+        catch {
+        }
+    }
     ImportMgmt_PlayOutcomeChime(true)
     Palace_Notify("Attached image → " . palace["title"] . " (" . result.rel . ")", 2800, BANNER_ACCENT_SUCCESS)
     return true

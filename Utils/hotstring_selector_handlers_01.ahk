@@ -1535,7 +1535,7 @@ UtilitySelector_PastePromptToGemini(expansion, prompt := false, doAttach := true
             HotstringGeminiBanner_Hide()
         if (!res.ok) {
             AiCompanionCDP_NotifyError("Paste to " . aiLabel, res.error, companion)
-            return
+            return false
         }
         try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-focused.wav")
         catch {
@@ -1551,7 +1551,7 @@ UtilitySelector_PastePromptToGemini(expansion, prompt := false, doAttach := true
             catch {
             }
         }
-        return
+        return true
     }
     restoreFocus := ""
     playGeminiChime := false
@@ -1646,6 +1646,7 @@ UtilitySelector_PastePromptToGemini(expansion, prompt := false, doAttach := true
     } else if (usedBusyBar) {
         PromptPaste_BusyHide(0)
     }
+    return (!IsObject(extraAttachPaths) || !extraAttachPaths.Length || extraCount > 0)
 }
 
 UtilitySelector_RestorePreviousHwnd() {

@@ -1543,7 +1543,8 @@ Palace_StageSnapshot(src) {
     return FileExist(dst) ? dst : ""
 }
 
-Palace_TakeDesktopSnapshot() {
+Palace_TakeDesktopSnapshot(&desktopImagePath := "") {
+    desktopImagePath := ""
     desktopPath := ""
     try desktopPath := DesktopCutNewest_ResolveDesktopPath()
     catch
@@ -1556,6 +1557,7 @@ Palace_TakeDesktopSnapshot() {
         imagePath := ""
     if (imagePath = "")
         return ""
+    desktopImagePath := imagePath
     staged := Palace_StageSnapshot(imagePath)
     if (staged = "")
         return imagePath
@@ -1603,8 +1605,9 @@ Palace_AskSendDeferred() {
     if (!attachSnapshot && InStr(text, "=== CONTEXT (technique README) ===") = 1)
         attachSnapshot := true
     snapshotPaths := []
+    desktopImagePath := ""
     if (attachSnapshot) {
-        snapshot := Palace_TakeDesktopSnapshot()
+        snapshot := Palace_TakeDesktopSnapshot(&desktopImagePath)
         if (snapshot = "") {
             try ShowCenteredOverlay_Utils("⚠ No JPG or PNG on the Desktop", 2200, BANNER_ACCENT_ERROR)
             catch {
@@ -1615,12 +1618,19 @@ Palace_AskSendDeferred() {
     }
     global g_lastExpansion
     g_lastExpansion := 0
+    sentOk := false
     try {
         ; prompt false, paste the body, send. Shift+C also passes the newest Desktop image
         ; and toggles image generation (companion Shift+I) before that send.
-        UtilitySelector_PastePromptToGemini(text, false, false, true, "", "", "send", snapshotPaths, attachSnapshot)
+        sentOk := !!UtilitySelector_PastePromptToGemini(text, false, false, true, "", "", "send", snapshotPaths, attachSnapshot)
     } catch as err {
         try ShowCenteredOverlay_Utils("⚠ Ask prompt was not sent: " err.Message, 2800, BANNER_ACCENT_ERROR)
+        catch {
+        }
+    }
+    if (sentOk && snapshotPaths.Length && desktopImagePath != "" && FileExist(desktopImagePath)) {
+        ; Move the Desktop snapshot to the Recycle Bin once it has been placed into the companion composer.
+        try FileRecycle(desktopImagePath)
         catch {
         }
     }
