@@ -1,9 +1,76 @@
 # Data Analyst
 
 <details open>
+<summary><strong>Lady Gaga Wearing a Meat Dress to Delta Lake Schema Evolution and MergeSchema</strong> · Memory Palace 37: Delta Lake Schema Evolution and MergeSchema · Character: — · 3 beasts · 3 atoms</summary>
+
+![Memory Palace 37](images/data-analyst/37.jpg)
+
+<p><em>3 beasts · 3 Knowledge Atoms</em></p>
+
+#### Knowledge Atoms
+
+### [Ei] eider
+
+<img src="../../web/assets/beast-thumbs/eider.png" alt="eider" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use the <img alt="[mergeSchema option]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BmergeSchema%20option%5D&color=9fd4ff" />(tape roll) to <img alt="[add]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Badd%5D&color=ffd966" />(plus sign)] [new <img alt="[columns]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcolumns%5D&color=ffd966" />(pillar)] [to a <img alt="[Delta]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDelta%5D&color=ffd966" />(triangle)] [<img alt="[table]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Btable%5D&color=ffd966" />(desk)] [during <img alt="[writes]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bwrites%5D&color=ffd966" />(quill).] — Note: It defaults to false; setting it to true appends rows, updates Hive metastore metadata, and fills null for older or missing column values.
+
+**Quote**
+“So we have to give option mergeSchema that is true. By default it would be false, but we are enabling that.”
+
+**Character**
+Braz
+
+**Justification**
+Braz loves improvising fixes by binding wires and pipes together with a thick roll of electrical tape, matching the tape roll keyword.
+
+### [Eh] Ember Hydra
+
+<img src="../../web/assets/beast-thumbs/adj_ember.png" alt="ember" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/hydra.png" alt="Ember Hydra" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Default Schema Validation]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDefault%20Schema%20Validation%5D&color=9fd4ff" />(staff) to <img alt="[stop]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bstop%5D&color=ffd966" />(red light)] [append <img alt="[writes]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bwrites%5D&color=ffd966" />(pen)] [with <img alt="[extra]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bextra%5D&color=ffd966" />(backpack)] [<img alt="[columns]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcolumns%5D&color=ffd966" />(pillar)] [by throwing <img alt="[AnalysisException]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BAnalysisException%5D&color=ffd966" />(siren).] — Note: By default Delta Lake aborts mismatched writes and advises enabling mergeSchema or spark.databricks.delta.schema.autoMerge.enabled.
+
+**Quote**
+“See here, as expected, it has thrown error. It is telling schema mismatch detected when writing to the Delta table.”
+
+**Character**
+Gandalf
+
+**Justification**
+Gandalf slams his long ash wood staff onto the bridge to block passage, matching the staff keyword.
+
+### [Eg] egret
+
+<img src="../../web/assets/beast-thumbs/egret.png" alt="egret" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Schema Evolution]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BSchema%20Evolution%5D&color=9fd4ff" />(fossil) to <img alt="[protect]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bprotect%5D&color=ffd966" />(shield)] [my <img alt="[data]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bdata%5D&color=ffd966" />(folder)] [<img alt="[pipeline]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpipeline%5D&color=ffd966" />(pipe)] [from <img alt="[changing]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bchanging%5D&color=ffd966" />(chameleon)] [source <img alt="[columns]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcolumns%5D&color=ffd966" />(pillar).] — Note: Incoming source files often add or replace columns over time, causing fixed-schema Delta tables to fail without a handling mechanism.
+
+**Quote**
+“If we don't put proper mechanism to handle the schema mismatch, the entire pipeline would be failed.”
+
+**Character**
+Charles Darwin
+
+**Justification**
+Charles Darwin studied evolution and carries a field notebook with the tree of evolution and a shell fossil, directly matching the fossil keyword.
+
+#### Notes
+
+_No notes._
+
+#### Gallery
+
+_No gallery images._
+
+</details>
+
+<details open>
 <summary><strong>Joey Chestnut Sweating Over a Greasy Databricks Ingestion Stack at a Fourth of July Contest</strong> · Memory Palace 36: Databricks Ingestion Stack · Character: — · 4 beasts · 4 atoms</summary>
 
-_No image_
+![Memory Palace 36](images/data-analyst/36.jpg)
 
 <p><em>4 beasts · 4 Knowledge Atoms</em></p>
 
