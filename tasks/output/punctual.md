@@ -48,6 +48,8 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⚡ Comprar mais marmitas do LIV
 
+🔲 Consertar a máquina de lavar roupas.
+
 ## Job Search
 
 ⚡ Check Job openings
