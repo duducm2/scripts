@@ -102,32 +102,7 @@ HandleHotstringChar(char) {
     }
 }
 
-; Chrome window the user had open before Utility Shortcuts: Gemini, Enterprise, Copilot, or ChatGPT.
-UtilitySelector_HwndIsCompanionWindow(hwnd) {
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return false
-    title := ""
-    try {
-        if (StrLower(WinGetProcessName("ahk_id " hwnd)) != "chrome.exe")
-            return false
-        title := WinGetTitle("ahk_id " hwnd)
-    } catch {
-        return false
-    }
-    if (title = "")
-        return false
-    if (IsConsumerGeminiChromeTitle(title) || GeminiEnterprise_TitleMatches(title) || CopilotWeb_TitleMatchesCopilot(
-        title))
-        return true
-    return InStr(title, "chatgpt", false)
-}
-
-UtilitySelector_OriginIsCompanionWindow() {
-    global g_UtilitySelectorRestoreHwnd
-    return UtilitySelector_HwndIsCompanionWindow(g_UtilitySelectorRestoreHwnd)
-}
-
-UtilitySelector_InsertPrompt(prompt, useGemini := false, appendClipboard := false) {
+UtilitySelector_InsertPrompt(prompt, useGemini := false, appendClipboard := false, autoSend := false) {
     global g_lastExpansion, g_PromptPasteBusyActive
     if (!IsObject(prompt))
         return
@@ -135,23 +110,18 @@ UtilitySelector_InsertPrompt(prompt, useGemini := false, appendClipboard := fals
     if (body = "")
         return
     mode := PromptData_PasteMode(prompt)
-    doAttach := (mode = "default" || mode = "body_attach_clipboard" || mode = "attach_only")
+    autoSend := autoSend || (mode = "auto_send")
+    doAttach := (mode = "default" || mode = "body_attach_clipboard" || mode = "attach_only" || mode = "auto_send")
     doPasteBody := (mode = "default" || mode = "body_only" || mode = "body_plus_clipboard" || mode =
         "body_attach_clipboard"
         || mode = "auto_send")
     doAppendClipboard := (mode = "body_plus_clipboard") || appendClipboard
-    pasteChoice := ""
-    if (doPasteBody) {
-        CleanupHotstringSelector()
-        ; N pastes in the current window and does not send. Y sends here only when
-        ; this window is already a companion; otherwise Y carries the prompt there.
-        pasteKeys := UtilitySelector_OriginIsCompanionWindow()
-            ? "[Y] Send now  [H] Human notes  [N]/Esc Paste"
-            : "[Y] Send to companion  [H] Human notes  [N]/Esc Paste"
-        pasteChoice := PromptPaste_ShowOptionsAndWait(pasteKeys)
-        if (pasteChoice = "")
-            return
-        ; Immediate visual feedback after Y / H / N / Esc (before context resolve / attach / paste).
+    pasteChoice := autoSend ? "send" : "strip"
+    CleanupHotstringSelector()
+    if (autoSend)
+        UtilityShortcuts_ReleaseStuckModifiers()
+    if (doPasteBody || doAttach) {
+        ; Immediate visual feedback before context resolve / attach / paste.
         PromptPaste_BusyShow((pasteChoice = "send") ? "⏳ Preparing to send…" : "⏳ Preparing prompt…")
     }
     contextEntries := ""
@@ -168,8 +138,8 @@ UtilitySelector_InsertPrompt(prompt, useGemini := false, appendClipboard := fals
             pickedCount := resolved.pickedCount
         }
         ; Pack catalog + Send: always route through the companion (no [L] required).
-        ; Y from any other window does the same: focus the companion and send.
-        ; N and H still paste where the user is and do not send.
+        ; Shift+Enter / auto_send from any window does the same: focus the companion and send.
+        ; Enter / Char / double-click paste where the user is (or companion if [L] armed) and do not send.
         ; Reply download/copy stays manual; import is Import Management.
         if (pasteChoice = "send")
             useGemini := true
@@ -180,8 +150,6 @@ UtilitySelector_InsertPrompt(prompt, useGemini := false, appendClipboard := fals
             catch {
             }
         }
-        if (!doPasteBody)
-            CleanupHotstringSelector()
         if (useGemini) {
             UtilitySelector_PastePromptToGemini(body, prompt, doAttach, doPasteBody, clip, contextEntries, pasteChoice)
             return
@@ -1554,7 +1522,7 @@ UtilitySelector_PastePromptToGemini(expansion, prompt := false, doAttach := true
         }
         fullText := ""
         if (doPasteBody && expansion != "")
-            fullText := expansion
+            fullText := PromptPaste_ResolveText(expansion, false)
         if (appendClip != "")
             fullText := (fullText != "") ? (fullText . "`n" . appendClip) : appendClip
         shouldSubmit := (pasteChoice = "send")

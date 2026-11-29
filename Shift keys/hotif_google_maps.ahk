@@ -198,25 +198,31 @@ Maps_CollapseSidePanel(root) {
 }
 
 Maps_HideChrome(uia) {
-    ; Hide every sibling along the largest canvas ancestor chain; tag for restore.
-    js :=
-        "(function(){var best=null,ba=0;document.querySelectorAll('canvas').forEach(function(c){var a=(c.width||0)*(c.height||0);if(a>ba){ba=a;best=c;}});if(!best)return 0;var n=best;while(n&&n!==document.body){var p=n.parentElement;if(!p)break;for(var i=0;i<p.children.length;i++){var s=p.children[i];if(s!==n){s.style.setProperty('visibility','hidden','important');s.setAttribute('data-ahk-maps-hide','1');}}n=p;}return 1;})()"
-    try {
-        result := uia.JSReturnThroughClipboard(js)
-        return (result = "1" || result = 1)
-    } catch {
-        try uia.JSExecute(js)
-        catch {
-            return false
-        }
-        return true
+    ; Protect EVERY visible canvas and its ancestors; only hide non-canvas UI siblings.
+    js := "(function(){var keep=new Set();var kept=0;document.querySelectorAll('canvas').forEach(function(c){var st=getComputedStyle(c);var r=c.getBoundingClientRect();if(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)<=0.05||r.width<200||r.height<150)return;kept++;var n=c;while(n&&n!==document.body){keep.add(n);n=n.parentElement;}});if(!kept)return '0:0:0';var hidden=0;keep.forEach(function(n){var p=n.parentElement;if(!p||n===document.body)return;for(var i=0;i<p.children.length;i++){var s=p.children[i];if(!keep.has(s)&&s.tagName!=='CANVAS'&&!s.querySelector('canvas')){s.style.setProperty('visibility','hidden','important');s.setAttribute('data-ahk-maps-hide','1');hidden++;}}});return '1:'+kept+':'+hidden;})()"
+    res := ""
+    try res := uia.JSReturnThroughTitle(js, 600)
+    catch {
+        res := ""
     }
+    if (res != "") {
+        parts := StrSplit(res, ":")
+        ok := (parts.Length >= 1 && parts[1] = "1")
+        kept := (parts.Length >= 2) ? parts[2] : "?"
+        hidden := (parts.Length >= 3) ? parts[3] : "?"
+        Maps_DebugLog("hide_chrome_detail", Map("ok", ok ? 1 : 0, "kept", kept, "hidden", hidden))
+        return ok
+    }
+    try uia.JSExecute(js)
+    catch {
+        return false
+    }
+    return true
 }
 
 Maps_RestoreChrome(uia) {
-    js :=
-        "(function(){document.querySelectorAll('[data-ahk-maps-hide]').forEach(function(el){el.style.removeProperty('visibility');el.removeAttribute('data-ahk-maps-hide');});return 1;})()"
-    try uia.JSReturnThroughClipboard(js)
+    js := "(function(){var n=0;document.querySelectorAll('[data-ahk-maps-hide]').forEach(function(el){el.style.removeProperty('visibility');el.removeAttribute('data-ahk-maps-hide');n++;});return '1:'+n;})()"
+    try uia.JSReturnThroughTitle(js, 500)
     catch {
         try uia.JSExecute(js)
         catch {
@@ -248,16 +254,17 @@ Maps_FindMapPane(root) {
     return 0
 }
 
+; Returns "already", "maximized", or "" on failure.
 Maps_MaximizeBrowserWindow(uia) {
     if !uia
-        return false
+        return ""
     hwnd := 0
     try hwnd := uia.BrowserId
     if !hwnd
-        return false
+        return ""
     try {
         if (WinGetMinMax("ahk_id " hwnd) = 1)
-            return true
+            return "already"
     } catch {
     }
     try {
@@ -265,11 +272,11 @@ Maps_MaximizeBrowserWindow(uia) {
     } catch {
         try PostMessage(0x0112, 0xF030, 0, 0, "ahk_id " hwnd)  ; WM_SYSCOMMAND, SC_MAXIMIZE
         catch {
-            return false
+            return ""
         }
     }
     Sleep 500  ; maximize animation + map layout settle
-    return true
+    return "maximized"
 }
 
 Maps_LoadingOptions(hwnd := 0) {
@@ -431,9 +438,63 @@ Maps_GdipSaveHBitmap(hbm, path, &err) {
     return true
 }
 
-; Same thresholds as the old PowerShell gate: std under 4.5, or 90% near-black, is blank.
-Maps_GdipSampleCode(pBitmap, w, h, &err) {
+Maps_GdipReadLum(scan0, stride, x, y, px, &isBlack) {
+    addr := scan0 + (y * stride) + (x * 4)
+    DllCall("RtlMoveMemory", "ptr", px, "ptr", addr, "uptr", 4)
+    bb := NumGet(px, 0, "UChar")
+    gg := NumGet(px, 1, "UChar")
+    rr := NumGet(px, 2, "UChar")
+    aa := NumGet(px, 3, "UChar")
+    isBlack := (aa < 12 || (rr < 14 && gg < 14 && bb < 14))
+    return (0.2126 * rr) + (0.7152 * gg) + (0.0722 * bb)
+}
+
+Maps_GdipEdgeBlackPct(scan0, stride, w, h, px, side) {
+    isHoriz := (side = "left" || side = "right")
+    bandLimit := isHoriz ? Max(1, Floor(w * 0.22)) : Max(1, Floor(h * 0.18))
+    probeCount := isHoriz ? 48 : 36
+    stepBand := Max(1, bandLimit // probeCount)
+    crossSamples := 24
+    crossLen := isHoriz ? h : w
+    crossStep := Max(1, crossLen // crossSamples)
+    contiguous := 0
+    isBlack := false
+    loop probeCount {
+        offset := (A_Index - 1) * stepBand
+        if (offset >= bandLimit)
+            break
+        pos := (side = "left") ? offset
+            : (side = "right") ? (w - 1 - offset)
+            : (side = "top") ? offset
+            : (h - 1 - offset)
+        blackHits := 0
+        totalHits := 0
+        c := crossStep // 2
+        while (c < crossLen) {
+            pxX := isHoriz ? pos : c
+            pxY := isHoriz ? c : pos
+            Maps_GdipReadLum(scan0, stride, pxX, pxY, px, &isBlack)
+            totalHits++
+            if (isBlack)
+                blackHits++
+            c += crossStep
+        }
+        if (totalHits > 0 && (blackHits / totalHits) >= 0.94)
+            contiguous := offset + stepBand
+        else
+            break
+    }
+    denom := isHoriz ? w : h
+    return denom > 0 ? (contiguous / denom) : 0.0
+}
+
+; Quality gates:
+;   code 2: blank or black image (std < 4.5 or >= 90% near-black)
+;   code 6: solid black border / stripe (>= 4% contiguous edge band)
+;   code 7: blurry / upscaled low-res frame (high coarse contrast, very low 1-px edge sharpness)
+Maps_GdipSampleCode(pBitmap, w, h, &err, &metrics := "") {
     err := ""
+    metrics := Map()
     rect := Buffer(16, 0)
     NumPut("int", w, rect, 8)
     NumPut("int", h, rect, 12)
@@ -463,21 +524,16 @@ Maps_GdipSampleCode(pBitmap, w, h, &err) {
         sum := 0.0
         sum2 := 0.0
         px := Buffer(4, 0)
+        isBlack := false
         y := stepY // 2
         while (y < h) {
             x := stepX // 2
             while (x < w) {
-                addr := scan0 + (y * stride) + (x * 4)
-                DllCall("RtlMoveMemory", "ptr", px, "ptr", addr, "uptr", 4)
-                bb := NumGet(px, 0, "UChar")
-                gg := NumGet(px, 1, "UChar")
-                rr := NumGet(px, 2, "UChar")
-                aa := NumGet(px, 3, "UChar")
+                lum := Maps_GdipReadLum(scan0, stride, x, y, px, &isBlack)
                 n++
-                lum := (0.2126 * rr) + (0.7152 * gg) + (0.0722 * bb)
                 sum += lum
                 sum2 += lum * lum
-                if (aa < 12 || (rr < 14 && gg < 14 && bb < 14))
+                if (isBlack)
                     black++
                 x += stepX
             }
@@ -493,9 +549,64 @@ Maps_GdipSampleCode(pBitmap, w, h, &err) {
                 variance := 0
             std := Sqrt(variance)
             ratio := black / n
+            metrics["std"] := Round(std, 2)
+            metrics["blackRatio"] := Round(ratio, 3)
             if (std < 4.5 || ratio >= 0.90) {
                 err := "blank or black image"
                 code := 2
+            } else {
+                leftPct := Maps_GdipEdgeBlackPct(scan0, stride, w, h, px, "left")
+                rightPct := Maps_GdipEdgeBlackPct(scan0, stride, w, h, px, "right")
+                topPct := Maps_GdipEdgeBlackPct(scan0, stride, w, h, px, "top")
+                botPct := Maps_GdipEdgeBlackPct(scan0, stride, w, h, px, "bottom")
+                metrics["leftBlackPct"] := Round(leftPct * 100, 1)
+                metrics["rightBlackPct"] := Round(rightPct * 100, 1)
+                metrics["topBlackPct"] := Round(topPct * 100, 1)
+                metrics["botBlackPct"] := Round(botPct * 100, 1)
+                if (leftPct >= 0.04 || rightPct >= 0.04 || topPct >= 0.04 || botPct >= 0.04) {
+                    err := "black border or stripe detected"
+                    code := 6
+                } else if (w >= 64 && h >= 64) {
+                    xMin := Max(1, Floor(w * 0.12))
+                    xMax := Min(w - 18, Floor(w * 0.88))
+                    yMin := Max(1, Floor(h * 0.12))
+                    yMax := Min(h - 18, Floor(h * 0.88))
+                    sStepX := Max(1, (xMax - xMin) // 48)
+                    sStepY := Max(1, (yMax - yMin) // 27)
+                    sn := 0
+                    sumG1 := 0.0
+                    sumG16 := 0.0
+                    sy := yMin
+                    while (sy <= yMax) {
+                        sx := xMin
+                        while (sx <= xMax) {
+                            l0 := Maps_GdipReadLum(scan0, stride, sx, sy, px, &isBlack)
+                            if (!isBlack) {
+                                l1x := Maps_GdipReadLum(scan0, stride, sx + 1, sy, px, &isBlack)
+                                l1y := Maps_GdipReadLum(scan0, stride, sx, sy + 1, px, &isBlack)
+                                l16x := Maps_GdipReadLum(scan0, stride, sx + 16, sy, px, &isBlack)
+                                l16y := Maps_GdipReadLum(scan0, stride, sx, sy + 16, px, &isBlack)
+                                sumG1 += (Abs(l0 - l1x) + Abs(l0 - l1y)) * 0.5
+                                sumG16 += (Abs(l0 - l16x) + Abs(l0 - l16y)) * 0.5
+                                sn++
+                            }
+                            sx += sStepX
+                        }
+                        sy += sStepY
+                    }
+                    if (sn >= 32) {
+                        g1 := sumG1 / sn
+                        g16 := sumG16 / sn
+                        sharpRatio := g1 / Max(g16, 0.001)
+                        metrics["grad1"] := Round(g1, 2)
+                        metrics["grad16"] := Round(g16, 2)
+                        metrics["sharpRatio"] := Round(sharpRatio, 3)
+                        if (g16 >= 8.0 && g1 < 1.8 && sharpRatio < 0.085) {
+                            err := "blurry or low-res image"
+                            code := 7
+                        }
+                    }
+                }
             }
         }
     }
@@ -503,8 +614,9 @@ Maps_GdipSampleCode(pBitmap, w, h, &err) {
     return code
 }
 
-Maps_InvokePixelGate(path, &errDetail) {
+Maps_InvokePixelGate(path, &errDetail, &metrics := "") {
     errDetail := ""
+    metrics := Map()
     if (path = "" || !FileExist(path)) {
         errDetail := "capture file missing"
         return 4
@@ -542,7 +654,7 @@ Maps_InvokePixelGate(path, &errDetail) {
         DllCall("gdiplus\GdipDisposeImage", "ptr", pBitmap)
         return 3
     }
-    code := Maps_GdipSampleCode(pBitmap, w, h, &errDetail)
+    code := Maps_GdipSampleCode(pBitmap, w, h, &errDetail, &metrics)
     DllCall("gdiplus\GdipDisposeImage", "ptr", pBitmap)
     return code
 }
@@ -622,6 +734,10 @@ Maps_QualityReason(code) {
         return "not a valid PNG"
     if (code = 5)
         return "window capture failed"
+    if (code = 6)
+        return "black border or stripe detected"
+    if (code = 7)
+        return "blurry or low-res image"
     return "capture failed quality check"
 }
 
@@ -747,8 +863,9 @@ Maps_MoveOntoDesktop(srcPath, destPath, &err) {
 }
 
 ; Pixel-check the temp capture, then paste it onto the Desktop and confirm the landed file.
-Maps_CommitDesktopPng(srcPath, destPath, hwnd, minW, minH, &err) {
+Maps_CommitDesktopPng(srcPath, destPath, hwnd, minW, minH, &err, &gateCode := 0) {
     err := ""
+    gateCode := 0
     Maps_DebugLog("commit_start", Map("src", srcPath, "dest", destPath, "minW", minW, "minH", minH))
     if (srcPath = "" || !FileExist(srcPath)) {
         err := "capture file missing"
@@ -772,8 +889,15 @@ Maps_CommitDesktopPng(srcPath, destPath, hwnd, minW, minH, &err) {
     }
     Maps_DebugLog("commit_header", Map("ok", 1, "err", "", "w", imgW, "h", imgH, "bytes", bytes))
     gateErr := ""
-    gate := Maps_InvokePixelGate(srcPath, &gateErr)
-    Maps_DebugLog("pixel_gate", Map("code", gate, "reason", gate = 0 ? "ok" : Maps_QualityReason(gate), "err", gateErr))
+    gateMetrics := Map()
+    gate := Maps_InvokePixelGate(srcPath, &gateErr, &gateMetrics)
+    gateCode := gate
+    gateLog := Map("code", gate, "reason", gate = 0 ? "ok" : Maps_QualityReason(gate), "err", gateErr)
+    if IsObject(gateMetrics) {
+        for k, v in gateMetrics
+            gateLog[k] := v
+    }
+    Maps_DebugLog("pixel_gate", gateLog)
     if (gate != 0) {
         err := Maps_QualityReason(gate)
         Maps_DiscardCaptureFile(srcPath, err)
@@ -1221,8 +1345,9 @@ Maps_CaptureCopyFromScreen(x, y, w, h, outPath, &errMsg) {
         Maps_DebugLog("attach", Map("ok", 1, "hwnd", browserHwnd))
 
         Maps_Loading("🔄 Maximizing window...", browserHwnd)
-        maxOk := Maps_MaximizeBrowserWindow(uia)
-        Maps_DebugLog("maximize", Map("ok", maxOk ? 1 : 0, "hwnd", browserHwnd))
+        maxState := Maps_MaximizeBrowserWindow(uia)
+        didMaximize := (maxState = "maximized")
+        Maps_DebugLog("maximize", Map("ok", maxState != "" ? 1 : 0, "state", maxState, "hwnd", browserHwnd))
         root := Maps_GetDocumentRoot(uia)
         if !root {
             Maps_DebugLog("document", Map("ok", 0))
@@ -1235,29 +1360,39 @@ Maps_CaptureCopyFromScreen(x, y, w, h, outPath, &errMsg) {
         Maps_Loading("🔄 Collapsing side panel...", browserHwnd)
         collapsed := Maps_CollapseSidePanel(root)
         Maps_DebugLog("collapse_panel", Map("ok", collapsed ? 1 : 0))
-        Sleep 600  ; side-panel collapse animation
+        if (collapsed)
+            Sleep 600  ; side-panel collapse animation
 
         Maps_Loading("🔄 Hiding map chrome...", browserHwnd)
         hideOk := Maps_HideChrome(uia)
-        chromeHidden := true
+        chromeHidden := hideOk
         Maps_DebugLog("hide_chrome", Map("ok", hideOk ? 1 : 0))
         Maps_Loading("⏳ Loading map tiles...", browserHwnd)
-        Sleep 1200  ; let canvas resize and tiles finish loading before capture
+        Sleep (didMaximize || collapsed) ? 1200 : 200  ; full settle after resize; short repaint settle otherwise
 
         outPath := Palace_DesktopNextQuickImagePath()
         isWork := IsSet(IS_WORK_ENVIRONMENT) && IS_WORK_ENVIRONMENT
-        methods := isWork ? ["canvas", "print", "screen"] : ["print", "screen", "canvas"]
+        methods := ["screen", "print", "canvas"]
         methodList := ""
         for methodName in methods
             methodList .= (methodList = "" ? "" : ",") methodName
         Maps_DebugLog("session_start", Map("isWork", isWork ? 1 : 0, "methods", methodList, "desktop",
             Palace_ResolveDesktopDir(), "dpi", A_ScreenDPI, "outPath", outPath))
+        lastGateCode := 0
         loop 2 {
             attempt := A_Index
             if (attempt > 1) {
-                Maps_DebugLog("retry", Map("attempt", attempt, "lastErr", lastErr, "lastMethod", lastMethod))
-                Maps_Loading("⏳ Capture did not pass quality check — retrying...", browserHwnd)
-                Sleep 800
+                Maps_DebugLog("retry", Map("attempt", attempt, "lastErr", lastErr, "lastMethod", lastMethod,
+                    "lastGateCode", lastGateCode))
+                if (chromeHidden && (lastGateCode = 6 || lastGateCode = 7)) {
+                    Maps_Loading("🔄 Restoring map view for clean retry...", browserHwnd)
+                    Maps_RestoreChrome(uia)
+                    chromeHidden := false
+                    Sleep 400
+                } else {
+                    Maps_Loading("⏳ Capture did not pass quality check — retrying...", browserHwnd)
+                    Sleep 800
+                }
             }
             if (browserHwnd) {
                 try WinActivate("ahk_id " browserHwnd)
@@ -1355,10 +1490,12 @@ Maps_CaptureCopyFromScreen(x, y, w, h, outPath, &errMsg) {
                 facts := Maps_DebugFileFacts(src)
                 Maps_DebugLog("method_file", Map("method", method, "attempt", attempt, "src", src, "bytes", facts[
                     "bytes"], "w", facts["w"], "h", facts["h"], "headerErr", facts["headerErr"]))
-                if Maps_CommitDesktopPng(src, outPath, browserHwnd, minW, minH, &capErr) {
+                gateCode := 0
+                if Maps_CommitDesktopPng(src, outPath, browserHwnd, minW, minH, &capErr, &gateCode) {
                     saved := true
                     break
                 }
+                lastGateCode := gateCode
                 lastErr := capErr != "" ? capErr : "capture failed quality check"
                 failTrail .= (failTrail = "" ? "" : " | ") "a" attempt " " method ": " lastErr
                 Maps_DebugLog("method_fail", Map("method", method, "attempt", attempt, "err", lastErr))

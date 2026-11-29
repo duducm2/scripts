@@ -1594,10 +1594,10 @@ Paste modes
 • body_plus_clipboard — paste body then append clipboard.
 • body_attach_clipboard — same as default (explicit).
 • attach_only — attach context files only.
-• auto_send — same attach/paste as default; send is chosen at paste time via [Y] on the banner (shown right after you pick a prompt).
+• auto_send — attach context files (if any), paste body, and send automatically to the AI companion.
 
 Author notes
-• Content after a --- line is human reminders; default paste (Esc) strips them. The banner appears immediately when you select a prompt; use [H] to include human notes, or [Y] to strip and submit.
+• Content after a --- line is human reminders; pasting strips them automatically (Shift+Enter sends directly to the AI companion).
 
 Context tab (Edit prompt)
 • General — emoji, name, category, char, prompt file, tags, variables, paste mode, draft.

@@ -4,8 +4,6 @@
 ; Loaded via #include into Utils.ahk.
 ; =============================================================================
 
-global g_PromptPasteWaitChoice := ""
-global g_PromptPasteWaitActive := false
 ; Owns the Loading Indication for Prompt Manager paste / attach / auto-send (pause for modals).
 global g_PromptPasteBusyActive := false
 global g_PromptPasteBusyPaused := false
@@ -159,68 +157,6 @@ PromptPaste_ResolveText(fullText, includeReminders) {
         return fullText
     stripped := StripPromptHumanReminders(fullText)
     return (stripped != "") ? stripped : fullText
-}
-
-PromptPaste_FinishWait(choice) {
-    global g_PromptPasteWaitChoice, g_PromptPasteWaitActive
-    if (!g_PromptPasteWaitActive)
-        return
-    g_PromptPasteWaitChoice := choice
-    g_PromptPasteWaitActive := false
-}
-
-PromptPaste_OnIncludeReminders(*) {
-    PromptPaste_FinishWait("reminders")
-}
-
-PromptPaste_OnPasteOnly(*) {
-    PromptPaste_FinishWait("strip")
-}
-
-PromptPaste_OnSendNow(*) {
-    PromptPaste_FinishWait("send")
-}
-
-PromptPaste_OnTimeout(*) {
-    PromptPaste_FinishWait("strip")
-}
-
-; Show banner immediately; block until Y / H / N / Esc / timeout. Returns "reminders", "strip", or "send".
-; promptKeys: bottom strip. Empty keeps the in-companion labels.
-PromptPaste_ShowOptionsAndWait(promptKeys := "") {
-    global g_PromptPasteWaitChoice, g_PromptPasteWaitActive
-    g_PromptPasteWaitChoice := ""
-    g_PromptPasteWaitActive := true
-    if (promptKeys = "")
-        promptKeys := "[Y] Send now  [H] Human notes  [N]/Esc Paste"
-    textWidth := (StrLen(promptKeys) > 48) ? 560 : 420
-    StandardLoadingBar_CloseKeysOverlay()
-    StandardLoadingBar_Hide(0)
-    keyCallbacks := Map(
-        "Y", PromptPaste_OnSendNow,
-        "H", PromptPaste_OnIncludeReminders,
-        "N", PromptPaste_OnPasteOnly,
-        "Escape", PromptPaste_OnPasteOnly
-    )
-    StandardLoadingBar_ShowWithKeys(
-        "❓ Paste prompt? (3s)",
-        keyCallbacks,
-        3000,
-        0,
-        PromptPaste_OnTimeout,
-        BANNER_ACCENT_INTERMEDIATE,
-        textWidth,
-        17,
-        "",
-        true,
-        promptKeys,
-        true,
-        true,
-        true
-    )
-    while (g_PromptPasteWaitActive)
-        Sleep 30
-    return g_PromptPasteWaitChoice
 }
 
 PromptPaste_ApplyChoice(choice, fullText, onAfterPaste := "", restoreFocus := "", submitOpts := "") {

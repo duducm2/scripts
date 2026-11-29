@@ -374,7 +374,7 @@ UtilitySelector_HintText() {
     if (g_UtilitySelectorMode = "top")
         return "Char = open category   [S] Sequences   [F] Finance   [N] Tasks/Palace   [J] Import   [G] Push   [C] Handy Models   [Q] AI Paste   [A] AI Send   Enter/double-click = open   Esc = close"
     if (g_UtilitySelectorCategory = "Prompts")
-        return "Filter by name, tags, path   Enter = paste first match   Shift+Enter = paste + clipboard   Char = paste   double-click = paste   Insert = add   E = edit   H = history (in editor)   Delete = remove   L = Gemini arm   Backspace = back   Esc = close"
+        return "Filter by name, tags, path   Enter = paste first match   Shift+Enter = +clipboard & send   Char = paste   double-click = paste   Insert = add   E = edit   H = history (in editor)   Delete = remove   L = Gemini arm   Backspace = back   Esc = close"
     if (g_UtilitySelectorCategory = "Hotstrings")
         return "Char = paste   Enter/double-click = paste   Insert = add   E = edit   Delete = remove   Backspace = back   Esc = close"
     if (g_UtilitySelectorCategory = "Projects")
@@ -505,42 +505,39 @@ UtilitySelector_SelectedIndex() {
     return row ? Integer(row) : 0
 }
 
-UtilitySelector_OnEnter(*) {
-    global g_HotstringSelectorActive, g_UtilitySelectorRows, g_HotstringSelectorLv, g_HotstringGeminiArmed
-    if (!g_HotstringSelectorActive)
-        return
-    if (UtilitySelector_IsPromptsView() && UtilitySelector_IsFilterFocused()) {
-        if (g_UtilitySelectorRows.Length < 1)
-            return
-        try g_HotstringSelectorLv.Modify(1, "Select Vis")
-        catch {
-        }
-        UtilitySelector_InsertPrompt(g_UtilitySelectorRows[1], g_HotstringGeminiArmed)
-        return
-    }
-    UtilitySelector_OnListActivate()
-}
-
-UtilitySelector_OnShiftEnter(*) {
-    global g_HotstringSelectorActive, g_UtilitySelectorRows, g_HotstringSelectorLv, g_HotstringGeminiArmed
-    global g_UtilitySelectorCategory
-    if (!g_HotstringSelectorActive)
-        return
-    if (g_UtilitySelectorCategory != "Prompts")
-        return
+UtilitySelector_ActivateSelectedPrompt(appendClipboard := false, autoSend := false) {
+    global g_UtilitySelectorRows, g_HotstringSelectorLv, g_HotstringGeminiArmed
     if (UtilitySelector_IsFilterFocused()) {
         if (g_UtilitySelectorRows.Length < 1)
             return
         try g_HotstringSelectorLv.Modify(1, "Select Vis")
         catch {
         }
-        UtilitySelector_InsertPrompt(g_UtilitySelectorRows[1], g_HotstringGeminiArmed, true)
+        UtilitySelector_InsertPrompt(g_UtilitySelectorRows[1], g_HotstringGeminiArmed, appendClipboard, autoSend)
         return
     }
     idx := UtilitySelector_SelectedIndex()
     if (idx < 1 || idx > g_UtilitySelectorRows.Length)
         return
-    UtilitySelector_InsertPrompt(g_UtilitySelectorRows[idx], g_HotstringGeminiArmed, true)
+    UtilitySelector_InsertPrompt(g_UtilitySelectorRows[idx], g_HotstringGeminiArmed, appendClipboard, autoSend)
+}
+
+UtilitySelector_OnEnter(*) {
+    global g_HotstringSelectorActive
+    if (!g_HotstringSelectorActive)
+        return
+    if (UtilitySelector_IsPromptsView() && UtilitySelector_IsFilterFocused()) {
+        UtilitySelector_ActivateSelectedPrompt(false, false)
+        return
+    }
+    UtilitySelector_OnListActivate()
+}
+
+UtilitySelector_OnShiftEnter(*) {
+    global g_HotstringSelectorActive, g_UtilitySelectorCategory
+    if (!g_HotstringSelectorActive || g_UtilitySelectorCategory != "Prompts")
+        return
+    UtilitySelector_ActivateSelectedPrompt(true, true)
 }
 
 UtilitySelector_OnListActivate(*) {
