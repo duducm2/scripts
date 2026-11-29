@@ -1,19 +1,6 @@
 {
   "items": [
     {
-      "id": "col_6739252b3a01",
-      "palace_id": "PALACE_DATAANALYST_23",
-      "slot": "trophy",
-      "name": "Pipeline Keystone Badge",
-      "blurb": "Forged for master builders who anchor robust distributed pipelines and turn chaotic data flow into foundational infrastructure.",
-      "svg": "",
-      "image": "/assets/trophies/col_6739252b3a01.png",
-      "anim": "float",
-      "anchor": "pedestal",
-      "equipped": true,
-      "created_at": "2026-10-18T15:08:52Z"
-    },
-    {
       "id": "col_45281f2a0f13",
       "palace_id": "PALACE_DATAANALYST_24",
       "slot": "trophy",
@@ -145,7 +132,6 @@
     },
     {
       "id": "col_dccfd43a9fc8",
-      "created_at": "2026-11-28T15:38:52Z",
       "palace_id": "PALACE_DATAANALYST_35",
       "slot": "trophy",
       "name": "Lakeflow Orchestration Crest",
@@ -153,6 +139,20 @@
       "svg": "",
       "image": "/assets/trophies/col_dccfd43a9fc8.png",
       "anim": "float",
+      "anchor": "pedestal",
+      "equipped": true,
+      "created_at": "2026-11-28T15:38:52Z"
+    },
+    {
+      "id": "col_fc75ce21d0a8",
+      "created_at": "2026-11-29T13:38:40Z",
+      "palace_id": "PALACE_DATAANALYST_35",
+      "slot": "trophy",
+      "name": "Lakeflow Jobs Conduit",
+      "blurb": "Bent neon conduits link branching pipeline loops through a central control lever, capturing the automated flow and smart triggers of Lakeflow Jobs orchestration.",
+      "svg": "",
+      "image": "/assets/trophies/col_fc75ce21d0a8.png",
+      "anim": "flicker",
       "anchor": "pedestal",
       "equipped": true
     }

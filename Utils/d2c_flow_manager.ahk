@@ -5,179 +5,6 @@
 ; Utils.ahk orchestrator / shared library entry point.
 ; =============================================================================
 
-; After visible-window pick (#!+L / D2C [W]): Y = paste+Enter, N = paste only, Esc = abort, timeout = paste only.
-; PreArm registers Y/N/Esc at picker commit so rapid Y is not lost during modal teardown / banner setup.
-global g_PasteWindowAutoSendChoice := ""
-global g_PasteWindowAutoSendActive := false
-global g_PasteWindowAutoSendPreArmed := false
-global g_PasteWindowAutoSendPreArmHotkeys := []
-
-PasteWindow_DisarmAutoSend() {
-    global g_PasteWindowAutoSendPreArmHotkeys, g_PasteWindowAutoSendPreArmed
-    for key in g_PasteWindowAutoSendPreArmHotkeys {
-        try Hotkey(key, "Off")
-        catch {
-        }
-    }
-    g_PasteWindowAutoSendPreArmHotkeys := []
-    g_PasteWindowAutoSendPreArmed := false
-}
-
-PasteWindow_PreArmKeyWrapper(cb, *) {
-    if (cb) {
-        try cb.Call()
-        catch {
-        }
-    }
-}
-
-PasteWindow_RegisterPreArmKey(key, cb) {
-    global g_PasteWindowAutoSendPreArmHotkeys
-    if (!cb)
-        return
-    keyToReg := key
-    knL := StrLower(Trim(key))
-    if (knL = "escape" || knL = "*escape")
-        keyToReg := "$*Escape"
-    else if (StrLen(key) = 1)
-        keyToReg := "$*" . key
-    fn := PasteWindow_PreArmKeyWrapper.Bind(cb)
-    try {
-        #InputLevel 10
-        Hotkey(keyToReg, fn, "On")
-        #InputLevel 0
-        g_PasteWindowAutoSendPreArmHotkeys.Push(keyToReg)
-    } catch {
-    }
-}
-
-; Level-detect held Y/N (not Esc) after arming so a key held across registration is not dropped.
-PasteWindow_LevelCheckAutoSend() {
-    global g_PasteWindowAutoSendActive
-    if (!g_PasteWindowAutoSendActive)
-        return
-    try {
-        if (GetKeyState("Y", "P")) {
-            PasteWindow_FinishAutoSendWait("send")
-            return
-        }
-        if (GetKeyState("N", "P")) {
-            PasteWindow_FinishAutoSendWait("paste")
-            return
-        }
-    } catch {
-    }
-}
-
-; Arm Y/N/Esc immediately after a visible-window slot pick (before banner ShowWithKeys).
-PasteWindow_PreArmAutoSend() {
-    global g_PasteWindowAutoSendChoice, g_PasteWindowAutoSendActive, g_PasteWindowAutoSendPreArmed
-    PasteWindow_DisarmAutoSend()
-    g_PasteWindowAutoSendChoice := ""
-    g_PasteWindowAutoSendActive := true
-    g_PasteWindowAutoSendPreArmed := true
-    try HotIf()
-    catch {
-    }
-    PasteWindow_RegisterPreArmKey("Y", PasteWindow_OnAutoSendY)
-    PasteWindow_RegisterPreArmKey("y", PasteWindow_OnAutoSendY)
-    PasteWindow_RegisterPreArmKey("N", PasteWindow_OnAutoSendN)
-    PasteWindow_RegisterPreArmKey("n", PasteWindow_OnAutoSendN)
-    PasteWindow_RegisterPreArmKey("Escape", PasteWindow_OnAutoSendEsc)
-    PasteWindow_LevelCheckAutoSend()
-}
-
-PasteWindow_FinishAutoSendWait(choice) {
-    global g_PasteWindowAutoSendChoice, g_PasteWindowAutoSendActive, g_PasteWindowAutoSendPreArmed
-    if (!g_PasteWindowAutoSendActive)
-        return
-    g_PasteWindowAutoSendChoice := choice
-    g_PasteWindowAutoSendActive := false
-    if (g_PasteWindowAutoSendPreArmed)
-        PasteWindow_DisarmAutoSend()
-}
-
-PasteWindow_OnAutoSendY(*) {
-    PasteWindow_FinishAutoSendWait("send")
-}
-
-PasteWindow_OnAutoSendN(*) {
-    PasteWindow_FinishAutoSendWait("paste")
-}
-
-PasteWindow_OnAutoSendEsc(*) {
-    PasteWindow_FinishAutoSendWait("cancel")
-}
-
-PasteWindow_OnAutoSendTimeout(*) {
-    PasteWindow_FinishAutoSendWait("paste")
-}
-
-; Show banner immediately; block until Y / N / Esc / timeout. Returns "send", "cancel", or "paste".
-; Honors PasteWindow_PreArmAutoSend: early choice skips the banner; otherwise hand off to ShowWithKeys.
-PasteWindow_ShowAutoSendOptionsAndWait() {
-    global g_PasteWindowAutoSendChoice, g_PasteWindowAutoSendActive, g_PasteWindowAutoSendPreArmed
-    ; PreArm already decided during picker teardown — do not reset or re-show.
-    if (!g_PasteWindowAutoSendActive && g_PasteWindowAutoSendChoice != "") {
-        PasteWindow_DisarmAutoSend()
-        return g_PasteWindowAutoSendChoice
-    }
-    if (g_PasteWindowAutoSendPreArmed && g_PasteWindowAutoSendActive) {
-        PasteWindow_LevelCheckAutoSend()
-        if (!g_PasteWindowAutoSendActive && g_PasteWindowAutoSendChoice != "") {
-            PasteWindow_DisarmAutoSend()
-            return g_PasteWindowAutoSendChoice
-        }
-        ; Handoff: drop pre-arm hooks so ShowWithKeys owns Y/N/Esc + timeout lifecycle.
-        PasteWindow_DisarmAutoSend()
-        ; If Y/N still held across disarm, accept now (ShowWithKeys treats entry-down as non-edge).
-        try {
-            if (GetKeyState("Y", "P")) {
-                g_PasteWindowAutoSendChoice := "send"
-                g_PasteWindowAutoSendActive := false
-                return "send"
-            }
-            if (GetKeyState("N", "P")) {
-                g_PasteWindowAutoSendChoice := "paste"
-                g_PasteWindowAutoSendActive := false
-                return "paste"
-            }
-        } catch {
-        }
-        g_PasteWindowAutoSendChoice := ""
-        g_PasteWindowAutoSendActive := true
-    } else {
-        g_PasteWindowAutoSendChoice := ""
-        g_PasteWindowAutoSendActive := true
-    }
-    StandardLoadingBar_CloseKeysOverlay()
-    StandardLoadingBar_Hide(0)
-    keyCallbacks := Map(
-        "Y", PasteWindow_OnAutoSendY,
-        "N", PasteWindow_OnAutoSendN,
-        "Escape", PasteWindow_OnAutoSendEsc
-    )
-    StandardLoadingBar_ShowWithKeys(
-        "❓ Paste to window? (3s)",
-        keyCallbacks,
-        3000,
-        0,
-        PasteWindow_OnAutoSendTimeout,
-        BANNER_ACCENT_INTERMEDIATE,
-        420,
-        17,
-        "",
-        true,
-        "[Y] Send after paste  [N] Paste only  [Esc] Cancel",
-        true,
-        true,
-        true
-    )
-    while (g_PasteWindowAutoSendActive)
-        Sleep 30
-    return g_PasteWindowAutoSendChoice
-}
-
 ; Hold completion on screen: stop progress animation, fill bar, update message, block until hideMs elapses.
 PasteWindow_FinishLoadingHold(state, holdMs := 1000, accentColor := "") {
     if (accentColor = "")
@@ -707,22 +534,18 @@ class D2C_FlowManager {
     }
 
     ; Shared pick step for #!+L / submit [W] / response paste-window keys / #!+p [W].
-    ; Returns { targetHwnd, autoSend } or false if picker or Y/N banner cancelled.
+    ; Returns { targetHwnd, autoSend: true } or false if picker cancelled.
     PickVisiblePasteTargetAndAutoSend(originHwnd := 0) {
         if (!originHwnd)
             try originHwnd := WinGetID("A")
         targetHwnd := Dictation_ShowVisiblePasteSelector(originHwnd)
         if (!targetHwnd || !WinExist("ahk_id " targetHwnd))
             return false
-        choice := PasteWindow_ShowAutoSendOptionsAndWait()
-        if (choice = "cancel" || choice = "")
-            return false
-        return { targetHwnd: targetHwnd, autoSend: (choice = "send") }
+        return { targetHwnd: targetHwnd, autoSend: true }
     }
 
     ; Shared by menu [W] and #!+L global hotkey.
-    ; Pick a visible window and paste the OS clipboard (^v). Does not touch Clip Angel.
-    ; After pick: banner Y = paste+Enter, N = paste only, Esc = abort, timeout = paste only.
+    ; Pick a visible window, paste the OS clipboard (^v), and press Enter. Does not touch Clip Angel.
     ; If exe+title/url has a saved main field (paste_field_mappings.ini), focus it first.
     ; If unmapped, after paste prompt Y/N to learn/persist the focused field.
     ; After paste (+ learn prompt), restores focus to originHwnd (window active before the picker).

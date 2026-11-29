@@ -6,7 +6,7 @@ Learn-and-persist **main text fields** for windows reached via the visible-windo
 
 | Entry                        | Behavior                                                                                                                                                                                |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Win+Alt+Shift+L** (`#!+L`) | Paste OS clipboard (`^v`) to a picked visible window (same as D2C submit menu **[W]**). After pick: **Y** = paste+Enter, **N** = paste only, **Esc** = abort, ~3s timeout = paste only. |
+| **Win+Alt+Shift+L** (`#!+L`) | Paste OS clipboard (`^v`) + **Enter** to a picked visible window (same as D2C submit menu **[W]**). |
 | Mapped windows               | Before paste, focus the saved main text field via UIA.                                                                                                                                  |
 | Unmapped windows             | Paste blindly, then ask whether to save the focused field as the main field.                                                                                                            |
 
@@ -16,22 +16,12 @@ Dictation **[W]** uses the same deferred focus+paste path as `#!+L` so INI-mappe
 
 ## How to use
 
-### After window pick (auto-send banner)
-
-Immediately after you press a **slot key** in the picker (before focus/paste), **Y** / **N** / **Esc** are armed so an immediate keypress is not lost during picker teardown. An Interactive Input banner then appears (skipped if you already chose during teardown):
-
-- `❓ Paste to window? (3s)`
-- **[Y]** — paste (`^v`) then **Enter** (safe to press in the same breath as the slot key)
-- **[N]** — paste only (no Enter); same outcome as waiting out the timeout
-- **[Esc]** — abort; no paste (distinct from picker **Esc**, which cancels the picker before a window is chosen)
-- ~3s timeout — paste only (no Enter)
-
 ### First time (learn)
 
 1. Put text on the clipboard.
 2. In the target app, click (or Tab to) the **intended** compose / prompt field so it has keyboard focus.
 3. Press **Win+Alt+Shift+L**, then press the **slot key** on that window in the picker.
-4. Answer the auto-send banner (**Y** / **N** / **Esc** / timeout). If paste proceeds and there is no saved mapping for that window, an Interactive Input banner appears:
+4. The script pastes (`^v`) and sends (`Enter`). If there is no saved mapping for that window, an Interactive Input banner appears:
    - `❓ Set this text field as the main field for {label}?`
    - Optional second line: the focused field’s UIA `Name` (shortened).
    - For Chromium windows, `{label}` prefers the page **host+path** URL needle when available.
@@ -42,13 +32,13 @@ Learning captures whatever has focus **after** paste (signature is taken before 
 
 ### Later (mapped)
 
-1. Clipboard → **Win+Alt+Shift+L** → slot key → auto-send banner (**Y** / **N** / timeout).
-2. Script matches the INI row (see [Match rules](#match-rules)), focuses the stored UIA field, then `^v` (and **Enter** if you pressed **Y**).
+1. Clipboard → **Win+Alt+Shift+L** → slot key.
+2. Script matches the INI row (see [Match rules](#match-rules)), focuses the stored UIA field, then `^v` and **Enter**.
 3. No field-learn Y/N prompt when a mapping already exists.
 
 ### Picker controls (unchanged)
 
-- **Slot key** — select window (then auto-send banner).
+- **Slot key** — select window (pastes and sends `Enter` immediately).
 - **[R]** then slot — AutoSlot user ignore (process exe); not field learning.
 - **[I]** — manage AutoSlot ignore list.
 - **[M]** — manage/remove main text-field mappings.
