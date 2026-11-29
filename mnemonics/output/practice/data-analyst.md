@@ -1,6 +1,89 @@
 # Data Analyst
 
 <details open>
+<summary><strong>Joey Chestnut Sweating Over a Greasy Databricks Ingestion Stack at a Fourth of July Contest</strong> · Memory Palace 36: Databricks Ingestion Stack · Character: — · 4 beasts · 4 atoms</summary>
+
+_No image_
+
+<p><em>4 beasts · 4 Knowledge Atoms</em></p>
+
+#### Knowledge Atoms
+
+### [Ef] effigy
+
+<img src="../../web/assets/beast-thumbs/effigy.png" alt="effigy" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Lakeflow Connect]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BLakeflow%20Connect%5D&color=9fd4ff" />(magnet) to <img alt="[pull]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpull%5D&color=ffd966" />(rope)] [<img alt="[incremental]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bincremental%5D&color=ffd966" />(staircase) data] [into my <img alt="[lakehouse]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Blakehouse%5D&color=ffd966" />(cabin)] [with pre-built <img alt="[connectors]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bconnectors%5D&color=ffd966" />(plug).] — Note: This easiest hands-off option handles retries, alerts, schema changes, and SCD Type 2 history, works with Unity Catalog and Lakeflow Jobs, feeds medallion tables, and charges only for compute used.
+
+**Quote**
+“Lakeflow Connect: The easiest, hands-off option using pre-built connectors to pull data incrementally into your lakehouse. It automatically handles retries, alerts, schema changes, and historical tracking (SCD Type 2), integrates with Unity Catalog and Lakeflow Jobs, feeds medallion tables, and only charges for the compute used.”
+
+**Character**
+Magneto
+
+**Justification**
+Magneto uses magnetism to pull and connect heavy iron bridges and trains through the air, matching the magnet keyword.
+
+### [Ee] eel
+
+<img src="../../web/assets/beast-thumbs/eel.png" alt="eel" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Lakeflow Declarative Pipelines]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BLakeflow%20Declarative%20Pipelines%5D&color=9fd4ff" />(pipe) to <img alt="[define]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bdefine%5D&color=ffd966" />(blueprint)] [pipeline <img alt="[goals]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bgoals%5D&color=ffd966" />(bullseye)] [while <img alt="[Databricks]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDatabricks%5D&color=ffd966" />(brick)] [handles <img alt="[scaling]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bscaling%5D&color=ffd966" />(accordion)] [and <img alt="[recovery]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Brecovery%5D&color=ffd966" />(bandage).] — Note: This middle-ground option automates scaling and error recovery on its own.
+
+**Quote**
+“Lakeflow Declarative Pipelines: The middle-ground option - you define what the pipeline should do, and Databricks automatically handles scaling and error recovery.”
+
+**Character**
+Super Mario
+
+**Justification**
+Super Mario is an iconic Italian plumber in overalls, directly matching the pipe keyword.
+
+### [Ed] edelweiss
+
+<img src="../../web/assets/beast-thumbs/edelweiss.png" alt="edelweiss" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Structured Streaming]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BStructured%20Streaming%5D&color=9fd4ff" />(water cannon) to <img alt="[write]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bwrite%5D&color=ffd966" />(pen)] [<img alt="[code]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcode%5D&color=ffd966" />(keyboard) for] [near <img alt="[real-time]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Breal-time%5D&color=ffd966" />(stopwatch)] [<img alt="[data]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bdata%5D&color=ffd966" />(scroll) with] [full <img alt="[control]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcontrol%5D&color=ffd966" />(joystick).] — Note: You manage the DIY code yourself.
+
+**Quote**
+“Structured Streaming: The DIY code option for near real-time data - you write and manage the code yourself for full control.”
+
+**Character**
+Blastoise (Pokémon)
+
+**Justification**
+Blastoise (Pokémon) fires high-pressure streams from twin steel water cannons on its shell, matching the water cannon keyword.
+
+### [Ec] echidna
+
+<img src="../../web/assets/beast-thumbs/echidna.png" alt="echidna" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use the <img alt="[Databricks Ingestion Stack]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDatabricks%20Ingestion%20Stack%5D&color=9fd4ff" />(sandwich) to <img alt="[bring]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bbring%5D&color=ffd966" />(wagon)] [<img alt="[data]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bdata%5D&color=ffd966" />(folder) into] [<img alt="[Databricks]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDatabricks%5D&color=ffd966" />(brick) in] [<img alt="[three]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bthree%5D&color=ffd966" />(trident) ways.] — Note: The three ways range from writing your own code to using ready-made connectors.
+
+**Quote**
+“Databricks Ingestion Stack: The 3 ways to bring data into Databricks, ranging from writing your own code to using ready-made connectors.”
+
+**Character**
+Salsicha (Shaggy Rogers - Scooby-Doo)
+
+**Justification**
+Salsicha (Shaggy Rogers - Scooby-Doo) devours a colossal twelve-layer sandwich as his signature object, matching the sandwich keyword.
+
+#### Notes
+
+_No notes._
+
+#### Gallery
+
+_No gallery images._
+
+</details>
+
+<details open>
 <summary><strong>Gordon Ramsay Screaming at Orchestration With Lakeflow Jobs in a Messy Kitchen</strong> · Memory Palace 35: Orchestration With Lakeflow Jobs · Character: — · 3 beasts · 3 atoms</summary>
 
 ![Memory Palace 35](images/data-analyst/35.png)

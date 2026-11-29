@@ -1,18 +1,19 @@
-﻿{"session":"20261129170937","seq":1,"t":29008375,"step":"machine","data":{"computer":"EDUARDO","log":"C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts\\assets\\data\\maps_capture_debug_personal.txt","scriptDir":"C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts","user":"eduev","work":"no"}}
-{"session":"20261129170937","seq":2,"t":29008375,"step":"enter","data":{"desktop":"C:\\Users\\eduev\\OneDrive\\Desktop","dpi":"144","title":"857 R. Santa Margarida Maria Alacoque - Google Maps - Google Chrome"}}
-{"session":"20261129170937","seq":3,"t":29008578,"step":"attach","data":{"hwnd":"2689092","ok":"1"}}
-{"session":"20261129170937","seq":4,"t":29008578,"step":"maximize","data":{"hwnd":"2689092","ok":"1","state":"already"}}
-{"session":"20261129170937","seq":5,"t":29008609,"step":"document","data":{"ok":"1"}}
-{"session":"20261129170937","seq":6,"t":29008625,"step":"collapse_panel","data":{"ok":"0"}}
-{"session":"20261129170937","seq":7,"t":29009375,"step":"hide_chrome","data":{"ok":"1"}}
-{"session":"20261129170937","seq":8,"t":29009578,"step":"session_start","data":{"desktop":"C:\\Users\\eduev\\OneDrive\\Desktop","dpi":"144","isWork":"0","methods":"screen,print,canvas","outPath":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png"}}
-{"session":"20261129170937","seq":9,"t":29009703,"step":"pane","data":{"attempt":"1","b":"2160","h":"1977","l":"0","name":"Street View","ok":"1","r":"3840","t":"183","w":"3840"}}
-{"session":"20261129170937","seq":10,"t":29009703,"step":"rect_fit","data":{"attempt":"1","clientB":"2160","clientL":"0","clientR":"3840","clientT":"0","h":"1977","l":"0","ok":"1","paneH":"1977","paneL":"0","paneT":"183","paneW":"3840","rule":"pane","t":"183","w":"3840"}}
-{"session":"20261129170937","seq":11,"t":29009718,"step":"method_start","data":{"attempt":"1","method":"screen"}}
-{"session":"20261129170937","seq":12,"t":29011187,"step":"copy_from_screen","data":{"err":"","exists":"1","h":"1977","ok":"1","out":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840","x":"0","y":"183"}}
-{"session":"20261129170937","seq":13,"t":29011218,"step":"method_file","data":{"attempt":"1","bytes":"15593755","h":"1977","headerErr":"","method":"screen","src":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840"}}
-{"session":"20261129170937","seq":14,"t":29011218,"step":"commit_start","data":{"dest":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png","minH":"1581","minW":"3072","src":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png"}}
-{"session":"20261129170937","seq":15,"t":29011531,"step":"commit_header","data":{"bytes":"15593755","err":"","h":"1977","ok":"1","w":"3840"}}
-{"session":"20261129170937","seq":16,"t":29011843,"step":"pixel_gate","data":{"blackRatio":"0.008","botBlackPct":"0.0","code":"0","err":"","grad1":"3.81","grad16":"17.12","leftBlackPct":"0.0","reason":"ok","rightBlackPct":"0.4","sharpRatio":"0.223","std":"60.17","topBlackPct":"0.5"}}
-{"session":"20261129170937","seq":17,"t":29012109,"step":"commit_ok","data":{"bytes":"15593755","dest":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png","h":"1977","w":"3840"}}
-{"session":"20261129170937","seq":18,"t":29012593,"step":"saved","data":{"name":"PALACE_QUICK_IMAGE.png","path":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png"}}
+﻿{"session":"20261129173552","seq":1,"t":30583421,"step":"machine","data":{"computer":"EDUARDO","log":"C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts\\assets\\data\\maps_capture_debug_personal.txt","scriptDir":"C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts","user":"eduev","work":"no"}}
+{"session":"20261129173552","seq":2,"t":30583421,"step":"enter","data":{"desktop":"C:\\Users\\eduev\\OneDrive\\Desktop","dpi":"144","title":"857 R. Santa Margarida Maria Alacoque - Google Maps - Google Chrome"}}
+{"session":"20261129173552","seq":3,"t":30583515,"step":"attach","data":{"hwnd":"11275302","ok":"1"}}
+{"session":"20261129173552","seq":4,"t":30583531,"step":"maximize","data":{"hwnd":"11275302","ok":"1","state":"already"}}
+{"session":"20261129173552","seq":5,"t":30583546,"step":"document","data":{"ok":"1"}}
+{"session":"20261129173552","seq":6,"t":30583546,"step":"collapse_panel","data":{"ok":"0"}}
+{"session":"20261129173552","seq":7,"t":30583921,"step":"hide_chrome_detail","data":{"hidden":"55","kept":"2","ok":"1"}}
+{"session":"20261129173552","seq":8,"t":30583921,"step":"hide_chrome","data":{"ok":"1"}}
+{"session":"20261129173552","seq":9,"t":30584140,"step":"session_start","data":{"desktop":"C:\\Users\\eduev\\OneDrive\\Desktop","dpi":"144","isWork":"0","methods":"screen,print,canvas","outPath":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE_03.png"}}
+{"session":"20261129173552","seq":10,"t":30584281,"step":"pane","data":{"attempt":"1","b":"2160","h":"1977","l":"0","name":"Street View","ok":"1","r":"3840","t":"183","w":"3840"}}
+{"session":"20261129173552","seq":11,"t":30584281,"step":"rect_fit","data":{"attempt":"1","clientB":"2160","clientL":"0","clientR":"3840","clientT":"0","h":"1977","l":"0","ok":"1","paneH":"1977","paneL":"0","paneT":"183","paneW":"3840","rule":"pane","t":"183","w":"3840"}}
+{"session":"20261129173552","seq":12,"t":30584281,"step":"method_start","data":{"attempt":"1","method":"screen"}}
+{"session":"20261129173552","seq":13,"t":30585484,"step":"copy_from_screen","data":{"err":"","exists":"1","h":"1977","ok":"1","out":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840","x":"0","y":"183"}}
+{"session":"20261129173552","seq":14,"t":30585500,"step":"method_file","data":{"attempt":"1","bytes":"14647452","h":"1977","headerErr":"","method":"screen","src":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840"}}
+{"session":"20261129173552","seq":15,"t":30585515,"step":"commit_start","data":{"dest":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE_03.png","minH":"1581","minW":"3072","src":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png"}}
+{"session":"20261129173552","seq":16,"t":30585781,"step":"commit_header","data":{"bytes":"14647452","err":"","h":"1977","ok":"1","w":"3840"}}
+{"session":"20261129173552","seq":17,"t":30585968,"step":"pixel_gate","data":{"blackRatio":"0.013","botBlackPct":"0.0","code":"0","err":"","grad1":"4.01","grad16":"21.04","leftBlackPct":"0.0","reason":"ok","rightBlackPct":"0.4","sharpRatio":"0.190","std":"51.12","topBlackPct":"0.5"}}
+{"session":"20261129173552","seq":18,"t":30586218,"step":"commit_ok","data":{"bytes":"14647452","dest":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE_03.png","h":"1977","w":"3840"}}
+{"session":"20261129173552","seq":19,"t":30586843,"step":"saved","data":{"name":"PALACE_QUICK_IMAGE_03.png","path":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE_03.png"}}
