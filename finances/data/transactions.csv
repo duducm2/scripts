@@ -401,3 +401,12 @@ TX408,2026-11-29,Frozen marmitas (food),"352,65",card_expense,CAT_ALIMENTA,ACC_M
 TX409,2026-11-29,Groceries,"87,40",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX410,2026-11-29,Groceries,"74,00",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX411,2026-11-29,New kitchen faucet,"133,19",card_expense,CAT_MATERIAI,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX412,2026-11-29,ConectCar toll booth,"50,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX413,2026-11-29,Materials for new house,"945,00",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
+TX414,2026-11-29,Dumpster (caçamba) rental,"389,00",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
+TX415,2026-11-29,Investment yield,"7,99",income,CAT_INVESTIM,ACC_MERCADOP,,,1,1,,0
+TX416,2026-11-29,Investment yield,"53,45",income,CAT_INVESTIM,ACC_MERCADOP2,,,1,1,,0
+TX417,2026-11-29,Investment yield,"52,04",income,CAT_INVESTIM,ACC_MERCADOP3,,,1,1,,0
+TX418,2026-11-29,Investment yield,"0,26",income,CAT_INVESTIM,ACC_NUBANKMA,,,1,1,,0
+TX419,2026-11-29,Investment yield,"11,79",income,CAT_INVESTIM,ACC_TRANSITI,,,1,1,,0
+TX420,2026-11-29,Investment yield,"16,54",income,CAT_INVESTIM,ACC_99PAY,,,1,1,,0
