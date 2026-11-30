@@ -325,8 +325,31 @@ ClipAngel_OpenNative(letter, targetMon := 0, playSound := true) {
     } finally {
         DetectHiddenWindows prevDetect
     }
-    alreadyHere := WinActive("ahk_id " hwnd) && ClipAngel_IsWindowShown(hwnd) && !ClipAngel_NeedsLayoutCorrection(hwnd)
+    wantAll := (mode = "all")
+    wasShown := ClipAngel_IsWindowShown(hwnd)
+    alreadyHere := WinActive("ahk_id " hwnd) && wasShown && !ClipAngel_NeedsLayoutCorrection(hwnd)
     ClipAngel_ReleaseChordModifiersForSend()
+    if (wasShown) {
+        root := 0
+        try root := UIA.ElementFromHandle(hwnd)
+        catch
+            root := 0
+        curFilter := ClipAngel_UiaGetMarkFilterValue(hwnd, root)
+        if !ClipAngel_MarkFilterMatchesMode(wantAll, curFilter) {
+            if !alreadyHere
+                ClipAngel_ApplyLayoutOnMonitor(hwnd, targetMon)
+            if !ClipAngel_ApplyMarkFilterMode(wantAll, hwnd, root)
+                return ClipAngel_OpenWithMarkFilter(mode)
+            ClipAngel_ClearSearchWithBackspace(hwnd)
+            ClipAngel_FastEnsureRow0(hwnd, root)
+            if playSound {
+                try ScriptSoundPlay(A_ScriptDir "\assets\sounds\clipangel-open.wav")
+                catch {
+                }
+            }
+            return true
+        }
+    }
     if !ClipAngel_PostHotkey(letter, "a")
         return ClipAngel_OpenWithMarkFilter(mode)
     if alreadyHere
