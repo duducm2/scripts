@@ -38,15 +38,12 @@ E-mail: novaodessajec@tjsp.jus.br | Telefones: (19) 3399-4119, (19) 3399-4127 e 
 ℹ️ Custas processuais
 Não há cobrança de custas processuais ou despesas em primeiro grau de jurisdição (Lei nº 9.099/95
 
-🔲 💰 Add R$350 to your private pension plan and R$50 for any emergency
-
-⚡ Realizar exames médicos
+⚡ Agendar o retorno ao médico.
 ℹ️ Unicoo Laboratório
 Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
+ℹ️ "C:\Users\eduev\Meu Drive\02 - Saúde\07 - Exams\02. Exams Nov 2026\getFile.pdf"
 
 🔲 Your medical exams are going to be released on December 2nd
-
-⚡ Comprar mais marmitas do LIV
 
 🔲 Consertar a máquina de lavar roupas.
 
