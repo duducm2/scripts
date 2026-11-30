@@ -204,7 +204,7 @@ Act_EnsureCdpCompanion() {
         return true
     cdpUrl := IS_WORK_ENVIRONMENT
         ? "https://vertexaisearch.cloud.google.com/u/1/eu/home/cid/bcb383f1-26d8-41fd-9a55-623f7e93de92?pli=1"
-        : "https://gemini.google.com/app"
+            : "https://gemini.google.com/app"
     cdpProfile := EnvGet("LOCALAPPDATA") . "\GeminiCDP"
     try {
         whr := ComObject("WinHttp.WinHttpRequest.5.1")
@@ -217,7 +217,9 @@ Act_EnsureCdpCompanion() {
         cdpUp := false
     }
     if (!cdpUp && AiCompanionCDP_GetProcessPids().Count = 0) {
-        try Run('chrome.exe --user-data-dir="' . cdpProfile . '" --remote-debugging-port=9222 --disable-features=CalculateNativeWindowOcclusion --disable-backgrounding-occluded-windows --start-minimized "' . cdpUrl . '"', , "Min")
+        try Run('chrome.exe --user-data-dir="' . cdpProfile .
+            '" --remote-debugging-port=9222 --disable-features=CalculateNativeWindowOcclusion --disable-backgrounding-occluded-windows --start-minimized "' .
+            cdpUrl . '"', , "Min")
         catch {
         }
     }
