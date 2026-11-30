@@ -43,8 +43,6 @@ Não há cobrança de custas processuais ou despesas em primeiro grau de jurisdi
 Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 ℹ️ "C:\Users\eduev\Meu Drive\02 - Saúde\07 - Exams\02. Exams Nov 2026\getFile.pdf"
 
-🔲 Your medical exams are going to be released on December 2nd
-
 🔲 Consertar a máquina de lavar roupas.
 
 ## Job Search
@@ -72,7 +70,7 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ### Vaccination Timetable
 
-🔲 4th Dose V10 + Raiva (2026-11-31)
+⚡ 4th Dose V10 + Raiva (2026-11-31)
 ℹ️ Outdoor Walks
 She will be fully protected and ready for public outdoor walks 15 days after this final round.
 
