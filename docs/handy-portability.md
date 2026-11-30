@@ -2,11 +2,17 @@
 
 Quando o Handy não conseguir baixar modelos no computador Bosch por causa de proxy, atualizar manualmente usando o pacote pronto no Google Drive (`C:\Users\eduev\Meu Drive\16 - Softwares\Handy\`) ou copiando os arquivos do computador pessoal para o computador do trabalho.
 
-> **Atalho rápido (pacote no Google Drive):**  
+> **Fluxo validado (PC pessoal → Google Drive → PC Bosch):**  
 > Em `C:\Users\eduev\Meu Drive\16 - Softwares\Handy\` já estão `App\`, `AppData\`, `Models\` (os 2 modelos atuais) e `Restore-HandyOnWorkPC.ps1`. No computador do trabalho, depois que o Google Drive terminar de sincronizar a pasta, rode:
 > ```powershell
 > powershell -ExecutionPolicy Bypass -File ".\Restore-HandyOnWorkPC.ps1"
 > ```
+>
+> **Quando trocar de modelos no futuro (atualizar o pacote no PC pessoal):**
+> 1. Baixar/testar os novos modelos no Handy do PC pessoal.
+> 2. Atualizar `C:\Users\eduev\Meu Drive\16 - Softwares\Handy\Models\` copiando apenas as pastas `models--handy-computer--*` desejadas de `C:\Users\eduev\.cache\huggingface\hub\` (e apagar modelos antigos de `Models\` para não sincronizar GBs desnecessários).
+> 3. Se o Handy ou as configs mudaram, atualizar `App\` (de `OneDrive\Documentos\Handy`) e `AppData\` (`%AppData%\com.pais.handy` e `%LocalAppData%\com.pais.handy`).
+> 4. No PC do trabalho, esperar o Google Drive sincronizar e rodar `Restore-HandyOnWorkPC.ps1` novamente. *(Não colocar modelos `.gguf` no repo Git `scripts` — o GitHub bloqueia arquivos > 100 MB.)*
 
 ### Modelos atuais (linha de 2 modelos)
 
