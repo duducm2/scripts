@@ -31,6 +31,8 @@ class ConvertToTaskPromptTest(unittest.TestCase):
             section="Outreach",
         )
         self.assertTrue(text.startswith("DATA OUTPUT CONTRACT"))
+        self.assertIn("Deliver as exactly ONE fenced text (or unlabeled) code block", text)
+        self.assertIn("Do not use a download chip as the primary deliverable", text)
         self.assertIn("DELIVERY MANDATE", text)
         self.assertIn("TASK_PACK.txt", text)
         self.assertIn("===FILE: TASK_TASKS.csv===", text)

@@ -24,12 +24,14 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 _STORE: TaskStore | None = None
 _CONVERT_TO_TASK_NAME = "convert-to-task.txt"
 _TASK_FILTERS = ("work", "personal", "habits")
-# Same preamble Prompt Manager prepends when ExpectsDataOutput=1 and DataOutputFormat=file.
-_DATA_OUTPUT_CONTRACT_FILE = (
+# Same preamble Prompt Manager prepends when ExpectsDataOutput=1 and DataOutputFormat=code.
+_DATA_OUTPUT_CONTRACT_CODE = (
     "DATA OUTPUT CONTRACT (mandatory — from prompt manager):\n"
-    "This prompt expects structured data. Deliver as a downloadable .txt file "
-    "(preferred name from the prompt body; gemini-code-….txt with the same markers is OK). "
-    "Do not claim a disk/Desktop/Downloads save. Do not use a chat code fence as the primary deliverable.\n\n"
+    "This prompt expects structured data. Deliver as exactly ONE fenced text (or unlabeled) code block "
+    "whose entire body is the pack (use the pack markers from the prompt body). "
+    "Extension convention is .txt when the human saves it. "
+    "Do not claim a disk/Desktop/Downloads save. "
+    "Do not use a download chip as the primary deliverable for this turn.\n\n"
 )
 
 
@@ -136,7 +138,7 @@ def build_convert_to_task_clipboard(
     if not body:
         raise FileNotFoundError(str(path))
     target = format_target_project(title, filt, section)
-    return _DATA_OUTPUT_CONTRACT_FILE + target + "\n\n" + body + "\n\n" + target
+    return _DATA_OUTPUT_CONTRACT_CODE + target + "\n\n" + body + "\n\n" + target
 
 
 def get_store(data_dir: Path) -> TaskStore:
