@@ -2139,8 +2139,8 @@ HotkeyCopy_DoClipAngelEdit() {
 ; isCode: true for double-tap code copy (omits Read aloud). Returns flow gen for the copy worker.
 HotkeyCopy_ShowIntentBanner(isCode := false, originHwnd := 0, companion := "") {
     global g_HotkeyCopy_Flow, g_HotkeyCopy_PostCopyContext
-    if (companion = "") {
-        try companion := ResolveGlobalAICompanion()
+    if (!isCode && companion = "") {
+        try companion := ResolveGlobalAICompanionFast()
         catch {
             companion := ""
         }
@@ -2197,6 +2197,23 @@ HotkeyCopy_ShowIntentBanner(isCode := false, originHwnd := 0, companion := "") {
         true,
         true)
     return gen
+}
+
+; Upgrade an active 1x message banner to 2x code mode in place (no GUI destroy/recreate).
+HotkeyCopy_UpgradeIntentBannerToCode() {
+    global g_HotkeyCopy_Flow, g_HotkeyCopy_PostCopyContext, g_StandardLoadingBarIsKeysOverlay
+    if (!g_HotkeyCopy_Flow.active || g_HotkeyCopy_Flow.choice != "" || !g_StandardLoadingBarIsKeysOverlay)
+        return false
+    g_HotkeyCopy_Flow.isCode := true
+    g_HotkeyCopy_PostCopyContext.isCode := true
+    timeoutMs := 5000
+    try timeoutMs := D2C_SUBMIT_MENU_TIMEOUT_MS
+    catch {
+        timeoutMs := 5000
+    }
+    title := "❓ Copy code — what next? (5s)"
+    pk := "[P] Copy  [D] Display  [Y] Desktop  [7] Paste Desktop  [F] Favorite  [I] Import  [W] Paste window  [O] Clip Angel  [N] No"
+    return StandardLoadingBar_UpdateKeysOverlay(title, pk, ["R", "r"], timeoutMs)
 }
 
 ; Back-compat name → intent banner (copy still starts only after a destination key).

@@ -170,9 +170,11 @@ HotkeyCopy_RunIntentFlow(isCode := false, gen := 0) {
     originHwnd := 0
     try originHwnd := WinGetID("A")
     companion := ""
-    try companion := ResolveGlobalAICompanion()
-    catch {
-        companion := ""
+    if (!isCode) {
+        try companion := ResolveGlobalAICompanionFast()
+        catch {
+            companion := ""
+        }
     }
     if (gen != 0 && gen != g_HotkeyCopy_BannerGen)
         return
@@ -269,10 +271,11 @@ HotkeyCopy_TryUpgradeToCode() {
         SetTimer(g_HotkeyCopy_DoubleTapTimer, 0)
         g_HotkeyCopy_DoubleTapTimer := 0
     }
-    ; Supersede the in-flight message banner (it may still be resolving the companion).
+    ; Supersede the in-flight message banner (it may still be resolving or not yet shown).
     g_HotkeyCopy_BannerGen += 1
     codeGen := g_HotkeyCopy_BannerGen
-    SetTimer((*) => HotkeyCopy_RunIntentFlow(true, codeGen), -1)
+    if (!HotkeyCopy_UpgradeIntentBannerToCode())
+        HotkeyCopy_RunIntentFlow(true, codeGen)
     return true
 }
 
@@ -319,10 +322,9 @@ class HotkeyCopy_DoubleTapTimerObj {
     }
     g_HotkeyCopy_DoubleTapTimer := ObjBindMethod(HotkeyCopy_DoubleTapTimerObj, "OnSingleTapTimeout")
     SetTimer(g_HotkeyCopy_DoubleTapTimer, -thresholdMs)
-    ; Next tick, not this hotkey thread: ShowWithKeys drops the chord, which would swallow the second tap.
     g_HotkeyCopy_BannerGen += 1
     msgGen := g_HotkeyCopy_BannerGen
-    SetTimer((*) => HotkeyCopy_RunIntentFlow(false, msgGen), -1)
+    HotkeyCopy_RunIntentFlow(false, msgGen)
 }
 
 ; Custom message so WindowManagement.ahk can trigger copy without Send (Send does not trigger hotkeys in another script).

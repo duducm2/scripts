@@ -30,6 +30,7 @@ global g_StandardLoadingBarIsKeysOverlay := false
 global g_StandardLoadingBarChordKeyCb := ""
 global g_StandardLoadingBarKeysHotkeys := []
 global g_StandardLoadingBarKeysTimeoutTimer := ""
+global g_StandardLoadingBarKeysTimeoutCb := ""
 global g_StandardLoadingBarBorderGui := 0
 ; HWNDs shown by the reader. Close sweeps these even if the Gui ref was already dropped.
 global g_StandardLoadingBarOwnedHwnds := []
@@ -427,6 +428,62 @@ StandardLoadingBar_Update(state := "", barColor := "") {
         catch {
         }
     }
+}
+
+; Update an active ShowWithKeys banner in place (avoids destroying/recreating GUIs and hotkeys on 1x -> 2x tap).
+StandardLoadingBar_UpdateKeysOverlay(state := "", promptKeys := "", removeKeys := "", timeoutMs := 0) {
+    global g_StandardLoadingBarIsKeysOverlay, g_StandardLoadingBarGui
+    global g_StandardLoadingBarKeysHotkeys, g_StandardLoadingBarKeysPollCallbacks, g_StandardLoadingBarKeysPollPrev
+    global g_StandardLoadingBarKeysTimeoutTimer, g_StandardLoadingBarKeysTimeoutCb, g_StandardLoadingBarTimedProgressDurationMs
+    if (!g_StandardLoadingBarIsKeysOverlay || !IsObject(g_StandardLoadingBarGui))
+        return false
+    try {
+        if (state != "" && g_StandardLoadingBarGui.Controls.Length >= 1)
+            g_StandardLoadingBarGui.Controls[1].Text := state
+        if (promptKeys != "" && g_StandardLoadingBarGui.Controls.Length >= 2)
+            g_StandardLoadingBarGui.Controls[2].Text := promptKeys
+    } catch {
+        return false
+    }
+    if (IsObject(removeKeys)) {
+        removeMap := Map()
+        for rk in removeKeys
+            removeMap[StrLower(rk)] := true
+        keptHotkeys := []
+        for hk in g_StandardLoadingBarKeysHotkeys {
+            bare := RegExReplace(hk, "^\$\*")
+            if (removeMap.Has(StrLower(bare))) {
+                try Hotkey(hk, "Off")
+                catch {
+                }
+            } else {
+                keptHotkeys.Push(hk)
+            }
+        }
+        g_StandardLoadingBarKeysHotkeys := keptHotkeys
+        for keyName in g_StandardLoadingBarKeysPollCallbacks.Clone() {
+            if (removeMap.Has(StrLower(keyName))) {
+                try g_StandardLoadingBarKeysPollCallbacks.Delete(keyName)
+                catch {
+                }
+                try g_StandardLoadingBarKeysPollPrev.Delete(keyName)
+                catch {
+                }
+            }
+        }
+    }
+    if (timeoutMs > 0) {
+        if (IsObject(g_StandardLoadingBarKeysTimeoutTimer)) {
+            try SetTimer(g_StandardLoadingBarKeysTimeoutTimer, 0)
+            catch {
+            }
+        }
+        g_StandardLoadingBarKeysTimeoutTimer := StandardLoadingBar_KeysTimeoutFired.Bind(g_StandardLoadingBarKeysTimeoutCb)
+        SetTimer(g_StandardLoadingBarKeysTimeoutTimer, -timeoutMs)
+        if (g_StandardLoadingBarTimedProgressDurationMs > 0)
+            StandardLoadingBar_StartTimedProgress(timeoutMs)
+    }
+    return true
 }
 
 StandardLoadingBar_CancelHideTimers() {
@@ -1019,24 +1076,27 @@ StandardLoadingBar_ShowWithKeys(state, keyCallbacks, timeoutMs := 0, centerOnHwn
     StandardLoadingBar_StartKeysSelectionPoll(keyCallbacks)
 
     ; Consume mid-setup presses: down now but was up at entry — user pressed during GUI create / arming.
-    if (!StandardLoadingBar_KeysSelectionModifiersDown()) {
-        try {
-            for keyName, cb in keyCallbacks {
-                if (!cb || !g_StandardLoadingBarIsKeysOverlay)
-                    continue
-                knL := StrLower(Trim(keyName))
-                if (knL = "escape" || knL = "*escape")
-                    continue
-                isDown := StandardLoadingBar_KeysSelectionKeyDown(keyName)
-                wasAtEntry := entryDown.Has(keyName) ? entryDown[keyName] : false
-                if (isDown && !wasAtEntry) {
-                    StandardLoadingBar_KeyWrapper(keyName, cb)
-                    if (!g_StandardLoadingBarIsKeysOverlay)
-                        return
-                }
+    ; Match KeyWrapper: allow non-P, non-Ctrl destination keys even while Win/Alt/Shift are still settling.
+    try {
+        modsDown := StandardLoadingBar_KeysSelectionModifiersDown()
+        ctrlDown := modsDown && GetKeyState("Ctrl", "P")
+        for keyName, cb in keyCallbacks {
+            if (!cb || !g_StandardLoadingBarIsKeysOverlay)
+                continue
+            knL := StrLower(Trim(keyName))
+            if (knL = "escape" || knL = "*escape")
+                continue
+            if (modsDown && (ctrlDown || knL = "p"))
+                continue
+            isDown := StandardLoadingBar_KeysSelectionKeyDown(keyName)
+            wasAtEntry := entryDown.Has(keyName) ? entryDown[keyName] : false
+            if (isDown && !wasAtEntry) {
+                StandardLoadingBar_KeyWrapper(keyName, cb)
+                if (!g_StandardLoadingBarIsKeysOverlay)
+                    return
             }
-        } catch {
         }
+    } catch {
     }
 
     ; Default behavior keeps key capture reliable by activating the overlay.
@@ -1055,6 +1115,7 @@ StandardLoadingBar_ShowWithKeys(state, keyCallbacks, timeoutMs := 0, centerOnHwn
     catch {
     }
 
+    g_StandardLoadingBarKeysTimeoutCb := timeoutCallback
     if (timeoutMs > 0) {
         ; Store the BoundFunc itself — SetTimer's return value is empty in v2, so
         ; CloseKeysOverlay must cancel this same object (logs: stale 6s timeout killed the next preview).

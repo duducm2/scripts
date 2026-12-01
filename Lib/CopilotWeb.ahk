@@ -110,6 +110,57 @@ ResolveGlobalAICompanion() {
     return "enterprise"
 }
 
+; Zero-UIA companion hint for latency-sensitive UI (e.g. #!+p intent banner).
+; Checks cached HWNDs and Chrome window titles only; falls back to "enterprise" at work.
+ResolveGlobalAICompanionFast() {
+    global IS_WORK_ENVIRONMENT, g_CopilotWebCachedHwnd
+    if (!IS_WORK_ENVIRONMENT)
+        return "gemini"
+    try {
+        global g_GeminiEnterpriseCachedHwnd
+        if (IsSet(g_GeminiEnterpriseCachedHwnd) && g_GeminiEnterpriseCachedHwnd && WinExist("ahk_id " g_GeminiEnterpriseCachedHwnd)) {
+            if (GeminiEnterprise_TitleMatches(WinGetTitle("ahk_id " g_GeminiEnterpriseCachedHwnd)))
+                return "enterprise"
+        }
+    } catch {
+    }
+    try {
+        if (IsSet(g_CopilotWebCachedHwnd) && g_CopilotWebCachedHwnd && WinExist("ahk_id " g_CopilotWebCachedHwnd)) {
+            if (CopilotWeb_TitleMatchesCopilot(WinGetTitle("ahk_id " g_CopilotWebCachedHwnd)))
+                return "copilot"
+        }
+    } catch {
+    }
+    try {
+        activeHwnd := WinExist("A")
+        if (activeHwnd && CopilotWeb_IsChromeHwnd(activeHwnd)) {
+            activeTitle := WinGetTitle("ahk_id " activeHwnd)
+            if (GeminiEnterprise_TitleMatches(activeTitle))
+                return "enterprise"
+            if (CopilotWeb_TitleMatchesCopilot(activeTitle))
+                return "copilot"
+        }
+    } catch {
+    }
+    try {
+        for h in WinGetList("ahk_exe chrome.exe") {
+            title := ""
+            try title := WinGetTitle("ahk_id " h)
+            if (title = "")
+                continue
+            try {
+                if (GeminiEnterprise_TitleMatches(title))
+                    return "enterprise"
+            } catch {
+            }
+            if (CopilotWeb_TitleMatchesCopilot(title))
+                return "copilot"
+        }
+    } catch {
+    }
+    return "enterprise"
+}
+
 UseCopilotWebForGlobalAI() {
     return ResolveGlobalAICompanion() = "copilot"
 }
