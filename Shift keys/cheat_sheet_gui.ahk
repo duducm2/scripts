@@ -171,10 +171,11 @@ ActiveChromeSheetKey() {
 }
 
 ; Mirrors the former sequential if-chain: later assignments override earlier ones; Shopee/Google only when still unset.
+; Chrome PDF Viewer wins immediately so PDFs with site keywords in their title (e.g. "Wikipedia", "Gmail") are not overwritten.
 PickChromeAppSheetKey(chromeTitle) {
-    key := ""
     if IsChromePdfViewerActive()
-        key := "Chrome PDF Viewer"
+        return "Chrome PDF Viewer"
+    key := ""
     ; Contact-titled PWA has no "WhatsApp" in the title; same gate as the Shift hotkeys.
     if (IsWhatsAppShiftActive() || InStr(chromeTitle, "WhatsApp"))
         key := "WhatsApp"

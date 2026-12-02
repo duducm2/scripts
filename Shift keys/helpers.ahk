@@ -119,6 +119,25 @@ Chrome_IsAiCompanionTitle(title) {
     return IsConsumerGeminiChromeTitle(title)
 }
 
+; Container control types worth descending when walking Chrome's outer shell.
+ChromeHotIf_IsContainerType(ct) {
+    return (ct = 50032 || ct = 50033 || ct = 50021 || ct = 50026 || ct = 50025)
+}
+
+; True when a ControlType 50004 (Edit) element is Chrome's Omnibox.
+ChromeHotIf_IsOmniboxEdit(el) {
+    ak := "", name := "", id := "", cls := ""
+    try ak := el.AcceleratorKey
+    try id := el.AutomationId
+    if (ak = "Ctrl+L" || id = "view_1012")
+        return true
+    try cls := el.ClassName
+    if (cls = "OmniboxViewViews")
+        return true
+    try name := el.Name
+    return (InStr(name, "Address and search bar", false) || InStr(name, "Barra de endereço", false))
+}
+
 ; Address bar only. Skips the document so a large Gemini or Copilot page cannot block the hook.
 ; Does not turn Chrome accessibility on.
 ChromeHotIf_OmniboxUrl(hwnd) {
@@ -130,12 +149,18 @@ ChromeHotIf_OmniboxUrl(hwnd) {
         return ""
     if (!IsObject(root))
         return ""
-    return ChromeHotIf_FindOmnibox(root, 0)
+    return ChromeHotIf_FindOmnibox(root, 0, { visited: 0, maxNodes: 80 })
 }
 
-ChromeHotIf_FindOmnibox(el, depth) {
-    if (!IsObject(el) || depth > 8)
+ChromeHotIf_FindOmnibox(el, depth, state := 0) {
+    if (!IsObject(el) || depth > 12)
         return ""
+    if (!IsObject(state))
+        state := { visited: 0, maxNodes: 80 }
+    if (state.visited >= state.maxNodes)
+        return ""
+    state.visited += 1
+
     ct := 0
     try ct := el.ControlType
     catch
@@ -143,18 +168,15 @@ ChromeHotIf_FindOmnibox(el, depth) {
     if (ct = 50030)
         return ""
     if (ct = 50004) {
-        ak := ""
-        name := ""
-        id := ""
-        try ak := el.AcceleratorKey
-        try name := el.Name
-        try id := el.AutomationId
-        if (ak = "Ctrl+L" || id = "view_1012" || InStr(name, "Address and search bar", false)) {
+        if (ChromeHotIf_IsOmniboxEdit(el)) {
             url := ""
             try url := el.Value
             return url
         }
+        return ""
     }
+    if (!ChromeHotIf_IsContainerType(ct))
+        return ""
     kids := 0
     try kids := el.FindAll(UIA.TrueCondition, 2)
     catch
@@ -162,7 +184,7 @@ ChromeHotIf_FindOmnibox(el, depth) {
     if (!IsObject(kids))
         return ""
     for child in kids {
-        found := ChromeHotIf_FindOmnibox(child, depth + 1)
+        found := ChromeHotIf_FindOmnibox(child, depth + 1, state)
         if (found != "")
             return found
     }

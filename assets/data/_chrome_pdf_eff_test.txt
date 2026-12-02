@@ -1,0 +1,5 @@
+chromeActive=0
+pred1=0 ms=0 src=
+pred2_cached=0 ms=0 src=
+chromeWindows=0
+pdfFound=0

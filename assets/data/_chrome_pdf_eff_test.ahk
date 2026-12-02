@@ -4,6 +4,28 @@
 #Include C:\Users\eduev\Meu Drive\17 - Projects\scripts\vendor\UIA-v2\Lib\UIA_Browser.ahk
 #Include C:\Users\eduev\Meu Drive\17 - Projects\scripts\Shift keys\predicates_chrome_pdf.ahk
 
+global USE_CHROME_PDF_SHALLOW_DOC_PROBE := true
+HookTiming_Begin(*) {
+}
+HookTiming_End(*) {
+}
+Chrome_IsAiCompanionTitle(*) => false
+ChromePdf_InvalidateSession() {
+}
+ChromeHotIf_IsContainerType(ct) => (ct = 50032 || ct = 50033 || ct = 50021 || ct = 50026 || ct = 50025)
+ChromeHotIf_IsOmniboxEdit(el) {
+    ak := "", name := "", id := "", cls := ""
+    try ak := el.AcceleratorKey
+    try id := el.AutomationId
+    if (ak = "Ctrl+L" || id = "view_1012")
+        return true
+    try cls := el.ClassName
+    if (cls = "OmniboxViewViews")
+        return true
+    try name := el.Name
+    return (InStr(name, "Address and search bar", false) || InStr(name, "Barra de endereço", false))
+}
+
 outPath := "C:\Users\eduev\Meu Drive\17 - Projects\scripts\assets\data\_chrome_pdf_eff_test.txt"
 try FileDelete outPath
 
@@ -41,39 +63,26 @@ lines.Push("chromeActive=" chromeActive)
 t0 := A_TickCount
 r1 := IsChromePdfViewerActive()
 t1 := A_TickCount - t0
-lines.Push("pred1=" r1 " ms=" t1)
+src1 := g_ChromePdf_LastMatchSource
+lines.Push("pred1=" r1 " ms=" t1 " src=" src1)
 t0 := A_TickCount
 r2 := IsChromePdfViewerActive()
 t2 := A_TickCount - t0
-lines.Push("pred2_cached=" r2 " ms=" t2)
+src2 := g_ChromePdf_LastMatchSource
+lines.Push("pred2_cached=" r2 " ms=" t2 " src=" src2)
 
 chromeList := WinGetList("ahk_exe chrome.exe")
 lines.Push("chromeWindows=" chromeList.Length)
 pdfFound := 0
 for hwnd in chromeList {
-    try {
-        uia := UIA_Browser("ahk_id " hwnd)
-        if (uia.FindElement({ Type: 50030, Value: "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai",
-            matchmode: "Substring" })) {
-            pdfFound := 1
-            lines.Push("pdfHwnd=" hwnd)
-            root := ChromePdf_GetViewerRoot(uia)
-            lines.Push("root=" (root ? 1 : 0))
-            for id in ["fit", "pageSelector", "sidenavToggle", "more"] {
-                typeHint := (id = "pageSelector") ? 50004 : 50000
-                el := ChromePdf_FindByAutomationId(root, id, typeHint)
-                lines.Push(id "=" (el ? 1 : 0))
-            }
-            btn := 0
-            try btn := root.FindFirst({ Type: 50000, Name: "Baixar", cs: false })
-            if (!btn)
-                try btn := root.FindFirst({ Type: 50000, Name: "Download", cs: false })
-            lines.Push("download=" (btn ? 1 : 0))
-            break
-        }
-    } catch as err {
-        lines.Push("probeErr=" err.Message)
-    }
+    title := ""
+    try title := WinGetTitle("ahk_id " hwnd)
+    pt0 := A_TickCount
+    probe := ChromePdf_ProbeWindow(hwnd)
+    pt1 := A_TickCount - pt0
+    lines.Push("probe hwnd=" hwnd " ok=" probe.ok " isPdf=" probe.isPdf " src=" probe.source " ms=" pt1 " title=" SubStr(title, 1, 60))
+    if (probe.isPdf)
+        pdfFound += 1
 }
 lines.Push("pdfFound=" pdfFound)
 

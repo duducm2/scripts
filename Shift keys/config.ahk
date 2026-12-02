@@ -8,6 +8,9 @@
 ; --- Config ---------------------------------------------------------------
 PROMPT_FILE := A_ScriptDir "\\ChatGPT_Prompt.txt"
 global USE_CHROME_PDF_PRESENT_FALLBACK := true
+; Enable shallow RootWebArea direct-child PDF extension probe when omnibox is non-.pdf or hidden.
+; Rollback: set false to restore omnibox-only detection without code revert.
+global USE_CHROME_PDF_SHALLOW_DOC_PROBE := true
 ; Command Palette: "new_window" (copy URL + chrome --new-window) or "detach" (Enter + Shift+W detach)
 global COMMAND_PALETTE_WEB_OPEN_MODE := "new_window"
 
