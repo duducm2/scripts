@@ -412,3 +412,5 @@ TX419,2026-11-29,Investment yield,"11,79",income,CAT_INVESTIM,ACC_TRANSITI,,,1,1
 TX420,2026-11-29,Investment yield,"16,54",income,CAT_INVESTIM,ACC_99PAY,,,1,1,,0
 TX421,2026-12-01,transfer,"3000,00",transfer,,ACC_MERCADOP,,ACC_MERCADOP3,1,1,,0
 TX422,2026-12-01,I spent 33.30 reals with groceries.,"33,30",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX423,2026-12-02,gas,"100,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX424,2026-12-02,mazen for my new house,"63,50",card_expense,CAT_NEWHOUSE,ACC_MERCADOP,CARD_MP,,1,1,,0
