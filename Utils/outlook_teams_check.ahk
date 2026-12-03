@@ -353,23 +353,28 @@ CleanClipboard_RunClipAngelAltPDelete(run, &outStage := "", &outDetail := "") {
         } catch {
         }
 
-        CleanClipboard_UpdateProgress(75, "⏳ " run.attemptTag "[1/2] Selecting all & deleting non-favorites...")
+        deletePasses := 5
         try {
-            ControlSend("^a", , "ahk_id " targetHwnd)
-            Sleep 40
-            if (run.cancelled || CleanClipboard_ShouldAbort(run.sessionId))
-                return false
-            ControlSend("{Delete}", , "ahk_id " targetHwnd)
-            Sleep 50
+            loop deletePasses {
+                if (run.cancelled || CleanClipboard_ShouldAbort(run.sessionId))
+                    return false
+                pct := 55 + Round((A_Index / deletePasses) * 30)
+                CleanClipboard_UpdateProgress(pct, "⏳ " run.attemptTag "[1/2] Selecting all & deleting non-favorites (" A_Index "/" deletePasses ")...")
+                ControlSend("^a", , "ahk_id " targetHwnd)
+                Sleep 40
+                if (run.cancelled || CleanClipboard_ShouldAbort(run.sessionId))
+                    return false
+                ControlSend("{Delete}", , "ahk_id " targetHwnd)
+                Sleep 80
+                ; Defensive: dismiss any confirmation dialog in background if ConfirmationBeforeDelete is ever enabled.
+                try ClipAngel_TryConfirmDeleteDialogOnce(false)
+                catch {
+                }
+            }
         } catch Error as e {
             outStage := "1/2 Delete"
             outDetail := "Background ControlSend failed: " e.Message
             return false
-        }
-
-        ; Defensive: dismiss any confirmation dialog in background if ConfirmationBeforeDelete is ever enabled.
-        try ClipAngel_TryConfirmDeleteDialogOnce(false)
-        catch {
         }
 
         ok := true
