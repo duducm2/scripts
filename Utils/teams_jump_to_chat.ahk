@@ -19,16 +19,84 @@ TeamsJump_IsProcessRunning() {
     return false
 }
 
+TeamsJump_DebugLog(msg) {
+    try {
+        logPath := A_Temp . "\teams_jump.log"
+        if (FileExist(logPath) && FileGetSize(logPath) > 262144)
+            try FileDelete(logPath)
+        ts := FormatTime(, "yyyy-MM-dd HH:mm:ss") . "." . Format("{:03}", Mod(A_TickCount, 1000))
+        FileAppend(ts . " | " . msg . "`n", logPath, "UTF-8")
+    } catch {
+    }
+}
+
+; Fold diacritics (e.g. "Débora" -> "debora") and collapse whitespace for accent-insensitive matching.
+TeamsJump_NormalizeForMatch(text) {
+    s := Trim(String(text))
+    if (s = "")
+        return ""
+    out := ""
+    try {
+        ; NormalizationD = 2 (NFD decomposes accented chars into base + combining mark).
+        reqLen := DllCall("Normaliz.dll\NormalizeString", "Int", 2, "WStr", s, "Int", -1, "Ptr", 0, "Int", 0, "Int")
+        if (reqLen > 0) {
+            buf := Buffer(reqLen * 2, 0)
+            written := DllCall("Normaliz.dll\NormalizeString", "Int", 2, "WStr", s, "Int", -1, "Ptr", buf, "Int", reqLen, "Int")
+            if (written > 0)
+                out := StrGet(buf, "UTF-16")
+        }
+    } catch {
+        out := ""
+    }
+    if (out != "") {
+        out := RegExReplace(out, "[\x{0300}-\x{036f}]", "")
+    } else {
+        out := s
+        static accentMap := Map(
+            "á", "a", "à", "a", "â", "a", "ã", "a", "ä", "a", "å", "a",
+            "Á", "a", "À", "a", "Â", "a", "Ã", "a", "Ä", "a", "Å", "a",
+            "é", "e", "è", "e", "ê", "e", "ë", "e",
+            "É", "e", "È", "e", "Ê", "e", "Ë", "e",
+            "í", "i", "ì", "i", "î", "i", "ï", "i",
+            "Í", "i", "Ì", "i", "Î", "i", "Ï", "i",
+            "ó", "o", "ò", "o", "ô", "o", "õ", "o", "ö", "o",
+            "Ó", "o", "Ò", "o", "Ô", "o", "Õ", "o", "Ö", "o",
+            "ú", "u", "ù", "u", "û", "u", "ü", "u",
+            "Ú", "u", "Ù", "u", "Û", "u", "Ü", "u",
+            "ç", "c", "Ç", "c", "ñ", "n", "Ñ", "n"
+        )
+        for k, v in accentMap
+            out := StrReplace(out, k, v, true)
+    }
+    out := StrLower(out)
+    out := RegExReplace(out, "\s+", " ")
+    return Trim(out)
+}
+
+TeamsJump_IsMeetingOrOverlayTitle(title) {
+    if (!title)
+        return true
+    if InStr(title, "Sharing control bar |")
+        return true
+    if InStr(title, "Microsoft Teams meeting") || InStr(title, "Reunião do Microsoft Teams")
+        return true
+    if InStr(title, "Modo de exibição compacto da reunião")
+        return true
+    if InStr(title, "Meeting join |") || InStr(title, "Ingressar na reunião |") || InStr(title, "Entrar na reunião |")
+        return true
+    return false
+}
+
 ; Returns a visible Teams HWND suitable for generic navigation (chat/search), or 0.
 TeamsJump_ResolveMainHwnd() {
     for proc in TeamsJump_Processes() {
         for hwnd in WinGetList("ahk_exe " proc) {
             try {
                 title := Trim(WinGetTitle(hwnd))
-                if (!title)
+                if (TeamsJump_IsMeetingOrOverlayTitle(title))
                     continue
-                if InStr(title, "Sharing control bar |")
-                    continue
+                if InStr(title, "Chat |") || InStr(title, "Bate-papo |")
+                    return hwnd
                 if (RegExMatch(title, "i)\| Microsoft Teams") || title = "Microsoft Teams")
                     return hwnd
             } catch {
@@ -37,6 +105,58 @@ TeamsJump_ResolveMainHwnd() {
         }
     }
     return 0
+}
+
+; Finds a hidden Teams main window (e.g. minimized to system tray).
+TeamsJump_FindHiddenMainHwnd() {
+    prevDetect := A_DetectHiddenWindows
+    DetectHiddenWindows(true)
+    try {
+        for proc in TeamsJump_Processes() {
+            for hwnd in WinGetList("ahk_exe " proc) {
+                try {
+                    title := Trim(WinGetTitle("ahk_id " hwnd))
+                    if (TeamsJump_IsMeetingOrOverlayTitle(title))
+                        continue
+                    if (InStr(title, "Chat |") || InStr(title, "Bate-papo |")
+                        || RegExMatch(title, "i)\| Microsoft Teams") || title = "Microsoft Teams")
+                        return hwnd
+                } catch {
+                    continue
+                }
+            }
+        }
+    } finally {
+        DetectHiddenWindows(prevDetect)
+    }
+    return 0
+}
+
+; Wakes tray-hidden Teams or launches Teams if not running. Returns visible HWND if immediately available, else 0.
+TeamsJump_WakeOrLaunch(allowFocus := true) {
+    hwnd := TeamsJump_ResolveMainHwnd()
+    if (hwnd > 0)
+        return hwnd
+    hiddenHwnd := TeamsJump_FindHiddenMainHwnd()
+    if (hiddenHwnd > 0) {
+        TeamsJump_DebugLog("WakeOrLaunch: found hidden hwnd=" . hiddenHwnd . " allowFocus=" . (allowFocus ? "1" : "0"))
+        try {
+            if (allowFocus) {
+                WinShow("ahk_id " hiddenHwnd)
+                if (WinGetMinMax("ahk_id " hiddenHwnd) = -1)
+                    WinRestore("ahk_id " hiddenHwnd)
+            } else {
+                DllCall("user32\ShowWindow", "ptr", hiddenHwnd, "int", 4) ; SW_SHOWNOACTIVATE
+            }
+        } catch {
+        }
+        hwnd := TeamsJump_ResolveMainHwnd()
+        if (hwnd > 0)
+            return hwnd
+    }
+    TeamsJump_DebugLog("WakeOrLaunch: running TeamsJump_Run (processRunning=" . (TeamsJump_IsProcessRunning() ? "1" : "0") . ")")
+    TeamsJump_Run()
+    return TeamsJump_ResolveMainHwnd()
 }
 
 TeamsJump_ResolvePath() {
@@ -117,7 +237,7 @@ TeamsJump_IsSearchOrGoToElement(fe) {
         if (aid = knownAid)
             return true
     }
-    for kw in ["search", "pesquisar", "go to", "ir para", "ctrl+g", "ctrl+e"] {
+    for kw in ["search", "pesquisar", "buscar", "go to", "ir para", "ctrl+g", "ctrl+e"] {
         if (InStr(name, kw))
             return true
     }
@@ -243,6 +363,12 @@ TeamsJump_WaitUntilGoToReady(&hwnd, &gotoAlreadyOpen, timeoutMs := 30000) {
             if (fresh > 0)
                 hwnd := fresh
             if (hwnd > 0 && WinExist("ahk_id " hwnd)) {
+                ; Restore minimized Teams immediately so WebView2/Chromium hydrates UIA without a 12s stall.
+                try {
+                    if (WinGetMinMax("ahk_id " hwnd) = -1)
+                        WinRestore("ahk_id " hwnd)
+                } catch {
+                }
                 ; Only activate Teams once UIA confirms the search UI is hydrated (or after 12s fallback).
                 if (TeamsJump_IsUiHydrated(hwnd) || (A_TickCount - start) >= 12000) {
                     if (TeamsJump_ActivateWindowWithRetry(hwnd, 2, 300) && TeamsJump_ProbeGoToField()) {
@@ -262,55 +388,77 @@ TeamsJump_WaitUntilGoToReady(&hwnd, &gotoAlreadyOpen, timeoutMs := 30000) {
 }
 
 TeamsJump_ActivateWindowWithRetry(hwnd, attempts := 3, waitMs := 300) {
-    if (!hwnd || hwnd <= 0 || !WinExist("ahk_id " hwnd)) {
-        try ShowCenteredOverlay_Utils("❌ Error: Target window not found.", 2000, BANNER_ACCENT_ERROR)
-        catch {
-        }
+    if (!hwnd || hwnd <= 0 || !WinExist("ahk_id " hwnd))
         return false
-    }
-    originalState := ""
+
     try {
-        originalState := WinGetMinMax(hwnd)
-        if !(originalState = -1 || originalState = 0 || originalState = 1)
-            originalState := ""
+        pid := WinGetPID("ahk_id " hwnd)
+        if (pid)
+            DllCall("AllowSetForegroundWindow", "UInt", pid)
     } catch {
-        originalState := ""
     }
+
     loop attempts {
+        attachedFg := false
+        attachedTgt := false
+        targetTid := 0
+        fgTid := 0
+        curTid := DllCall("GetCurrentThreadId", "UInt")
         try {
-            if (originalState = -1) {
-                WinRestore(hwnd)
-                Sleep 100
+            targetTid := DllCall("GetWindowThreadProcessId", "Ptr", hwnd, "UInt*", 0, "UInt")
+            fg := DllCall("GetForegroundWindow", "Ptr")
+            if (fg)
+                fgTid := DllCall("GetWindowThreadProcessId", "Ptr", fg, "UInt*", 0, "UInt")
+            if (fgTid && fgTid != curTid)
+                attachedFg := !!DllCall("AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 1)
+            if (targetTid && targetTid != curTid && targetTid != fgTid)
+                attachedTgt := !!DllCall("AttachThreadInput", "UInt", curTid, "UInt", targetTid, "Int", 1)
+
+            try WinShow("ahk_id " hwnd)
+            catch {
             }
-            WinActivate(hwnd)
-            if WinWaitActive("ahk_id " hwnd, , waitMs / 1000)
-                return true
-        } catch {
-            try ShowCenteredOverlay_Utils("❌ Error: Target window not found.", 2000, BANNER_ACCENT_ERROR)
-        }
-        try {
-            if (originalState = -1) {
-                DllCall("ShowWindow", "Ptr", hwnd, "Int", 9)
-                Sleep 100
+            try {
+                if (WinGetMinMax("ahk_id " hwnd) = -1 || DllCall("IsIconic", "Ptr", hwnd)) {
+                    WinRestore("ahk_id " hwnd)
+                    Sleep 80
+                }
+            } catch {
             }
-            DllCall("SetForegroundWindow", "Ptr", hwnd)
+
+            WinActivate("ahk_id " hwnd)
             if WinWaitActive("ahk_id " hwnd, , waitMs / 1000)
                 return true
-        } catch {
-            try ShowCenteredOverlay_Utils("❌ Error: Target window not found.", 2000, BANNER_ACCENT_ERROR)
-        }
-        try {
-            DllCall("BringWindowToTop", "Ptr", hwnd)
-            Sleep 100
-            WinActivate(hwnd)
+
+            try DllCall("SwitchToThisWindow", "Ptr", hwnd, "Int", 1)
+            try DllCall("SetForegroundWindow", "Ptr", hwnd)
+            try DllCall("BringWindowToTop", "Ptr", hwnd)
+            WinActivate("ahk_id " hwnd)
             if WinWaitActive("ahk_id " hwnd, , waitMs / 1000)
                 return true
+
+            ; Last-resort z-order nudge when foreground lock resists WinActivate.
+            try {
+                WinSetAlwaysOnTop("On", "ahk_id " hwnd)
+                Sleep 30
+                WinSetAlwaysOnTop("Off", "ahk_id " hwnd)
+                WinActivate("ahk_id " hwnd)
+                if WinWaitActive("ahk_id " hwnd, , waitMs / 1000)
+                    return true
+            } catch {
+            }
         } catch {
-            try ShowCenteredOverlay_Utils("❌ Error: Target window not found.", 2000, BANNER_ACCENT_ERROR)
+        } finally {
+            try {
+                if (attachedTgt && targetTid)
+                    DllCall("AttachThreadInput", "UInt", curTid, "UInt", targetTid, "Int", 0)
+                if (attachedFg && fgTid)
+                    DllCall("AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 0)
+            } catch {
+            }
         }
-        Sleep 200
+        Sleep 150
     }
-    return false
+    return !!WinActive("ahk_id " hwnd)
 }
 
 TeamsJump_EnsureVisibleNoActivate(hwnd) {
@@ -512,6 +660,97 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
     return false
 }
 
+TeamsJump_GetCandidateText(item) {
+    parts := []
+    try {
+        n := Trim(item.Name)
+        if (n != "")
+            parts.Push(n)
+    } catch {
+    }
+    try {
+        fd := Trim(item.FullDescription)
+        if (fd != "")
+            parts.Push(fd)
+    } catch {
+    }
+    if (parts.Length = 0) {
+        try {
+            texts := item.FindAll({ ControlType: "Text" })
+            for t in texts {
+                try {
+                    tn := Trim(t.Name)
+                    if (tn != "")
+                        parts.Push(tn)
+                } catch {
+                }
+            }
+        } catch {
+        }
+    }
+    joined := ""
+    for p in parts
+        joined .= (joined != "" ? " " : "") . p
+    return joined
+}
+
+TeamsJump_IsSearchActionRow(normText) {
+    if (normText = "")
+        return true
+    for prefix in ["search for ", "pesquisar ", "buscar ", "see all results", "ver todos os resultados", "press enter"] {
+        if (InStr(normText, prefix) = 1 || InStr(normText, prefix))
+            return true
+    }
+    return false
+}
+
+TeamsJump_ClickItemAndVerify(hwndTeams, item) {
+    ; Prefer Invoke() or Click() and verify that search focus/dropdown actually transitions.
+    try {
+        item.Invoke()
+        Sleep 220
+        if (!TeamsJump_ReadFocus().isNamedSearch)
+            return true
+    } catch {
+    }
+    try {
+        item.Click("left")
+        Sleep 220
+        if (!TeamsJump_ReadFocus().isNamedSearch)
+            return true
+    } catch {
+    }
+    try {
+        rect := item.BoundingRectangle
+        if (IsObject(rect) && (rect.r > rect.l) && (rect.b > rect.t)) {
+            cx := Round((rect.l + rect.r) / 2)
+            cy := Round((rect.t + rect.b) / 2)
+            prevMode := A_CoordModeMouse
+            CoordMode("Mouse", "Screen")
+            try {
+                Click(cx, cy)
+            } finally {
+                CoordMode("Mouse", prevMode)
+            }
+            Sleep 220
+            if (!TeamsJump_ReadFocus().isNamedSearch)
+                return true
+        }
+    } catch {
+    }
+    try {
+        item.Select()
+        Sleep 80
+        if (WinActive("ahk_id " hwndTeams))
+            Send "{Enter}"
+        Sleep 180
+        if (!TeamsJump_ReadFocus().isNamedSearch)
+            return true
+    } catch {
+    }
+    return false
+}
+
 ; Gate 4: Wait for search results to populate and click/invoke the matching contact item.
 TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000) {
     if (!hwndTeams || Trim(contact) = "")
@@ -519,16 +758,34 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000) {
     root := TeamsJump_AttachUiaRoot(hwndTeams)
     if (!root)
         return false
-    tokens := StrSplit(StrLower(Trim(contact)), " ")
+    normContact := TeamsJump_NormalizeForMatch(contact)
+    tokens := StrSplit(normContact, " ")
+
+    searchRect := 0
+    try {
+        searchEl := TeamsJump_FindSearchElement(root)
+        if (searchEl)
+            searchRect := searchEl.BoundingRectangle
+    } catch {
+        searchRect := 0
+    }
+
     deadline := A_TickCount + timeoutMs
     while (A_TickCount < deadline) {
-        for ct in ["ListItem", "MenuItem", "Option", "TreeItem"] {
+        bestDropdown := 0
+        bestFallback := 0
+        for ct in ["ListItem", "MenuItem", "DataItem", "TreeItem", "Button"] {
             try {
                 items := root.FindAll({ ControlType: ct })
                 for item in items {
-                    nm := ""
-                    try nm := StrLower(item.Name)
-                    if (nm = "")
+                    try {
+                        if (item.IsOffscreen)
+                            continue
+                    } catch {
+                    }
+                    rawText := TeamsJump_GetCandidateText(item)
+                    nm := TeamsJump_NormalizeForMatch(rawText)
+                    if (nm = "" || TeamsJump_IsSearchActionRow(nm))
                         continue
                     allMatch := true
                     for tok in tokens {
@@ -537,58 +794,80 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000) {
                             break
                         }
                     }
-                    if (allMatch) {
+                    if (!allMatch)
+                        continue
+
+                    inDropdown := false
+                    if (IsObject(searchRect)) {
                         try {
-                            item.Invoke()
-                            return true
+                            ir := item.BoundingRectangle
+                            if (IsObject(ir) && ir.t >= (searchRect.b - 6) && ir.t <= (searchRect.b + 520))
+                                inDropdown := true
                         } catch {
-                            try {
-                                item.Select()
-                                return true
-                            } catch {
-                                try {
-                                    item.Click()
-                                    return true
-                                } catch {
-                                }
-                            }
                         }
+                    }
+                    if (inDropdown) {
+                        bestDropdown := item
+                        break 2
+                    } else if (!bestFallback) {
+                        bestFallback := item
                     }
                 }
             } catch {
             }
         }
+        chosen := bestDropdown ? bestDropdown : bestFallback
+        if (chosen) {
+            TeamsJump_DebugLog("SelectSearchResult: matched candidate (dropdown=" . (bestDropdown ? "1" : "0") . ") contact=" . contact)
+            if (TeamsJump_ClickItemAndVerify(hwndTeams, chosen))
+                return true
+        }
         Sleep 100
     }
+    TeamsJump_DebugLog("SelectSearchResult: timed out for contact=" . contact)
     return false
 }
 
 ; Gate 5: Confirm Teams actually navigated to the contact's chat (Go-To closed, title or composer ready).
-TeamsJump_WaitUntilChatOpened(hwndTeams, contact, timeoutMs := 3500) {
+TeamsJump_WaitUntilChatOpened(hwndTeams, contact, timeoutMs := 3500, initialTitle := "") {
+    normContact := TeamsJump_NormalizeForMatch(contact)
     firstTok := ""
-    for tok in StrSplit(StrLower(Trim(contact)), " ") {
+    for tok in StrSplit(normContact, " ") {
         if (tok != "") {
             firstTok := tok
             break
         }
     }
+    normInitialTitle := TeamsJump_NormalizeForMatch(initialTitle)
     deadline := A_TickCount + timeoutMs
-    sentFallbackEnter := false
+    sentFallbackKey := false
     while (A_TickCount < deadline) {
-        try {
-            title := StrLower(WinGetTitle("ahk_id " hwndTeams))
-            if ((InStr(title, "chat |") || InStr(title, "bate-papo |")) && (firstTok = "" || InStr(title, firstTok)))
-                return true
-        } catch {
+        curNormTitle := ""
+        try curNormTitle := TeamsJump_NormalizeForMatch(WinGetTitle("ahk_id " hwndTeams))
+        catch {
+            curNormTitle := ""
         }
-        focusInfo := TeamsJump_ReadFocus()
-        if (!focusInfo.isGoTo && TeamsJump_FindComposer(hwndTeams))
+        if ((InStr(curNormTitle, "chat |") || InStr(curNormTitle, "bate-papo |"))
+            && (firstTok = "" || InStr(curNormTitle, firstTok)))
             return true
-        if (!sentFallbackEnter && focusInfo.isGoTo && (deadline - A_TickCount) < (timeoutMs - 800)) {
-            sentFallbackEnter := true
+
+        focusInfo := TeamsJump_ReadFocus()
+        if (!focusInfo.isGoTo) {
+            if (curNormTitle != "" && curNormTitle != normInitialTitle && (firstTok = "" || InStr(curNormTitle, firstTok)))
+                return true
+            if (TeamsJump_FindComposer(hwndTeams)) {
+                if (normInitialTitle = "" || curNormTitle != normInitialTitle || (firstTok != "" && InStr(curNormTitle, firstTok)))
+                    return true
+            }
+        }
+        if (!sentFallbackKey && focusInfo.isGoTo && (deadline - A_TickCount) < (timeoutMs - 800)) {
+            sentFallbackKey := true
             try {
-                if (WinActive("ahk_id " hwndTeams))
+                if (WinActive("ahk_id " hwndTeams)) {
+                    Send "{Down}"
+                    Sleep 100
                     Send "{Enter}"
+                }
             } catch {
             }
         }
@@ -602,6 +881,7 @@ TeamsJumpToChat(contact, backgroundOnly := false, forceColdStart := false) {
     ; If a hydrated main window already exists, never enter the cold-start wait even if forceColdStart=true.
     hwndTeams := TeamsJump_ResolveMainHwnd()
     teamsWasClosed := !TeamsJump_IsProcessRunning() || (hwndTeams <= 0) || (forceColdStart && !TeamsJump_IsUiHydrated(hwndTeams))
+    TeamsJump_DebugLog("Jump start contact=" . contact . " hwnd=" . hwndTeams . " proc=" . (TeamsJump_IsProcessRunning() ? "1" : "0") . " cold=" . (teamsWasClosed ? "1" : "0"))
     prevHwnd := 0
     try prevHwnd := WinGetID("A")
     catch {
@@ -624,8 +904,7 @@ TeamsJumpToChat(contact, backgroundOnly := false, forceColdStart := false) {
         hwndTeams := TeamsJump_ResolveMainHwnd()
         if (hwndTeams <= 0) {
             teamsWasClosed := true
-            if (!TeamsJump_IsProcessRunning())
-                TeamsJump_Run()
+            hwndTeams := TeamsJump_WakeOrLaunch(true)
         } else if (TeamsJump_IsUiHydrated(hwndTeams)) {
             teamsWasClosed := false
         }
@@ -634,6 +913,7 @@ TeamsJumpToChat(contact, backgroundOnly := false, forceColdStart := false) {
         gotoAlreadyOpen := false
         if (teamsWasClosed) {
             if (!TeamsJump_WaitUntilGoToReady(&hwndTeams, &gotoAlreadyOpen, 30000)) {
+                TeamsJump_DebugLog("Gate 2 failed: Teams did not become ready")
                 try ShowCenteredOverlay_Utils("❌ Teams did not become ready in time.", 2500, BANNER_ACCENT_ERROR)
                 return false
             }
@@ -647,19 +927,28 @@ TeamsJumpToChat(contact, backgroundOnly := false, forceColdStart := false) {
             }
         }
         if (hwndTeams <= 0) {
+            TeamsJump_DebugLog("Gate 2 failed: hwndTeams=0")
             try ShowCenteredOverlay_Utils("❌ Error: Target window not found.", 2000, BANNER_ACCENT_ERROR)
             return false
         }
 
         if (!gotoAlreadyOpen && !TeamsJump_ActivateWindowWithRetry(hwndTeams, 3, 300)) {
+            TeamsJump_DebugLog("Activation failed for hwnd=" . hwndTeams)
             ShowCenteredOverlay_Utils("❌ Could not activate Teams window.", 2500, BANNER_ACCENT_ERROR)
             return false
         }
 
         TeamsJump_WaitUntilOpenPromptClosed()
 
+        initialTitle := ""
+        try initialTitle := WinGetTitle("ahk_id " hwndTeams)
+        catch {
+            initialTitle := ""
+        }
+
         ; Gate 3: Verify focus is in the Go-To / Search input before pasting the contact name.
         if (!TeamsJump_EnsureGoToFocused(hwndTeams, gotoAlreadyOpen)) {
+            TeamsJump_DebugLog("Gate 3 failed: could not focus Go-To")
             ShowCenteredOverlay_Utils("❌ Could not focus Teams Go-To search bar.", 2500, BANNER_ACCENT_ERROR)
             return false
         }
@@ -676,19 +965,25 @@ TeamsJumpToChat(contact, backgroundOnly := false, forceColdStart := false) {
             Sleep 100
         }
         if (!TeamsJump_WriteSearchText(hwndTeams, contact)) {
+            TeamsJump_DebugLog("Gate 3b failed: WriteSearchText failed")
             ShowCenteredOverlay_Utils("❌ Could not type contact in Teams search bar.", 2500, BANNER_ACCENT_ERROR)
             return false
         }
 
-        ; Gate 4: Wait for matching contact result to appear and invoke/click it; Enter fallback if UIA misses.
+        ; Gate 4: Wait for matching contact result to appear and invoke/click it; Down+Enter fallback if UIA misses.
         selected := TeamsJump_SelectSearchResult(hwndTeams, contact, teamsWasClosed ? 6000 : 3500)
         if (!selected) {
-            if (TeamsJump_ReadFocus().isGoTo)
+            if (TeamsJump_ReadFocus().isGoTo && WinActive("ahk_id " hwndTeams)) {
+                TeamsJump_DebugLog("Gate 4 fallback: sending Down+Enter")
+                Send "{Down}"
+                Sleep 120
                 Send "{Enter}"
+            }
         }
 
         ; Gate 5: Confirm navigation landed in the chat before returning or restoring focus.
-        opened := TeamsJump_WaitUntilChatOpened(hwndTeams, contact, 3500)
+        opened := TeamsJump_WaitUntilChatOpened(hwndTeams, contact, 3500, initialTitle)
+        TeamsJump_DebugLog("Gate 5 result selected=" . (selected ? "1" : "0") . " opened=" . (opened ? "1" : "0"))
         if (!opened && !selected) {
             ShowCenteredOverlay_Utils("❌ Could not select contact in Teams: " . contact, 2500, BANNER_ACCENT_ERROR)
             return false
@@ -713,13 +1008,7 @@ TeamsJump_ResolveChatHwnd() {
         for hwnd in WinGetList("ahk_exe " proc) {
             try {
                 title := WinGetTitle(hwnd)
-                if (!title)
-                    continue
-                if InStr(title, "Sharing control bar |")
-                    continue
-                if InStr(title, "Microsoft Teams meeting") || InStr(title, "Reunião do Microsoft Teams")
-                    continue
-                if InStr(title, "Modo de exibição compacto da reunião")
+                if (TeamsJump_IsMeetingOrOverlayTitle(title))
                     continue
                 if InStr(title, "Chat |") || InStr(title, "Bate-papo |")
                     return hwnd
@@ -754,12 +1043,6 @@ TeamsJump_AttachUiaRoot(hwnd) {
         root := UIA.ElementFromChromium("ahk_id " hwnd, 500)
         if (root)
             return root
-    } catch {
-    }
-    try {
-        uia := UIA_Browser("ahk_id " hwnd)
-        if (uia)
-            return uia
     } catch {
     }
     try {

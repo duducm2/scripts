@@ -761,6 +761,10 @@ ChatFav_Finish(result) {
 
     appKey := g_ChatFavAppKey
     teamsWasClosed := g_ChatFavTeamsWasClosed
+    ; Grant foreground handoff permission before destroying the picker GUI.
+    try DllCall("AllowSetForegroundWindow", "UInt", 0xFFFFFFFF)
+    catch {
+    }
     ChatFav_Cleanup()
 
     contact := Trim(result)
@@ -885,8 +889,12 @@ ChatFav_PrewarmTeams() {
     global g_ChatFavTeamsWasClosed
     if (ChatCDP_IsEnabled("teams"))
         return
-    g_ChatFavTeamsWasClosed := !TeamsJump_IsProcessRunning()
-    CheckAndOpenOutlookTeams(false, true, 0)
+    hasVisibleMain := (TeamsJump_ResolveMainHwnd() > 0)
+    g_ChatFavTeamsWasClosed := !TeamsJump_IsProcessRunning() || !hasVisibleMain
+    if (!TeamsJump_IsProcessRunning())
+        CheckAndOpenOutlookTeams(false, true, 0)
+    else if (!hasVisibleMain)
+        TeamsJump_WakeOrLaunch(false)
 }
 
 ChatFav_PrewarmWhatsApp() {
