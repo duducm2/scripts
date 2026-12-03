@@ -662,31 +662,28 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
 
 TeamsJump_GetCandidateText(item) {
     parts := []
-    try {
-        n := Trim(item.Name)
-        if (n != "")
-            parts.Push(n)
-    } catch {
+    seen := Map()
+    addPart(txt) {
+        t := Trim(String(txt))
+        if (t = "" || seen.Has(t))
+            return
+        seen[t] := true
+        parts.Push(t)
+    }
+    try addPart(item.Name)
+    catch {
+    }
+    try addPart(item.FullDescription)
+    catch {
     }
     try {
-        fd := Trim(item.FullDescription)
-        if (fd != "")
-            parts.Push(fd)
-    } catch {
-    }
-    if (parts.Length = 0) {
-        try {
-            texts := item.FindAll({ ControlType: "Text" })
-            for t in texts {
-                try {
-                    tn := Trim(t.Name)
-                    if (tn != "")
-                        parts.Push(tn)
-                } catch {
-                }
+        texts := item.FindAll({ ControlType: "Text" })
+        for t in texts {
+            try addPart(t.Name)
+            catch {
             }
-        } catch {
         }
+    } catch {
     }
     joined := ""
     for p in parts
@@ -704,22 +701,81 @@ TeamsJump_IsSearchActionRow(normText) {
     return false
 }
 
-TeamsJump_ClickItemAndVerify(hwndTeams, item) {
-    ; Prefer Invoke() or Click() and verify that search focus/dropdown actually transitions.
+TeamsJump_IsChatNavigated(hwndTeams, firstTok := "", initialTitle := "", item := 0) {
+    curNormTitle := ""
+    try curNormTitle := TeamsJump_NormalizeForMatch(WinGetTitle("ahk_id " hwndTeams))
+    catch {
+        curNormTitle := ""
+    }
+    normInitialTitle := TeamsJump_NormalizeForMatch(initialTitle)
+    if ((InStr(curNormTitle, "chat |") || InStr(curNormTitle, "bate-papo |"))
+        && (firstTok = "" || InStr(curNormTitle, firstTok)))
+        return true
+    if (normInitialTitle != "" && curNormTitle != "" && curNormTitle != normInitialTitle
+        && (firstTok = "" || InStr(curNormTitle, firstTok)))
+        return true
+
+    focusInfo := TeamsJump_ReadFocus()
+    if (!focusInfo.isGoTo && !focusInfo.isNamedSearch) {
+        if (TeamsJump_FindComposer(hwndTeams))
+            return true
+    }
+    if (item) {
+        ; If the dropdown item disappeared / went offscreen after clicking, Teams dismissed the search overlay.
+        itemGone := false
+        try {
+            if (item.IsOffscreen)
+                itemGone := true
+            else {
+                r := item.BoundingRectangle
+                if (!IsObject(r) || r.r <= r.l || r.b <= r.t)
+                    itemGone := true
+            }
+        } catch {
+            itemGone := true
+        }
+        if (itemGone && !focusInfo.isNamedSearch)
+            return true
+    }
+    return false
+}
+
+TeamsJump_WaitAfterClick(hwndTeams, firstTok := "", initialTitle := "", item := 0, waitMs := 360) {
+    deadline := A_TickCount + waitMs
+    while (A_TickCount < deadline) {
+        if (TeamsJump_IsChatNavigated(hwndTeams, firstTok, initialTitle, item))
+            return true
+        Sleep 60
+    }
+    return false
+}
+
+TeamsJump_ClickItemAndVerify(hwndTeams, item, firstTok := "", initialTitle := "") {
+    ; Ensure Teams is active before invoking/clicking so WebView2 processes input events reliably.
+    if (!WinActive("ahk_id " hwndTeams)) {
+        try WinActivate("ahk_id " hwndTeams)
+        catch {
+        }
+        Sleep 40
+    }
+
+    ; 1. UIA InvokePattern
     try {
         item.Invoke()
-        Sleep 220
-        if (!TeamsJump_ReadFocus().isNamedSearch)
+        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
             return true
     } catch {
     }
+
+    ; 2. UIA Click()
     try {
         item.Click("left")
-        Sleep 220
-        if (!TeamsJump_ReadFocus().isNamedSearch)
+        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
             return true
     } catch {
     }
+
+    ; 3. Screen-coordinate Click at item center
     try {
         rect := item.BoundingRectangle
         if (IsObject(rect) && (rect.r > rect.l) && (rect.b > rect.t)) {
@@ -732,19 +788,22 @@ TeamsJump_ClickItemAndVerify(hwndTeams, item) {
             } finally {
                 CoordMode("Mouse", prevMode)
             }
-            Sleep 220
-            if (!TeamsJump_ReadFocus().isNamedSearch)
+            if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
                 return true
         }
     } catch {
     }
+
+    ; 4. Focus/Select item + Enter
     try {
-        item.Select()
+        try item.SetFocus()
+        catch {
+            item.Select()
+        }
         Sleep 80
         if (WinActive("ahk_id " hwndTeams))
             Send "{Enter}"
-        Sleep 180
-        if (!TeamsJump_ReadFocus().isNamedSearch)
+        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
             return true
     } catch {
     }
@@ -752,7 +811,7 @@ TeamsJump_ClickItemAndVerify(hwndTeams, item) {
 }
 
 ; Gate 4: Wait for search results to populate and click/invoke the matching contact item.
-TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000) {
+TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle := "") {
     if (!hwndTeams || Trim(contact) = "")
         return false
     root := TeamsJump_AttachUiaRoot(hwndTeams)
@@ -760,6 +819,13 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000) {
         return false
     normContact := TeamsJump_NormalizeForMatch(contact)
     tokens := StrSplit(normContact, " ")
+    firstTok := ""
+    for tok in tokens {
+        if (tok != "") {
+            firstTok := tok
+            break
+        }
+    }
 
     searchRect := 0
     try {
@@ -770,11 +836,12 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000) {
         searchRect := 0
     }
 
-    deadline := A_TickCount + timeoutMs
+    startTick := A_TickCount
+    deadline := startTick + timeoutMs
     while (A_TickCount < deadline) {
         bestDropdown := 0
         bestFallback := 0
-        for ct in ["ListItem", "MenuItem", "DataItem", "TreeItem", "Button"] {
+        for ct in ["Option", "ListItem", "MenuItem", "DataItem", "TreeItem", "Button"] {
             try {
                 items := root.FindAll({ ControlType: ct })
                 for item in items {
@@ -801,7 +868,8 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000) {
                     if (IsObject(searchRect)) {
                         try {
                             ir := item.BoundingRectangle
-                            if (IsObject(ir) && ir.t >= (searchRect.b - 6) && ir.t <= (searchRect.b + 520))
+                            if (IsObject(ir) && (ir.r > ir.l) && (ir.b > ir.t)
+                                && ir.t >= (searchRect.b - 6) && ir.t <= (searchRect.b + 520))
                                 inDropdown := true
                         } catch {
                         }
@@ -816,10 +884,12 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000) {
             } catch {
             }
         }
-        chosen := bestDropdown ? bestDropdown : bestFallback
+        ; Wait at least 700ms for a dropdown candidate before falling back to non-dropdown elements (e.g. sidebar items).
+        allowFallback := !IsObject(searchRect) || ((A_TickCount - startTick) >= 700)
+        chosen := bestDropdown ? bestDropdown : (allowFallback ? bestFallback : 0)
         if (chosen) {
             TeamsJump_DebugLog("SelectSearchResult: matched candidate (dropdown=" . (bestDropdown ? "1" : "0") . ") contact=" . contact)
-            if (TeamsJump_ClickItemAndVerify(hwndTeams, chosen))
+            if (TeamsJump_ClickItemAndVerify(hwndTeams, chosen, firstTok, initialTitle))
                 return true
         }
         Sleep 100
@@ -860,15 +930,19 @@ TeamsJump_WaitUntilChatOpened(hwndTeams, contact, timeoutMs := 3500, initialTitl
                     return true
             }
         }
-        if (!sentFallbackKey && focusInfo.isGoTo && (deadline - A_TickCount) < (timeoutMs - 800)) {
-            sentFallbackKey := true
-            try {
-                if (WinActive("ahk_id " hwndTeams)) {
-                    Send "{Down}"
-                    Sleep 100
-                    Send "{Enter}"
+        if (!sentFallbackKey && (deadline - A_TickCount) < (timeoutMs - 800)) {
+            if (focusInfo.isGoTo) {
+                sentFallbackKey := true
+                try {
+                    if (!WinActive("ahk_id " hwndTeams))
+                        WinActivate("ahk_id " hwndTeams)
+                    if (WinActive("ahk_id " hwndTeams)) {
+                        Send "{Down}"
+                        Sleep 100
+                        Send "{Enter}"
+                    }
+                } catch {
                 }
-            } catch {
             }
         }
         Sleep 150
@@ -971,13 +1045,24 @@ TeamsJumpToChat(contact, backgroundOnly := false, forceColdStart := false) {
         }
 
         ; Gate 4: Wait for matching contact result to appear and invoke/click it; Down+Enter fallback if UIA misses.
-        selected := TeamsJump_SelectSearchResult(hwndTeams, contact, teamsWasClosed ? 6000 : 3500)
+        selected := TeamsJump_SelectSearchResult(hwndTeams, contact, teamsWasClosed ? 6000 : 3500, initialTitle)
         if (!selected) {
-            if (TeamsJump_ReadFocus().isGoTo && WinActive("ahk_id " hwndTeams)) {
-                TeamsJump_DebugLog("Gate 4 fallback: sending Down+Enter")
-                Send "{Down}"
-                Sleep 120
-                Send "{Enter}"
+            if (!WinActive("ahk_id " hwndTeams)) {
+                try WinActivate("ahk_id " hwndTeams)
+                catch {
+                }
+                Sleep 50
+            }
+            if (WinActive("ahk_id " hwndTeams)) {
+                if (TeamsJump_ReadFocus().isGoTo) {
+                    TeamsJump_DebugLog("Gate 4 fallback: sending Down+Enter")
+                    Send "{Down}"
+                    Sleep 120
+                    Send "{Enter}"
+                } else if (!TeamsJump_FindComposer(hwndTeams) || !TeamsJump_IsChatNavigated(hwndTeams, "", initialTitle)) {
+                    TeamsJump_DebugLog("Gate 4 fallback: sending Enter on focused result")
+                    Send "{Enter}"
+                }
             }
         }
 
