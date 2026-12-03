@@ -156,3 +156,6 @@ TASK_0918,PROJ_0056,SEC_0201,"Explorar fontes de intake no Leads Radar (Bosch Zu
 TASK_0919,PROJ_0035,SEC_0150,Gerar protótipo do X-Tower e coordenar validação Human in the Loop com Amanda,⚡,punctual,,,,,work,10830,,2026-12-01 13:39:26,1,
 TASK_0924,PROJ_0035,SEC_0150,prepare a final PowerPoint with the result to present in the final presentation without overwhelming the participants with too much content.,🔲,punctual,,,,,work,10880,,2026-12-02 11:12:51,1,
 TASK_0925,PROJ_0036,SEC_0152,"Before talking to Felipe about the KPIs, you need to use an agent to look over the current context and apply to every granular KPI the evidence where they brought that KPI, the evidences.",🔲,punctual,,,,,work,10890,,2026-12-02 12:07:57,1,
+TASK_0926,PROJ_0057,SEC_0202,Configure Bosch Local Proxy & Artifactory,🔲,punctual,,,,,work,10900,,2026-12-03 15:51:12,1,
+TASK_0927,PROJ_0057,SEC_0202,Install Node.js & npm on Bosch PC,🔲,punctual,,,,,work,10910,,2026-12-03 15:51:12,1,
+TASK_0928,PROJ_0057,SEC_0202,Install & Configure AutoHotkey on Bosch PC,🔲,punctual,,,,,work,10920,,2026-12-03 15:51:12,1,

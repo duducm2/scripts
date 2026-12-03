@@ -346,3 +346,39 @@ INFO_0741,task,TASK_0917,Layout dos cards e potencial por área,"Simplificar a v
 INFO_0742,task,TASK_0917,Insumos de portfólio e prazo de demonstração,"Guilherme enviará os portfólios de UX (Américas, APAC, EMEA) e BDO imediatamente, buscará o de TET e aguarda o de ISM para a próxima semana. Meta: alimentar o agente com esses portfólios e ter uma versão de teste pronta para Guilherme demonstrar na semana seguinte.",ℹ️,Insumos e Prazo,6480,2026-12-01 13:39:26,,
 INFO_0743,task,TASK_0918,Priorização de fontes e descarte da Docupedia,"1) Foco inicial: leitura diária/automática de artigos do Bosch Zunder (atualmente via AutoHotkey + Python + Prompt to Import) e parametrização por área/região/país permitindo cruzar com artigos externos (ex: impactos regulatórios no RH Brasil). 2) Explorar futuramente o Viva Engage (substituto do Bosch Connect, que está com alto engajamento, embora ainda sem conector MCP e com posts mais informais) e geração de leads a partir de dados de pesquisas próprias. 3) Evitar depender da Docupedia para geração de leads, pois é focada em documentação técnica e terá phase-out (previsto ~2028).",ℹ️,Fontes de Dados,6490,2026-12-01 13:39:26,,
 INFO_0744,task,TASK_0919,Método de amostragem Human in the Loop,"Quase todos os documentos do X-Tower já foram gerados (Affinity Mapping, Opportunity Mapping, Matriz de Riscos, Top Findings, As-Is e To-Be Journey). Falta gerar o protótipo. Repassar os resultados para Amanda validar uma amostra (ex: checar ~20 itens/quotes de 100 contra o texto original das transcrições das entrevistas e grupos focais como source of truth) enquanto Eduardo foca no Leads Radar.",ℹ️,Execução e Qualidade,6500,2026-12-01 13:39:26,,
+INFO_0745,task,TASK_0926,Order RB Local Proxy Manager + Px via IT Service Portal,"1. Open IT Service Portal (https://itsp.bosch.com) -> Services -> Add/Remove Software -> Order for Self.
+2. Select the target computer's hostname to open Computer Configuration.
+3. Under 'Local Proxy Support', select 'RB Local Proxy Manager + Px for Windows (install)'.
+4. Click 'Calculate Price', enter reason, and click 'Submit'. (Also shows Microsoft Visual Studio Code, NotepadPPx64 Plugins, and Operating System options in Computer Configuration).",ℹ️,IT Service Portal,6510,2026-12-03 15:51:12,,
+INFO_0746,task,TASK_0926,Configure npm Proxy & Bosch Artifactory,"Running 'npm install' on a Bosch network will fail unless configured:
+- Point proxy to RB Local Proxy Manager / Px at http://localhost:3128
+- Or configure .npmrc to point to Bosch Artifactory.",ℹ️,Configuration,6520,2026-12-03 15:51:12,,
+INFO_0747,task,TASK_0927,Overview: 3 Installation Options at Bosch,"You do not always need manager approval or admin rights:
+- Portable Node.js (.zip): No admin rights/approval needed. Best for quick user-level setup without waiting for IT tickets.
+- Add/Remove Software (NodeJS Selector): No manual admin rights needed. Best for managed Bosch versions and automatic Artifactory config.
+- Standard Installer (.msi): Requires Temp Admin Rights + manager approval. Best for system-wide install in Program Files.",ℹ️,Overview,6530,2026-12-03 15:51:12,,
+INFO_0748,task,TASK_0927,Option 1: Portable Node.js (.zip) — Recommended (No Admin),"1. Download ZIP: Go to https://nodejs.org/en/download and download the Windows x64 Standalone Binary (.zip) — do NOT use the .msi installer.
+2. Extract locally: Unzip into a user-writable folder (e.g., C:\DevTools\Node.js).
+3. Redirect global npm packages: Create C:\DevTools\npm-global and run: npm config set prefix C:\DevTools\npm-global
+4. Update User PATH: Add C:\DevTools\Node.js and C:\DevTools\npm-global to User environment variables (no admin privileges needed).",ℹ️,Installation Methods,6540,2026-12-03 15:51:12,,
+INFO_0749,task,TASK_0927,Option 2: Bosch Software Portal (NodeJS Selector),"Use Add/Remove Software (https://itsp.bosch.com) or Software Center to install and switch between pre-approved Bosch Node.js versions without manually activating Temporary Admin Rights.
+- Pre-configured for Bosch paths and can configure .npmrc for Bosch Artifactory.
+- Depending on machine setup, submit the request in the portal or install directly from Software Center.",ℹ️,Installation Methods,6550,2026-12-03 15:51:12,,
+INFO_0750,task,TASK_0927,Option 3: Standard .msi Installer (Admin & Manager Approval),"1. Download standard .msi from https://nodejs.org/en/download.
+2. Request 'Enable Temporary Administrative Rights' in IT Service Portal (https://itsp.bosch.com), requiring manager approval (~1 day).
+3. Security policy warning: Installing directly from Downloads can be blocked—move the .msi file to Desktop or a user folder before running.",ℹ️,Installation Methods,6560,2026-12-03 15:51:12,,
+INFO_0751,task,TASK_0928,Bosch CSC Compliance Check,AutoHotkey is classified in the Bosch Client Software Catalog (CSC) as non-standard software with 'tolerated' status. Check the CSC entry for current usage conditions before installing.,ℹ️,Compliance,6570,2026-12-03 15:51:12,,
+INFO_0752,task,TASK_0928,Overview: 3 Installation Options at Bosch,"- IT Service Portal (Add/Remove Software): No admin rights needed. Best for standard managed SCCM install if available for the device.
+- Portable Version (.zip): No admin rights needed. Best for running .ahk scripts immediately without IT tickets.
+- Standard Installer: Requires Temp Admin Rights + manager approval. Best for full system-wide install if not in the portal.",ℹ️,Overview,6580,2026-12-03 15:51:12,,
+INFO_0753,task,TASK_0928,Option 1: IT Service Portal (Add/Remove Software),"1. Open IT Service Portal (https://itsp.bosch.com) -> Services -> Add/Remove Software -> Order for Self.
+2. Select computer hostname and search for 'Autohotkey'.
+3. Tick install, click 'Calculate Price', enter reason, and click 'Submit'.
+4. Installs automatically once fulfilled (usually by next day, or faster after a restart).",ℹ️,Installation Methods,6590,2026-12-03 15:51:12,,
+INFO_0754,task,TASK_0928,Option 2: Portable Version (.zip) — No Admin Needed,"1. Download the .zip archive from https://www.autohotkey.com and extract to a user-writable folder (e.g., C:\Tools\AutoHotkey\).
+2. Run scripts by passing the .ahk file to the executable (e.g., AutoHotkeyU64.exe C:\Scripts\example.ahk) or set that executable as the default app for .ahk files.",ℹ️,Installation Methods,6600,2026-12-03 15:51:12,,
+INFO_0755,task,TASK_0928,Option 3: Standard Installer (Temp Admin Rights),"1. Request 'Enable or Disable Temporary Administrative Rights' in IT Service Portal (Order for Self), enter reason, and obtain manager approval.
+2. Open IT Workplace Toolkit from the taskbar, click 'Enable Temporary Local Admin Rights' (valid for 8 hours), and run the installer from https://www.autohotkey.com.",ℹ️,Installation Methods,6610,2026-12-03 15:51:12,,
+INFO_0756,task,TASK_0928,Running Scripts: Version & Startup Tips,"- Version check: AutoHotkey v2.0+ changed syntax significantly—use v2 for newer scripts (marked #Requires AutoHotkey v2.0) and v1.1 for legacy Bosch scripts.
+- Auto-start on login: Press Win + R, type shell:startup, and place a shortcut to your .ahk file in that folder.",ℹ️,Usage & Security,6620,2026-12-03 15:51:12,,
+INFO_0757,task,TASK_0928,Security Rule,"Never store or type passwords, authentication codes, or confidential secrets inside an AutoHotkey script.",ℹ️,Usage & Security,6630,2026-12-03 15:51:12,,
