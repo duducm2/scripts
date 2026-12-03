@@ -382,3 +382,11 @@ INFO_0755,task,TASK_0928,Option 3: Standard Installer (Temp Admin Rights),"1. Re
 INFO_0756,task,TASK_0928,Running Scripts: Version & Startup Tips,"- Version check: AutoHotkey v2.0+ changed syntax significantly—use v2 for newer scripts (marked #Requires AutoHotkey v2.0) and v1.1 for legacy Bosch scripts.
 - Auto-start on login: Press Win + R, type shell:startup, and place a shortcut to your .ahk file in that folder.",ℹ️,Usage & Security,6620,2026-12-03 15:51:12,,
 INFO_0757,task,TASK_0928,Security Rule,"Never store or type passwords, authentication codes, or confidential secrets inside an AutoHotkey script.",ℹ️,Usage & Security,6630,2026-12-03 15:51:12,,
+INFO_0758,task,TASK_0929,https://raw.githubusercontent.com/bpmn-io/bpmn.io/99d5ea0/src/assets/img/toolkit/bpmn-js.gif,,ℹ️,,10,2026-12-03 16:25:15,,
+INFO_0759,task,TASK_0929,image.png,,ℹ️,,20,2026-12-03 16:25:20,,
+INFO_0760,task,TASK_0929,Por perfil de usuário,,ℹ️,,30,2026-12-03 16:26:32,,
+INFO_0761,task,TASK_0929,"Add a button to check the quotes if they are really on the interviews (in the open coding, axial coding and selective coding)",,ℹ️,,40,2026-12-03 17:01:46,,
+INFO_0762,task,TASK_0929,"In the open coding, we should not consider all",,ℹ️,,50,2026-12-03 17:02:17,,
+INFO_0763,task,TASK_0929,open coding,,ℹ️,,60,2026-12-03 17:25:53,,
+INFO_0764,task,TASK_0929,"Criar filtros: por pessoa, por perfil",,ℹ️,,70,2026-12-03 17:27:47,,
+INFO_0765,task,TASK_0929,fluxo,,ℹ️,,80,2026-12-03 17:42:54,,
