@@ -1,128 +1,13 @@
 # Data Analyst
 
 <details open>
-<summary><strong>Databricks Connection Verification and Navigator Like a TSA Agent Checking Your Luggage Before Boarding</strong> · Memory Palace 40: Databricks Connection Verification and Navigator · Character: — · 2 beasts · 2 atoms</summary>
+<summary><strong>Home Alone Burglar Picking the Power BI Get Data Lock</strong> · Memory Palace 39: Power BI Get Data Entry Point · Character: — · 1 beast · 1 atom</summary>
 
 _No image_
 
-<p><em>2 beasts · 2 Knowledge Atoms</em></p>
+<p><em>1 beast · 1 Knowledge Atom</em></p>
 
 #### Knowledge Atoms
-
-### [Eq] Ember Quetzalcoatl
-
-<img src="../../web/assets/beast-thumbs/adj_ember.png" alt="ember" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/quetzalcoatl.png" alt="Ember Quetzalcoatl" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
-
-**Concept**
-💡 [I use the <img alt="[Power BI Navigator Window]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BPower%20BI%20Navigator%20Window%5D&color=9fd4ff" />(astrolabe) to <img alt="[browse]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bbrowse%5D&color=ffd966" />(binoculars)] [<img alt="[Databricks]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDatabricks%5D&color=ffd966" />(brick)] [<img alt="[schemas]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bschemas%5D&color=ffd966" />(blueprint),] [<img alt="[tables]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Btables%5D&color=ffd966" />(desk),] [and <img alt="[views]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bviews%5D&color=ffd966" />(window).] — Note: From there, datasets can be loaded into the Power BI data model to build charts, KPI cards, and slicers.
-
-**Quote**
-“After submitting connection details, the Navigator window displays available Databricks schemas, tables, and views so you can explore your data model and create visualizations [02:21].”
-
-**Character**
-Cristóvão Colombo
-
-**Justification**
-Cristóvão Colombo navigates the seas holding a polished brass nautical astrolabe, directly matching the astrolabe keyword.
-
-### [Ep] Ember panther
-
-<img src="../../web/assets/beast-thumbs/adj_ember.png" alt="ember" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/panther.png" alt="Ember panther" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
-
-**Concept**
-💡 [I use <img alt="[Pre-Connection Verification]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BPre-Connection%20Verification%5D&color=9fd4ff" />(clipboard) to <img alt="[check]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcheck%5D&color=ffd966" />(checkmark)] [<img alt="[hostname]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bhostname%5D&color=ffd966" />(nametag),] [HTTP <img alt="[path]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpath%5D&color=ffd966" />(trail),] [<img alt="[sign-in]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bsign-in%5D&color=ffd966" />(badge) method,] [and read <img alt="[permissions]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpermissions%5D&color=ffd966" />(stamp).] — Note: Catching typos, stray spaces, or missing permissions before submitting prevents avoidable connection errors.
-
-**Quote**
-“Checking the hostname, HTTP path, authentication method, and object permissions before submitting prevents avoidable connection errors [02:04].”
-
-**Character**
-Larissa Rudiger
-
-**Justification**
-Larissa Rudiger is a serious auditor who carries an audit clipboard, directly matching the clipboard keyword.
-
-#### Notes
-
-_No notes._
-
-#### Gallery
-
-_No gallery images._
-
-</details>
-
-<details open>
-<summary><strong>Connecting Databricks to Power BI Setup Like Plugging a Toaster Into a Jacuzzi</strong> · Memory Palace 39: Connecting Databricks to Power BI Setup · Character: — · 5 beasts · 5 atoms</summary>
-
-_No image_
-
-<p><em>5 beasts · 5 Knowledge Atoms</em></p>
-
-#### Knowledge Atoms
-
-### [Eo] Ember owl
-
-<img src="../../web/assets/beast-thumbs/adj_ember.png" alt="ember" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/owl.png" alt="Ember owl" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
-
-**Concept**
-💡 [I use <img alt="[Data Connectivity Mode]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BData%20Connectivity%20Mode%5D&color=9fd4ff" />(two pills) to <img alt="[choose]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bchoose%5D&color=ffd966" />(fork)] [between <img alt="[live]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Blive%5D&color=ffd966" />(lightning)] [<img alt="[DirectQuery]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDirectQuery%5D&color=ffd966" />(telescope)] [or <img alt="[cached]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcached%5D&color=ffd966" />(freezer)] [Import <img alt="[snapshots]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bsnapshots%5D&color=ffd966" />(camera).] — Note: DirectQuery keeps data in Databricks for live queries, while Import loads a cached copy into Power BI for faster in-memory analysis.
-
-**Quote**
-“DirectQuery keeps data in Databricks for live querying, while Import loads a snapshot into Power BI for faster in-memory analysis, directly shaping refresh behavior and performance [01:46].”
-
-**Character**
-Morpheus (Matrix)
-
-**Justification**
-Morpheus (Matrix) holds out a red pill and a blue pill to force a critical choice, directly matching the two pills keyword.
-
-### [En] engraving
-
-<img src="../../web/assets/beast-thumbs/engraving.png" alt="engraving" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
-
-**Concept**
-💡 [I use <img alt="[Databricks Authentication]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDatabricks%20Authentication%5D&color=9fd4ff" />(silver coin) to <img alt="[pick]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpick%5D&color=ffd966" />(tweezers)] [my <img alt="[company]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcompany%5D&color=ffd966" />(skyscraper)] [<img alt="[sign-in]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bsign-in%5D&color=ffd966" />(badge) method] [and <img alt="[enter]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Benter%5D&color=ffd966" />(keyboard)] [credentials <img alt="[safely]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bsafely%5D&color=ffd966" />(vault).] — Note: Typical setups use an interactive organizational sign-in flow or a secure personal access token.
-
-**Quote**
-“Select the authentication method your organization uses - either a sign-in flow or a secure token - and enter credentials carefully [01:24].”
-
-**Character**
-Duas-Caras (Harvey Dent)
-
-**Justification**
-Duas-Caras (Harvey Dent) flips his signature silver dollar coin to decide outcomes, directly matching the silver coin keyword.
-
-### [Em] emu
-
-<img src="../../web/assets/beast-thumbs/emu.png" alt="emu" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
-
-**Concept**
-💡 [I use <img alt="[Server Hostname and HTTP Path]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BServer%20Hostname%20and%20HTTP%20Path%5D&color=9fd4ff" />(compass) to <img alt="[point]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpoint%5D&color=ffd966" />(arrow)] [<img alt="[Power]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BPower%5D&color=ffd966" />(battery) BI] [to my <img alt="[exact]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bexact%5D&color=ffd966" />(bullseye)] [<img alt="[Databricks]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDatabricks%5D&color=ffd966" />(brick) SQL] [<img alt="[warehouse]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bwarehouse%5D&color=ffd966" />(barn).] — Note: Copy both values accurately from the Databricks UI or an administrator; Advanced Options can set catalog, database, query tags, or a native SQL query.
-
-**Quote**
-“Server Hostname and HTTP Path pinpoint the exact Databricks SQL endpoint or warehouse that Power BI needs to reach, and both values should be copied accurately from the Databricks UI or your administrator [00:59].”
-
-**Character**
-Capitão Jack Sparrow
-
-**Justification**
-Capitão Jack Sparrow constantly consults his iconic compass to find his target, matching the compass keyword.
-
-### [El] elephant
-
-<img src="../../web/assets/beast-thumbs/elephant.png" alt="elephant" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
-
-**Concept**
-💡 [I use the <img alt="[Databricks Connector]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDatabricks%20Connector%5D&color=9fd4ff" />(magnifying glass) to <img alt="[search]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bsearch%5D&color=ffd966" />(flashlight)] [and <img alt="[filter]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bfilter%5D&color=ffd966" />(sieve)] [the <img alt="[list]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Blist%5D&color=ffd966" />(scroll)] [for a <img alt="[secure]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bsecure%5D&color=ffd966" />(padlock)] [workspace <img alt="[link]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Blink%5D&color=ffd966" />(chain).] — Note: Depending on the Power BI Desktop version, it appears as Databricks or Azure Databricks.
-
-**Quote**
-“Typing "Databricks" in the search box filters the list to either Databricks or Azure Databricks, both built for secure and optimized communication with Databricks workspaces [00:37].”
-
-**Character**
-Sherlock Holmes
-
-**Justification**
-Sherlock Holmes examines clues with a silver-rimmed magnifying glass, directly matching the magnifying glass keyword.
 
 ### [Ek] Ember kitten
 

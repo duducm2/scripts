@@ -14,7 +14,7 @@
     "source_layout": "Custom adjective variants share the A–Z second-letter base icon plus an adj_{adjective} modifier icon shown beside it; Lynne Kelly / unique pegs each get their own canonical slug PNG",
     "generation_prompt_template": "Isolated RPG inventory item icon of {beast_name}, polished mobile fantasy-game art, soft isometric 3D cartoon style, warm gold and dark navy accents, chunky readable silhouette, no text, no letters; solid chroma-key magenta background (#FF00FF).",
     "adjective_prompt_template": "Isolated RPG inventory item icon of {adjective}, polished mobile fantasy-game art, soft isometric 3D cartoon style, warm gold and dark navy accents, chunky readable silhouette, no text, no letters; solid chroma-key magenta background (#FF00FF).",
-    "catalog_scope": "581 beasts / 194 in-use slugs / 252 bestiary canonical icons / 25 adjective icons / 88 beasts with adj"
+    "catalog_scope": "575 beasts / 191 in-use slugs / 252 bestiary canonical icons / 25 adjective icons / 85 beasts with adj"
   },
   "icons": {
     "BEAST_AI_01_A": {
@@ -5583,66 +5583,6 @@
       "filename": "kitten.png",
       "url": "/assets/beast-thumbs/kitten.png",
       "source_slug": "kitten",
-      "adjective": "ember",
-      "adj_filename": "adj_ember.png",
-      "adj_url": "/assets/beast-thumbs/adj_ember.png"
-    },
-    "BEAST_DATAANALYST_39_El": {
-      "label": "elephant",
-      "peg_code": "El",
-      "filename": "elephant.png",
-      "url": "/assets/beast-thumbs/elephant.png",
-      "source_slug": "elephant",
-      "adjective": null,
-      "adj_filename": null,
-      "adj_url": null
-    },
-    "BEAST_DATAANALYST_39_Em": {
-      "label": "emu",
-      "peg_code": "Em",
-      "filename": "emu.png",
-      "url": "/assets/beast-thumbs/emu.png",
-      "source_slug": "emu",
-      "adjective": null,
-      "adj_filename": null,
-      "adj_url": null
-    },
-    "BEAST_DATAANALYST_39_En": {
-      "label": "engraving",
-      "peg_code": "En",
-      "filename": "engraving.png",
-      "url": "/assets/beast-thumbs/engraving.png",
-      "source_slug": "engraving",
-      "adjective": null,
-      "adj_filename": null,
-      "adj_url": null
-    },
-    "BEAST_DATAANALYST_39_Eo": {
-      "label": "Ember owl",
-      "peg_code": "Eo",
-      "filename": "owl.png",
-      "url": "/assets/beast-thumbs/owl.png",
-      "source_slug": "owl",
-      "adjective": "ember",
-      "adj_filename": "adj_ember.png",
-      "adj_url": "/assets/beast-thumbs/adj_ember.png"
-    },
-    "BEAST_DATAANALYST_40_Ep": {
-      "label": "Ember panther",
-      "peg_code": "Ep",
-      "filename": "panther.png",
-      "url": "/assets/beast-thumbs/panther.png",
-      "source_slug": "panther",
-      "adjective": "ember",
-      "adj_filename": "adj_ember.png",
-      "adj_url": "/assets/beast-thumbs/adj_ember.png"
-    },
-    "BEAST_DATAANALYST_40_Eq": {
-      "label": "Ember Quetzalcoatl",
-      "peg_code": "Eq",
-      "filename": "quetzalcoatl.png",
-      "url": "/assets/beast-thumbs/quetzalcoatl.png",
-      "source_slug": "quetzalcoatl",
       "adjective": "ember",
       "adj_filename": "adj_ember.png",
       "adj_url": "/assets/beast-thumbs/adj_ember.png"

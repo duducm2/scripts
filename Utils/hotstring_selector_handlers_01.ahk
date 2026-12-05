@@ -1367,7 +1367,7 @@ PromptPaste_SubmitCompanion(hwnd, companionId, tDeadline := 0) {
 }
 
 ; [Y] send: non-blocking loading bar, wait for upload idle, UIA submit, confirm generation started.
-PromptPaste_SubmitWhenReady(hwnd := 0, companionId := "", attachCount := 0) {
+PromptPaste_SubmitWhenReady(hwnd := 0, companionId := "", attachCount := 0, armResponseWatch := true) {
     companionId := StrLower(Trim(companionId))
     if (companionId = "" && (attachCount > 0 || InsertFiles_IsAiChatForeground()))
         companionId := ResolveGlobalAICompanion()
@@ -1442,7 +1442,7 @@ PromptPaste_SubmitWhenReady(hwnd := 0, companionId := "", attachCount := 0) {
                 PromptPaste_BusyUpdate("⏳ Confirming…")
                 confirmState := AiCompanion_ConfirmAfterEnter(hwnd, companionId, sentText, 3000, snapStatus = "ok")
                 ok := (confirmState = "working")
-                if (ok && (!IsObject(submitOpts) || !submitOpts.HasProp("armResponseWatch") || submitOpts.armResponseWatch))
+                if (ok && armResponseWatch)
                     AiCompanion_ArmResponseWatch(hwnd, companionId)
             }
         } else {

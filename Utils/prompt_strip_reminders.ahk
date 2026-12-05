@@ -168,6 +168,7 @@ PromptPaste_ApplyChoice(choice, fullText, onAfterPaste := "", restoreFocus := ""
     hwnd := 0
     companionId := ""
     attachCount := 0
+    armResponseWatch := true
     if (IsObject(submitOpts)) {
         if (submitOpts.HasProp("hwnd"))
             hwnd := submitOpts.hwnd
@@ -175,6 +176,8 @@ PromptPaste_ApplyChoice(choice, fullText, onAfterPaste := "", restoreFocus := ""
             companionId := submitOpts.companionId
         if (submitOpts.HasProp("attachCount"))
             attachCount := submitOpts.attachCount
+        if (submitOpts.HasProp("armResponseWatch"))
+            armResponseWatch := !!submitOpts.armResponseWatch
     }
     if (restoreFocus != "") {
         PromptPaste_BusyEnsure(doSend ? "⏳ Focusing companion…" : "⏳ Preparing paste…", hwnd)
@@ -193,7 +196,7 @@ PromptPaste_ApplyChoice(choice, fullText, onAfterPaste := "", restoreFocus := ""
         }
     }
     if (doSend) {
-        PromptPaste_SubmitWhenReady(hwnd, companionId, attachCount)
+        PromptPaste_SubmitWhenReady(hwnd, companionId, attachCount, armResponseWatch)
         return
     }
     if (g_PromptPasteBusyActive)
