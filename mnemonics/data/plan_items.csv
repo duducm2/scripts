@@ -717,7 +717,7 @@ PITEM_0932,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to
 PITEM_0933,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Enforce schema and data-quality checks on Delta tables,1,57
 PITEM_0934,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Version notebooks with Git on the workspace,1,58
 PITEM_0935,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Connect Power BI to Databricks SQL,1,59
-PITEM_0936,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 3. Learn after,Track experiments with MLflow,0,60
+PITEM_0936,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 3. Learn after,Track experiments with MLflow,1,60
 PITEM_0937,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 3. Learn after,Serve features from a feature store,0,61
 PITEM_0938,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 3. Learn after,Ingest streaming data into Delta,0,62
 PITEM_0939,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 3. Learn after,Apply Unity Catalog row filters and data sharing,0,63

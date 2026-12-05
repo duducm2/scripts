@@ -1336,7 +1336,7 @@
                 id="btnPlansNext"
                 class="btn-plans-next"
                 data-ico="arrow-right"
-                title="First unchecked task in the phases (Shift+N). Skips the backlog."
+                title="First empty task in the phases (Shift+N). Skips completed, for-later, and backlog items."
               >
                 Next task
               </button>
@@ -1541,6 +1541,11 @@
               class="overlay-image"
               id="ovImage"
               title="Press F for full-screen"
+            ></div>
+            <div
+              class="palace-frame-trophies"
+              id="ovPalaceTrophies"
+              aria-label="Palace trophies"
             ></div>
           </div>
           <div class="practice overlay-atoms">
@@ -3535,8 +3540,13 @@
             const selected = state.selectedPalaceIds.has(p.id)
               ? " selected"
               : "";
+            const cardTrophies = renderPalaceTrophiesHtml(
+              p.id,
+              "palace-card-trophies",
+            );
             return `<article class="palace${selected}" data-palace-id="${escAttr(p.id)}" tabindex="0" role="button">
             ${img}
+            ${cardTrophies}
             <div class="meta">
               <h3>${esc(palaceHeading(p))}</h3>
               <p class="char">${esc(p.character_name || "")}</p>
@@ -3951,6 +3961,7 @@
         document.getElementById("ovImage").innerHTML = src
           ? `<img src="${escAttr(src)}" alt="Memory Palace ${escAttr(p.palace_number)}"/>`
           : `<div class="missing-lg">No image</div>`;
+        paintOpenPalaceTrophies();
         document.getElementById("ovPrompt").innerHTML = renderPromptBlock(
           p.image_prompt,
           p.id,
@@ -4681,18 +4692,63 @@
         }
       }
 
-      function planTodoChecked(todo) {
+      function normalizePlanTodoState(val, fallbackChecked = false) {
+        if (val === "done" || val === "later" || val === "todo") return val;
+        if (val === true) return "done";
+        if (val === false) return "todo";
+        return fallbackChecked ? "done" : "todo";
+      }
+
+      function planTodoState(todo) {
         const store = loadPlanCheckStore();
         if (todo && Object.prototype.hasOwnProperty.call(store, todo.id))
-          return !!store[todo.id];
-        return !!todo?.checked;
+          return normalizePlanTodoState(store[todo.id]);
+        return normalizePlanTodoState(todo?.state, !!todo?.checked);
+      }
+
+      function planTodoChecked(todo) {
+        return planTodoState(todo) === "done";
+      }
+
+      function setPlanTodoState(todoId, nextState) {
+        if (!todoId) return;
+        const store = loadPlanCheckStore();
+        store[todoId] = normalizePlanTodoState(nextState);
+        savePlanCheckStore(store);
       }
 
       function setPlanTodoChecked(todoId, checked) {
-        if (!todoId) return;
-        const store = loadPlanCheckStore();
-        store[todoId] = !!checked;
-        savePlanCheckStore(store);
+        setPlanTodoState(todoId, checked ? "done" : "todo");
+      }
+
+      function nextPlanTodoState(curr) {
+        const s = normalizePlanTodoState(curr);
+        if (s === "todo") return "done";
+        if (s === "done") return "later";
+        return "todo";
+      }
+
+      function applyPlanTodoDomState(box, todoState) {
+        const st = normalizePlanTodoState(todoState);
+        box.dataset.state = st;
+        box.checked = st === "done";
+        box.indeterminate = false;
+        // Native checkbox click + preventDefault() reverts .checked after handler returns;
+        // re-assert asynchronously so the checkmark renders immediately.
+        setTimeout(() => {
+          box.checked = st === "done";
+        }, 0);
+        box.title =
+          st === "later"
+            ? "Marked for later study (click to clear)"
+            : st === "done"
+              ? "Done (click to mark for later)"
+              : "Click to mark done";
+        const row = box.closest(".plan-todo");
+        if (row) {
+          row.classList.toggle("done", st === "done");
+          row.classList.toggle("later", st === "later");
+        }
       }
 
       function clearPlanCheckOverrides(ids) {
@@ -4739,10 +4795,10 @@
           el.classList.remove("plan-todo-next");
         });
         const box = content?.querySelector(
-          '.plan-section[data-in-phase="1"] .plan-todo input[type="checkbox"]:not(:checked)',
+          '.plan-section[data-in-phase="1"] .plan-todo:not(.done):not(.later) input[type="checkbox"][data-state="todo"]',
         );
         if (!box) {
-          toast("No unchecked task in the phases");
+          toast("No pending task in the phases");
           return;
         }
         const row = box.closest(".plan-todo");
@@ -4845,12 +4901,20 @@
         if (!todos || !todos.length) return backlog ? "" : "";
         const rows = todos
           .map((t) => {
-            const checked = backlog ? false : planTodoChecked(t);
-            const doneCls = checked ? " done" : "";
+            const st = backlog ? "todo" : planTodoState(t);
+            const checked = st === "done";
+            const stateCls = st === "done" ? " done" : st === "later" ? " later" : "";
+            const titleAttr =
+              st === "later"
+                ? ' title="Marked for later study (click to clear)"'
+                : st === "done"
+                  ? ' title="Done (click to mark for later)"'
+                  : ' title="Click to mark done"';
             let row =
-              `<li class="plan-todo${doneCls}">` +
-              `<input type="checkbox" id="${escAttr(t.id)}" data-todo-id="${escAttr(t.id)}" data-iid="${escAttr(t.id)}"` +
+              `<li class="plan-todo${stateCls}">` +
+              `<input type="checkbox" id="${escAttr(t.id)}" data-todo-id="${escAttr(t.id)}" data-iid="${escAttr(t.id)}" data-state="${escAttr(st)}"` +
               (backlog ? ' data-backlog="1"' : "") +
+              titleAttr +
               (checked ? " checked" : "") +
               "/>" +
               `<label for="${escAttr(t.id)}">${esc(stripPlanTopicEmoji(t.text))}</label>`;
@@ -5020,6 +5084,7 @@
         state.planCheckSnapshot = (plan.todos || []).map((t) => ({
           id: t.id,
           checked: !!t.checked,
+          state: normalizePlanTodoState(t.state, !!t.checked),
         }));
         if (state.pendingNextPhaseTask) {
           /* Next-task jump replaces the saved scroll position. */
@@ -5051,7 +5116,7 @@
         content
           .querySelectorAll('input[type="checkbox"][data-todo-id]')
           .forEach((box) => {
-            box.addEventListener("change", () => {
+            box.addEventListener("click", (e) => {
               const id = box.dataset.todoId || box.dataset.iid;
               if (box.dataset.backlog === "1") {
                 if (!box.checked) return;
@@ -5059,8 +5124,10 @@
                 removeBacklogItem(id);
                 return;
               }
-              setPlanTodoChecked(id, box.checked);
-              box.closest(".plan-todo")?.classList.toggle("done", box.checked);
+              e.preventDefault();
+              const nextState = nextPlanTodoState(box.dataset.state);
+              applyPlanTodoDomState(box, nextState);
+              setPlanTodoState(id, nextState);
               updatePlansProgressFromPlan(plan);
               schedulePlanAutosave();
             });
@@ -5260,10 +5327,14 @@
         const sid = state.studyId;
         const todos = [
           ...document.querySelectorAll("#plansContent input[data-todo-id]"),
-        ].map((cb) => ({
-          id: cb.dataset.todoId || cb.dataset.iid,
-          checked: !!cb.checked,
-        }));
+        ].map((cb) => {
+          const st = normalizePlanTodoState(cb.dataset.state, !!cb.checked);
+          return {
+            id: cb.dataset.todoId || cb.dataset.iid,
+            checked: st === "done",
+            state: st,
+          };
+        });
         if (!sid || !todos.length) return;
         plansSaveInFlight = true;
         setPlansSaveStatus("Saving…", "");
@@ -5292,14 +5363,16 @@
         if (!state.planCheckSnapshot) return;
         clearPlanCheckOverrides(state.planCheckSnapshot.map((x) => x.id));
         const map = Object.fromEntries(
-          state.planCheckSnapshot.map((x) => [x.id, x.checked]),
+          state.planCheckSnapshot.map((x) => [
+            x.id,
+            normalizePlanTodoState(x.state, !!x.checked),
+          ]),
         );
         document
           .querySelectorAll("#plansContent input[data-todo-id]")
           .forEach((cb) => {
             const id = cb.dataset.todoId || cb.dataset.iid;
-            cb.checked = !!map[id];
-            cb.closest(".plan-todo")?.classList.toggle("done", cb.checked);
+            applyPlanTodoDomState(cb, map[id] || "todo");
           });
         updatePlansProgressFromPlan(state.currentPlanView);
         setPlansSaveStatus("Reset to last loaded state", "");
@@ -6282,6 +6355,69 @@
         hideTrophyInspect(hall);
       });
 
+      function palaceTrophiesFor(palaceId) {
+        if (!palaceId) return [];
+        return (state.collectibles || []).filter(
+          (item) =>
+            item &&
+            item.palace_id === palaceId &&
+            (item.image || item.svg) &&
+            item.equipped !== false,
+        );
+      }
+
+      function renderPalaceTrophiesBadges(palaceId) {
+        const list = palaceTrophiesFor(palaceId);
+        if (!list.length) return "";
+        return list
+          .map((item, idx) => {
+            const art = item.image
+              ? `<img src="${escAttr(item.image)}?v=trophyspots" alt="${escAttr(item.name || "Trophy")}"/>`
+              : item.svg;
+            const spark = `<span class="trophy-spark" style="--i:${idx}" aria-hidden="true"></span>`;
+            const tip = `<span class="palace-trophy-tip">${esc(item.name || "Trophy")}</span>`;
+            return (
+              `<span class="palace-trophy-badge" tabindex="0" style="--i:${idx}" aria-label="${escAttr(item.name || "Trophy")}">` +
+              `${art}${spark}${tip}</span>`
+            );
+          })
+          .join("");
+      }
+
+      function renderPalaceTrophiesHtml(palaceId, cls) {
+        const inner = renderPalaceTrophiesBadges(palaceId);
+        if (!inner) return "";
+        return `<div class="${escAttr(cls)}" data-palace-trophies="${escAttr(palaceId)}">${inner}</div>`;
+      }
+
+      function paintOpenPalaceTrophies() {
+        const mount = document.getElementById("ovPalaceTrophies");
+        if (!mount) return;
+        mount.innerHTML = renderPalaceTrophiesBadges(state.overlayPalaceId);
+      }
+
+      function paintPracticeCardTrophies() {
+        document
+          .querySelectorAll("#practicePanel article.palace[data-palace-id]")
+          .forEach((card) => {
+            const pid = card.getAttribute("data-palace-id") || "";
+            const inner = renderPalaceTrophiesBadges(pid);
+            let box = card.querySelector(":scope > .palace-card-trophies");
+            if (!inner) {
+              box?.remove();
+              return;
+            }
+            if (!box) {
+              box = document.createElement("div");
+              box.className = "palace-card-trophies";
+              box.setAttribute("data-palace-trophies", pid);
+              const meta = card.querySelector(":scope > .meta");
+              card.insertBefore(box, meta || null);
+            }
+            box.innerHTML = inner;
+          });
+      }
+
       function paintHalls() {
         const study = document.getElementById("studyTrophies");
         if (study) study.innerHTML = trophyGrid(state.collectibles, false);
@@ -6290,6 +6426,8 @@
           room.innerHTML = trophyGrid(state.collectibles, true);
           bindTrophyRemove(room);
         }
+        paintOpenPalaceTrophies();
+        paintPracticeCardTrophies();
       }
 
       function applyGearPaint() {

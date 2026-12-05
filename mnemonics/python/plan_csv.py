@@ -50,9 +50,17 @@ def save_plan_tables(
     _write_csv(data_dir / "plan_resources.csv", resources, PLAN_RESOURCES_HEADERS)
 
 
-def _checked_bool(val: str) -> bool:
+def _item_state(val: str) -> str:
     v = (val or "").strip().lower()
-    return v in ("1", "true", "yes", "x", "✅")
+    if v in ("1", "true", "yes", "x", "✅"):
+        return "done"
+    if v in ("2", "later", "clock", "🕒", "⏰", "⏳"):
+        return "later"
+    return "todo"
+
+
+def _checked_bool(val: str) -> bool:
+    return _item_state(val) == "done"
 
 
 def _sort_key(row: dict[str, str]) -> tuple[int, str]:
@@ -126,11 +134,13 @@ def plan_row_to_payload(
         if not text:
             continue
         sp = (it.get("section_path") or "").strip() or BACKLOG_SECTION_PATH
-        checked = _checked_bool(it.get("checked") or "")
+        item_state = _item_state(it.get("checked") or "")
+        checked = item_state == "done"
         todo = {
             "id": it.get("id") or "",
             "text": text,
             "checked": checked,
+            "state": item_state,
         }
         flat_todos.append({**todo, "section_path": sp})
         if sp == BACKLOG_SECTION_PATH or sp.lower() == "backlog":
@@ -176,7 +186,8 @@ def render_plan_markdown(payload: dict[str, Any]) -> str:
     lines.append("## 📃 Backlog")
     lines.append("")
     for t in payload.get("backlog") or []:
-        mark = "✅" if t.get("checked") else " "
+        st = t.get("state") or ("done" if t.get("checked") else "todo")
+        mark = "✅" if st == "done" else ("🕒" if st == "later" else " ")
         lines.append(f"- [{mark}] {t.get('text') or ''}")
         lines.append("")
 
@@ -186,7 +197,8 @@ def render_plan_markdown(payload: dict[str, Any]) -> str:
             lines.append("#" * level + " " + (n.get("title") or ""))
             lines.append("")
             for t in n.get("todos") or []:
-                mark = "✅" if t.get("checked") else " "
+                st = t.get("state") or ("done" if t.get("checked") else "todo")
+                mark = "✅" if st == "done" else ("🕒" if st == "later" else " ")
                 lines.append(f"- [{mark}] {t.get('text') or ''}")
             if n.get("todos"):
                 lines.append("")

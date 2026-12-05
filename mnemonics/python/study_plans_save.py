@@ -43,10 +43,21 @@ def _plan_for_study(
     )
 
 
+def _state_to_csv_value(val: Any) -> str:
+    if isinstance(val, str):
+        v = val.strip().lower()
+        if v in ("1", "done", "true"):
+            return "1"
+        if v in ("2", "later", "clock"):
+            return "later"
+        return "0"
+    return "1" if val else "0"
+
+
 def apply_progress_to_csv(
     data_dir: Path,
     study_id: str,
-    progress: dict[str, bool],
+    progress: dict[str, Any],
 ) -> tuple[int, dict[str, str] | None]:
     tables = load_plan_tables(data_dir)
     plan = _plan_for_study(tables, study_id)
@@ -63,7 +74,7 @@ def apply_progress_to_csv(
         if iid not in progress:
             new_items.append(row)
             continue
-        want = "1" if progress[iid] else "0"
+        want = _state_to_csv_value(progress[iid])
         if (row.get("checked") or "0") != want:
             row = dict(row)
             row["checked"] = want
@@ -436,7 +447,11 @@ def save_study_progress(
     output_dir: Path,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    progress = {str(t["id"]): bool(t.get("checked")) for t in todos if t.get("id")}
+    progress = {
+        str(t["id"]): (t.get("state") if t.get("state") is not None else bool(t.get("checked")))
+        for t in todos
+        if t.get("id")
+    }
     if dry_run:
         return {"study_id": study_id, "ok": True, "changed": 0, "dry_run": True}
     changed, plan = apply_progress_to_csv(data_dir, study_id, progress)

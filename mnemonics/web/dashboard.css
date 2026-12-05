@@ -396,6 +396,102 @@ header.top .sub {
   animation: trophy-gleam 7s linear infinite;
   animation-delay: calc(var(--i, 0) * -2.2s);
 }
+.palace-frame-trophies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: -0.25rem;
+  margin-bottom: 0.25rem;
+  position: relative;
+  z-index: 6;
+}
+.palace-frame-trophies:empty,
+.palace-card-trophies:empty {
+  display: none;
+}
+.palace-card-trophies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.9rem 0;
+  position: relative;
+  z-index: 4;
+}
+.palace-trophy-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.2rem;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 179, 106, 0.45);
+  background: rgba(24, 20, 15, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: zoom-in;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.palace-card-trophies .palace-trophy-badge {
+  width: 2.05rem;
+  height: 2.05rem;
+  padding: 0.15rem;
+}
+.palace-trophy-badge img,
+.palace-trophy-badge > svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  image-rendering: pixelated;
+  animation: trophy-gleam 7s linear infinite;
+  animation-delay: calc(var(--i, 0) * -2.2s);
+}
+.palace-trophy-badge .trophy-spark {
+  width: 14px;
+  height: 14px;
+}
+.palace-trophy-badge:hover,
+.palace-trophy-badge:focus-visible {
+  transform: scale(1.85);
+  z-index: 30;
+  border-color: #ffe29a;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.8);
+  outline: none;
+}
+.palace-trophy-badge:hover img,
+.palace-trophy-badge:hover > svg,
+.palace-trophy-badge:focus-visible img,
+.palace-trophy-badge:focus-visible > svg {
+  filter: brightness(1.35) drop-shadow(0 0 8px rgba(255, 224, 150, 0.95));
+}
+.palace-trophy-tip {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 0.14rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(18, 15, 11, 0.96);
+  border: 1px solid rgba(212, 179, 106, 0.6);
+  color: #f3dfb0;
+  font-size: 0.52rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.palace-trophy-badge:hover .palace-trophy-tip,
+.palace-trophy-badge:focus-visible .palace-trophy-tip {
+  opacity: 1;
+}
 #studyModal .recall-head:not(.is-large) .trophy-art img,
 #studyModal .recall-head:not(.is-large) .trophy-art > svg {
   animation: none;
@@ -1387,6 +1483,7 @@ main {
   gap: 1rem;
 }
 .palace {
+  position: relative;
   background: var(--rpg-fill);
   border: 1px solid var(--rpg-edge);
   border-radius: 2px;
@@ -1396,6 +1493,11 @@ main {
   flex-direction: column;
   cursor: pointer;
   transition: border-color 0.15s ease;
+}
+.palace:has(.palace-trophy-badge:hover),
+.palace:has(.palace-trophy-badge:focus-visible) {
+  overflow: visible;
+  z-index: 10;
 }
 .palace:hover,
 .palace:focus {
@@ -2962,6 +3064,26 @@ a.btn-gallery {
   color: var(--muted);
   text-decoration: line-through;
   text-decoration-color: #5a5548;
+}
+.plan-todo.later input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 1px solid #8a6d3b;
+  border-radius: 3px;
+  background: #2b2316;
+}
+.plan-todo.later input[type="checkbox"]::after {
+  content: "🕒";
+  font-size: 0.78rem;
+  line-height: 1;
+}
+.plan-todo.later label {
+  color: #c8b07a;
 }
 .plan-todo-remove {
   flex-shrink: 0;
