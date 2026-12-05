@@ -2468,7 +2468,10 @@
         ].join("\n");
       }
 
+      let srSending = false;
+
       async function generateStoryReductionPrompt() {
+        if (srSending) return;
         const instructionEl = document.getElementById("srInstruction");
         if (instructionEl)
           state.storyReduction.instruction = instructionEl.value;
@@ -2495,6 +2498,9 @@
           srLastPalaceNumber(),
           palaceNums[palaceNums.length - 1],
         );
+        const btn = document.getElementById("btnSrGenerate");
+        srSending = true;
+        if (btn) btn.disabled = true;
         try {
           const q = new URLSearchParams({
             study_id: sid,
@@ -2522,6 +2528,9 @@
           }
         } catch (e) {
           toast(String(e.message || e));
+        } finally {
+          srSending = false;
+          if (btn) btn.disabled = false;
         }
       }
 

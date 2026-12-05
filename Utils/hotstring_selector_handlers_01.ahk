@@ -1442,7 +1442,7 @@ PromptPaste_SubmitWhenReady(hwnd := 0, companionId := "", attachCount := 0) {
                 PromptPaste_BusyUpdate("⏳ Confirming…")
                 confirmState := AiCompanion_ConfirmAfterEnter(hwnd, companionId, sentText, 3000, snapStatus = "ok")
                 ok := (confirmState = "working")
-                if (ok)
+                if (ok && (!IsObject(submitOpts) || !submitOpts.HasProp("armResponseWatch") || submitOpts.armResponseWatch))
                     AiCompanion_ArmResponseWatch(hwnd, companionId)
             }
         } else {
@@ -1498,7 +1498,7 @@ UtilitySelector_RestoreConsumerGeminiFocus(*) {
 }
 
 UtilitySelector_PastePromptToGemini(expansion, prompt := false, doAttach := true, doPasteBody := true, appendClip := "",
-    contextEntries := "", pasteChoice := "", extraAttachPaths := "", enableImageGen := false) {
+    contextEntries := "", pasteChoice := "", extraAttachPaths := "", enableImageGen := false, armResponseWatch := true) {
     global g_lastExpansion, g_PromptPasteBusyActive
     companion := ResolveGlobalAICompanion()
     aiLabel := GetGlobalAIProviderLabel()
@@ -1541,9 +1541,14 @@ UtilitySelector_PastePromptToGemini(expansion, prompt := false, doAttach := true
         catch {
         }
         if (shouldSubmit) {
-            rcBefore := res.HasProp("replyCountBefore") ? res.replyCountBefore : -1
-            AiCompanion_ArmResponseWatch(res.hwnd ? res.hwnd : 1, companion, 0, rcBefore)
-            try ShowCenteredOverlay_Utils("🚀 Sent to " . aiLabel . " (CDP) — waiting for reply…", 1300, BANNER_ACCENT_INFO)
+            if (armResponseWatch) {
+                rcBefore := res.HasProp("replyCountBefore") ? res.replyCountBefore : -1
+                AiCompanion_ArmResponseWatch(res.hwnd ? res.hwnd : 1, companion, 0, rcBefore)
+            }
+            sentMsg := armResponseWatch
+                ? ("🚀 Sent to " . aiLabel . " (CDP) — waiting for reply…")
+                : ("🚀 Sent to " . aiLabel . " (CDP)")
+            try ShowCenteredOverlay_Utils(sentMsg, 1300, BANNER_ACCENT_INFO)
             catch {
             }
         } else {
@@ -1622,7 +1627,7 @@ UtilitySelector_PastePromptToGemini(expansion, prompt := false, doAttach := true
             HotstringGeminiBanner_Hide()
     }
     attachCount := (IsObject(contextEntries) ? contextEntries.Length : 0) + extraCount
-    submitOpts := { hwnd: companionHwnd, companionId: companion, attachCount: attachCount }
+    submitOpts := { hwnd: companionHwnd, companionId: companion, attachCount: attachCount, armResponseWatch: armResponseWatch }
     if (doPasteBody) {
         onAfter := ""
         if (appendClip != "") {

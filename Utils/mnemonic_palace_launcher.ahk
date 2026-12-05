@@ -1568,74 +1568,86 @@ Palace_TakeDesktopSnapshot(&desktopImagePath := "") {
 }
 
 Palace_AskSendDeferred() {
-    path := Palace_AskPromptPath()
-    if !FileExist(path)
+    static sending := false
+    if (sending)
         return
-    text := ""
-    try text := FileRead(path, "UTF-8")
-    catch
+    sending := true
+    try {
+        path := Palace_AskPromptPath()
+        if !FileExist(path)
+            return
         text := ""
-    try FileDelete(path)
-    catch {
-    }
-    text := Trim(text, "`r`n `t")
-    if (text = "")
-        return
-    companion := ""
-    try companion := ResolveGlobalAICompanion()
-    catch
-        companion := ""
-    if (companion = "gemini" && !FindGeminiChromeHwnd()) {
-        try ShowCenteredOverlay_Utils("⚠ Personal Gemini is not open", 2800, BANNER_ACCENT_ERROR)
+        try text := FileRead(path, "UTF-8")
+        catch
+            text := ""
+        try FileDelete(path)
         catch {
+        }
+        text := Trim(text, "`r`n `t")
+        if (text = "")
+            return
+        companion := ""
+        try companion := ResolveGlobalAICompanion()
+        catch
+            companion := ""
+        if (companion = "gemini" && !FindGeminiChromeHwnd()) {
+            try ShowCenteredOverlay_Utils("⚠ Personal Gemini is not open", 2800, BANNER_ACCENT_ERROR)
+            catch {
+            }
+            try A_Clipboard := text
+            catch {
+            }
+            return
+        }
+        attachSnapshot := false
+        try attachSnapshot := !!FileExist(Palace_AskImageFlagPath())
+        catch
+            attachSnapshot := false
+        try FileDelete(Palace_AskImageFlagPath())
+        catch {
+        }
+        ; Compose prompt from Shift+C. The flag is set by the palace server; the header covers a server that has not restarted.
+        if (!attachSnapshot && InStr(text, "=== CONTEXT (technique README) ===") = 1)
+            attachSnapshot := true
+        snapshotPaths := []
+        desktopImagePath := ""
+        if (attachSnapshot) {
+            snapshot := Palace_TakeDesktopSnapshot(&desktopImagePath)
+            if (snapshot = "") {
+                try ShowCenteredOverlay_Utils("⚠ No JPG or PNG on the Desktop", 2200, BANNER_ACCENT_ERROR)
+                catch {
+                }
+            } else {
+                snapshotPaths.Push(snapshot)
+            }
+        }
+        try AiCompanion_AbortReplyWatchesLocal()
+        catch {
+        }
+        global g_lastExpansion
+        g_lastExpansion := 0
+        sentOk := false
+        try {
+            ; prompt false, paste the body, send. Shift+C also passes the newest Desktop image
+            ; and toggles image generation (companion Shift+I) before that send.
+            ; armResponseWatch=false: Memory Palace pack retrieval is manual; do not auto-watch/loop.
+            sentOk := !!UtilitySelector_PastePromptToGemini(text, false, false, true, "", "", "send", snapshotPaths, attachSnapshot, false)
+        } catch as err {
+            try ShowCenteredOverlay_Utils("⚠ Ask prompt was not sent: " err.Message, 2800, BANNER_ACCENT_ERROR)
+            catch {
+            }
+        }
+        if (sentOk && snapshotPaths.Length && desktopImagePath != "" && FileExist(desktopImagePath)) {
+            ; Move the Desktop snapshot to the Recycle Bin once it has been placed into the companion composer.
+            try FileRecycle(desktopImagePath)
+            catch {
+            }
         }
         try A_Clipboard := text
         catch {
         }
-        return
-    }
-    attachSnapshot := false
-    try attachSnapshot := !!FileExist(Palace_AskImageFlagPath())
-    catch
-        attachSnapshot := false
-    try FileDelete(Palace_AskImageFlagPath())
-    catch {
-    }
-    ; Compose prompt from Shift+C. The flag is set by the palace server; the header covers a server that has not restarted.
-    if (!attachSnapshot && InStr(text, "=== CONTEXT (technique README) ===") = 1)
-        attachSnapshot := true
-    snapshotPaths := []
-    desktopImagePath := ""
-    if (attachSnapshot) {
-        snapshot := Palace_TakeDesktopSnapshot(&desktopImagePath)
-        if (snapshot = "") {
-            try ShowCenteredOverlay_Utils("⚠ No JPG or PNG on the Desktop", 2200, BANNER_ACCENT_ERROR)
-            catch {
-            }
-        } else {
-            snapshotPaths.Push(snapshot)
-        }
-    }
-    global g_lastExpansion
-    g_lastExpansion := 0
-    sentOk := false
-    try {
-        ; prompt false, paste the body, send. Shift+C also passes the newest Desktop image
-        ; and toggles image generation (companion Shift+I) before that send.
-        sentOk := !!UtilitySelector_PastePromptToGemini(text, false, false, true, "", "", "send", snapshotPaths, attachSnapshot)
-    } catch as err {
-        try ShowCenteredOverlay_Utils("⚠ Ask prompt was not sent: " err.Message, 2800, BANNER_ACCENT_ERROR)
-        catch {
-        }
-    }
-    if (sentOk && snapshotPaths.Length && desktopImagePath != "" && FileExist(desktopImagePath)) {
-        ; Move the Desktop snapshot to the Recycle Bin once it has been placed into the companion composer.
-        try FileRecycle(desktopImagePath)
-        catch {
-        }
-    }
-    try A_Clipboard := text
-    catch {
+    } finally {
+        sending := false
     }
 }
 

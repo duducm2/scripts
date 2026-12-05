@@ -299,15 +299,20 @@ ImportWatcher_CompanionSubmitAiFixOnce(fixText) {
             return false
         }
         hwnd := res.hwnd ? res.hwnd : 1
+        try AiCompanion_AbortReplyWatchesLocal()
+        catch {
+        }
+        try {
+            if (PackPipeline_IsActive())
+                PackPipeline_Reset()
+        } catch {
+        }
         ImportWatcher_CompanionNoteAiFixSent(fixText, hwnd, companionId)
-        try ShowCenteredOverlay_Utils("🚀 AI fix sent to " . label . " (CDP) — waiting for reply…", 1800, BANNER_ACCENT_INFO)
+        try ShowCenteredOverlay_Utils("🚀 AI fix sent to " . label . " (CDP)", 1800, BANNER_ACCENT_INFO)
         catch {
             TrayTip("Import", "AI fix sent to " . label)
         }
         try ImportMgmt_CloseIfOpen()
-        catch {
-        }
-        try AiCompanion_ArmResponseWatch(hwnd, companionId, 0, res.HasProp("replyCountBefore") ? res.replyCountBefore : -1)
         catch {
         }
         return true

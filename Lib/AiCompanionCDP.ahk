@@ -492,6 +492,8 @@ AiCompanionCDP_Post(endpoint, payload, timeoutMs := 25000, allowLaunch := false)
     }
 
     isPassivePoll := (endpoint = "/status" || endpoint = "/close_tab" || endpoint = "/whatsapp/ready")
+    ; Never retry /paste or /submit after dispatch: a slow/timed-out request may already have submitted.
+    isMutatingSend := (endpoint = "/paste" || endpoint = "/submit")
     effectiveTimeout := timeoutMs
     shownColdNotice := false
     if (!cdpUp && allowLaunch && !isPassivePoll) {
@@ -524,7 +526,7 @@ AiCompanionCDP_Post(endpoint, payload, timeoutMs := 25000, allowLaunch := false)
     }
 
     body := _AiCDP_JsonEncode(payload)
-    maxAttempts := isPassivePoll ? 1 : 3
+    maxAttempts := (isPassivePoll || isMutatingSend) ? 1 : 3
     lastRes := { ok: false, raw: "", error: "CDP request failed" }
     loop maxAttempts {
         try {
