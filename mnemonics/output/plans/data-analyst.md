@@ -6,8 +6,6 @@
 
 - [ ] Build, publish, and showcase end-to-end Data Analytics portfolio projects  Complete and publish all core data projects to GitHub, link them in your portfolio, and highlight the business value of each outcome:  SQL: Import raw data, write queries (including window functions), and document in GitHub.  PySpark & Databricks: Finalize the Spark SQL/PySpark project, push to your personal repo, and add Databricks projects plus Phase 5 results (programmatic manipulation and advanced transformations).  Power BI: Embed or link a live Power BI dashboard.  Portfolio integration: Link all GitHub repositories and live demos in your portfolio with a clear summary of the business impact delivered by the data results.
 
-- [ ] cluster definition in databricks
-
 ## Phase 1: Advanced Tabular Modeling and Automation
 
 ### 1. Interface and Navigation

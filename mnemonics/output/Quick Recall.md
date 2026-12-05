@@ -1,7 +1,11 @@
 # Quick Recall
 
 <details open>
-<summary><strong>Data Analyst</strong> · 26 palaces · 85 atoms</summary>
+<summary><strong>Data Analyst</strong> · 27 palaces · 86 atoms</summary>
+
+**Ice Bucket Challenge Dumping a Databricks Cloud Storage Bucket Over a Server**
+
+<img src="../web/assets/beast-thumbs/elephant.png" alt="elephant" width="44" height="44" style="vertical-align:middle;height:44px;width:44px;" /> [El] elephant [I use a <img alt="[Cloud Storage Bucket]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BCloud%20Storage%20Bucket%5D&color=9fd4ff" />(metal bucket) to <img alt="[hold]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bhold%5D&color=ffd966" />(hand)] [all <img alt="[physical]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bphysical%5D&color=ffd966" />(brick)] [Databricks <img alt="[data]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bdata%5D&color=ffd966" />(folder)] [<img alt="[files]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bfiles%5D&color=ffd966" />(scroll)] [<img alt="[externally]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bexternally%5D&color=ffd966" />(tent).] — Note: Databricks splits compute from storage, so clusters only process data and read or write Managed Tables, External Tables, and Unity Catalog Volumes directly in buckets like AWS S3, GCS, or Azure ADLS.
 
 **Home Alone Burglar Picking the Power BI Get Data Lock**
 

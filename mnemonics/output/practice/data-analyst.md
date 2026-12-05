@@ -1,9 +1,44 @@
 # Data Analyst
 
 <details open>
+<summary><strong>Ice Bucket Challenge Dumping a Databricks Cloud Storage Bucket Over a Server</strong> · Memory Palace 40: Databricks Cloud Storage Bucket · Character: — · 1 beast · 1 atom</summary>
+
+![Memory Palace 40](images/data-analyst/40.jpg)
+
+<p><em>1 beast · 1 Knowledge Atom</em></p>
+
+#### Knowledge Atoms
+
+### [El] elephant
+
+<img src="../../web/assets/beast-thumbs/elephant.png" alt="elephant" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use a <img alt="[Cloud Storage Bucket]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BCloud%20Storage%20Bucket%5D&color=9fd4ff" />(metal bucket) to <img alt="[hold]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bhold%5D&color=ffd966" />(hand)] [all <img alt="[physical]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bphysical%5D&color=ffd966" />(brick)] [Databricks <img alt="[data]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bdata%5D&color=ffd966" />(folder)] [<img alt="[files]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bfiles%5D&color=ffd966" />(scroll)] [<img alt="[externally]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bexternally%5D&color=ffd966" />(tent).] — Note: Databricks splits compute from storage, so clusters only process data and read or write Managed Tables, External Tables, and Unity Catalog Volumes directly in buckets like AWS S3, GCS, or Azure ADLS.
+
+**Quote**
+“In a Databricks environment, a cloud storage bucket (such as an AWS S3 bucket, Google Cloud Storage bucket, or Azure ADLS container) is the external, cloud-hosted object storage container where all physical data files actually reside. Because Databricks decouples compute from storage, it does not store data inside its own platform.”
+
+**Character**
+Vó Isaura
+
+**Justification**
+Vó Isaura carries a bubbling bucket of bleach while scrubbing the floor, directly matching the metal bucket keyword.
+
+#### Notes
+
+_No notes._
+
+#### Gallery
+
+_No gallery images._
+
+</details>
+
+<details open>
 <summary><strong>Home Alone Burglar Picking the Power BI Get Data Lock</strong> · Memory Palace 39: Power BI Get Data Entry Point · Character: — · 1 beast · 1 atom</summary>
 
-_No image_
+![Memory Palace 39](images/data-analyst/39.jpg)
 
 <p><em>1 beast · 1 Knowledge Atom</em></p>
 
