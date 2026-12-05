@@ -119,6 +119,26 @@ def test_extra_pair_beyond_group_contract_fails() -> None:
     assert "group 1 needs two keyword pairs" in err or "5–6 pairs" in err
 
 
+def test_five_groups_requires_six_pairs() -> None:
+    five_groups = (
+        "[I use Databricks Git Integration to protect] [my notebooks] "
+        "[from loss] [with remote version] [control.]"
+    )
+    five_pairs = (
+        "vault door | Databricks Git Integration || shield | protect || "
+        "notebook | notebooks || trash can | loss || steering wheel | control"
+    )
+    err = validate_atom_mnemonics(five_groups, five_pairs) or ""
+    assert "got 5 keyword pairs for 5 bracket groups (expected 6)" in err
+
+    six_pairs = (
+        "vault door | Databricks Git Integration || shield | protect || "
+        "notebook | notebooks || trash can | loss || globe | remote || "
+        "steering wheel | control"
+    )
+    assert validate_atom_mnemonics(five_groups, six_pairs) is None
+
+
 def test_verb_keyword_is_required() -> None:
     missing_verb = (
         "calendar | Databricks Jobs || notebook | notebooks || "

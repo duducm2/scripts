@@ -552,6 +552,19 @@ Palace_AiCompanionFixGuidance(errorMsg) {
         . "- Give each remaining atom its own beast.`r`n"
         . "- Re-emit a corrected full pack."
     }
+    if (InStr(e, "csv line") || InStr(e, "fields, expected")) {
+        return "- A CSV row had the wrong number of columns (usually caused by unescaped or backslash-escaped quotes).`r`n"
+        . '- Use standard RFC 4180 CSV quoting: escape any double quote inside a quoted field by doubling it (""example""), NEVER with a backslash (\"example\").' . "`r`n"
+        . "- Re-emit the complete PALACE_PACK with valid CSV quoting in all three FILE sections."
+    }
+    if (InStr(e, "group 1 needs two keyword pairs") || InStr(e, "5–6 pairs") || InStr(e, "square-bracket")
+    || InStr(e, "infinitive") || InStr(e, "single concrete word") || InStr(e, "bracket groups")) {
+        return "- Each atom's concept core and keywords failed the group-to-pair contract.`r`n"
+        . "- Formula: pair_count = group_count + 1. 4 bracket groups require 5 pairs; 5 bracket groups require 6 pairs.`r`n"
+        . "- Group 1 ([I use {Name} to {verb}]) yields TWO pairs (formal name, then bare infinitive verb). Each later bracket group yields ONE single-word pair in left-to-right order.`r`n"
+        . "- Common mistake: emitting 5 pairs for 5 bracket groups (you must emit 6 pairs for 5 groups, or use 4 groups for 5 pairs).`r`n"
+        . "- Re-emit the complete PALACE_PACK with matching concept groups and keyword pairs for every atom."
+    }
     if (InStr(e, "0 imported")) {
         return "- Rows were present but none imported (likely bad study_id / palace_id / beast_id links).`r`n"
         . "- Re-check ids match the study and cross-link correctly across the three CSV sections.`r`n"
@@ -673,6 +686,13 @@ Palace_SynthesizeBeastsAtomsFromPreview(preview, palaceRows := 0) {
             concept := Trim(am2[1])
             quote := Trim(am2[2])
             story := Trim(am2[3])
+            if (SubStr(quote, 1, 1) = '"' && SubStr(quote, -1) = '"')
+                quote := SubStr(quote, 2, StrLen(quote) - 2)
+            else if (SubStr(quote, 1, 1) = '"')
+                quote := SubStr(quote, 2)
+        } else if (RegExMatch(rest, "i)^(.*?)\s*\|\s*Quote:\s*(.*?)\s*$", &am3)) {
+            concept := Trim(am3[1])
+            quote := Trim(am3[2])
             if (SubStr(quote, 1, 1) = '"' && SubStr(quote, -1) = '"')
                 quote := SubStr(quote, 2, StrLen(quote) - 2)
             else if (SubStr(quote, 1, 1) = '"')
@@ -1105,6 +1125,12 @@ Palace_SplitPalacePack(path) {
         }
         if (key = "atoms") {
             beastRows := result.Has("beasts") ? result["beasts"] : []
+            if (!sectionSalvaged && sectionNotes.Length) {
+                result["csvNotes"] := csvNotes
+                result["error"] := fname . ": " . sectionNotes[1]
+                    . ' (check CSV quote escaping: use "" not \" inside quoted fields)'
+                return result
+            }
             atomsIncomplete := sectionSalvaged
                 || (beastRows.Length && rows.Length < beastRows.Length)
             if (atomsIncomplete && beastRows.Length) {

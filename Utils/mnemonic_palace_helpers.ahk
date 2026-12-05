@@ -460,7 +460,8 @@ Palace_ValidateAtomMnemonics(concept, keywords) {
     }
     if (pairs.Length != groups.Length + 1) {
         out["error"] :=
-        "group 1 needs two keyword pairs (formal name, then infinitive verb); each later group needs exactly one pair"
+        "got " . pairs.Length . " keyword pairs for " . groups.Length . " bracket groups (expected " . (groups.Length + 1) .
+            "): group 1 needs two keyword pairs (formal name, then infinitive verb); each later group needs exactly one pair"
         return out
     }
     if (!InStr(groups[1], pairs[1]["right"], false)) {

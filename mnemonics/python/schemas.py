@@ -207,6 +207,8 @@ def _pairs_match_groups(
     """Group 1 → name pair + verb pair; each later group → one single-word pair."""
     if len(pairs) != len(groups) + 1:
         return (
+            f"got {len(pairs)} keyword pairs for {len(groups)} bracket groups "
+            f"(expected {len(groups) + 1}): "
             "group 1 needs two keyword pairs (formal name, then infinitive verb); "
             "each later group needs exactly one pair"
         )

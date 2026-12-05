@@ -145,6 +145,7 @@ Confirm every required item. If any is missing, ask before generating.
 - Otherwise: use the **exact** `study_id` from the attached pack / `studies.csv` row. The `id` column is a 12-char truncated slug (e.g. `STUDY_COMMUNICATIO` for Communication, `STUDY_DATASCIENTIS` for Data Scientist). Do **not** use the full unsliced name such as `STUDY_DATA_SCIENTIST`; the importer may resolve it, but exact matches are safer and avoid routing ambiguity. Do **not** invent study IDs. The importer also accepts full-word aliases (e.g. `STUDY_COMMUNICATION` → `STUDY_COMMUNICATIO`).
 - Prefer palace ids like `PALACE_<same study slug>_<NN>` for **new** palaces (next free `NN` after inventory). Do **not** reuse ids of existing inventory palaces.
 - Quote any CSV field that contains commas, quotes, or newlines (especially `concept`, `quote`, `image_prompt`).
+- **RFC 4180 CSV quote escaping (HARD):** if a `quote` or other quoted CSV field contains double quotes `"`, escape each inner double quote by doubling it (`""example""`), **NEVER** with a backslash (`\"example\"` breaks CSV parsing and causes field-count errors).
 
 ---
 
@@ -214,13 +215,18 @@ Rules:
     - **Example (core):** `I use the Extract Phase to retrieve raw data from origin systems` → `[I use the Extract Phase to retrieve] [raw data] [from origin] [systems.]`
     - **Example (with Note):** `[I use an ETL Pipeline to move] [raw data] [into a] [centralized target.] — Note: The target is typically a Data Warehouse or Data Mart.`
   - **Keyword pairs HARD MANDATE** — fill `keywords` from the concept groups:
+    - **Exact count formula (`pair_count = group_count + 1` — HARD):**
+      - **4 bracket groups → exactly 5 keyword pairs.**
+      - **5 bracket groups → exactly 6 keyword pairs.**
+      - **Common failure (importer rejects):** emitting only 5 pairs when `concept` has 5 bracket groups. Group 1 yields **two** pairs, so 5 groups ALWAYS require **6** pairs (never 5).
     - Group 1 yields **two** pairs: formal name, then the bare infinitive after `to`. Each later group yields **exactly one** pair.
-    - Generate **5–6 pairs** per new atom. Do not stop at three or four.
+    - Generate **5–6 pairs** per new atom matching `group_count + 1`. Do not stop at three, four, or five when there are 5 groups.
     - Pair 1’s RecognizableWord is the formal concept name from group 1 (may be multi-word). Pair 2’s RecognizableWord is the bare infinitive (`convert`, `prevent`, `center`, `guarantee`, …) and is mandatory.
     - Every later RecognizableWord MUST be a **single concrete word** from its group. NEVER key a multi-word abstraction such as `complex query joins` (key `joins` and `complex` in separate groups instead).
     - Pair each word with a tangible **Keyword** memory anchor: a physical object, action, actor, or cartoon character (highly recognizable and concrete).
     - Encode as `Keyword | RecognizableWord` pairs joined by ` || ` (spaces around pipes), in exact left-to-right order. Visible Markdown and web output must preserve this sequence. The first phrase renders blue; the rest render orange.
-    - Example: `[I use Databricks Jobs to convert] [my interactive notebooks] [into scheduled] [production pipelines.]` → `calendar | Databricks Jobs || wand | convert || notebook | notebooks || clock | scheduled || factory | pipelines`.
+    - **Example (4 groups → 5 pairs):** `[I use Databricks Jobs to convert] [my interactive notebooks] [into scheduled] [production pipelines.]` → `calendar | Databricks Jobs || wand | convert || notebook | notebooks || clock | scheduled || factory | pipelines`.
+    - **Example (5 groups → 6 pairs):** `[I use Databricks Git Integration to protect] [my notebooks] [from loss] [with remote version] [control.]` → `vault door | Databricks Git Integration || shield | protect || spiral pad | notebooks || trash can | loss || globe | remote || steering wheel | control`.
     - Never invent pairs for Note text. `keywords` MUST NOT be empty for a generated atom.
     - Do **not** put Keywords into PREVIEW lines (CSV `keywords` column is SSOT for import).
   - **quote** ← verbatim transcript excerpt only. NEVER append a `Note:` to `quote`. NEVER simplify quoted characters.
@@ -322,7 +328,8 @@ Do this **before** writing PREVIEW. Bad packing **inside this pack** = failed de
 | Compressed `concept` core is `[I use {Name} to {verb}]` plus three or four continuation groups that complete the same sentence | Yes |
 | ` — Note:` on `concept` only when nuance was stripped from the compressed core; Note impersonal; `quote` verbatim only | Yes |
 | Each new `concept` core is 4–5 square-bracket groups; Note unchunked; quote never wrapped as concept groups | Yes |
-| 5–6 keyword pairs: formal name + bare infinitive from group 1, then one single concrete word from each later group | Yes |
+| 5–6 keyword pairs matching `group_count + 1` (4 groups → 5 pairs; 5 groups → 6 pairs): formal name + bare infinitive from group 1, then one single concrete word from each later group | Yes |
+| CSV quotes escaped as `""` (RFC 4180), never `\"` | Yes |
 | image_prompt filled per new palace | Yes |
 | image_prompt: exactly one object per beast (pair-1 Keyword); no harness, cart, costume, or second prop | Yes |
 | image_prompt: beasts far apart (near / middle / far / high), each with its own anchor and a distance cue | Yes |

@@ -715,7 +715,7 @@ PITEM_0930,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 1. Must,"M
 PITEM_0931,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Schedule pipelines with Lakeflow Jobs,1,55
 PITEM_0932,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Ingest data with Lakeflow Connect,1,56
 PITEM_0933,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Enforce schema and data-quality checks on Delta tables,1,57
-PITEM_0934,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Version notebooks with Git on the workspace,0,58
+PITEM_0934,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Version notebooks with Git on the workspace,1,58
 PITEM_0935,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 2. Good to know,Connect Power BI to Databricks SQL,0,59
 PITEM_0936,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 3. Learn after,Track experiments with MLflow,0,60
 PITEM_0937,PLAN_0007,Phase 3: Azure Databricks (Principal Platform) > 3. Learn after,Serve features from a feature store,0,61

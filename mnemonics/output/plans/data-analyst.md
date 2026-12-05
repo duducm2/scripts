@@ -154,7 +154,7 @@
 - [✅] Schedule pipelines with Lakeflow Jobs
 - [✅] Ingest data with Lakeflow Connect
 - [✅] Enforce schema and data-quality checks on Delta tables
-- [ ] Version notebooks with Git on the workspace
+- [✅] Version notebooks with Git on the workspace
 - [ ] Connect Power BI to Databricks SQL
 
 **🔗 Resources:**
