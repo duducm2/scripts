@@ -297,7 +297,10 @@ StandardLoadingBar_Show(state := "Working...", barColor := BANNER_ACCENT_INTERME
                     g_StandardLoadingBarBorderGui.Destroy()
             } catch {
             }
-            borderGui := Gui("+AlwaysOnTop -Caption +ToolWindow -DPIScale")
+            borderOpts := "+AlwaysOnTop -Caption +ToolWindow -DPIScale"
+            if (options && options.HasProp("noActivate") && options.noActivate)
+                borderOpts .= " +E0x08000000"
+            borderGui := Gui(borderOpts)
             try StandardLoadingBar_RememberHwnd(borderGui.Hwnd)
             catch {
             }

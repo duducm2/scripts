@@ -1,6 +1,41 @@
 # Data Analyst
 
 <details open>
+<summary><strong>Home Sweet Home Folders Without the Repo Mess</strong> · Memory Palace 38: Databricks Git Folders in Home · Character: — · 1 beast · 1 atom</summary>
+
+_No image_
+
+<p><em>1 beast · 1 Knowledge Atom</em></p>
+
+#### Knowledge Atoms
+
+### [Ej] Ember jester
+
+<img src="../../web/assets/beast-thumbs/adj_ember.png" alt="ember" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/jester.png" alt="Ember jester" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Databricks Git Folders]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDatabricks%20Git%20Folders%5D&color=9fd4ff" />(manila folder) to <img alt="[clone]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bclone%5D&color=ffd966" />(sheep)] [<img alt="[remote]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bremote%5D&color=ffd966" />(satellite) repositories] [<img alt="[straight]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bstraight%5D&color=ffd966" />(ruler) into] [my <img alt="[Home]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BHome%5D&color=ffd966" />(house)] [<img alt="[folder]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bfolder%5D&color=ffd966" />(binder).]
+
+**Quote**
+“You can now create Git folders (previously Repos) outside the Repos folder for simplified UI and organization. Go to home folder and create Git folder.”
+
+**Character**
+Letícia, neta da Neusa
+
+**Justification**
+No direct match for manila folder was found in the list; Letícia, neta da Neusa works late into the night typing with dark circles under her eyes and a giant steaming mug of black espresso.
+
+#### Notes
+
+_No notes._
+
+#### Gallery
+
+_No gallery images._
+
+</details>
+
+<details open>
 <summary><strong>Lady Gaga Wearing a Meat Dress to Delta Lake Schema Evolution and MergeSchema</strong> · Memory Palace 37: Delta Lake Schema Evolution and MergeSchema · Character: — · 3 beasts · 3 atoms</summary>
 
 ![Memory Palace 37](images/data-analyst/37.jpg)

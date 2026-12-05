@@ -255,6 +255,12 @@ CleanClipboard_CancelActiveRun() {
     if (!run || run.finished)
         return
     run.cancelled := true
+    if (run.dbHandle) {
+        try ClipAngelDb_CancelAsync(run.dbHandle)
+        catch {
+        }
+        run.dbHandle := 0
+    }
     if (run.osHandle && IsObject(run.osHandle)) {
         run.osHandle.cancelled := true
         if (run.osHandle.timerFn) {
@@ -377,6 +383,15 @@ CleanClipboard_RunClipAngelAltPDelete(run, &outStage := "", &outDetail := "") {
             return false
         }
 
+        if (ClipAngelDb_ExePath() != "") {
+            newest := ClipAngelDb_Newest()
+            if (newest && newest["id"] > 0 && !newest["favorite"]) {
+                outStage := "1/2 Delete"
+                outDetail := "Non-favorite clips remained after background Delete"
+                return false
+            }
+        }
+
         ok := true
     } finally {
         DetectHiddenWindows prevDetect
@@ -407,8 +422,15 @@ CleanClipboard_FinalizeAttempt(run, clipAngelOk) {
     run.lastClipAngelOk := clipAngelOk
     if (clipAngelOk && osClipCleared) {
         retrySuffix := (run.attempt > 1) ? (" [attempt " run.attempt "/" run.maxAttempts "]") : ""
-        CleanClipboard_FinishStatus(100, "✅ Clipboard cleaned" retrySuffix,
-            BANNER_ACCENT_SUCCESS, 1200, true)
+        if (run.usedDb && run.dbOk) {
+            detail := (run.deletedCount = 0) ? "already empty"
+                : (run.deletedCount = 1 ? "1 clip removed" : run.deletedCount " clips removed")
+            CleanClipboard_FinishStatus(100, "✅ Clipboard cleaned (" detail ")" retrySuffix,
+                BANNER_ACCENT_SUCCESS, 1200, true)
+        } else {
+            CleanClipboard_FinishStatus(100, "✅ Clipboard cleaned" retrySuffix,
+                BANNER_ACCENT_SUCCESS, 1200, true)
+        }
         CleanClipboard_CompleteRun(run)
         return
     }
@@ -452,10 +474,34 @@ CleanClipboard_CheckBarrier(run) {
         CleanClipboard_CompleteRun(run)
         return
     }
-    if (!run.uiDone || !run.osDone)
+    if (!run.dbDone || !run.osDone)
         return
 
-    CleanClipboard_FinalizeAttempt(run, run.uiOk)
+    if (run.dbOk) {
+        if (run.deletedCount > 0) {
+            hwnd := ClipAngel_MainHwnd()
+            if (hwnd)
+                ClipAngel_TriggerBackgroundReloadList(hwnd)
+        }
+        CleanClipboard_FinalizeAttempt(run, true)
+        return
+    }
+
+    ; Retry fast zero-UI DB path before touching any UI fallback.
+    if (ClipAngelDb_ExePath() != "" && run.attempt < run.maxAttempts) {
+        CleanClipboard_FinalizeAttempt(run, false)
+        return
+    }
+
+    uiStage := "", uiDetail := ""
+    uiOk := CleanClipboard_RunClipAngelAltPDelete(run, &uiStage, &uiDetail)
+    if (!uiOk) {
+        if (uiStage != "")
+            run.attemptStage := uiStage
+        if (uiDetail != "")
+            run.attemptDetail := uiDetail
+    }
+    CleanClipboard_FinalizeAttempt(run, uiOk)
 }
 
 CleanClipboard_RunAttempt(run) {
@@ -468,12 +514,15 @@ CleanClipboard_RunAttempt(run) {
     }
 
     run.attemptTag := (run.attempt > 1) ? ("[Attempt " run.attempt "/" run.maxAttempts "] ") : ""
-    run.uiDone := false
+    run.dbDone := false
     run.osDone := false
-    run.uiOk := false
+    run.dbOk := false
     run.osOk := false
+    run.usedDb := false
+    run.deletedCount := 0
     run.attemptStage := ""
     run.attemptDetail := ""
+    run.dbHandle := 0
     run.osHandle := 0
 
     CleanClipboard_UpdateProgress(25, "⏳ " run.attemptTag "[1/2] Cleaning clipboard & Clip Angel in parallel...")
@@ -488,23 +537,51 @@ CleanClipboard_RunAttempt(run) {
         CleanClipboard_CheckBarrier(run)
     }
 
-    run.osHandle := CleanClipboard_StartClearOsClipboardAsync(6, onOsDone,
+    run.osHandle := CleanClipboard_StartClearOsClipboardAsync(8, onOsDone,
         (*) => (run.cancelled || CleanClipboard_ShouldAbort(run.sessionId)))
 
-    ; Worker A: Clip Angel native Alt+P -> Ctrl+A -> Delete.
-    uiStage := "", uiDetail := ""
-    uiOk := CleanClipboard_RunClipAngelAltPDelete(run, &uiStage, &uiDetail)
-    run.uiDone := true
-    run.uiOk := uiOk
-    if (!uiOk) {
-        run.attemptStage := uiStage
-        run.attemptDetail := uiDetail
+    ; Worker A: async out-of-process SQLite deletenonfav (zero focus steal, no 300-row cap).
+    onDbDone(ok, outText, exitCode, timedOut) {
+        if (run.finished || run.cancelled)
+            return
+        run.dbHandle := 0
+        run.dbDone := true
+        run.usedDb := true
+        deleted := 0, remaining := 0
+        if (ok && ClipAngelDb_ParseDeleteNonFav(outText, &deleted, &remaining)) {
+            run.dbOk := true
+            run.deletedCount := deleted
+        } else {
+            run.dbOk := false
+            run.attemptStage := "1/2 DB"
+            cleaned := RegExReplace(outText, "m)^READY(?:\t-?\d+)?\R?", "")
+            errMsg := Trim(StrReplace(cleaned, "`r`n", " "))
+            run.attemptDetail := timedOut ? "ClipAngelDb timed out"
+                : (errMsg != "" ? "ClipAngelDb failed: " errMsg : "ClipAngelDb deletenonfav failed/busy")
+        }
+        CleanClipboard_CheckBarrier(run)
     }
-    CleanClipboard_CheckBarrier(run)
+
+    if (ClipAngelDb_ExePath() != "") {
+        run.dbHandle := ClipAngelDb_StartAsync("deletenonfav", 8000, onDbDone, true)
+        if (!run.dbHandle) {
+            run.dbDone := true
+            run.dbOk := false
+            run.usedDb := true
+            run.attemptStage := "1/2 DB"
+            run.attemptDetail := "Failed to launch ClipAngelDb.exe"
+        }
+    } else {
+        run.dbDone := true
+        run.dbOk := false
+    }
+
+    if (run.dbDone && run.osDone)
+        CleanClipboard_CheckBarrier(run)
 }
 
-; Internal helper: Performs parallel clipboard cleanup (Clip Angel Alt+P -> Ctrl+A -> Delete
-; + concurrent Windows OS clipboard clear) with retry and final guarantee barrier.
+; Internal helper: Performs parallel clipboard cleanup (async ClipAngelDb deletenonfav
+; + concurrent Windows OS clipboard clear, with suppressed UI fallback) and final guarantee barrier.
 ; Returns true if an async run is active (caller must NOT end session synchronously).
 CleanClipboardInternal(sessionId := 0) {
     global g_ClipAngelAutomationBusy, g_CleanClipboardInProgress, g_CleanClipboardActiveRun
@@ -543,11 +620,14 @@ CleanClipboardInternal(sessionId := 0) {
         attempt: 1,
         maxAttempts: 2,
         attemptTag: "",
+        dbHandle: 0,
         osHandle: 0,
-        uiDone: false,
+        dbDone: false,
         osDone: false,
-        uiOk: false,
+        dbOk: false,
         osOk: false,
+        usedDb: false,
+        deletedCount: 0,
         attemptStage: "",
         attemptDetail: "",
         lastStage: "",

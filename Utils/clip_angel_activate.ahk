@@ -203,7 +203,7 @@ ClipAngel_OpenForAutomation(mode := "all", targetMon := 0, suppressVisual := fal
     }
     ClipAngel_DismissStartupHotkeyDialogs()
     hwnd := ClipAngel_MainHwnd()
-    if !hwnd && ProcessExist("ClipAngel.exe") {
+    if !hwnd && ProcessExist("ClipAngel.exe") && !suppressVisual {
         loop 2 {
             if !ClipAngel_PostHotkey("p", "a") {
                 priorSendLevel := A_SendLevel

@@ -1354,6 +1354,9 @@ ClipAngel_BeginFavoriteSuppress(hwnd) {
             DllCall("ShowWindow", "ptr", hwnd, "int", 4)  ; SW_SHOWNOACTIVATE
     } catch {
     }
+    try WinMove(CLIPANGEL_FAVORITE_OFFSCREEN_X, CLIPANGEL_FAVORITE_OFFSCREEN_Y, w, h, "ahk_id " hwnd)
+    catch {
+    }
     ClipAngel_ApplyFavoriteSessionOpacity(hwnd)
     try DllCall("ShowWindow", "ptr", hwnd, "int", 8)  ; SW_SHOWNA
     catch {
@@ -1364,7 +1367,7 @@ ClipAngel_BeginFavoriteSuppress(hwnd) {
     return true
 }
 
-; Minimize first; always clear opacity and no-activate styles afterward so ClipAngel is never stranded invisible.
+; Hide first (avoids Main_FormClosing SetForegroundWindow); always clear opacity and no-activate styles afterward.
 ClipAngel_EndFavoriteSuppress(hwnd := 0) {
     global g_ClipAngelFavoriteSuppressActive, g_ClipAngelFavoriteHadSavedPos
     global g_ClipAngelFavoriteSavedX, g_ClipAngelFavoriteSavedY
@@ -1374,7 +1377,12 @@ ClipAngel_EndFavoriteSuppress(hwnd := 0) {
     try {
         if (hwnd) {
             ClipAngel_ApplyFavoriteSessionOpacity(hwnd)
-            ClipAngel_HideWindow(hwnd)
+            prevDetect := A_DetectHiddenWindows
+            DetectHiddenWindows true
+            try WinHide("ahk_id " hwnd)
+            catch {
+            }
+            DetectHiddenWindows prevDetect
             ClipAngel_WaitUntilHidden(hwnd, 250)
             if g_ClipAngelFavoriteHadSavedPos {
                 try {

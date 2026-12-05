@@ -167,7 +167,7 @@ DictationCleanup_Cancel(*) {
 DictationCleanup_Proceed(*) {
     ; Immediately proceed with clipboard cleanup, skipping countdown
     DictationCleanup_StopCountdown(false)
-    CleanClipboardInternal()
+    CleanClipboard()
 }
 
 DictationCleanup_Tick() {
@@ -183,9 +183,9 @@ DictationCleanup_Tick() {
     g_DictationCleanupRemaining -= 1
 
     if (g_DictationCleanupRemaining <= 0) {
-        ; Countdown finished -> hide banner and clear clipboard using the existing workflow (show Clip Angel, Ctrl+Alt+K, etc.)
+        ; Countdown finished -> hide banner and clear clipboard in background
         DictationCleanup_StopCountdown(false)
-        CleanClipboardInternal()
+        CleanClipboard()
         return
     }
 

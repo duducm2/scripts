@@ -385,11 +385,11 @@ internal static class Program
         string path = string.IsNullOrEmpty(explicitPath) ? ResolveDbPath() : explicitPath;
         if (!File.Exists(path))
             throw new FileNotFoundException("ClipAngel DB not found: " + path);
-        string cs = "data source=" + path + ";Password=" + Password + ";Read Only=False;Pooling=False;BusyTimeout=500;";
+        string cs = "data source=" + path + ";Password=" + Password + ";Read Only=False;Pooling=False;BusyTimeout=3000;";
         var con = new SQLiteConnection(cs);
-        con.DefaultTimeout = 3;
+        con.DefaultTimeout = 5;
         con.Open();
-        ExecuteNonQuery(con, "PRAGMA busy_timeout = 500;");
+        ExecuteNonQuery(con, "PRAGMA busy_timeout = 3000;");
         return con;
     }
 

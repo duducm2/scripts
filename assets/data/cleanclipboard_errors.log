@@ -19,3 +19,8 @@
 2026-11-23 19:56:57 | attempt=1 | stage=2/3 DB | ClipAngelDb timed out
 2026-11-24 13:54:02 | attempt=1 | stage=2/3 DB | ClipAngelDb timed out
 2026-11-24 13:54:17 | attempt=2 | stage=2/3 DB | ClipAngelDb timed out
+2026-12-05 20:00:37 | attempt=1 | stage=1/2 DB | ClipAngelDb timed out
+2026-12-05 20:00:47 | attempt=2 | stage=1/2 Delete | Non-favorite clips remained after background Delete
+2026-12-05 20:01:02 | attempt=1 | stage=1/2 DB | ClipAngelDb timed out
+2026-12-05 20:01:12 | attempt=2 | stage=1/2 Delete | Non-favorite clips remained after background Delete
+2026-12-05 20:01:33 | attempt=1 | stage=1/2 DB | ClipAngelDb timed out
