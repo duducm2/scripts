@@ -387,10 +387,43 @@ def _backdrop_kind(r: int, g: int, b: int) -> str:
     return ""
 
 
+def _is_checker_pixel(r: int, g: int, b: int) -> bool:
+    """Neutral light-gray or white square from a fake PNG transparency checkerboard."""
+    return min(r, g, b) >= 155 and (max(r, g, b) - min(r, g, b)) <= 18
+
+
+def _is_checker_border(im: Any) -> bool:
+    """Detect a fake PNG gray-and-white checkerboard along the image border."""
+    width, height = im.size
+    px = im.load()
+    step_x = max(1, width // 64)
+    step_y = max(1, height // 64)
+    samples: list[tuple[int, int, int, int]] = []
+    for x in range(0, width, step_x):
+        samples.append(px[x, 0])
+        samples.append(px[x, height - 1])
+    for y in range(0, height, step_y):
+        samples.append(px[0, y])
+        samples.append(px[width - 1, y])
+    if not samples:
+        return False
+    opaque = [p for p in samples if p[3] >= 20]
+    if not opaque:
+        return False
+    neutral = [p for p in opaque if _is_checker_pixel(p[0], p[1], p[2])]
+    if len(neutral) / len(opaque) < 0.85:
+        return False
+    has_bright = any(min(p[0], p[1], p[2]) >= 235 for p in neutral)
+    has_gray = any(155 <= min(p[0], p[1], p[2]) <= 230 for p in neutral)
+    return has_bright and has_gray
+
+
 def _is_backdrop_pixel(r: int, g: int, b: int, kind: str) -> bool:
     """Pale backdrop, including the off-white sheet a hard 235 cutoff used to leave."""
     if kind == "white":
         return min(r, g, b) >= 200 and (max(r, g, b) - min(r, g, b)) <= 28
+    if kind == "checker":
+        return _is_checker_pixel(r, g, b)
     if kind == "magenta":
         return r >= 175 and b >= 120 and g <= 100 and (r - g) >= 55
     return False
@@ -399,6 +432,8 @@ def _is_backdrop_pixel(r: int, g: int, b: int, kind: str) -> bool:
 def _is_fringe_pixel(r: int, g: int, b: int, kind: str) -> bool:
     if kind == "white":
         return min(r, g, b) >= 186 and (max(r, g, b) - min(r, g, b)) <= 22
+    if kind == "checker":
+        return min(r, g, b) >= 150 and (max(r, g, b) - min(r, g, b)) <= 20
     return _is_backdrop_pixel(r, g, b, kind)
 
 
@@ -572,6 +607,8 @@ def knock_out_backdrop(image: Any) -> Any:
         kind = "white"
     elif kinds.count("magenta") >= 3:
         kind = "magenta"
+    elif _is_checker_border(im):
+        kind = "checker"
     if kind:
         _clear_connected_backdrop(im, kind)
         _peel_fringe(im, kind)
@@ -1096,16 +1133,12 @@ def _prompt_text(
         "Keep it large, with a margin of empty background on every side, including under it.\n"
         "Do not paint a floor, a shadow, a glow, or a pedestal under it. "
         "The hall already has the stone table.\n"
-        "Background: transparent if you can. Otherwise one flat pure white, "
-        "RGB 255,255,255, the same color in every background pixel, with no gradient.\n"
-        "If the trophy has an opening and the hall should show through it, "
-        "paint that opening the same pure white, even when the object surrounds it.\n"
-        "I delete every pure-white pixel, including white enclosed inside the trophy. "
-        "Pure white means red, green, and blue are all 250 or higher and almost the same.\n"
-        "I also delete a pale gray rim stuck to an opening. Do not outline the trophy in light gray.\n"
-        "Do not paint any part of the trophy pure white. "
-        "A part that should look white must be off-white, such as 245,242,230, so I keep it.\n"
-        "Do not make the whole object white, off-white, or pale gray.\n"
+        "Background: IMPORTANT FOR YOUR IMAGE GENERATOR CALL — pass a solid, flat, pure white (#FFFFFF, RGB 255,255,255) studio backdrop in your image-generation prompt. "
+        "Do NOT pass 'transparent background', 'no background', or 'PNG cutout' to the image generator (it draws gray-and-white squares when asked for transparency). "
+        "Ask the image generator for one object centered on a completely blank, solid, uniform bright-white sheet with no gradient and no pattern.\n"
+        "If the trophy has an opening or gap inside it, fill that opening with the exact same solid pure white.\n"
+        "I delete every pure-white pixel (RGB >= 250), so keep the trophy itself colored or warm off-white (245,242,230) and never pure white.\n"
+        "Do not outline the trophy in light gray, and do not make the whole object white or pale gray.\n"
         f'Copy slot "{slot}" and anchor "{anchor}" exactly. Do not change them.\n\n'
         f"Study: {study_title}\n"
         f"Palace id (copy exactly): {palace_id}\n"
@@ -1136,9 +1169,8 @@ def _prompt_text(
         f'- anchor must be exactly "{anchor}".\n'
         f"- anim is one of: {', '.join(ANIMS)}. It moves only the trophy.\n"
         "- Do not include an image filename or an svg. The picture is a separate generated image.\n"
-        "- The picture is one object on a transparent background, or on flat RGB 255,255,255 if transparency is unavailable.\n"
-        "- Openings the hall should show through are that same pure white, even inside the object. "
-        "I delete every pure-white pixel. Trophy parts are never pure white; a white-looking part is off-white, such as 245,242,230.\n"
+        "- The picture is one isolated object on a seamless, completely blank solid pure-white (RGB 255, 255, 255) studio background.\n"
+        "- Fill any inner openings or gaps with that same solid pure white. Keep trophy surfaces colored or warm off-white (245,242,230), never pure white.\n"
         "- Show the whole object. The picture edge must not cut off any part, especially the bottom.\n"
         "- No floor, shadow, glow, or pedestal in the picture. Leave empty background under the object too.\n"
         "- The named look decides the form. Do not default to a cup.\n"

@@ -1,13 +1,10 @@
 {
-  "pending_slot": "",
-  "pending_palace_id": "",
+  "pending_slot": "trophy",
+  "pending_palace_id": "PALACE_DATAANALYST_37",
   "cycle": [
     "trophy"
   ],
   "recent_looks": [
-    "a marble carving",
-    "an origami model",
-    "a felt craft",
     "a cast bronze miniature",
     "a ballpoint doodle",
     "a blown-glass sculpture",
@@ -16,6 +13,9 @@
     "a tin toy",
     "an enamel badge",
     "a neon tube object",
-    "a cardboard model"
+    "a cardboard model",
+    "an embroidered patch",
+    "a glossy studio object",
+    "a stained-glass piece"
   ]
 }

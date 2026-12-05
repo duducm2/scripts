@@ -489,3 +489,22 @@ def test_import_uses_the_newest_desktop_picture(tmp_path: Path) -> None:
         180,
         40,
     )
+
+
+def test_knock_out_backdrop_clears_checkerboard() -> None:
+    from PIL import Image
+    from collectibles import knock_out_backdrop
+
+    im = Image.new("RGB", (32, 32), (255, 255, 255))
+    px = im.load()
+    for y in range(32):
+        for x in range(32):
+            if ((x // 4) + (y // 4)) % 2 == 1:
+                px[x, y] = (204, 204, 204)
+    for y in range(10, 22):
+        for x in range(10, 22):
+            px[x, y] = (180, 120, 40)
+    out = knock_out_backdrop(im)
+    assert out.size[0] <= 16 and out.size[1] <= 16
+    mid = out.getpixel((out.size[0] // 2, out.size[1] // 2))
+    assert mid[:3] == (180, 120, 40) and mid[3] == 255

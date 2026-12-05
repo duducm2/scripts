@@ -8,7 +8,7 @@
 
 ⏳ Continue with your idea of the book
 
-⏳ You need to transfer your voting place to Nova Odessa and change our photo
+🔲 You need to transfer your voting place to Nova Odessa and change our photo
 
 ⏳ Buy 3 frames do add your and Leo's diplomas
 ℹ️ Show big processes mapped
@@ -20,9 +20,9 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ 🕒 Review your habitual activities
 
-🔲 Fix the kitchen falset
+⚡ Fix the kitchen falset
 
-⚡ Agendar o retorno ao médico.
+🔲 Agendar o retorno ao médico.
 ℹ️ Unicoo Laboratório
 Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 ℹ️ "C:\Users\eduev\Meu Drive\02 - Saúde\07 - Exams\02. Exams Nov 2026\getFile.pdf"
@@ -48,13 +48,13 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⏳ Castrar a Moka
 
-🔲 After Mocha finished all the vaccines you can place her anti-flea and tick collar
+🔲 After Mocha finished all the vaccines you can place her anti-flea and tick collar (2026-12-26)
 
 ⏳ Comprar deslanador, rastelo de subpelo (ou rake), ou desembolador.
 
 ### Vaccination Timetable
 
-⚡ 4th Dose V10 + Raiva (2026-11-31)
+⚡ V10 (2027-11-31)
 ℹ️ Outdoor Walks
 She will be fully protected and ready for public outdoor walks 15 days after this final round.
 
@@ -86,8 +86,8 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ⏳ Week 1: Transfer R$ 1225 to the mason (2026-11-28)
 
-🔲 Week 2: Transfer R$ 1225 to the mason (2026-12-05)
+⏳ Week 2: Transfer R$ 1225 to the mason (2026-12-05)
 
-⏳ Week 3: Transfer R$ 1225 to the mason (2026-12-12)
+🔲 Week 3: Transfer R$ 1225 to the mason (2026-12-12)
 
 ⏳ Week 4: Transfer R$ 1225 to the mason (2026-12-19)
