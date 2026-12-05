@@ -1,19 +1,6 @@
 {
   "items": [
     {
-      "id": "col_45281f2a0f13",
-      "palace_id": "PALACE_DATAANALYST_24",
-      "slot": "trophy",
-      "name": "The Shielded Hermit’s ACID View Shadow Puppet",
-      "blurb": "This articulated shadow puppet honors the resilient data views of this palace, featuring a hermit crab sheltered by a protective transactional shield to ensure the ACID properties remain unbroken.",
-      "svg": "",
-      "image": "/assets/trophies/col_45281f2a0f13.png",
-      "anim": "sway",
-      "anchor": "pedestal",
-      "equipped": true,
-      "created_at": "2026-10-18T15:17:22Z"
-    },
-    {
       "id": "col_df45ccc3e609",
       "palace_id": "PALACE_DATAANALYST_26",
       "slot": "trophy",
@@ -145,7 +132,6 @@
     },
     {
       "id": "col_fc75ce21d0a8",
-      "created_at": "2026-11-29T13:38:40Z",
       "palace_id": "PALACE_DATAANALYST_35",
       "slot": "trophy",
       "name": "Lakeflow Jobs Conduit",
@@ -153,6 +139,20 @@
       "svg": "",
       "image": "/assets/trophies/col_fc75ce21d0a8.png",
       "anim": "flicker",
+      "anchor": "pedestal",
+      "equipped": true,
+      "created_at": "2026-11-29T13:38:40Z"
+    },
+    {
+      "id": "col_146c7b58f86a",
+      "created_at": "2026-12-05T23:41:39Z",
+      "palace_id": "PALACE_DATAANALYST_36",
+      "slot": "trophy",
+      "name": "Databricks Ingestion Stack Model",
+      "blurb": "A handcrafted corrugated cardboard stack uniting a magnet, accordion pipe, and nozzle to represent the three core paths of the Databricks Ingestion Stack.",
+      "svg": "",
+      "image": "/assets/trophies/col_146c7b58f86a.png",
+      "anim": "float",
       "anchor": "pedestal",
       "equipped": true
     }

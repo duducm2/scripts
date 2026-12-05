@@ -163,7 +163,7 @@
 
 ### 3. Learn after
 
-- [✅] Track experiments with MLflow
+- [ ] Track experiments with MLflow
 - [ ] Serve features from a feature store
 - [ ] Ingest streaming data into Delta
 - [ ] Apply Unity Catalog row filters and data sharing

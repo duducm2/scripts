@@ -1368,6 +1368,41 @@
               >0 / 0 complete</span
             >
           </div>
+          <div
+            class="plans-filter-bar"
+            id="plansFilterBar"
+            role="group"
+            aria-label="Filter tasks by status"
+          >
+            <button
+              type="button"
+              class="plans-filter-btn active"
+              data-plan-filter="all"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              class="plans-filter-btn"
+              data-plan-filter="todo"
+            >
+              Empty
+            </button>
+            <button
+              type="button"
+              class="plans-filter-btn"
+              data-plan-filter="done"
+            >
+              Done
+            </button>
+            <button
+              type="button"
+              class="plans-filter-btn"
+              data-plan-filter="later"
+            >
+              For later
+            </button>
+          </div>
           <div id="plansContent" class="plans-content"></div>
           <p class="plans-empty hidden" id="plansEmpty">
             No study plan for this topic.
@@ -1744,6 +1779,20 @@
       </div>
     </div>
 
+    <div
+      class="trophy-zoom-modal"
+      id="trophyZoomModal"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-label="Trophy detail"
+    >
+      <div class="trophy-zoom-card">
+        <div class="trophy-zoom-art" id="trophyZoomArt"></div>
+        <div class="trophy-zoom-name" id="trophyZoomName"></div>
+        <div class="trophy-zoom-blurb" id="trophyZoomBlurb"></div>
+      </div>
+    </div>
     <script>
       const LAST_STUDY_KEY = "palace_last_study_id";
       const PALACE_SPA_FULL_REFRESH = false;
@@ -1783,6 +1832,7 @@
         nameTimer: null,
         nameSaveGen: 0,
         planCheckSnapshot: null,
+        planFilter: "all",
         plansScroll: null,
         plansScrollRestorePending: false,
         pendingNextPhaseTask: false,
@@ -4587,6 +4637,47 @@
         bar.setAttribute("aria-valuenow", String(pct));
         document.getElementById("plansProgressLabel").textContent =
           `${done} / ${total} complete`;
+        if (typeof applyPlanFilter === "function") applyPlanFilter();
+      }
+
+      function applyPlanFilter() {
+        const filter = state.planFilter || "all";
+        const content = document.getElementById("plansContent");
+        const bar = document.getElementById("plansFilterBar");
+        const counts = { all: 0, todo: 0, done: 0, later: 0 };
+        if (content) {
+          content.querySelectorAll(".plan-todo").forEach((row) => {
+            const box = row.querySelector('input[type="checkbox"][data-todo-id]');
+            const st = box
+              ? normalizePlanTodoState(box.dataset.state, !!box.checked)
+              : "todo";
+            counts.all += 1;
+            counts[st] = (counts[st] || 0) + 1;
+            const visible = filter === "all" || st === filter;
+            row.hidden = !visible;
+          });
+          content.querySelectorAll(".plan-section").forEach((sec) => {
+            if (filter === "all") {
+              sec.hidden = false;
+              return;
+            }
+            const hasVisible = !!sec.querySelector(".plan-todo:not([hidden])");
+            sec.hidden = !hasVisible;
+          });
+        }
+        if (bar) {
+          const labels = {
+            all: `All (${counts.all})`,
+            todo: `Empty (${counts.todo})`,
+            done: `Done (${counts.done})`,
+            later: `For later (${counts.later})`,
+          };
+          bar.querySelectorAll("[data-plan-filter]").forEach((btn) => {
+            const key = btn.getAttribute("data-plan-filter") || "all";
+            btn.classList.toggle("active", key === filter);
+            if (labels[key]) btn.textContent = labels[key];
+          });
+        }
       }
 
       function resourceIcon(kind) {
@@ -6377,8 +6468,8 @@
             const spark = `<span class="trophy-spark" style="--i:${idx}" aria-hidden="true"></span>`;
             const tip = `<span class="palace-trophy-tip">${esc(item.name || "Trophy")}</span>`;
             return (
-              `<span class="palace-trophy-badge" tabindex="0" style="--i:${idx}" aria-label="${escAttr(item.name || "Trophy")}">` +
-              `${art}${spark}${tip}</span>`
+              `<button type="button" class="palace-trophy-badge" data-trophy-id="${escAttr(item.id || "")}" data-palace-id="${escAttr(palaceId)}" style="--i:${idx}" aria-label="${escAttr(item.name || "Trophy")}">` +
+              `${art}${spark}${tip}</button>`
             );
           })
           .join("");
@@ -6389,6 +6480,61 @@
         if (!inner) return "";
         return `<div class="${escAttr(cls)}" data-palace-trophies="${escAttr(palaceId)}">${inner}</div>`;
       }
+
+      function trophyZoomOpen() {
+        const modal = document.getElementById("trophyZoomModal");
+        return !!(modal && !modal.hidden);
+      }
+
+      function openTrophyZoom(trophyId, palaceId) {
+        const items = palaceTrophiesFor(palaceId);
+        const item =
+          items.find((x) => String(x.id || "") === String(trophyId || "")) ||
+          (state.collectibles || []).find(
+            (x) => x && String(x.id || "") === String(trophyId || ""),
+          );
+        if (!item) return;
+        const modal = document.getElementById("trophyZoomModal");
+        const artEl = document.getElementById("trophyZoomArt");
+        const nameEl = document.getElementById("trophyZoomName");
+        const blurbEl = document.getElementById("trophyZoomBlurb");
+        if (!modal || !artEl || !nameEl || !blurbEl) return;
+        const art = item.image
+          ? `<img src="${escAttr(item.image)}?v=trophyspots" alt="${escAttr(item.name || "Trophy")}"/>`
+          : item.svg || "";
+        artEl.innerHTML = `${art}<span class="trophy-spark" style="--i:0" aria-hidden="true"></span>`;
+        nameEl.textContent = item.name || "Trophy";
+        const blurb = String(item.blurb || "").trim();
+        blurbEl.textContent = blurb;
+        blurbEl.hidden = !blurb;
+        modal.hidden = false;
+      }
+
+      function closeTrophyZoom() {
+        const modal = document.getElementById("trophyZoomModal");
+        if (modal) modal.hidden = true;
+      }
+
+      document
+        .getElementById("trophyZoomModal")
+        ?.addEventListener("click", (e) => {
+          if (e.target.closest(".trophy-zoom-card")) {
+            closeTrophyZoom();
+            return;
+          }
+          closeTrophyZoom();
+        });
+
+      document.addEventListener("click", (e) => {
+        const badge = e.target.closest?.(".palace-trophy-badge");
+        if (!badge) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openTrophyZoom(
+          badge.getAttribute("data-trophy-id") || "",
+          badge.getAttribute("data-palace-id") || "",
+        );
+      });
 
       function paintOpenPalaceTrophies() {
         const mount = document.getElementById("ovPalaceTrophies");
@@ -7138,6 +7284,12 @@
       };
       document.getElementById("btnPractice").onclick = () =>
         withFullData(() => setView("practice"));
+      document.getElementById("plansFilterBar")?.addEventListener("click", (e) => {
+        const btn = e.target.closest?.("[data-plan-filter]");
+        if (!btn) return;
+        state.planFilter = btn.getAttribute("data-plan-filter") || "all";
+        applyPlanFilter();
+      });
       document.getElementById("btnPlans").onclick = () => togglePlansPractice();
       document.getElementById("btnImages").onclick = () =>
         withFullData(() => setView("images"));
@@ -7938,6 +8090,13 @@
       }
 
       document.addEventListener("keydown", (e) => {
+        if (trophyZoomOpen()) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            closeTrophyZoom();
+          }
+          return;
+        }
         if (palaceNameModalOpen()) {
           if (e.key === "Escape") {
             e.preventDefault();
@@ -8373,6 +8532,20 @@
         toast(String(e.message || e), 5000);
       });
     </script>
+    <div
+      class="trophy-zoom-modal"
+      id="trophyZoomModal"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-label="Trophy detail"
+    >
+      <div class="trophy-zoom-card">
+        <div class="trophy-zoom-art" id="trophyZoomArt"></div>
+        <div class="trophy-zoom-name" id="trophyZoomName"></div>
+        <div class="trophy-zoom-blurb" id="trophyZoomBlurb"></div>
+      </div>
+    </div>
     <script>
       (function () {
         const hero = document.getElementById("hero");

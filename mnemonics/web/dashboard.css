@@ -459,17 +459,84 @@ header.top .sub {
 }
 .palace-trophy-badge:hover,
 .palace-trophy-badge:focus-visible {
-  transform: scale(1.85);
-  z-index: 30;
+  transform: scale(1.14);
+  z-index: 12;
   border-color: #ffe29a;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
   outline: none;
 }
 .palace-trophy-badge:hover img,
 .palace-trophy-badge:hover > svg,
 .palace-trophy-badge:focus-visible img,
 .palace-trophy-badge:focus-visible > svg {
-  filter: brightness(1.35) drop-shadow(0 0 8px rgba(255, 224, 150, 0.95));
+  filter: brightness(1.3) drop-shadow(0 0 6px rgba(255, 224, 150, 0.9));
+}
+.trophy-zoom-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(10, 8, 6, 0.86);
+  backdrop-filter: blur(4px);
+  cursor: zoom-out;
+}
+.trophy-zoom-modal[hidden] {
+  display: none;
+}
+.trophy-zoom-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: min(90vw, 440px);
+  padding: 1.5rem 1.75rem 1.35rem;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 189, 108, 0.65);
+  background: radial-gradient(circle at 50% 38%, rgba(72, 56, 30, 0.55), rgba(20, 17, 13, 0.96) 72%);
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.85),
+    inset 0 0 28px rgba(232, 197, 106, 0.14);
+  cursor: default;
+}
+.trophy-zoom-art {
+  position: relative;
+  width: min(56vw, 320px);
+  height: min(56vw, 320px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.trophy-zoom-art img,
+.trophy-zoom-art > svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  image-rendering: pixelated;
+  animation: trophy-gleam 7s linear infinite;
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.7));
+}
+.trophy-zoom-art .trophy-spark {
+  width: 28px;
+  height: 28px;
+}
+.trophy-zoom-name {
+  color: #f6e4b8;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+.trophy-zoom-blurb {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: center;
+  max-width: 36ch;
 }
 .palace-trophy-tip {
   position: absolute;
@@ -1493,11 +1560,6 @@ main {
   flex-direction: column;
   cursor: pointer;
   transition: border-color 0.15s ease;
-}
-.palace:has(.palace-trophy-badge:hover),
-.palace:has(.palace-trophy-badge:focus-visible) {
-  overflow: visible;
-  z-index: 10;
 }
 .palace:hover,
 .palace:focus {
@@ -2793,6 +2855,40 @@ a.btn-gallery {
   font-size: 0.88rem;
   white-space: nowrap;
   flex-shrink: 0;
+}
+.plans-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.55rem 0 0.85rem;
+}
+.plans-filter-btn {
+  background: #1b1712;
+  border: 1px solid var(--rpg-edge);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.24rem 0.7rem;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background 0.15s ease;
+}
+.plans-filter-btn:hover {
+  border-color: #8a6d3b;
+  color: var(--text);
+}
+.plans-filter-btn.active {
+  background: #2f2618;
+  border-color: #d4b36a;
+  color: #f4dfab;
+}
+.plan-todo[hidden],
+.plan-section[hidden] {
+  display: none !important;
 }
 .plans-content {
   max-width: none;
