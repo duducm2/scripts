@@ -419,3 +419,5 @@ TX426,2026-12-02,Gas,"40,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX427,2026-12-03,Marido,"200,00",income,CAT_OUTROS2,ACC_MERCADOP,,,1,1,,0
 TX428,2026-12-03,two new pots for my kitchen,"30,80",card_expense,CAT_MATERIAI,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX429,2026-12-03,groceries,"517,98",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX430,2026-12-03,Mason services (new house),"250,00",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
+TX431,2026-12-03,Investment yield (Mercado Pago long-term),"280,86",income,CAT_INVESTIM,ACC_MERCADOP3,,,1,1,,0
