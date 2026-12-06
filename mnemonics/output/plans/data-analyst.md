@@ -232,7 +232,42 @@
 - ▶ [Power BI Full Course Tutorial (8+ Hours)](https://www.youtube.com/watch?v=e6QD8lP-m6E)
 - 🔗 [Visualization types in Power BI (Microsoft Learn)](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-types-for-reports-and-q-and-a)
 
-## Phase 5: Programmatic Manipulation and Advanced Transformation
+## Phase 5: Microsoft Fabric (Integration Layer)
+
+### 1. Must
+
+- [ ] Create a Fabric workspace and place data in OneLake
+- [ ] Build a lakehouse on Delta tables
+- [ ] Ingest and transform with Dataflows Gen2 using Power Query
+- [ ] Query the SQL analytics endpoint and build a semantic model
+- [ ] Connect a Power BI report with Direct Lake on that lakehouse
+
+**🔗 Resources:**
+
+- 🔗 [Implement a Lakehouse with Microsoft Fabric](https://learn.microsoft.com/en-us/training/paths/implement-lakehouse-microsoft-fabric/)
+
+### 2. Good to know
+
+- [ ] Orchestrate movement with Data Factory pipelines
+- [ ] Transform data in Fabric Spark notebooks
+- [ ] Reference existing data with OneLake shortcuts
+- [ ] Maintain Delta tables with OPTIMIZE and VACUUM
+
+**🔗 Resources:**
+
+- 🔗 [Lakehouse end-to-end scenario](https://learn.microsoft.com/en-us/fabric/data-engineering/tutorial-lakehouse-introduction)
+
+### 3. Learn after
+
+- [ ] Discover streaming sources in Real-Time hub
+- [ ] Combine Direct Lake tables with Import tables in a composite model
+- [ ] Choose a warehouse versus a lakehouse for a given workload
+
+**🔗 Resources:**
+
+- 🔗 [Direct Lake overview](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview)
+
+## Phase 6: Programmatic Manipulation and Advanced Transformation
 
 ### 1. Environment Setup
 
@@ -290,7 +325,7 @@
 - ▶ [Data Analyst Portfolio Project | Correlation in Python](https://www.youtube.com/watch?v=iPYVYBtUTyE)
 - 📄 [seaborn tutorial (official)](https://seaborn.pydata.org/tutorial.html)
 
-## Phase 6: Synthesis, Storytelling, and Portfolio Development
+## Phase 7: Synthesis, Storytelling, and Portfolio Development
 
 ### 1. Audience Empathy and Context
 
@@ -345,41 +380,6 @@
 
 - 🔗 [GitHub Docs: About READMEs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
 - 🔗 [Creating a GitHub Pages site (GitHub Docs)](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
-
-## Phase 7: Microsoft Fabric (Integration Layer)
-
-### 1. Must
-
-- [ ] Create a Fabric workspace and place data in OneLake
-- [ ] Build a lakehouse on Delta tables
-- [ ] Ingest and transform with Dataflows Gen2 using Power Query
-- [ ] Query the SQL analytics endpoint and build a semantic model
-- [ ] Connect a Power BI report with Direct Lake on that lakehouse
-
-**🔗 Resources:**
-
-- 🔗 [Implement a Lakehouse with Microsoft Fabric](https://learn.microsoft.com/en-us/training/paths/implement-lakehouse-microsoft-fabric/)
-
-### 2. Good to know
-
-- [ ] Orchestrate movement with Data Factory pipelines
-- [ ] Transform data in Fabric Spark notebooks
-- [ ] Reference existing data with OneLake shortcuts
-- [ ] Maintain Delta tables with OPTIMIZE and VACUUM
-
-**🔗 Resources:**
-
-- 🔗 [Lakehouse end-to-end scenario](https://learn.microsoft.com/en-us/fabric/data-engineering/tutorial-lakehouse-introduction)
-
-### 3. Learn after
-
-- [ ] Discover streaming sources in Real-Time hub
-- [ ] Combine Direct Lake tables with Import tables in a composite model
-- [ ] Choose a warehouse versus a lakehouse for a given workload
-
-**🔗 Resources:**
-
-- 🔗 [Direct Lake overview](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview)
 
 ## Phase 8: SAP Data for Bosch Roles
 
