@@ -643,7 +643,8 @@ ClipAngel_ResolveTargetMonitorFromNonCaHwnd(hwnd) {
 ; Synchronous pre-capture + native WM_HOTKEY dispatch (<0.2 ms, zero UIA/polling/post-processing).
 ; Guarantees GetForegroundWindow() is read BEFORE Clip Angel activates, eliminating the ~ passthrough race.
 ClipAngel_TriggerNativeOnActiveMonitor(letter) {
-    global g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
+    global g_ClipAngelLastNonCaHwnd, g_ClipAngelLastNonCaMon
+    global g_ClipAngelPendingLayoutMon, g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
     fg := 0
     try fg := DllCall("user32\GetForegroundWindow", "ptr")
     catch
@@ -651,8 +652,12 @@ ClipAngel_TriggerNativeOnActiveMonitor(letter) {
     if (fg && !ClipAngel_FgIsClipAngelExe(fg)) {
         mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(fg)
         if (mon >= 1) {
+            g_ClipAngelLastNonCaHwnd := fg
+            g_ClipAngelLastNonCaMon := mon
+            g_ClipAngelPendingLayoutMon := mon
             g_ClipAngelExplicitTargetMon := mon
             g_ClipAngelExplicitTargetTick := A_TickCount
+            SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, -CLIPANGEL_NATIVE_MAXIMIZE_VERIFY_MS)
         }
     }
     ClipAngel_PostHotkey(letter, "a")
@@ -679,20 +684,34 @@ ClipAngel_MaximizeOnMonitorFast(hwnd, targetMon := 0) {
         curMon := 0
     if (mm = 1 && curMon = targetMon && !ClipAngel_IsTinyLayout(hwnd))
         return true
-    return ClipAngel_ApplyLayoutOnMonitor(hwnd, targetMon)
+    ok := ClipAngel_ApplyLayoutOnMonitor(hwnd, targetMon)
+    ; Re-check after layout in case cross-DPI scaling or WindowAutoPosition nudged the window.
+    mmAfter := 0
+    try mmAfter := WinGetMinMax("ahk_id " hwnd)
+    catch
+        mmAfter := 0
+    curMonAfter := 0
+    try curMonAfter := GetAhkMonitorIndexFromHwnd(hwnd)
+    catch
+        curMonAfter := 0
+    if (mmAfter != 1 || curMonAfter != targetMon || ClipAngel_IsTinyLayout(hwnd))
+        ok := ClipAngel_ApplyLayoutOnMonitor(hwnd, targetMon)
+    return ok
 }
 
 ClipAngel_VerifyMaximizedOnMonitorTick(*) {
-    global g_ClipAngelPendingLayoutMon, g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
+    global g_ClipAngelPendingLayoutMon, g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
+    global g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
     if (g_ClipAngelAutomationBusy || g_ClipAngelFavoriteSuppressActive)
         return
     ca := ClipAngel_MainHwnd()
     if (!ca || !ClipAngel_IsWindowShown(ca))
         return
-    fg := WinExist("A")
-    if (fg != ca)
+    fg := DllCall("user32\GetForegroundWindow", "ptr")
+    explicitActive := (g_ClipAngelExplicitTargetMon >= 1 && (A_TickCount - g_ClipAngelExplicitTargetTick) <= 400)
+    if (fg != ca && !explicitActive)
         return
-    targetMon := g_ClipAngelPendingLayoutMon
+    targetMon := explicitActive ? g_ClipAngelExplicitTargetMon : g_ClipAngelPendingLayoutMon
     if (!targetMon || targetMon < 1)
         targetMon := ClipAngel_GetMonitorIndexFromCursor()
     ClipAngel_MaximizeOnMonitorFast(ca, targetMon)
@@ -721,10 +740,8 @@ ClipAngel_OnForegroundChanged(*) {
         wasFg := g_ClipAngelWasFg
         g_ClipAngelWasFg := true
         if ((!wasFg || !internalReturn) && ca && fg = ca && !g_ClipAngelAutomationBusy && !g_ClipAngelFavoriteSuppressActive) {
-            if (g_ClipAngelExplicitTargetMon >= 1 && (A_TickCount - g_ClipAngelExplicitTargetTick) <= 1500) {
+            if (g_ClipAngelExplicitTargetMon >= 1 && (A_TickCount - g_ClipAngelExplicitTargetTick) <= 400) {
                 targetMon := g_ClipAngelExplicitTargetMon
-                g_ClipAngelExplicitTargetMon := 0
-                g_ClipAngelExplicitTargetTick := 0
             } else {
                 targetMon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(g_ClipAngelLastNonCaHwnd)
             }
