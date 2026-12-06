@@ -314,8 +314,8 @@ CleanClipboard_CompleteRun(run) {
 
 ; Worker A: Zero-focus-steal background Clip Angel cleanup (Handy/BeginFavoriteSuppress pattern).
 ; Parks Clip Angel suppressed (WS_EX_NOACTIVATE + opacity 0), resets to all clips (F9),
-; triggers Clip Angel's native Delete-all-non-favorites (Ctrl+Alt+K) with out-of-process dialog confirmer,
-; and falls back to synchronous ClipAngelDb deletenonfav if any non-favorite clip remains.
+; invokes List -> Delete all non favorite via UIA (immune to held modifiers & LoadedClipRowReader locks)
+; with out-of-process dialog confirmer, then verifies 0 non-favorite clips remain across the DB.
 CleanClipboard_RunClipAngelAltPDelete(run, &outStage := "", &outDetail := "") {
     global g_ClipAngelAutomationBusy
     outStage := ""
@@ -359,29 +359,58 @@ CleanClipboard_RunClipAngelAltPDelete(run, &outStage := "", &outDetail := "") {
             return false
 
         CleanClipboard_UpdateProgress(70, "⏳ " run.attemptTag "[1/2] Deleting non-favorite clips...")
-        try confirmer := ClipAngelDb_SpawnDialogConfirmer(3500)
+        try confirmer := ClipAngelDb_SpawnDialogConfirmer(4000)
         catch {
             confirmer := 0
         }
-        try ControlSend("^!k", , "ahk_id " hwnd)
-        catch {
+
+        if (!root) {
+            try root := UIA.ElementFromHandle(hwnd)
+            catch
+                root := 0
         }
-        Sleep 250
-        try ClipAngel_TryConfirmDeleteDialogOnce(false)
-        catch {
+        invoked := false
+        try invoked := ClipAngel_InvokeDeleteNonFavoritesViaMenu(hwnd, root)
+        catch
+            invoked := false
+        if (!invoked) {
+            try ControlSend("^!k", , "ahk_id " hwnd)
+            catch {
+            }
+        }
+
+        deadline := A_TickCount + 1500
+        while (A_TickCount < deadline) {
+            if (run.cancelled || CleanClipboard_ShouldAbort(run.sessionId))
+                return false
+            try ClipAngel_TryConfirmDeleteDialogOnce(false)
+            catch {
+            }
+            if (!WinExist("ahk_exe ClipAngel.exe ahk_class #32770")) {
+                if (A_TickCount + 1250 <= deadline)
+                    break
+            }
+            Sleep 40
         }
 
         if (ClipAngelDb_ExePath() != "") {
+            verifyOut := ClipAngelDb_Run("deletenonfav", 2500, true)
+            deleted := 0, remaining := 0
+            if (ClipAngelDb_ParseDeleteNonFav(verifyOut, &deleted, &remaining)) {
+                run.deletedCount += deleted
+                ok := true
+                return true
+            }
             newest := ClipAngelDb_Newest()
             if (newest && newest["id"] > 0 && !newest["favorite"]) {
-                CleanClipboard_UpdateProgress(82, "⏳ " run.attemptTag "[1/2] Retrying direct DB cleanup...")
-                ClipAngelDb_Run("deletenonfav", 10000, true)
-                newest := ClipAngelDb_Newest()
-                if (newest && newest["id"] > 0 && !newest["favorite"]) {
-                    outStage := "1/2 Delete"
-                    outDetail := "Non-favorite clips remained after background Delete"
-                    return false
-                }
+                outStage := "1/2 Delete"
+                outDetail := "Non-favorite clips remained after background Delete"
+                return false
+            }
+            if (verifyOut != "" && remaining > 0) {
+                outStage := "1/2 Delete"
+                outDetail := remaining " non-favorite clips remained after background Delete"
+                return false
             }
         }
 
@@ -480,8 +509,8 @@ CleanClipboard_CheckBarrier(run) {
             if (hwnd)
                 ClipAngel_TriggerBackgroundReloadList(hwnd)
         }
-    } else if (ClipAngelDb_ExePath() != "" && run.attempt < run.maxAttempts) {
-        ; Retry fast zero-UI DB path before touching any UI fallback.
+    } else if (!ProcessExist("ClipAngel.exe") && ClipAngelDb_ExePath() != "" && run.attempt < run.maxAttempts) {
+        ; Retry fast zero-UI DB path only when ClipAngel.exe is not running (no LoadedClipRowReader lock).
         CleanClipboard_FinalizeAttempt(run, false)
         return
     }
@@ -559,7 +588,7 @@ CleanClipboard_RunAttempt(run) {
     }
 
     if (ClipAngelDb_ExePath() != "") {
-        run.dbHandle := ClipAngelDb_StartAsync("deletenonfav", 12000, onDbDone, true)
+        run.dbHandle := ClipAngelDb_StartAsync("deletenonfav", 2500, onDbDone, true)
         if (!run.dbHandle) {
             run.dbDone := true
             run.dbOk := false

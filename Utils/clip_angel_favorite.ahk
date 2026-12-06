@@ -1367,7 +1367,8 @@ ClipAngel_BeginFavoriteSuppress(hwnd) {
     return true
 }
 
-; Hide first (avoids Main_FormClosing SetForegroundWindow); always clear opacity and no-activate styles afterward.
+; Minimize (never WinHide, which clears Form.Visible and breaks native Alt+P/Alt+B) after restoring
+; saved bounds at opacity 0; always clear opacity and WS_EX_NOACTIVATE afterward.
 ClipAngel_EndFavoriteSuppress(hwnd := 0) {
     global g_ClipAngelFavoriteSuppressActive, g_ClipAngelFavoriteHadSavedPos
     global g_ClipAngelFavoriteSavedX, g_ClipAngelFavoriteSavedY
@@ -1377,21 +1378,14 @@ ClipAngel_EndFavoriteSuppress(hwnd := 0) {
     try {
         if (hwnd) {
             ClipAngel_ApplyFavoriteSessionOpacity(hwnd)
-            prevDetect := A_DetectHiddenWindows
-            DetectHiddenWindows true
-            try WinHide("ahk_id " hwnd)
-            catch {
-            }
-            DetectHiddenWindows prevDetect
-            ClipAngel_WaitUntilHidden(hwnd, 250)
             if g_ClipAngelFavoriteHadSavedPos {
                 try {
-                    ; Restore size/pos while hidden so next normal open is not off-screen.
                     WinMove(g_ClipAngelFavoriteSavedX, g_ClipAngelFavoriteSavedY,
                         g_ClipAngelFavoriteSavedW, g_ClipAngelFavoriteSavedH, "ahk_id " hwnd)
                 } catch {
                 }
             }
+            ClipAngel_HideWindow(hwnd)
         }
     } finally {
         if (hwnd) {
