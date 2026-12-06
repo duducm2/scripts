@@ -1232,26 +1232,28 @@ cheatSheets["Memory Palace"] := "
     Overlay Win+Alt+Shift+A. Open: Utility [N] or Win+Alt+Shift+D hold. Packs / quick image: Import Management (#!+X / Utility [J] → [P]/[L]/[Q]).
     
     === Navigation ===
-    🏠 [Esc] Close study picker / palace overlay / leave Browse / return to Practice
+    🏠 [Esc] Close study switcher / palace overlay / leave Browse / return to Practice
+    📚 [Shift+S] Open study switcher (type first letter to focus · Enter confirms)
     🔁 [Shift+P] Toggle Practice ↔ Plans
-    ⬇️ [Shift+N] First unchecked task in the phases (skips the backlog)
+    ⬇️ [Shift+N] First empty task in the phases (skips done, for-later, and backlog)
     ⬆️ [Shift+Up] Move the phase in view up and renumber (↑ on the phase)
     ⬇️ [Shift+Down] Move the phase in view down and renumber (↓ on the phase)
     🎬 [Shift+E] Entertainment topics
     🖼 [Shift+I] Image backlog (ordered study snapshots)
     🆕 [Shift+L] Open latest palace for the selected study
     📖 [Shift+M] Method
-    👕 [Shift+W] Wardrobe (equip or unequip relics)
+    🏆 [Shift+T] / [Alt+W] Trophy Hall (view or remove trophies)
     🎭 [Alt+C] Characters (PAO catalog & CRUD)
     🗂 [Shift+B] Browse
     ▶ [Shift+Y] YouTube playlists (letter jumps to a title; Enter opens a new window)
     🔗 [Shift+1] Links (study video / article / favorite)
     ❓ [Shift+H] Help (glossary · Practice / Plans GitHub)
     
-    === Study picker (first open) ===
-    🔤 [a-z 1-9] Pick study by letter
+    === Study switcher (Shift+S) ===
+    🔤 [a-z] Focus study by first letter (press again to cycle matches)
     ⬆️⬇️⬅️➡️ Arrows move highlight
-    ⏎ [Enter] / [Space] Confirm study → Practice + latest palace
+    ⏎ [Enter] / [Space] Confirm study → switch study (latest palace or Plans)
+    ⎋ [Esc] Close study switcher
     
     === Search ===
     🔍 [Alt+S] Focus Knowledge Atom search
@@ -1292,7 +1294,7 @@ cheatSheets["Memory Palace"] := "
     🎬 [Shift+E] Return to Practice
     
     === Palace overlay ===
-    🖼 [F] Toggle snapshot full-screen
+    🖼 [Shift+Z] Toggle snapshot full-screen
     📝 [Shift+D] Toggle Quote & Story (default = Concept only)
     📋 [Shift+C] Toggle image generation, then send compose prompt plus the newest Desktop image
     🎁 [Shift+G] Find a relic themed to this palace
@@ -1744,23 +1746,24 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Alt+V] > Set study video from clipboard
     [Alt+A] > Set study article from clipboard
     [Alt+F] > Set favorite link from clipboard
+    [Shift+S] > Open study switcher (type first letter + Enter)
     [Shift+P] > Toggle Practice ↔ Plans
-    [Shift+N] > First unchecked task in the phases (skips the backlog)
+    [Shift+N] > First empty task in the phases (skips done, for-later, and backlog)
     [Shift+Up] / [Shift+Down] > Move the phase in view up or down and renumber; next task is recalculated
     [Shift+E] > Entertainment topics
     [Shift+I] > Image backlog (ordered study snapshots)
     [Shift+L] > Latest palace (selected study)
     [Shift+M] > Method
-    [Shift+W] > Wardrobe (equip or unequip relics)
+    [Shift+T] / [Alt+W] > Trophy Hall (view or remove trophies)
     [Alt+C] > Characters (PAO catalog & CRUD)
     [Shift+B] > Browse
     [Shift+1] > Links
     [Shift+H] > Help (glossary · Practice / Plans GitHub)
     Entertainment: type a letter to jump to the next visible title (The / A / An skipped; keep typing to narrow) · Ctrl+C copies the title · click 1–10 to score and mark watched
-    Study picker: [a-z]/[1-9] pick · arrows move · Enter/Space confirm · Esc dismiss
+    Study switcher (Shift+S): [a-z] focus by first letter (press again to cycle) · arrows move · Enter/Space confirm · Esc close
     Practice grid: [Ctrl+Click] toggle selection (does not open) · [Delete] delete selected palace(s)
     Story Reduction: [Shift+R] toggle (Practice overview or palace overlay) · drag beasts to Delete/Merge (max 4/group) · Generate Prompt (context + filled prompt)
-    Overlay: [F] full-screen snapshot · [Shift+D] toggle Quote/Story (default Concept-only) · [Shift+C] toggle image generation, then send compose prompt plus the newest Desktop image · [Shift+G] find a relic themed to this palace · ← older · → newer
+    Overlay: [Shift+Z] full-screen snapshot · [Shift+D] toggle Quote/Story (default Concept-only) · [Shift+C] toggle image generation, then send compose prompt plus the newest Desktop image · [Shift+G] find a relic themed to this palace · ← older · → newer
     Overlay Esc: exit full-screen first, then close overlay; Esc elsewhere returns toward Practice
     [Win+Alt+Shift+→] > Show square selector (right direction)
     [Win+Alt+Shift+←] > Show square selector (left direction)
