@@ -160,19 +160,7 @@ $Enter:: {
     }
 }
 
-; Ctrl+Alt+B / Ctrl+Alt+V : native paste + move selection; then minimize
-~^!b:: {
-    if ClipAngel_ConstantPaste_IsActive() || ClipAngel_ConstantPaste_IsDelimiterPromptActive()
-        return
-    Sleep 100
-    ClipAngel_CloseAndRestoreFocus(0)
-}
-~^!v:: {
-    if ClipAngel_ConstantPaste_IsActive() || ClipAngel_ConstantPaste_IsDelimiterPromptActive()
-        return
-    Sleep 100
-    ClipAngel_CloseAndRestoreFocus(0)
-}
+; Ctrl+Alt+B / Ctrl+Alt+V are handled natively by Clip Angel (PasteAndSelectNext already closes/restores target focus).
 
 ; Ctrl+Enter / Shift+Enter on a list clip: copy to OS clipboard → unmark favorite → minimize → paste.
 ; When in list context or filter combo, always execute the copy+unfavorite flow.

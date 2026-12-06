@@ -1278,13 +1278,13 @@ ClipAngel_SendIncrementalPaste() {
     Sleep(CLIPANGEL_INCREMENTAL_PASTE_SETTLE_MS)
 }
 
-; End suppress (opacity/geometry) when active, then minimize and restore prior focus.
+; End suppress (opacity/geometry) when active, then minimize if shown and restore prior focus.
 ClipAngel_CloseAndRestoreFocus(priorHwnd := 0) {
     global g_ClipAngelFavoriteSuppressActive
     hwnd := ClipAngel_MainHwnd()
     if (g_ClipAngelFavoriteSuppressActive)
         ClipAngel_EndFavoriteSuppress(hwnd)
-    else if (hwnd)
+    else if (hwnd && ClipAngel_IsWindowShown(hwnd))
         ClipAngel_HideWindow(hwnd)
     if (priorHwnd)
         ClipAngel_RestorePriorFocus(priorHwnd, true)
@@ -1653,22 +1653,35 @@ ClipAngel_WaitTopRowCurrent(hwnd, timeoutMs) {
     return ClipAngel_TopRowIsCurrent(hwnd)
 }
 
-; Open once, then paste with Ctrl+Alt+B only after Row 0 is confirmed selected.
-; Returns false without pasting when the top row never becomes current.
+; Fast zero-UIA, zero-unpark top-clip paste:
+; Sends F9 (ClearFilter(-1) -> GotoLastRow()) in the background, syncs UI thread via WM_NULL,
+; then posts WM_HOTKEY Ctrl+Alt+B directly to Clip Angel while priorHwnd stays foreground.
 ClipAngel_SendNativeTopItemKeys(priorHwnd := 0, suppressVisual := true) {
-    ClipAngel_ActivateNativeFirstClip(priorHwnd, suppressVisual)
+    ClipAngel_WaitChordModifiersReleased()
+    ClipAngel_ReleaseChordModifiersForSend()
     hwnd := ClipAngel_MainHwnd()
-    if !hwnd
-        return false
-    if !ClipAngel_WaitTopRowCurrent(hwnd, 150) {
+    if (!hwnd) {
         root := 0
-        try root := UIA.ElementFromHandle(hwnd)
-        catch
-            root := 0
-        ClipAngel_ApplyMarkFilterMode(true, hwnd, root)
-        ClipAngel_UiaEnsureRow0Selected(hwnd, true, root)
-        if !ClipAngel_WaitTopRowCurrent(hwnd, 400)
+        if (!ClipAngel_OpenForAutomation("all", 0, true, &hwnd, &root, true) || !hwnd)
             return false
+    }
+    if (ClipAngel_IsWindowShown(hwnd)) {
+        ClipAngel_HideWindow(hwnd)
+        if (priorHwnd && !WinActive("ahk_id " priorHwnd))
+            ClipAngel_EnsureWindowActive(priorHwnd)
+    }
+    prevDetect := A_DetectHiddenWindows
+    DetectHiddenWindows true
+    try {
+        try ControlSend("{F9}", , "ahk_id " hwnd)
+        catch {
+        }
+        try DllCall("user32\SendMessageTimeoutW", "ptr", hwnd, "uint", 0, "ptr", 0, "ptr", 0, "uint", 0x2, "uint", 150, "ptr*", 0)
+        catch {
+        }
+        Sleep 15
+    } finally {
+        DetectHiddenWindows prevDetect
     }
     ClipAngel_ReleaseChordModifiersForSend()
     if (priorHwnd && !WinActive("ahk_id " priorHwnd))
