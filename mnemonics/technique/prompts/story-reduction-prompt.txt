@@ -18,7 +18,7 @@ HARD PACKING MANDATE (in-scope only — read before any re-peg) — Desktop impo
 - Before send: count beasts under each PREVIEW in-scope palace heading. If any non-last in-scope palace shows fewer than 5 while a later in-scope palace exists → rewrite.
 
 EXISTING / OUT-OF-SCOPE HARD MANDATE (read before any REMOVE or UPDATE)
-- Attached practice `.md` / CSV = **read-only inventory** for locking scope and resolving ids / quotes of **in-scope** rows only.
+- Attached practice `.md` / CSV = **read-only inventory** for locking scope and resolving ids / notes of **in-scope** rows only.
 - The pack MUST contain **only in-scope** palace / beast / atom rows after reduction. NEVER dump earlier palaces or pegs already outside the locked scope “because they were in the attached file.”
 - Do **not** invent Knowledge Atoms the instruction did not ask for. A merge or a replacement reuses the first affected atom id; it is an edit of that atom, not a new one. A forward-pulled later-street atom is an existing atom, not a new one. Do **not** rewrite earlier out-of-scope atoms.
 - Do **not** pull beasts from **earlier** out-of-scope inventory to fill in-scope slots, and do **not** add beasts to earlier under-filled palaces.
@@ -68,14 +68,14 @@ Packing: 5+5+…+remainder (remainder only on last in-scope palace)
 Changes: what the instruction changed (short)
 
 PALACE N — <title> [<palace_id>]
-  [U] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [V] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [W] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [X] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [Y] <beast> — Concept: … | Quote: "…" | Character: <name>
+  [U] <beast> — Concept: … | Note: … | Character: <name>
+  [V] <beast> — Concept: … | Note: … | Character: <name>
+  [W] <beast> — Concept: … | Note: … | Character: <name>
+  [X] <beast> — Concept: … | Note: … | Character: <name>
+  [Y] <beast> — Concept: … | Note: … | Character: <name>
 PALACE N+1 — <title> [<palace_id>]   ← last in-scope may have 1–4
-  [Z] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [Aa] <beast> — Concept: … | Quote: "…" | Character: <name>
+  [Z] <beast> — Concept: … | Note: … | Character: <name>
+  [Aa] <beast> — Concept: … | Note: … | Character: <name>
 
 Exclude:
 28 PALACE_…
@@ -98,7 +98,7 @@ Discard candidates: none | list pegs / palace ids with one-line why
 
 PREVIEW rules (mandatory — inside the pack only, for the **resulting in-scope** set after reduction):
 - Plain text only. Start with `Scope:` (palace numbers / peg range) then `Changes:` (updates / removals / peg map). For each UPDATE group, name the source pegs and the one survivor. Prefer a `Packing:` line with the beast counts (e.g. `5+5+2`).
-- Then the same palace → peg → Concept/Quote outline as palace generation — **only for in-scope palaces**. Do **not** include a Story line.
+- Then the same palace → peg → Concept/Note outline as palace generation — **only for in-scope palaces**. Do **not** include a Story line.
 - One line per Knowledge Atom. One atom per beast. Do not mark zones after the peg.
 - Failed delivery if PREVIEW is missing from the pack, only counts/titles, omits any surviving **in-scope** atom, or lists out-of-scope palaces from earlier in the study (e.g. dumping from peg A / palace 1 when the job was only the latest segment).
 - Failed delivery if PREVIEW shows a sparse in-scope palace (1–4 beasts) that is **not** the last in-scope palace.
@@ -124,22 +124,21 @@ If the **instruction** is missing or ambiguous, ask one short question and do no
    - Else the focus beasts staged in the Memory Palace UI.
    - Else the **just-delivered** pack / PREVIEW in this chat, not the whole study.
    - Do **not** walk the file from peg `A` / palace 1.
-4. **Context** — read-only inventory of ids, concepts, keywords, and quotes from the focus palace through the last street. Use later streets only to pull beasts forward, or when the instruction names them. Do not re-emit a later palace you left unchanged.
+4. **Context** — read-only inventory of ids, concepts, keywords, and notes from the focus palace through the last street. Use later streets only to pull beasts forward, or when the instruction names them. Do not re-emit a later palace you left unchanged.
 5. **Bestiary** — `studies/technique/bestiary.json`.
 6. **PAO Character List** — `mnemonics/data/pao_characters.csv` (the closed, canonical list of allowed characters for Knowledge Atom `character` attribution).
 7. **README** — `studies/technique/README.md`. Cite `README §<Section Name>`. `README §One atom per beast` still holds: a merge ends as one atom on one beast, not several atoms on zones. The instruction, not a fixed REMOVE/SMASH mode, decides the edit.
 
-**study_id:** keep the **exact** study id from the attached pack / `studies.csv` (violin test: `STUDY_VIOLIN`; long names are truncated to a 12-char slug, e.g. `STUDY_COMMUNICATIO` for Communication, `STUDY_DATASCIENTIS` for Data Scientist). Do not use the full unsliced name such as `STUDY_DATA_SCIENTIST`; the importer may resolve it, but exact matches are safer and avoid routing ambiguity. Do not invent study IDs. The importer also accepts full-word aliases. Quote CSV fields that contain commas (especially `concept` / `quote` / `image_prompt`). Leave `story` empty when the column is present.
+**study_id:** keep the **exact** study id from the attached pack / `studies.csv` (violin test: `STUDY_VIOLIN`; long names are truncated to a 12-char slug, e.g. `STUDY_COMMUNICATIO` for Communication, `STUDY_DATASCIENTIS` for Data Scientist). Do not use the full unsliced name such as `STUDY_DATA_SCIENTIST`; the importer may resolve it, but exact matches are safer and avoid routing ambiguity. Do not invent study IDs. The importer also accepts full-word aliases. Quote CSV fields that contain commas (especially `concept` / `note` / `image_prompt`). Leave `story` empty when the column is present.
 
 Output MUST be a `PALACE_PACK` containing **only in-scope palace / beast / atom rows** (upsert patch for that segment). NEVER emit a whole-study dump from the first letter `A` / first Memory Palace unless the human explicitly says reduce the **entire study**.
 
-PLAIN ENGLISH HARD MANDATE (read before any rewrite of concept / image_prompt — `README §Language & IPA`)
-- All AI-authored prose uses **easy plain English**: short everyday words, concrete images, zero fluff. Applies to `concept` (including optional Note), refreshed `image_prompt`, and PREVIEW Concept lines.
+PLAIN ENGLISH HARD MANDATE (read before any rewrite of concept / note / image_prompt — `README §Language & IPA`)
+- All AI-authored prose uses **easy plain English**: short everyday words, concrete images, zero fluff. Applies to `concept`, `note`, refreshed `image_prompt`, and PREVIEW Concept/Note lines.
 - Write image prompts as if explaining to a **curious teenager**, not an academic paper or period novel.
-- **Banned in authored prose:** archaic, old-fashioned, literary, rare, or show-off vocabulary; stiff textbook diction; Latin/French roots where a common Anglo-Saxon word works; idioms that need a dictionary. Discipline jargon only when the transcript requires it — keep the exact term in `quote`; compress the idea in `concept` (optional impersonal ` — Note:`).
-- **Replacement rule:** swap hard words for simple ones (e.g. _use_ not _utilize_, _end_ not _terminate_, _try_ not _endeavor_, _show_ not _demonstrate_ unless that word is in the quote; _eat_ not _devour_ when eating is not the bizarre lever).
+- **Banned in authored prose:** archaic, old-fashioned, literary, rare, or show-off vocabulary; stiff textbook diction; Latin/French roots where a common Anglo-Saxon word works; idioms that need a dictionary. Discipline jargon only when the transcript requires it — explain or anchor the exact term in `note` and compress the idea in `concept`.
+- **Replacement rule:** swap hard words for simple ones (e.g. _use_ not _utilize_, _end_ not _terminate_, _try_ not _endeavor_, _show_ not _demonstrate_; _eat_ not _devour_ when eating is not the bizarre lever).
 - **Read-aloud test:** if an image-prompt sentence sounds stiff, archaic, or textbook-like when spoken aloud → rewrite simpler. Bizarreness stays; only diction gets simpler.
-- **Preserve quotes:** `quote` stays verbatim — never simplify quoted characters.
 - Do **not** author or rewrite a mnemonic story. Leave every `story` cell empty. The user writes stories later from the keywords.
 
 ---
@@ -179,11 +178,11 @@ id,palace_id,peg_code,beast_name,beast_source,sensory_channel,is_smashed,sort_or
 ### `PALACE_ATOMS.csv`
 
 ```
-id,beast_id,kind,zone,zone_label,concept,keywords,quote,ipa,sort_order,character,justification
+id,beast_id,kind,zone,zone_label,concept,keywords,note,ipa,sort_order,character,justification
 ```
 
-- Keep each surviving atom’s `id`. For an atom the instruction does not change, copy `concept`, `keywords`, `character`, and `justification` **byte-for-byte**. Do not re-chunk, tighten, or rewrite that stored concept. Do not add or adjust a ` — Note:` on it. A row that drops the stored `id` is treated as new and must pass the two-part sentence check.
-- **Newly authored concept (only when this run must write a concept that is not copied from an existing atom):** use `README §Knowledge Atom Structure`. 4–5 square-bracket groups that read as one sentence, so the atom has 5–6 keywords: `[I use {formal name} to {bare verb}] [{continuation}] [{continuation}] [{continuation}]`. Group 1 has no closing period. Later groups do not start a new “I …”. Optional ` — Note:` stays unbracketed and impersonal after the groups. 5–6 keyword pairs (`Keyword | RecognizableWord` joined by ` || `): formal name from group 1, bare infinitive after `to` from group 1 (mandatory), then one single concrete word from each later group. Never key a multi-word abstraction. Example: `[I use Databricks Jobs to convert] [my interactive notebooks] [into scheduled] [production pipelines.]` → `calendar | Databricks Jobs || wand | convert || notebook | notebooks || clock | scheduled || factory | pipelines`. Never key Note text. Brackets apply only to that new `concept` core, never to `quote` or PREVIEW labels.
+- Keep each surviving atom’s `id`. For an atom the instruction does not change, copy `concept`, `keywords`, `note`, `character`, and `justification` **byte-for-byte**. Do not re-chunk, tighten, or rewrite that stored concept. Do not append ` — Note:` onto `concept`. A row that drops the stored `id` is treated as new and must pass the two-part sentence check.
+- **Newly authored concept (only when this run must write a concept that is not copied from an existing atom):** use `README §Knowledge Atom Structure`. 4–5 square-bracket groups that read as one sentence, so the atom has 5–6 keywords: `[I use {formal name} to {bare verb}] [{continuation}] [{continuation}] [{continuation}]`. Group 1 has no closing period. Later groups do not start a new “I …”. Never append ` — Note:` to `concept`; put supplementary details in `note`. 5–6 keyword pairs (`Keyword | RecognizableWord` joined by ` || `): formal name from group 1, bare infinitive after `to` from group 1 (mandatory), then one single concrete word from each later group. Never key a multi-word abstraction. Example: `[I use Databricks Jobs to convert] [my interactive notebooks] [into scheduled] [production pipelines.]` → `calendar | Databricks Jobs || wand | convert || notebook | notebooks || clock | scheduled || factory | pipelines`. Never key `note` text. Brackets apply only to `concept`, never to `note` or PREVIEW labels.
 - CSV `keywords` is SSOT (not required in PREVIEW). Do not silently wipe or normalize keywords on an atom whose concept was copied.
 - **character and justification:**
   - For an atom the instruction leaves alone, copy `character` and `justification` **byte-for-byte**.
@@ -194,11 +193,11 @@ id,beast_id,kind,zone,zone_label,concept,keywords,quote,ipa,sort_order,character
     - **Always Assign / Best Judgment & Random Fallback Rule (Never leave empty - HARD MANDATE):** Every Knowledge Atom MUST have an assigned character from `pao_characters.csv`. First, use your best creative/associative judgment to find a character **in `pao_characters.csv`** that connects to the primary keyword. **If you do not find any character in `pao_characters.csv` that matches or connects well to the primary keyword, randomly choose any eligible character from `pao_characters.csv` (respecting the ±6 Memory Palaces proximity rule) — NEVER take a character outside `pao_characters.csv`.** NEVER leave `character` blank, null, or marked as "(unassigned)". There must ALWAYS be a character.
     - The `justification` must be 1–2 concise sentences explaining why this character from `pao_characters.csv` relates to or embodies that specific primary keyword—or, if chosen via the random fallback because no match was found in `pao_characters.csv`, briefly state that no direct keyword match was found in the list and note the character's `characteristics`/`action`/`object` from `pao_characters.csv`.
   - **Interaction Rule (STRICT):** Do **NOT** generate or simulate any narrative interaction between the character and the beast; simply output the character's name and justification.
-- **Quote:** keep the verbatim transcript excerpt intact. NEVER append a `Note:` to `quote`. NEVER simplify quoted characters.
+- **note:** concise, plain-English, impersonal supplementary context that helps understand the concept (nuances, examples, caveats, or useful details). Never append ` — Note:` inside `concept`.
 - **story:** do **not** author or rewrite a narrative. Omit the column. If a legacy header still has `story`, leave every cell empty. Keywords remain the recall cue; the user writes the story later.
 - `kind` is `single`. Leave `zone` and `zone_label` empty. One atom row per beast.
-- **When the instruction changes a concept** (a merge, a replacement, or another rewrite it names): that concept is newly authored, so use the keyword sentence above. Re-derive 5–6 keyword pairs. Re-derive character and justification based strictly on the newly derived primary keyword. A merge keeps every fact from the concepts it names, unless the instruction says to drop something, and joins their quotes verbatim on one line with ` / ` (no line break inside the CSV cell). A replacement writes the new concept the human asked for and drops the deprecated facts; keep the old `quote` verbatim unless the instruction gives a new one. Keep the first affected atom `id` and beast `id`. Do not emit beasts the merge consumes. `kind=single`. Leave `zone` and `zone_label` empty. Set `is_smashed` to `0`. Leave `story` empty. Apply this only to the beasts the instruction updates. Other beasts in the same instruction can be deleted.
-- **When the instruction deletes atoms:** drop only those atoms. Other beasts in the same instruction can still be updated. After every named edit, re-peg and pull later beasts forward under the packing rules. Copy every untouched survivor’s `concept`, `keywords`, `character`, and `justification` byte-for-byte.
+- **When the instruction changes a concept** (a merge, a replacement, or another rewrite it names): that concept is newly authored, so use the keyword sentence above. Re-derive 5–6 keyword pairs. Re-derive character and justification based strictly on the newly derived primary keyword. A merge keeps every fact and useful `note` detail from the concepts it names, unless the instruction says to drop something, and combines their `note` context cleanly on one line (no line break inside the CSV cell). A replacement writes the new concept the human asked for and drops the deprecated facts; update `note` to match the new concept. Keep the first affected atom `id` and beast `id`. Do not emit beasts the merge consumes. `kind=single`. Leave `zone` and `zone_label` empty. Set `is_smashed` to `0`. Leave `story` empty. Apply this only to the beasts the instruction updates. Other beasts in the same instruction can be deleted.
+- **When the instruction deletes atoms:** drop only those atoms. Other beasts in the same instruction can still be updated. After every named edit, re-peg and pull later beasts forward under the packing rules. Copy every untouched survivor’s `concept`, `keywords`, `note`, `character`, and `justification` byte-for-byte.
 
 ---
 
@@ -215,9 +214,9 @@ id,beast_id,kind,zone,zone_label,concept,keywords,quote,ipa,sort_order,character
 
 - NEVER reduce / re-emit / re-peg the **entire study** from peg `A` or palace 1 when the job is a later segment (just-delivered pack). Out-of-scope rows stay untouched and **out of the pack**.
 - NEVER invent an edit the instruction did not ask for. NEVER keep two atoms on one beast, and NEVER use `kind=zoned`.
-- NEVER drop a fact or a verbatim quote the instruction told you to keep. A merge keeps the source facts and joins quotes with ` / ` on one line. A replacement drops only the deprecated facts the instruction retired. Copy `concept` and `keywords` byte-for-byte on every atom the instruction does not change.
+- NEVER drop a fact or useful `note` detail the instruction told you to keep. A merge keeps the source facts and combines `note` details on one line. A replacement drops only the deprecated facts the instruction retired. Copy `concept`, `keywords`, and `note` byte-for-byte on every atom the instruction does not change.
 - NEVER rewrite a `concept` the instruction left alone. A concept this run authors (merge, replacement, or another rewrite the instruction names) uses the keyword sentence in `README §Knowledge Atom Structure`.
-- NEVER wrap `quote` or Note text as concept thought groups; NEVER use labeled PREVIEW delimiters (` | Quote:`, etc.) inside concept.
+- NEVER append ` — Note:` inside `concept`, NEVER wrap `note` as concept thought groups, and NEVER use labeled PREVIEW delimiters (` | Note:`, etc.) inside `concept`.
 - NEVER put more than one Knowledge Atom on a beast. NEVER use `kind=zoned`. A merge the instruction asked for replaces those atoms with one atom; it does not stack them.
 - NEVER leave peg gaps **inside the scope**, or >5 beasts per palace.
 - NEVER under-fill an in-scope palace (1–4 beasts) when ≥5 **in-scope** beasts remain after reduction.
@@ -231,8 +230,7 @@ id,beast_id,kind,zone,zone_label,concept,keywords,quote,ipa,sort_order,character
 - NEVER put CSV/Markdown streets in chat as the primary deliverable.
 - NEVER skip refreshing `image_prompt` for surviving **in-scope** palaces.
 - NEVER put a real person, celebrity, historical figure, or IP/franchise character **name** inside `image_prompt` (lookalike traits + disclaimer only).
-- NEVER use archaic, old-fashioned, literary, rare/show-off, or stiff textbook diction in authored prose (`concept`/Note, `image_prompt`, PREVIEW Concept). Keep bizarreness in image prompts; simplify the words. Do not “upgrade” diction on rewrite. NEVER author a mnemonic story.
-- NEVER simplify or rewrite a verbatim `quote` to make it “plainer.”
+- NEVER use archaic, old-fashioned, literary, rare/show-off, or stiff textbook diction in authored prose (`concept`, `note`, `image_prompt`, PREVIEW Concept/Note). Keep bizarreness in image prompts; simplify the words. Do not “upgrade” diction on rewrite. NEVER author a mnemonic story.
 
 ---
 
@@ -242,8 +240,8 @@ id,beast_id,kind,zone,zone_label,concept,keywords,quote,ipa,sort_order,character
 2. Restrict the edit to the focus beasts and to any later beasts you must pull forward. Leave every other atom byte-for-byte.
 3. Do every part of the instruction in this one pack. A mixed instruction is normal: update some beasts and delete others together. Do not stop after the first kind of edit, and do not ask the human to run the rest as a second prompt.
    - **Delete:** remove only the named atoms.
-   - **Merge:** fuse only the named concepts into one new Knowledge Atom on one beast. Keep the first atom `id` and its beast `id`. Keep the source facts unless the instruction drops some. Join quotes with ` / ` on one line. Re-derive keywords. Do not emit the consumed beasts.
-   - **Replace or update:** when the human says a concept is deprecated, gives a new one, or says what to change on a beast, write that new `concept` and keywords. Drop only the facts they retired. Keep the old quote unless they supply a new quote.
+   - **Merge:** fuse only the named concepts into one new Knowledge Atom on one beast. Keep the first atom `id` and its beast `id`. Keep the source facts unless the instruction drops some. Combine useful `note` details on one line. Re-derive keywords. Do not emit the consumed beasts.
+   - **Replace or update:** when the human says a concept is deprecated, gives a new one, or says what to change on a beast, write that new `concept` and keywords. Drop only the facts they retired. Keep or update `note` so it stays accurate for the updated concept.
    - **Anything else the instruction names:** do that edit, and no wider rewrite.
    - When the instruction names more than one of these, finish all of them before you re-peg.
 4. Re-peg the remaining beasts inside the scope. Continue after the bridge peg. Do not restart at `A`.
@@ -267,18 +265,18 @@ After the reduced **in-scope** model is final, write a long concrete foreground 
 | Check | MUST pass |
 | ----- | --------- |
 | One `PALACE_PACK.txt` download OR one marked fence (same markers) | Yes |
-| Pack-internal PREVIEW (Changes + palace → peg → Concept/Quote) | Yes |
+| Pack-internal PREVIEW (Changes + palace → peg → Concept/Note) | Yes |
 | No duplicate PREVIEW / street paste in chat outside the pack | Yes |
 | Three FILE sections with exact markers | Yes |
 | Instruction applied as written, including every part of a mixed edit in this one pack; ambiguous instruction got a question instead of a pack; no zoned atoms | Yes |
 | Scope locked; PREVIEW starts with Scope:; pack has only in-scope rows (no whole-study dump from A; no out-of-scope atoms from inventory) | Yes |
 | Unbroken peg sequence **in scope**; pack 5/palace with remainder < 5 only on highest **in-scope** palace_number; later streets pulled forward when needed; emptied later palaces on `Exclude:` and absent from FILE; no sparse-then-full; one atom per beast | Yes |
-| Facts and quotes the instruction kept are intact; a replacement drops only the deprecated facts | Yes |
+| Facts the instruction kept are intact; a replacement drops only the deprecated facts | Yes |
 | Palace title and descriptive `mnemonic_name` updated to reflect surviving underlying concepts when beasts change | Yes |
-| Plain everyday English on concept (+ Note) / image_prompt / PREVIEW Concept; no archaic/old-fashioned/literary diction; no diction upgrades; quotes untouched; `story` left empty | Yes |
-| Each atom the instruction left alone has `concept`, `keywords`, `character`, and `justification` copied byte-for-byte; merged quotes are joined with ` / ` on one line | Yes |
+| Plain everyday English on concept / note / image_prompt / PREVIEW; no archaic/old-fashioned/literary diction; no diction upgrades; `story` left empty | Yes |
+| Each atom the instruction left alone has `concept`, `keywords`, `note`, `character`, and `justification` copied byte-for-byte | Yes |
 | Every newly authored, merged, or replaced atom has a non-empty `character` exclusively from `pao_characters.csv` (respecting ±6 palaces proximity) and a non-empty `justification` | Yes |
-| A concept newly authored in this run (not copied) is 4–5 square-bracket groups; Note unchunked; quote never wrapped as concept groups | Yes |
+| A concept newly authored in this run (not copied) is 4–5 square-bracket groups with NO ` — Note:` suffix; `note` is unchunked | Yes |
 | A newly authored concept uses `[I use {Name} to {verb}]` plus later groups and 5–6 keyword pairs (name + infinitive + single concrete words) | Yes |
 | image_prompt refreshed per surviving **in-scope** palace | Yes |
 | image_prompt: exactly one object per beast; beasts far apart with own anchors and distance cues; no new structures or place changes; real-photo wording | Yes |

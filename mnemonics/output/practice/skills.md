@@ -16,8 +16,8 @@
 **Concept**
 💡 sharp beak ripping a giant, screaming letter "B" out of a cake and firing it like a machine gun
 
-**Quote**
-“Quanto mais você praticar, mais forte você fica e mais fácil pode ser o seu uso, segundo ela.”
+**Note**
+Quanto mais você praticar, mais forte você fica e mais fácil pode ser o seu uso, segundo ela.
 
 **Notes**
 [Z2 · Z2 Forelimbs | Hypnagogic Composition]
@@ -29,8 +29,8 @@
 **Concept**
 💡 massive jaw aggressively chewing a glowing, random word generator that shoots out floating, emotionally neutral letters
 
-**Quote**
-“Ela envolve a substituição intencional de pensamentos indesejados que induzem a ansiedade por outros mais agradáveis e não estimulantes.”
+**Note**
+Ela envolve a substituição intencional de pensamentos indesejados que induzem a ansiedade por outros mais agradáveis e não estimulantes.
 
 **Notes**
 [Z2 · Z2 Forelimbs | Insomnia Cause]
@@ -61,8 +61,8 @@ _No gallery images._
 **Concept**
 💡 The final five minutes require a small, practical action focused on personal sensory meaning rather than societal productivity.
 
-**Quote**
-“agir isso é importantíssimo você entender não focado na produtividade mas focado no significado”
+**Note**
+agir isso é importantíssimo você entender não focado na produtividade mas focado no significado
 
 ### [L] lion
 
@@ -71,8 +71,8 @@ _No gallery images._
 **Concept**
 💡 The second block emotionally warms the brain by placing a hand on the chest and deeply visualizing a simple pleasant experience.
 
-**Quote**
-“você coloca uma das mãos no seu peito fecha os olhos por um instante e você pode falar: eu me dou permissão para ir no meu ritmo devagar constante”
+**Note**
+você coloca uma das mãos no seu peito fecha os olhos por um instante e você pode falar: eu me dou permissão para ir no meu ritmo devagar constante
 
 ### [K] kitten
 
@@ -81,8 +81,8 @@ _No gallery images._
 **Concept**
 💡 The first five minutes involve gentle physical rotations of the neck, shoulders, and wrists to release an immediate energy boost.
 
-**Quote**
-“você vai fazer 10 movimentos leves de rotação do seu pescoço dos seus ombros e dos seus punhos”
+**Note**
+você vai fazer 10 movimentos leves de rotação do seu pescoço dos seus ombros e dos seus punhos
 
 ### [J] jester
 
@@ -91,8 +91,8 @@ _No gallery images._
 **Concept**
 💡 Behavioral activation works because taking physical action forcefully shifts brain chemistry before motivation ever appears.
 
-**Quote**
-“a ação ela é soberana a ação vem antes da sensação a ação vem antes da motivação”
+**Note**
+a ação ela é soberana a ação vem antes da sensação a ação vem antes da motivação
 
 #### Notes
 
@@ -120,8 +120,8 @@ _No gallery images._
 **Concept**
 💡 a giant stopwatch swallowed whole, glowing blindingly through its throat
 
-**Quote**
-“For a healthy, resting adult, the normal range is 60 to 100 BPM.”
+**Note**
+For a healthy, resting adult, the normal range is 60 to 100 BPM.
 
 **Notes**
 [Z2 · Z2 Forelimbs | Normal range]
@@ -133,8 +133,8 @@ _No gallery images._
 **Concept**
 💡 massive jaws crunching down on thick, rubbery arteries, bursting them open loudly
 
-**Quote**
-“The mean arterial pressure is the average of the blood pressure on top and the blood pressure on the bottom.”
+**Note**
+The mean arterial pressure is the average of the blood pressure on top and the blood pressure on the bottom.
 
 **Notes**
 [Z2 · Z2 Forelimbs | Normal range]
@@ -165,7 +165,7 @@ _No gallery images._
 **Concept**
 💡 Highlighting everything defeats the purpose of highlighting.
 
-**Quote**
+**Note**
 —
 
 ### [F] frog
@@ -175,7 +175,7 @@ _No gallery images._
 **Concept**
 💡 Asking questions before reading primes the brain to filter for relevant information.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -204,7 +204,7 @@ _No gallery images._
 **Concept**
 💡 Capturing multiple words per fixation expands reading speed.
 
-**Quote**
+**Note**
 —
 
 ### [D] dragon
@@ -214,7 +214,7 @@ _No gallery images._
 **Concept**
 💡 Using a visual guide prevents regression and focuses attention.
 
-**Quote**
+**Note**
 —
 
 ### [C] cat
@@ -224,7 +224,7 @@ _No gallery images._
 **Concept**
 💡 Familiar words don't need to be pronounced internally to be understood.
 
-**Quote**
+**Note**
 —
 
 ### [B] bird of paradise
@@ -234,7 +234,7 @@ _No gallery images._
 **Concept**
 💡 Eyes backtracking or back skipping wastes time and ruins focus.
 
-**Quote**
+**Note**
 —
 
 ### [A] Arachne
@@ -244,7 +244,7 @@ _No gallery images._
 **Concept**
 💡 The habit of pronouncing words in your head slows down reading.
 
-**Quote**
+**Note**
 —
 
 #### Notes

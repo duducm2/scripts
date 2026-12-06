@@ -582,7 +582,7 @@ def synthesize_inscope_inventory(
         if lo <= int(p.get("palace_number") or 0) <= hi
     ]
     lines = [
-        f"Palace inventory (palaces {lo}–{hi}) — ids, concepts, keywords, and quotes. "
+        f"Palace inventory (palaces {lo}–{hi}) — ids, concepts, keywords, and notes. "
         "Edit only what the instruction names; pull a later beast forward only when packing needs it:",
         "",
     ]
@@ -605,7 +605,7 @@ def synthesize_inscope_inventory(
                 lines.append(f"- Knowledge Atom id={a.get('id') or '?'}")
                 lines.append(f"  Concept: {(a.get('concept') or '').strip() or '—'}")
                 lines.append(f"  Keywords: {(a.get('keywords') or '').strip() or '—'}")
-                lines.append(f"  Quote: {(a.get('quote') or '').strip() or '—'}")
+                lines.append(f"  Note: {(a.get('note') or '').strip() or '—'}")
                 lines.append(f"  Character: {(a.get('character') or '').strip() or '(none)'}")
                 lines.append(f"  Justification: {(a.get('justification') or '').strip() or '(none)'}")
         lines.append("")

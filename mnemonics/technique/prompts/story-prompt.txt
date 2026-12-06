@@ -15,7 +15,7 @@ HARD PACKING MANDATE (read before any beasts) — applies to **new Memory Palace
 EXISTING INVENTORY HARD MANDATE (read before extracting any concept)
 - Attached practice `.md` / study CSVs = **read-only inventory** of Knowledge Atoms **already in the database**. They are not source material to re-encode.
 - This pack MUST contain **only NEW** Knowledge Atoms (concepts not already memorized) on **only NEW** Memory Palaces. Do **not** invent Concept / Quote lines for atoms that already exist.
-- Treat as already known when the inventory has a **near-duplicate concept** (same rehearsal meaning) **or** a **same / near-identical quote**. Skip those; list each under PREVIEW `Discard candidates:` (one line: already palace N / peg X).
+- Treat as already known when the inventory has a **near-duplicate concept** (same rehearsal meaning) **or** a **same / near-identical note**. Skip those; list each under PREVIEW `Discard candidates:` (one line: already palace N / peg X).
 - NEVER re-emit any existing palace / beast / atom rows into this pack — not for context, not to keep the study whole, not to top up an under-filled last palace.
 - NEVER add beasts to an existing under-filled palace. Older palaces with 1–4 beasts along the study journey are allowed to stay under-filled forever.
 - Numbering: new `palace_number` values start **after** the highest existing palace in inventory; peg letters continue **after** the last existing peg (do not restart at `A` unless the study has no beasts yet).
@@ -46,14 +46,14 @@ STUDY_… · N palaces · N beasts · N atoms
 Packing: 5+5+…+remainder (remainder only on last **new** palace in this pack)
 
 PALACE N+1 — <title> [<palace_id>]
-  [U] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [V] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [W] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [X] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [Y] <beast> — Concept: … | Quote: "…" | Character: <name>
+  [U] <beast> — Concept: … | Note: … | Character: <name>
+  [V] <beast> — Concept: … | Note: … | Character: <name>
+  [W] <beast> — Concept: … | Note: … | Character: <name>
+  [X] <beast> — Concept: … | Note: … | Character: <name>
+  [Y] <beast> — Concept: … | Note: … | Character: <name>
 PALACE N+2 — <title> [<palace_id>]   ← last new palace in this pack may have 1–4
-  [Z] <beast> — Concept: … | Quote: "…" | Character: <name>
-  [Aa] <beast> — Concept: … | Quote: "…" | Character: <name>
+  [Z] <beast> — Concept: … | Note: … | Character: <name>
+  [Aa] <beast> — Concept: … | Note: … | Character: <name>
   [Aa] <beast> Z2 — …
 
 Discard candidates: none | list pegs / palace ids with one-line why (incl. already-known skipped from inventory)
@@ -74,7 +74,7 @@ Discard candidates: none | list pegs / palace ids with one-line why (incl. alrea
 
 PREVIEW rules (mandatory — inside the pack only):
 - Plain text only. One line per Knowledge Atom that appears in `PALACE_ATOMS.csv`. One atom per beast. Do not mark a zone after the peg.
-- Concept / Quote short enough to scan; truncate long quotes with ….
+- Concept / Note short enough to scan; keep PREVIEW lines concise.
 - No CSV rows and no markdown tables inside PREVIEW.
 - Failed delivery if PREVIEW is missing from the pack, only counts/palace titles, or omits any atom from the atoms FILE section.
 - Failed delivery if PREVIEW shows a sparse palace (1–4 beasts) that is **not** the last **new** palace in the pack.
@@ -90,7 +90,7 @@ Failed delivery — redo:
 - Markdown street study lists as the main output
 - “I saved PALACE_PACK.txt to your Desktop” (or any local path)
 - Missing PREVIEW or any of the three FILE sections **inside the pack**
-- PREVIEW that is only counts/titles with no per-atom Concept/Quote lines
+- PREVIEW that is only counts/titles with no per-atom Concept/Note lines
 - PREVIEW / CSV duplicated in chat outside the single pack artifact
 - **Sparse-then-full packing:** any **pack** palace with 1–4 beasts followed by a later **pack** palace with more beasts (e.g. one beast on palace N, then palaces N+1… full) — rewrite to `5+5+…+remainder on last new palace in this pack` only
 
@@ -116,17 +116,16 @@ Software vocabulary (use in CSV fields and chat notes):
 - **Memory Palace** — location / former "street"; one image prompt per palace
 - **Character** — leave `character_name` blank. Do not assign a real person or a copyrighted character.
 - **Beast** — peg holder
-- **Knowledge Atom** — Concept + Keywords + Quote on a beast. Do **not** author a mnemonic story. The user writes that later from the keywords.
+- **Knowledge Atom** — Concept + Keywords + Note on a beast. Do **not** author a mnemonic story. The user writes that later from the keywords.
 
 Technique README may still say "street"; map **Street → Memory Palace** when filling CSVs.
 
-PLAIN ENGLISH HARD MANDATE (read before any concept / image_prompt — `README §Language & IPA`)
-- All AI-authored prose uses **easy plain English**: short everyday words, concrete images, zero fluff. Applies to `concept` (including optional Note), `image_prompt`, and PREVIEW Concept lines.
+PLAIN ENGLISH HARD MANDATE (read before any concept / note / image_prompt — `README §Language & IPA`)
+- All AI-authored prose uses **easy plain English**: short everyday words, concrete images, zero fluff. Applies to `concept`, `note`, `image_prompt`, and PREVIEW Concept/Note lines.
 - Write image prompts as if explaining to a **curious teenager**, not an academic paper or period novel.
-- **Banned in authored prose:** archaic, old-fashioned, literary, rare, or show-off vocabulary; stiff textbook diction; Latin/French roots where a common Anglo-Saxon word works; idioms that need a dictionary. Discipline jargon only when the transcript requires it — keep the exact term in `quote`; compress the idea in `concept` (optional impersonal ` — Note:`).
-- **Replacement rule:** swap hard words for simple ones (e.g. _use_ not _utilize_, _end_ not _terminate_, _try_ not _endeavor_, _show_ not _demonstrate_ unless that word is in the quote; _eat_ not _devour_ when eating is not the bizarre lever).
+- **Banned in authored prose:** archaic, old-fashioned, literary, rare, or show-off vocabulary; stiff textbook diction; Latin/French roots where a common Anglo-Saxon word works; idioms that need a dictionary. Discipline jargon only when the transcript requires it — explain or anchor the exact term in `note` and compress the idea in `concept`.
+- **Replacement rule:** swap hard words for simple ones (e.g. _use_ not _utilize_, _end_ not _terminate_, _try_ not _endeavor_, _show_ not _demonstrate_; _eat_ not _devour_ when eating is not the bizarre lever).
 - **Read-aloud test:** if an image-prompt sentence sounds stiff, archaic, or textbook-like when spoken aloud → rewrite simpler. Bizarreness stays; only diction gets simpler.
-- **Preserve quotes:** `quote` stays verbatim — never simplify quoted characters.
 
 ---
 
@@ -144,8 +143,8 @@ Confirm every required item. If any is missing, ask before generating.
 - Violin test: use `STUDY_VIOLIN` and attach that study’s context pack when available.
 - Otherwise: use the **exact** `study_id` from the attached pack / `studies.csv` row. The `id` column is a 12-char truncated slug (e.g. `STUDY_COMMUNICATIO` for Communication, `STUDY_DATASCIENTIS` for Data Scientist). Do **not** use the full unsliced name such as `STUDY_DATA_SCIENTIST`; the importer may resolve it, but exact matches are safer and avoid routing ambiguity. Do **not** invent study IDs. The importer also accepts full-word aliases (e.g. `STUDY_COMMUNICATION` → `STUDY_COMMUNICATIO`).
 - Prefer palace ids like `PALACE_<same study slug>_<NN>` for **new** palaces (next free `NN` after inventory). Do **not** reuse ids of existing inventory palaces.
-- Quote any CSV field that contains commas, quotes, or newlines (especially `concept`, `quote`, `image_prompt`).
-- **RFC 4180 CSV quote escaping (HARD):** if a `quote` or other quoted CSV field contains double quotes `"`, escape each inner double quote by doubling it (`""example""`), **NEVER** with a backslash (`\"example\"` breaks CSV parsing and causes field-count errors).
+- Quote any CSV field that contains commas, quotes, or newlines (especially `concept`, `note`, `image_prompt`).
+- **RFC 4180 CSV quote escaping (HARD):** if a `note` or other quoted CSV field contains double quotes `"`, escape each inner double quote by doubling it (`""example""`), **NEVER** with a backslash (`\"example\"` breaks CSV parsing and causes field-count errors).
 
 ---
 
@@ -196,7 +195,7 @@ Rules:
 Header (exact):
 
 ```
-id,beast_id,kind,zone,zone_label,concept,keywords,quote,ipa,sort_order,character,justification
+id,beast_id,kind,zone,zone_label,concept,keywords,note,ipa,sort_order,character,justification
 ```
 
 Rules:
@@ -204,16 +203,14 @@ Rules:
 - `kind` — `single`. One atom row per beast.
 - Leave `zone` and `zone_label` empty. Do not use `zoned` or body zones as extra atoms.
 - Field mapping from technique prose (`README §Knowledge Atom Structure`):
-  - **concept** ← maximally compressed rehearsal definition (`💡 Context`): fewest words that preserve **100%** of semantic meaning and critical logic (zero information loss). Purpose: minimize mnemonic load on active recall. When nuance was deliberately stripped from the compressed core, append in the same field: ` — Note: <stripped nuance>` (Note stays **impersonal**—not first person). Otherwise omit the Note. After compression, apply **Keyword sentence (square brackets)** to the compressed core (see below).
+  - **concept** ← maximally compressed rehearsal definition (`💡 Context`): fewest words that preserve **100%** of semantic meaning and critical logic (zero information loss). Purpose: minimize mnemonic load on active recall. **NEVER** append ` — Note:` to `concept` — any supplementary detail, nuance, or example belongs in the dedicated `note` column. After compression, apply **Keyword sentence (square brackets)** to the compressed core (see below).
   - **Keyword sentence (HARD)** — new atoms only (`README §Knowledge Atom Structure`). The compressed `concept` core is 4–5 square-bracket groups that read as one grammatical sentence, so the atom has 5–6 keywords:
     - **Group 1:** `[I use {formal concept name} to {bare verb}]`. Use the source’s standard label. First person singular. No period at the end of this group. The name sits inside the clause. NEVER give the name its own brackets, NEVER write `[Name: definition]`, and NEVER emit a description-only core when a clear name exists. The bare infinitive after `to` (`prevent`, `center`, `guarantee`, `convert`, …) always gets its own keyword pair.
     - **Later groups:** `[{continuation}]` — the object and complements of that same sentence, split across three or four groups of concrete words. None of them starts a new subject or a second “I …”. One space between the groups.
     - **Output:** `[I use Databricks Jobs to convert] [my interactive notebooks] [into scheduled] [production pipelines.]`. Four or five groups. NEVER use `|` inside `concept` to mark thought groups.
-    - **Note suffix:** when present, append ` — Note: …` **after** the groups; do **not** wrap the Note in brackets.
-    - **Scope (strict):** these brackets apply **only** to the `concept` field compressed core. Never apply to `quote`, `zone_label`, PREVIEW structural labels, or image prompts.
-    - **PREVIEW disambiguation:** atom-field separators stay labeled — ` | Quote:` — and must never appear inside concept text. Bare `[…]` inside `Concept: …` is the keyword sentence only.
-    - **Example (core):** `I use the Extract Phase to retrieve raw data from origin systems` → `[I use the Extract Phase to retrieve] [raw data] [from origin] [systems.]`
-    - **Example (with Note):** `[I use an ETL Pipeline to move] [raw data] [into a] [centralized target.] — Note: The target is typically a Data Warehouse or Data Mart.`
+    - **Scope (strict):** these brackets apply **only** to `concept`. Never apply to `note`, `zone_label`, PREVIEW structural labels, or image prompts.
+    - **PREVIEW disambiguation:** atom-field separators stay labeled — ` | Note:` — and must never appear inside concept text. Bare `[…]` inside `Concept: …` is the keyword sentence only.
+    - **Example (`concept`):** `I use the Extract Phase to retrieve raw data from origin systems` → `[I use the Extract Phase to retrieve] [raw data] [from origin] [systems.]`
   - **Keyword pairs HARD MANDATE** — fill `keywords` from the concept groups:
     - **Exact count formula (`pair_count = group_count + 1` — HARD):**
       - **4 bracket groups → exactly 5 keyword pairs.**
@@ -227,9 +224,9 @@ Rules:
     - Encode as `Keyword | RecognizableWord` pairs joined by ` || ` (spaces around pipes), in exact left-to-right order. Visible Markdown and web output must preserve this sequence. The first phrase renders blue; the rest render orange.
     - **Example (4 groups → 5 pairs):** `[I use Databricks Jobs to convert] [my interactive notebooks] [into scheduled] [production pipelines.]` → `calendar | Databricks Jobs || wand | convert || notebook | notebooks || clock | scheduled || factory | pipelines`.
     - **Example (5 groups → 6 pairs):** `[I use Databricks Git Integration to protect] [my notebooks] [from loss] [with remote version] [control.]` → `vault door | Databricks Git Integration || shield | protect || spiral pad | notebooks || trash can | loss || globe | remote || steering wheel | control`.
-    - Never invent pairs for Note text. `keywords` MUST NOT be empty for a generated atom.
+    - Never invent pairs for `note` text. `keywords` MUST NOT be empty for a generated atom.
     - Do **not** put Keywords into PREVIEW lines (CSV `keywords` column is SSOT for import).
-  - **quote** ← verbatim transcript excerpt only. NEVER append a `Note:` to `quote`. NEVER simplify quoted characters.
+  - **note** ← concise, plain-English, impersonal supplementary context that helps understand the concept (stripped nuances, examples, caveats, edge cases, or interesting details from the source). Do **not** copy transcript filler or merely restate `concept`, and do **not** wrap in square brackets. Leave empty only when no extra detail adds value.
   - **story** — do **not** author a narrative. Omit the column. If a legacy header still has `story`, leave every cell empty. The user writes the story later from the keywords.
   - **ipa** ← German IPA when needed; else empty
   - **character** ← Name of the specific Character attributed to this Knowledge Atom.
@@ -249,7 +246,7 @@ Rules:
 
 - Ingest the transcript. Do not expect a YouTube link.
 - Apply README rules: Knowledge Atom Structure, Streets/Depth Slots (as Memory Palaces), Independent Beast Beats, Bizarreness Gate, Actions palette, Characters, Language & IPA, Peg conventions, Image composition.
-- First build an **already-known set** from attached practice `.md` / atoms CSV (concepts + quotes). Extract only **new** knowledge from the transcript / curated pack; skip every already-known unit (EXISTING INVENTORY HARD MANDATE). If every transcript concept is already known, deliver an empty-new note in chat and **no** pack that re-dumps inventory.
+- First build an **already-known set** from attached practice `.md` / atoms CSV (concepts + notes). Extract only **new** knowledge from the transcript / curated pack; skip every already-known unit (EXISTING INVENTORY HARD MANDATE). If every transcript concept is already known, deliver an empty-new note in chat and **no** pack that re-dumps inventory.
 - Note the highest existing `palace_number` and last peg; new packing starts after that tail without touching under-filled inventory palaces.
 - Build reserved character set from attached palaces before assignment.
 - Load bestiary `code` for pegs.
@@ -271,9 +268,9 @@ Do this **before** writing PREVIEW. Bad packing **inside this pack** = failed de
 
 - Map each concept to one beast — one Knowledge Atom per beast by default.
 - Peg letters only; independent beast beats; **PLAIN ENGLISH HARD MANDATE** / `README §Language & IPA` on every authored field.
-- **Concept compression:** write `concept` at maximum compression (minimal word count, full meaning) in plain everyday words. NEVER drop essential conceptual logic. Apply **Keyword sentence (HARD)** (`README §Knowledge Atom Structure`): `[I use {Name} to {verb}]` plus three or four continuation groups, one sentence, 4–5 groups, no period at the end of group 1. If nuance/complexity must leave the compressed core to keep it ultra-short, append that supplementary context on `concept` as ` — Note: …` (Note stays impersonal and plain). NEVER put the Note on `quote`. After the compressed core is final, wrap the groups before any optional Note suffix.
-- Quote is verbatim only; optional Note lives on `concept`. Keywords are the recall cue. Do **not** write a mnemonic story or bizarre-action narrative. The user writes that later from the keywords.
-- Dual-access recall for this pack: peg → compressed concept (+ optional Note) → keywords → quote.
+- **Concept compression:** write `concept` at maximum compression (minimal word count, full meaning) in plain everyday words. NEVER drop essential conceptual logic. Apply **Keyword sentence (HARD)** (`README §Knowledge Atom Structure`): `[I use {Name} to {verb}]` plus three or four continuation groups, one sentence, 4–5 groups, no period at the end of group 1. Never append ` — Note:` to `concept`; put any stripped nuance, examples, or helpful details into the dedicated `note` field instead (impersonal and plain English).
+- `note` holds concise supplementary details; `keywords` are the recall cue. Do **not** write a mnemonic story or bizarre-action narrative. The user writes that later from the keywords.
+- Dual-access recall for this pack: peg → compressed concept → keywords → note.
 
 ### 4. Image prompts
 
@@ -301,8 +298,8 @@ Do this **before** writing PREVIEW. Bad packing **inside this pack** = failed de
 - NEVER under-fill a **pack** palace (1–4 beasts) when ≥5 new beasts remain to place in this pack.
 - NEVER leave a sparse **pack** palace (1–4 beasts) unless it is the **last new** palace in this pack (no higher-numbered pack palace may exist while an earlier pack palace is under-filled).
 - NEVER put a real person, celebrity, historical figure, or IP/franchise character **name** inside `image_prompt` (lookalike traits + disclaimer only).
-- NEVER use archaic, old-fashioned, literary, rare/show-off, or stiff textbook diction in authored prose (`concept`/Note, `image_prompt`, PREVIEW Concept). Keep bizarreness in image prompts; simplify the words.
-- NEVER simplify or rewrite a verbatim `quote` to make it “plainer.”
+- NEVER use archaic, old-fashioned, literary, rare/show-off, or stiff textbook diction in authored prose (`concept`, `note`, `image_prompt`, PREVIEW Concept/Note). Keep bizarreness in image prompts; simplify the words.
+- NEVER append ` — Note:` onto `concept`; always put supplementary context in `note`.
 - NEVER make Markdown streets the primary deliverable.
 - NEVER emit three isolated CSV snippets without `===FILE: PALACE_…===` pack markers.
 - NEVER omit the single `PALACE_PACK.txt` pack (download chip or one marked fence / gemini-code body).
@@ -314,7 +311,7 @@ Do this **before** writing PREVIEW. Bad packing **inside this pack** = failed de
 | Check | MUST pass |
 | ----- | --------- |
 | One `PALACE_PACK.txt` download OR one marked fence (same markers) | Yes |
-| Pack-internal PREVIEW (palace → peg → Concept/Quote per atom) | Yes |
+| Pack-internal PREVIEW (palace → peg → Concept/Note per atom) | Yes |
 | No duplicate PREVIEW / street paste in chat outside the pack | Yes |
 | Three FILE sections with exact markers | Yes |
 | Exact headers for palaces / beasts / atoms | Yes |
@@ -323,11 +320,11 @@ Do this **before** writing PREVIEW. Bad packing **inside this pack** = failed de
 | Pack has only NEW palaces / beasts / atoms; inventory left untouched; already-known skipped in Discard candidates | Yes |
 | Every Knowledge Atom has a non-empty `character` exclusively from `pao_characters.csv` (respecting ±6 palaces proximity) and a non-empty `justification` | Yes |
 | Peg letters only | Yes |
-| Plain everyday English on concept (+ Note) / image_prompt / PREVIEW Concept; no archaic/old-fashioned/literary diction; quotes untouched | Yes |
+| Plain everyday English on concept / note / image_prompt / PREVIEW; no archaic/old-fashioned/literary diction | Yes |
 | Each `concept` is maximal compression with zero information loss | Yes |
 | Compressed `concept` core is `[I use {Name} to {verb}]` plus three or four continuation groups that complete the same sentence | Yes |
-| ` — Note:` on `concept` only when nuance was stripped from the compressed core; Note impersonal; `quote` verbatim only | Yes |
-| Each new `concept` core is 4–5 square-bracket groups; Note unchunked; quote never wrapped as concept groups | Yes |
+| `concept` has NO ` — Note:` suffix; any supplementary nuance, example, or detail lives in `note` (impersonal plain English) | Yes |
+| Each new `concept` is 4–5 square-bracket groups; `note` is unchunked | Yes |
 | 5–6 keyword pairs matching `group_count + 1` (4 groups → 5 pairs; 5 groups → 6 pairs): formal name + bare infinitive from group 1, then one single concrete word from each later group | Yes |
 | CSV quotes escaped as `""` (RFC 4180), never `\"` | Yes |
 | image_prompt filled per new palace | Yes |

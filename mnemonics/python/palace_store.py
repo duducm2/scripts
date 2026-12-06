@@ -770,7 +770,7 @@ class PalaceStore:
             "zone_label": "",
             "concept": concept,
             "keywords": keywords,
-            "quote": str(payload.get("quote", (existing or {}).get("quote", ""))),
+            "note": str(payload.get("note", (existing or {}).get("note", ""))),
             "story": str(payload.get("story", (existing or {}).get("story", ""))),
             "ipa": str(payload.get("ipa", (existing or {}).get("ipa", ""))),
             "sort_order": str(

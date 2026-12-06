@@ -369,10 +369,9 @@ Palace_ValidateAtomMnemonics(concept, keywords) {
     out := Map("ok", false, "error", "")
     core := Trim(String(concept))
     for sep in [" — Note:", " – Note:", " - Note:"] {
-        pos := InStr(core, sep)
-        if (pos) {
-            core := RTrim(SubStr(core, 1, pos - 1))
-            break
+        if (InStr(core, sep)) {
+            out["error"] := "concept must not contain an inline ` — Note:` suffix; move supplementary context to the `note` field"
+            return out
         }
     }
 
@@ -598,7 +597,7 @@ Palace_Headers(kind) {
             return ["id", "palace_id", "peg_code", "beast_name", "beast_source", "sensory_channel", "is_smashed",
                 "sort_order", "beast_notes"]
         case "atoms":
-            return ["id", "beast_id", "kind", "zone", "zone_label", "concept", "keywords", "quote", "story", "ipa",
+            return ["id", "beast_id", "kind", "zone", "zone_label", "concept", "keywords", "note", "story", "ipa",
                 "sort_order", "character", "justification"]
         case "plans":
             return ["id", "study_id", "title", "sort_order", "active"]

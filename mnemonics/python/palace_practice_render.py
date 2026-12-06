@@ -84,11 +84,11 @@ def format_concept(value: str | None, keywords: str | None = None) -> str:
     return f"💡 {t}"
 
 
-def format_quote(value: str | None) -> str:
+def format_note(value: str | None) -> str:
     t = md_escape(value or "")
     if not t:
         return "—"
-    return f"\u201c{t}\u201d"
+    return t
 
 
 def format_field_block(label: str, body: str) -> list[str]:
@@ -100,7 +100,7 @@ def render_atom_block_md(atom: dict[str, Any]) -> list[str]:
     lines: list[str] = []
     concept = format_concept(atom.get("concept"), atom.get("keywords"))
     lines.extend(format_field_block("Concept", concept))
-    lines.extend(format_field_block("Quote", format_quote(atom.get("quote"))))
+    lines.extend(format_field_block("Note", format_note(atom.get("note"))))
     char = (atom.get("character") or "").strip()
     just = (atom.get("justification") or "").strip()
     if char:

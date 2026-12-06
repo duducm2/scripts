@@ -144,7 +144,7 @@ def snapshot(
                             "zone_label": a.get("zone_label", ""),
                             "concept": a.get("concept", a.get("context", "")),
                             "keywords": a.get("keywords", ""),
-                            "quote": a.get("quote", ""),
+                            "note": a.get("note", ""),
                             "story": a.get("story", a.get("narrative", "")),
                             "beast": f"[{b.get('peg_code', '')}] {b.get('beast_name', '')}".strip(),
                             "beast_id": b.get("id", ""),

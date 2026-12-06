@@ -16,8 +16,8 @@
 **Concept**
 💡 [I translate <img alt="[multidimensional]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bmultidimensional%5D&color=9fd4ff" />(cube) data] [into visual and <img alt="[geometric]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bgeometric%5D&color=ffd966" />(triangle) forms] [to leverage human <img alt="[cognitive]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcognitive%5D&color=ffd966" />(brain) processing] [for pattern recognition and <img alt="[anomaly]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Banomaly%5D&color=ffd966" />(glitch) detection]
 
-**Quote**
-“Visual analysis is the translation of multidimensional data into visual, geometric, and topological representations to leverage human cognitive processing for pattern recognition, anomaly detection, and hypothesis generation.”
+**Note**
+Visual analysis is the translation of multidimensional data into visual, geometric, and topological representations to leverage human cognitive processing for pattern recognition, anomaly detection, and hypothesis generation.
 
 #### Notes
 
@@ -45,8 +45,8 @@ _No gallery images._
 **Concept**
 💡 For e-commerce trust, one strong question can combine how users build trust and why they see some signals as credible or risky.
 
-**Quote**
-“How do users construct trust in unfamiliar e-commerce websites, and why do they attribute credibility or risk to specific signals such as SSL indicators, customer reviews, flexibility policies, and interface design?”
+**Note**
+How do users construct trust in unfamiliar e-commerce websites, and why do they attribute credibility or risk to specific signals such as SSL indicators, customer reviews, flexibility policies, and interface design?
 
 ### [Bw] Bone wombat
 
@@ -55,8 +55,8 @@ _No gallery images._
 **Concept**
 💡 A strong why-question asks why people give meaning, value, trust, distrust, concern, or risk to something.
 
-**Quote**
-“Why do [people/group] attribute meaning, value, concern, trust, or distrust to [phenomenon] in [context]?”
+**Note**
+Why do [people/group] attribute meaning, value, concern, trust, or distrust to [phenomenon] in [context]?
 
 ### [Bv] Bone vulture
 
@@ -65,8 +65,8 @@ _No gallery images._
 **Concept**
 💡 A strong how-question asks how people experience, interpret, perceive, or make sense of something in context.
 
-**Quote**
-“How do [people/group] experience, interpret, perceive, negotiate, construct, or make sense of [phenomenon] in [context]?”
+**Note**
+How do [people/group] experience, interpret, perceive, negotiate, construct, or make sense of [phenomenon] in [context]?
 
 ### [Bu] butterfly
 
@@ -75,8 +75,8 @@ _No gallery images._
 **Concept**
 💡 Qualitative questions seek meanings, motives, lived experience, and process.
 
-**Quote**
-“the goal is to create research questions that explore processes, meanings, motivations, interpretations, and lived experiences instead of measuring frequency or testing numerical relationships.”
+**Note**
+the goal is to create research questions that explore processes, meanings, motivations, interpretations, and lived experiences instead of measuring frequency or testing numerical relationships.
 
 **Notes**
 [Z2 · Avoid causal testing]
@@ -107,8 +107,8 @@ _No gallery images._
 **Concept**
 💡 Your question must stem from a clear gap in existing literature so you do not repeat old work.
 
-**Quote**
-“without a welldefined research Gap you're going to risk wasting your effort running after a question that's already been adequately answered”
+**Note**
+without a welldefined research Gap you're going to risk wasting your effort running after a question that's already been adequately answered
 
 ### [Bs] Bone skull
 
@@ -117,8 +117,8 @@ _No gallery images._
 **Concept**
 💡 A question must be practical and possible to answer with available methods.
 
-**Quote**
-“even a super super tantalizing and thought-provoking research question isn't going to be of much value if you can't feasibly answer it”
+**Note**
+even a super super tantalizing and thought-provoking research question isn't going to be of much value if you can't feasibly answer it
 
 ### [Br] brontosaurus
 
@@ -127,8 +127,8 @@ _No gallery images._
 **Concept**
 💡 A research aim outlines a broad goal, while a research question takes that aim and narrows it down to a tighter focus.
 
-**Quote**
-“your research question should take the statement that is your research aim it should then narrow that down to a tighter Focus area and present it as a question”
+**Note**
+your research question should take the statement that is your research aim it should then narrow that down to a tighter Focus area and present it as a question
 
 ### [Bq] Bone Quetzalcoatl
 
@@ -137,8 +137,8 @@ _No gallery images._
 **Concept**
 💡 A research question is the core target your study attempts to answer, and it must have a singular focus without cramming multiple variables together.
 
-**Quote**
-“a strong research question typically has a clear singular Focus so don't try to cram multiple questions into one”
+**Note**
+a strong research question typically has a clear singular Focus so don't try to cram multiple questions into one
 
 #### Notes
 
@@ -166,8 +166,8 @@ _No gallery images._
 **Concept**
 💡 People experiencing a problem are uniquely qualified to investigate it, guiding the inquiry themselves.
 
-**Quote**
-“Participatory Action Research is a model where the people most impacted by a social issue are the ones actually designing and conducting the research.”
+**Note**
+Participatory Action Research is a model where the people most impacted by a social issue are the ones actually designing and conducting the research.
 
 ### [Bo] bower-bird
 
@@ -176,8 +176,8 @@ _No gallery images._
 **Concept**
 💡 Participatory Action Research is an iterative loop of planning, acting, observing, and reflecting.
 
-**Quote**
-“It is a continuous spiral of plan, act, observe, and reflect, where each cycle informs the next.”
+**Note**
+It is a continuous spiral of plan, act, observe, and reflect, where each cycle informs the next.
 
 ### [Bn] Bone Neanderthal
 
@@ -186,8 +186,8 @@ _No gallery images._
 **Concept**
 💡 Participatory Action Research shifts power from traditional extraction by empowering marginalized groups to co-create research that translates into tangible tools for social change.
 
-**Quote**
-“The 'action' part means that the data doesn't just sit on a shelf; it is directly translated into tools for healing, organizing, and fighting back against institutional violence.”
+**Note**
+The 'action' part means that the data doesn't just sit on a shelf; it is directly translated into tools for healing, organizing, and fighting back against institutional violence.
 
 #### Notes
 
@@ -215,8 +215,8 @@ _No gallery images._
 **Concept**
 💡 Selective coding chooses one core category and connects the main categories around it to build a theory.
 
-**Quote**
-“Selective coding is the final integration stage, where you identify one core category that explains the main pattern in the data.”
+**Note**
+Selective coding is the final integration stage, where you identify one core category that explains the main pattern in the data.
 
 ### [Bl] bloodhound
 
@@ -225,8 +225,8 @@ _No gallery images._
 **Concept**
 💡 Axial coding reconnects open codes into broader categories and shows how they relate.
 
-**Quote**
-“Axial coding reconnects the concepts created during open coding by organizing them around broader categories and identifying relationships between them.”
+**Note**
+Axial coding reconnects the concepts created during open coding by organizing them around broader categories and identifying relationships between them.
 
 ### [Bk] Bone kitten
 
@@ -235,8 +235,8 @@ _No gallery images._
 **Concept**
 💡 Open coding breaks raw qualitative data into small meaningful pieces and gives them concept labels.
 
-**Quote**
-“Open coding is the first stage, where you break the qualitative data into smaller meaningful pieces and label them as concepts.”
+**Note**
+Open coding is the first stage, where you break the qualitative data into smaller meaningful pieces and label them as concepts.
 
 #### Notes
 
@@ -264,8 +264,8 @@ _No gallery images._
 **Concept**
 💡 IPA turns each case into themes first, compares cases later, and keeps the researcher�s own role visible.
 
-**Quote**
-“�Successfully applying IPA requires the researcher to embrace reflexivity. The researcher is part of the meaning-making process, not a robot. Acknowledging personal biases, assumptions, and the interpretative role ensures the analysis remains close to the data and allows participant voices to guide the findings.�”
+**Note**
+�Successfully applying IPA requires the researcher to embrace reflexivity. The researcher is part of the meaning-making process, not a robot. Acknowledging personal biases, assumptions, and the interpretative role ensures the analysis remains close to the data and allows participant voices to guide the findings.�
 
 ### [Bi] bison
 
@@ -274,8 +274,8 @@ _No gallery images._
 **Concept**
 💡 IPA analysis is slow and close: read the transcript again and again, mark what is said, notice how it is said, and ask what it may mean.
 
-**Quote**
-“�Conceptual comments explore what this might mean on a deeper level.�”
+**Note**
+�Conceptual comments explore what this might mean on a deeper level.�
 
 ### [Bh] Bone Hydra
 
@@ -284,18 +284,18 @@ _No gallery images._
 **Concept**
 💡 For Bosch UX research, IPA starts with open questions about human experience.
 
-**Quote**
-“�Define the research question: Ask open-ended questions about human experience.�”
+**Note**
+�Define the research question: Ask open-ended questions about human experience.�
 
 ### [Bg] Bone goat
 
 <img src="../../web/assets/beast-thumbs/adj_bone.png" alt="bone" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/goat.png" alt="Bone goat" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 IPA means understanding how one person makes sense of a personal experience. IPA pronunciation: Interpretative Phenomenological Analysis /?n't??rpr?t?t?v f??n??m?'n??l?d??k?l ?'n�l?s?s/.
+💡 IPA means understanding how one person makes sense of a personal experience. IPA pronunciation: Interpretative Phenomenological Analysis /?n't??rpr?t?t?v f??n??m?'n??l?d??k?l?'n�l?s?s/.
 
-**Quote**
-“�IPA is built on a double hermeneutic. This means the researcher is trying to make sense of the participant trying to make sense of their own world. Participants are treated as active sense-makers, not passive subjects.�”
+**Note**
+�IPA is built on a double hermeneutic. This means the researcher is trying to make sense of the participant trying to make sense of their own world. Participants are treated as active sense-makers, not passive subjects.�
 
 ### [Bf] Bone frog
 
@@ -304,8 +304,8 @@ _No gallery images._
 **Concept**
 💡 The theory side can fit into one beast: people make meaning through lived experience, shared labels, and context.
 
-**Quote**
-“�Indexicality is critical to this process, meaning people make sense of things based strictly on the context or circumstances in which they are encountered.�”
+**Note**
+�Indexicality is critical to this process, meaning people make sense of things based strictly on the context or circumstances in which they are encountered.�
 
 #### Notes
 
@@ -331,40 +331,40 @@ _No gallery images._
 <img src="../../web/assets/beast-thumbs/bee.png" alt="bee" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 Abductive thinking makes the best possible guess based on obvious but incomplete clues.[cite: 1]
+💡 Abductive thinking makes the best possible guess based on obvious but incomplete clues.
 
-**Quote**
-“Abductive reasoning or abduction is making a probable conclusion from what you know."[cite: 1]”
+**Note**
+Abductive reasoning or abduction is making a probable conclusion from what you know."
 
 ### [Bd] Bone Dog
 
 <img src="../../web/assets/beast-thumbs/adj_bone.png" alt="bone" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/dragon.png" alt="Bone Dog" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 Inductive thinking works from specific details up to a big rule to prove an idea with real-world clues.[cite: 1]
+💡 Inductive thinking works from specific details up to a big rule to prove an idea with real-world clues.
 
-**Quote**
-“Inductive reasoning moves from specific to general."[cite: 1]”
+**Note**
+Inductive reasoning moves from specific to general."
 
 ### [Bc] Bone Cat
 
 <img src="../../web/assets/beast-thumbs/adj_bone.png" alt="bone" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/cat.png" alt="Bone Cat" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 Deductive thinking works from the top down, where true starting facts guarantee a true final answer.[cite: 1]
+💡 Deductive thinking works from the top down, where true starting facts guarantee a true final answer.
 
-**Quote**
-“Deductive reasoning is basically called a top-down approach, which means from generalizations to particulars, or from hypothesis to evidence."[cite: 1]”
+**Note**
+Deductive reasoning is basically called a top-down approach, which means from generalizations to particulars, or from hypothesis to evidence."
 
 ### [Bb] Bone Bear
 
 <img src="../../web/assets/beast-thumbs/adj_bone.png" alt="bone" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/bird_of_paradise.png" alt="Bone Bear" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 Reasoning uses what you already know to build explanations and guess what happens next.[cite: 1]
+💡 Reasoning uses what you already know to build explanations and guess what happens next.
 
-**Quote**
-“"Reasoning is the process of using existing knowledge to draw conclusions, make predictions, or construct explanations."[cite: 1]”
+**Note**
+"Reasoning is the process of using existing knowledge to draw conclusions, make predictions, or construct explanations."
 
 #### Notes
 
@@ -392,8 +392,8 @@ _No gallery images._
 **Concept**
 💡 Abduction is a complex reasoning loop where you guess a temporary explanation, then collect data to test it.
 
-**Quote**
-“"Abduction is a highly sophisticated form of reasoning where the researcher examines complex data, forms a number of provisional hypotheses to explain that data, and then explicitly returns to the field to collect more data to prove or disprove those hypotheses during the ongoing analysis."”
+**Note**
+Abduction is a highly sophisticated form of reasoning where the researcher examines complex data, forms a number of provisional hypotheses to explain that data, and then explicitly returns to the field to collect more data to prove or disprove those hypotheses during the ongoing analysis.
 
 ### [Az] Aztec
 
@@ -402,8 +402,8 @@ _No gallery images._
 **Concept**
 💡 Memos are continuous, informal notes written throughout the project that tie raw data to high-level ideas.
 
-**Quote**
-“"Memo-writing operates as the vital connective tissue of the analysis. Memos are continuous, informal, analytical notes written by the researcher throughout the entire lifecycle of the project."”
+**Note**
+Memo-writing operates as the vital connective tissue of the analysis. Memos are continuous, informal, analytical notes written by the researcher throughout the entire lifecycle of the project.
 
 ### [Ay] aye-aye
 
@@ -412,8 +412,8 @@ _No gallery images._
 **Concept**
 💡 Constructivists use action words ending in "ing" so the analysis focuses on dynamic processes over time.
 
-**Quote**
-“"By forcing the researcher to code exclusively with gerunds... the analysis remains dynamically focused on actions, processes, and changes over time."”
+**Note**
+By forcing the researcher to code exclusively with gerunds... the analysis remains dynamically focused on actions, processes, and changes over time.
 
 ### [Ax] axolotl
 
@@ -422,8 +422,8 @@ _No gallery images._
 **Concept**
 💡 Constructivist theory says the researcher is not a neutral robot; their own background directly shapes the final theory.
 
-**Quote**
-“"Charmaz argued that researchers are not neutral observers; their past experiences, cultural backgrounds, academic training, and personal biases are inextricably woven into the very fabric of the data collection and theory generation processes."”
+**Note**
+Charmaz argued that researchers are not neutral observers; their past experiences, cultural backgrounds, academic training, and personal biases are inextricably woven into the very fabric of the data collection and theory generation processes.
 
 ### [Aw] awassi sheep
 
@@ -432,8 +432,8 @@ _No gallery images._
 **Concept**
 💡 The 1990 update shifted away from natural discovery to strict rules, using an axial coding paradigm to map causes and effects between broken categories.
 
-**Quote**
-“Strauss and Corbin explicitly shifted away from Glaser�s philosophy of natural emergence. Instead, they engineered a highly prescriptive, analytical coding framework designed to generate theories systematically and verify them simultaneously within the data.”
+**Note**
+Strauss and Corbin explicitly shifted away from Glaser�s philosophy of natural emergence. Instead, they engineered a highly prescriptive, analytical coding framework designed to generate theories systematically and verify them simultaneously within the data.
 
 #### Notes
 
@@ -459,40 +459,40 @@ _No gallery images._
 <img src="../../web/assets/beast-thumbs/avocet.png" alt="avocet" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 Absolutely any material or observation you find counts as valid data for your study.[cite: 1]
+💡 Absolutely any material or observation you find counts as valid data for your study.
 
-**Quote**
-“"All is data."[cite: 1]”
+**Note**
+—
 
 ### [Au] auroch
 
 <img src="../../web/assets/beast-thumbs/auroch.png" alt="auroch" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 You stop collecting information when your concept is saturated and full, not when you reach a specific headcount.[cite: 1]
+💡 You stop collecting information when your concept is saturated and full, not when you reach a specific headcount.
 
-**Quote**
-“"What you try to do is not representation, but saturation."[cite: 1]”
+**Note**
+"What you try to do is not representation, but saturation."
 
 ### [At] atlas
 
 <img src="../../web/assets/beast-thumbs/atlas.png" alt="atlas" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 You build theory step by step through the constant comparison of facts and concepts, creating early ideas that serve only as flexible guides.[cite: 1]
+💡 You build theory step by step through the constant comparison of facts and concepts, creating early ideas that serve only as flexible guides.
 
-**Quote**
-“"The most important concept in Grounded Theory is constant comparison."[cite: 1] "What you do is compare data with data, data with concepts, concepts with data, and then you start to compare concepts with concepts."[cite: 1] "Every concept is temporary and they're provisional, they give some guidance but that's it, you shouldn't pin them down, they're not written in stone."[cite: 1]”
+**Note**
+"The most important concept in Grounded Theory is constant comparison." "What you do is compare data with data, data with concepts, concepts with data, and then you start to compare concepts with concepts." "Every concept is temporary and they're provisional, they give some guidance but that's it, you shouldn't pin them down, they're not written in stone."
 
 ### [As] asp
 
 <img src="../../web/assets/beast-thumbs/asp.png" alt="asp" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
 
 **Concept**
-💡 Data collection and analysis happen at the same time to build theory until new inputs stop changing the final ideas.[cite: 1]
+💡 Data collection and analysis happen at the same time to build theory until new inputs stop changing the final ideas.
 
-**Quote**
-“"We are going to link data analysis with theory."[cite: 1] "Data analysis takes place during data collection."[cite: 1] "Theoretical saturation you reach when your theory is so sophisticated that every new data point, every new interview does not lead to more refinement of your concepts or your categories."[cite: 1]”
+**Note**
+"We are going to link data analysis with theory." "Data analysis takes place during data collection." "Theoretical saturation you reach when your theory is so sophisticated that every new data point, every new interview does not lead to more refinement of your concepts or your categories."
 
 #### Notes
 
@@ -520,8 +520,8 @@ _No gallery images._
 **Concept**
 💡 Semantics focuses on the actual meaning of data rather than just its syntax or physical shape.
 
-**Quote**
-“"Semantics means we care about meaning, we care about understanding, rather than just the syntax, shape, or structure of the data."”
+**Note**
+Semantics means we care about meaning, we care about understanding, rather than just the syntax, shape, or structure of the data.
 
 ### [Aq] aquatic leech
 
@@ -530,8 +530,8 @@ _No gallery images._
 **Concept**
 💡 While a taxonomy is just a skeleton, an ontology adds all the detailed connections between members.
 
-**Quote**
-“"A taxonomy gives us just a skeleton maybe, and an ontology gives us the skeleton and fleshes out the various connections between all the different members."”
+**Note**
+A taxonomy gives us just a skeleton maybe, and an ontology gives us the skeleton and fleshes out the various connections between all the different members.
 
 ### [Ap] ape
 
@@ -540,8 +540,8 @@ _No gallery images._
 **Concept**
 💡 An ontology is a conceptual web that helps computers interpret data.
 
-**Quote**
-“"[An ontology is] either a set of n-tuples or a web of concepts that helps computers or AI understand your data."”
+**Note**
+[An ontology is] either a set of n-tuples or a web of concepts that helps computers or AI understand your data.
 
 ### [Ao] aoudad
 
@@ -550,8 +550,8 @@ _No gallery images._
 **Concept**
 💡 Taxonomies are hierarchical structures of boxes used for classifying items and individuals.
 
-**Quote**
-“"Taxonomies are a hierarchical structure that allow us to classify things... think of a bunch of different boxes and individuals can fit in one or many of those boxes."”
+**Note**
+Taxonomies are a hierarchical structure that allow us to classify things... think of a bunch of different boxes and individuals can fit in one or many of those boxes.
 
 #### Notes
 
@@ -579,7 +579,7 @@ _No gallery images._
 **Concept**
 💡 A Bayesian credible interval allows you to state the actual probability that the true parameter lies within a specific range.
 
-**Quote**
+**Note**
 —
 
 ### [Am] [amulet]
@@ -589,7 +589,7 @@ _No gallery images._
 **Concept**
 💡 Bayes' theorem updates your prior beliefs by multiplying them by the likelihood of the new data.
 
-**Quote**
+**Note**
 —
 
 ### [Al] [alligator]
@@ -599,7 +599,7 @@ _No gallery images._
 **Concept**
 💡 In a frequentist confidence interval, the true parameter is a fixed constant; if you repeat the experiment, 95% of the generated intervals will catch that fixed truth.
 
-**Quote**
+**Note**
 —
 
 ### [Ak] [Akita (dog breed)]
@@ -609,7 +609,7 @@ _No gallery images._
 **Concept**
 💡 A p-value is the chance of getting data this extreme assuming the null hypothesis is true, not the probability that the coin is fair.
 
-**Quote**
+**Note**
 —
 
 ### [Aj] [Ajax]
@@ -619,7 +619,7 @@ _No gallery images._
 **Concept**
 💡 The philosophical difference is that frequentists see probability as a fixed long-run physical frequency, while Bayesians see it as a degree of belief that updates.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -648,8 +648,8 @@ _No gallery images._
 **Concept**
 💡 Bayesian updating is still effective even when the new information is imperfect, like a weather forecast.
 
-**Quote**
-“"A rational actor takes this data on board, updates their internal probabilities about the likelihood of rain, and alters their behavior."”
+**Note**
+A rational actor takes this data on board, updates their internal probabilities about the likelihood of rain, and alters their behavior.
 
 ### [Ah] Ah!�a sigh
 
@@ -658,8 +658,8 @@ _No gallery images._
 **Concept**
 💡 In the Monty Hall problem, revealing a goat provides crucial new information that changes the odds for the remaining unopened door.
 
-**Quote**
-“"Many people don't see this new information attached to door C because they don't see any physical change to door C; it was originally closed and remained closed."”
+**Note**
+Many people don't see this new information attached to door C because they don't see any physical change to door C; it was originally closed and remained closed.
 
 ### [Ag] Agaric fungi
 
@@ -668,8 +668,8 @@ _No gallery images._
 **Concept**
 💡 Conditional probability involves updating your chances based on new, restrictive information.
 
-**Quote**
-“"This sort of vertical line, this bar, represents a conditioning situation."”
+**Note**
+This sort of vertical line, this bar, represents a conditioning situation.
 
 ### [Af] Afghan hound
 
@@ -678,8 +678,8 @@ _No gallery images._
 **Concept**
 💡 Before receiving new information, you start with an unconditional probability, like rolling a fair die.
 
-**Quote**
-“"In the unconditional setting, we had the probability of A equal to 1 over 6."”
+**Note**
+In the unconditional setting, we had the probability of A equal to 1 over 6.
 
 ### [Ae] aerialist
 
@@ -688,8 +688,8 @@ _No gallery images._
 **Concept**
 💡 Bayesian updating is the process of revising your beliefs when you receive new information.
 
-**Quote**
-“"We have an initial belief, we receive some new information, and we revise our beliefs in this case in a probabilistic sense in light of this new information."”
+**Note**
+We have an initial belief, we receive some new information, and we revise our beliefs in this case in a probabilistic sense in light of this new information.
 
 #### Notes
 
@@ -717,8 +717,8 @@ _No gallery images._
 **Concept**
 💡 The alternative hypothesis is a new idea that replaces the old belief when its weight of evidence tips the balance scale.
 
-**Quote**
-“"The alternative hypothesis presents a new idea, which could overturn or nullify the null hypothesis. If we accept the alternative hypothesis, we have to reject the null hypothesis, and the same would be true in reverse. It may be that the weight of evidence starts to fall in favor of the alternative hypothesis, and increasingly so, until we accept this new knowledge as truth."”
+**Note**
+The alternative hypothesis presents a new idea, which could overturn or nullify the null hypothesis. If we accept the alternative hypothesis, we have to reject the null hypothesis, and the same would be true in reverse. It may be that the weight of evidence starts to fall in favor of the alternative hypothesis, and increasingly so, until we accept this new knowledge as truth.
 
 ### [Ac] acorn
 
@@ -727,8 +727,8 @@ _No gallery images._
 **Concept**
 💡 The null hypothesis is the default expectation of 'no difference' based on current knowledge, which we must assume is true until proven wrong.
 
-**Quote**
-“"The null hypothesis is what we expect to see based on the knowledge that we currently have. The null hypothesis is commonly the 'no difference' hypothesis... We have to assume that the null hypothesis is true unless it can be proven to be wrong."”
+**Note**
+The null hypothesis is what we expect to see based on the knowledge that we currently have. The null hypothesis is commonly the 'no difference' hypothesis... We have to assume that the null hypothesis is true unless it can be proven to be wrong.
 
 #### Notes
 
@@ -756,8 +756,8 @@ _No gallery images._
 **Concept**
 💡 When an anomaly becomes too big to ignore, a crisis begins.
 
-**Quote**
-“"When, for these reasons or others like them, an anomaly comes to seem more than just another puzzle of normal science, the transition to crisis and to extraordinary science has begun."”
+**Note**
+When, for these reasons or others like them, an anomaly comes to seem more than just another puzzle of normal science, the transition to crisis and to extraordinary science has begun.
 
 ### [Y] yak
 
@@ -766,8 +766,8 @@ _No gallery images._
 **Concept**
 💡 An anomaly is a puzzle piece that refuses to fit the established rules.
 
-**Quote**
-“"An anomaly occurs when a piece of the puzzle just won't fit."”
+**Note**
+An anomaly occurs when a piece of the puzzle just won't fit.
 
 ### [X] Xena, warrior woman
 
@@ -776,8 +776,8 @@ _No gallery images._
 **Concept**
 💡 A paradigm is a necessary map that provides the rules for mature research.
 
-**Quote**
-“"The paradigm provides a map whose details are elucidated by mature scientific research. And since nature is too complex and varied to be explored at random, that map is as essential as observation and experiment to science's continuing development. Through the theories they embody, paradigms prove to be constitutive of the research activity."”
+**Note**
+The paradigm provides a map whose details are elucidated by mature scientific research. And since nature is too complex and varied to be explored at random, that map is as essential as observation and experiment to science's continuing development. Through the theories they embody, paradigms prove to be constitutive of the research activity.
 
 ### [Ab] Abyssinian cat
 
@@ -786,8 +786,8 @@ _No gallery images._
 **Concept**
 💡 A paradigm shift changes your psychological perspective without changing the raw data.
 
-**Quote**
-“"A shift in paradigm is like the shift in perception from the rabbit to the duck in the gestalt image... nothing has changed apart from your psychological perspective. Two people with the same sensory impressions can see two different things."”
+**Note**
+A shift in paradigm is like the shift in perception from the rabbit to the duck in the gestalt image... nothing has changed apart from your psychological perspective. Two people with the same sensory impressions can see two different things.
 
 ### [Aa] aardvark
 
@@ -796,8 +796,8 @@ _No gallery images._
 **Concept**
 💡 Extraordinary science is marked by competing ideas, random trials, and philosophical debate.
 
-**Quote**
-“"The proliferation of competing articulations, the willingness to try anything, the expression of explicit discontent, the recourse to philosophy and to debate over fundamentals, all these are symptoms of a transition from normal to extraordinary research."”
+**Note**
+The proliferation of competing articulations, the willingness to try anything, the expression of explicit discontent, the recourse to philosophy and to debate over fundamentals, all these are symptoms of a transition from normal to extraordinary research.
 
 #### Notes
 
@@ -825,8 +825,8 @@ _No gallery images._
 **Concept**
 💡 We cannot be absolutely certain; we just believe what is most likely based on the facts we have.
 
-**Quote**
-“"Knowledge was about probability and contingency."”
+**Note**
+Knowledge was about probability and contingency.
 
 ### [V] vulture
 
@@ -835,8 +835,8 @@ _No gallery images._
 **Concept**
 💡 Real science tries to prove ideas wrong, because a strong scientific idea must clearly forbid certain things from happening.
 
-**Quote**
-“"Science disconfirms while pseudoscience confirms."”
+**Note**
+Science disconfirms while pseudoscience confirms.
 
 ### [U] unicorn
 
@@ -845,8 +845,8 @@ _No gallery images._
 **Concept**
 💡 If you only look for facts that prove you are right, you will easily find them everywhere.
 
-**Quote**
-“"It's easy to find confirmation of a theory if you're looking for it."”
+**Note**
+It's easy to find confirmation of a theory if you're looking for it.
 
 ### [T] toucan
 
@@ -855,8 +855,8 @@ _No gallery images._
 **Concept**
 💡 Real science makes risky predictions about the future; ideas that cannot be tested or proven wrong have no scientific value.
 
-**Quote**
-“"Einstein's theory was truly risky... because if the future didn't match his predictions, then his theory would be conclusively disproven."”
+**Note**
+Einstein's theory was truly risky... because if the future didn't match his predictions, then his theory would be conclusively disproven.
 
 ### [S] skull
 
@@ -865,8 +865,8 @@ _No gallery images._
 **Concept**
 💡 Fake science looks at the past and twists any random fact to fit the idea.
 
-**Quote**
-“"Freud was able to make just about any data point work in service of his theory."”
+**Note**
+Freud was able to make just about any data point work in service of his theory.
 
 #### Notes
 
@@ -894,7 +894,7 @@ _No gallery images._
 **Concept**
 💡 Procedural bias happens when the way you collect data changes who answers or how they answer.
 
-**Quote**
+**Note**
 —
 
 ### [Q] Quetzalcoatl
@@ -904,7 +904,7 @@ _No gallery images._
 **Concept**
 💡 Confirmation bias is our natural habit of only looking for facts that support what we already believe.
 
-**Quote**
+**Note**
 —
 
 ### [P] panther
@@ -914,7 +914,7 @@ _No gallery images._
 **Concept**
 💡 Analysis bias happens when you focus on certain facts just to get the answer you wanted from the start.
 
-**Quote**
+**Note**
 —
 
 ### [O] owl
@@ -924,7 +924,7 @@ _No gallery images._
 **Concept**
 💡 Selection bias leaves out an important group, which hurts the quality of the results.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -953,7 +953,7 @@ _No gallery images._
 **Concept**
 💡 Preference share allows you to estimate potential demand for a new product launch.
 
-**Quote**
+**Note**
 —
 
 ### [M] Marmoset
@@ -963,7 +963,7 @@ _No gallery images._
 **Concept**
 💡 Preference share is a statistical estimate of how likely a product is to be chosen over its competitors.
 
-**Quote**
+**Note**
 —
 
 ### [L] Lion
@@ -973,7 +973,7 @@ _No gallery images._
 **Concept**
 💡 Total utility is calculated by summing the appeal of all the product's parts.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -1002,7 +1002,7 @@ _No gallery images._
 **Concept**
 💡 A part-worth utility score shows how a specific feature level affects the chance of selection.
 
-**Quote**
+**Note**
 —
 
 ### [J] Jester
@@ -1012,7 +1012,7 @@ _No gallery images._
 **Concept**
 💡 The process uses a probabilistic methodology to find patterns in the choices.
 
-**Quote**
+**Note**
 —
 
 ### [I] Imp
@@ -1022,7 +1022,7 @@ _No gallery images._
 **Concept**
 💡 Data is gathered by having people do an exercise called the choice task.
 
-**Quote**
+**Note**
 —
 
 ### [H] Hydra
@@ -1032,7 +1032,7 @@ _No gallery images._
 **Concept**
 💡 The method forces choices, so it is often called trade-off analysis.
 
-**Quote**
+**Note**
 —
 
 ### [G] Goat
@@ -1042,7 +1042,7 @@ _No gallery images._
 **Concept**
 💡 Conjoint analysis is a powerful way to make product features better.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -1071,8 +1071,8 @@ _No gallery images._
 **Concept**
 💡 This strategy separates people who actually want the product from people who want nothing, revealing the true value.
 
-**Quote**
-“"Thanks to CMV�s ability to identify these different segments (that is, �buy� and �no-buy� groups), the researchers gained important insight into why some consumers had much lower WTP than others."”
+**Note**
+Thanks to CMV�s ability to identify these different segments (that is, �buy� and �no-buy� groups), the researchers gained important insight into why some consumers had much lower WTP than others.
 
 ### [E] eagle
 
@@ -1081,8 +1081,8 @@ _No gallery images._
 **Concept**
 💡 To find the right price, this method asks what cost makes the customer perfectly equal in their choice between the two items.
 
-**Quote**
-“"What price for the KitKat would make you equally happy to buy the KitKat for this price or buy the M&Ms for $1.10?"”
+**Note**
+What price for the KitKat would make you equally happy to buy the KitKat for this price or buy the M&Ms for $1.10?
 
 ### [D] dragon
 
@@ -1091,8 +1091,8 @@ _No gallery images._
 **Concept**
 💡 The comparative method fixes this by first asking what competing item you would buy instead.
 
-**Quote**
-“"What�s fundamentally different about our procedure is that rather than simply asking whether you would buy or not buy something, we first want an understanding of who the competition is."”
+**Note**
+What�s fundamentally different about our procedure is that rather than simply asking whether you would buy or not buy something, we first want an understanding of who the competition is.
 
 ### [C] cat
 
@@ -1101,8 +1101,8 @@ _No gallery images._
 **Concept**
 💡 Old pricing methods fail because they ask customers to value a product completely by itself.
 
-**Quote**
-“"Most approaches to measuring WTP present customers with a product or service in isolation, as though their option is to either purchase it or go home empty-handed."”
+**Note**
+Most approaches to measuring WTP present customers with a product or service in isolation, as though their option is to either purchase it or go home empty-handed.
 
 #### Notes
 
@@ -1130,8 +1130,8 @@ _No gallery images._
 **Concept**
 💡 Inferential evidence uses sample patterns to test ideas about a wider group, not only the people you tested.
 
-**Quote**
-“It answers "Can we confidently expect all users to behave this way?"”
+**Note**
+It answers "Can we confidently expect all users to behave this way?"
 
 ### [A] Arachne
 
@@ -1140,8 +1140,8 @@ _No gallery images._
 **Concept**
 💡 Descriptive evidence only tells what you saw in the sample. It does not say what the whole world does.
 
-**Quote**
-“It answers "What happened in this specific test?"”
+**Note**
+It answers "What happened in this specific test?"
 
 #### Notes
 

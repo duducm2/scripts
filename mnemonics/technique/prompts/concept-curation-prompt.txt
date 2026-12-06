@@ -120,7 +120,7 @@ Use the **formal concept/technique name** as the `##` title (the same label prom
 
 - Polished, cohesive, concise. Full sentences in explanations.
 - Plain vocabulary in your own prose; keep jargon only when it appears inside a preserved quote.
-- Optimize for **downstream reuse**: prompt **4** will scan `>` blockquotes and `## Exact verbatim quotes` for verbatim quotes. Do not write a mnemonic story.
+- Optimize for **downstream reuse**: prompt **4** will extract `concept`, `keywords`, and `note` (supplementary context, examples, and nuances) from your sections and `>` blockquotes. Do not write a mnemonic story.
 
 ### Common failure modes (NEVER do these)
 

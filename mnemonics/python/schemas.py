@@ -54,7 +54,7 @@ ATOMS_HEADERS = [
     "zone_label",
     "concept",
     "keywords",
-    "quote",
+    "note",
     "story",
     "ipa",
     "sort_order",
@@ -244,12 +244,15 @@ def _pairs_match_groups(
 
 def validate_atom_mnemonics(concept: str | None, keywords: str | None) -> str | None:
     """Validate the keyword-sentence contract for a new or rewritten atom."""
+    _, inline_note = split_concept_note(concept or "")
+    if inline_note:
+        return (
+            "concept must not contain an inline ` — Note:` suffix; "
+            "move supplementary context to the `note` field"
+        )
     groups = concept_bracket_groups(concept)
     if groups is None:
-        return (
-            "concept core must contain only square-bracket groups followed by an "
-            "optional unbracketed ` — Note:`"
-        )
+        return "concept must contain only square-bracket groups"
     if not (ATOM_CONCEPT_MIN_GROUPS <= len(groups) <= ATOM_CONCEPT_MAX_GROUPS):
         return (
             f"concept must contain {ATOM_CONCEPT_MIN_GROUPS}–"
@@ -499,7 +502,7 @@ def format_archived_atom(atom: dict[str, Any]) -> str:
     for key, name in (
         ("concept", "Concept"),
         ("keywords", "Keywords"),
-        ("quote", "Quote"),
+        ("note", "Note"),
         ("story", "Story"),
     ):
         value = str(atom.get(key) or "").strip()

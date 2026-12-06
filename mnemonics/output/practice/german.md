@@ -16,7 +16,7 @@
 **Concept**
 💡 Reharse the german alphabet depicted here: https://github.com/duducm2/scripts/blob/main/mnemonics/studies/german/portals/mnemonics-aquatic-leech.md
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -45,7 +45,7 @@ _No gallery images._
 **Concept**
 💡 The throat shapes the first formant, the mouth shapes the second, and their interplay with the base sound forms the source-filter model.
 
-**Quote**
+**Note**
 —
 
 ### [Ao] [aoudad]
@@ -55,7 +55,7 @@ _No gallery images._
 **Concept**
 💡 The fundamental pitch comes directly from the vocal folds buzzing.
 
-**Quote**
+**Note**
 —
 
 ### [An] [angel]
@@ -65,7 +65,7 @@ _No gallery images._
 **Concept**
 💡 Resonance bundles multiply the base frequency to create speech formants.
 
-**Quote**
+**Note**
 —
 
 ### [Am] [amulet]
@@ -75,7 +75,7 @@ _No gallery images._
 **Concept**
 💡 The absolute base wave made by the source is the fundamental frequency.
 
-**Quote**
+**Note**
 —
 
 ### [Al] [alligator]
@@ -85,7 +85,7 @@ _No gallery images._
 **Concept**
 💡 A sound gets louder when the space around it boosts the vibration.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -114,7 +114,7 @@ _No gallery images._
 **Concept**
 💡 Vowel sounds are even and smooth, while consonants can be messy and irregular.
 
-**Quote**
+**Note**
 —
 
 ### [Ai] [Airedale terrier]
@@ -124,7 +124,7 @@ _No gallery images._
 **Concept**
 💡 Real sounds are usually made of messy, overlapping vibrations.
 
-**Quote**
+**Note**
 —
 
 ### [Ah] [Ah!—a sigh]
@@ -134,7 +134,7 @@ _No gallery images._
 **Concept**
 💡 Amplitude shows how far a wave moves away from its resting point.
 
-**Quote**
+**Note**
 —
 
 ### [Ag] [Agaric fungi]
@@ -144,7 +144,7 @@ _No gallery images._
 **Concept**
 💡 Simple waves move evenly and repeat in a regular pattern.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -173,7 +173,7 @@ _No gallery images._
 **Concept**
 💡 Reharse the german alphabet depicted here:
 
-**Quote**
+**Note**
 —
 
 ### [Ae] aerialqist
@@ -183,8 +183,8 @@ _No gallery images._
 **Concept**
 💡 The 'r' can be a friction sound pushed more to the front.
 
-**Quote**
-“Voiced velar fricative: A more fronted variant.”
+**Note**
+Voiced velar fricative: A more fronted variant.
 
 ### [Ad] adder
 
@@ -193,8 +193,8 @@ _No gallery images._
 **Concept**
 💡 The 'r' can vibrate far back in the throat as a flexible option.
 
-**Quote**
-“Uvular trill: Can be used as a free variant of the voiced uvular fricative.”
+**Note**
+Uvular trill: Can be used as a free variant of the voiced uvular fricative.
 
 #### Notes
 
@@ -222,8 +222,8 @@ _No gallery images._
 **Concept**
 💡 The /ŋ/ sound only happens at the end of syllables.
 
-**Quote**
-“The velar nasal /ŋ/ only occurs at the end of syllables (syllable coda).”
+**Note**
+The velar nasal /ŋ/ only occurs at the end of syllables (syllable coda).
 
 ### [Y] yak
 
@@ -232,7 +232,7 @@ _No gallery images._
 **Concept**
 💡 The letter 's' at the start of a word is the /z/ sound.
 
-**Quote**
+**Note**
 —
 
 ### [Ac] acorn
@@ -242,8 +242,8 @@ _No gallery images._
 **Concept**
 💡 The 'r' can be rolled loudly in southern areas or in singing.
 
-**Quote**
-“Alveolar trill: Mostly used in southern dialects (Bavarian, Franconian) and in singing.”
+**Note**
+Alveolar trill: Mostly used in southern dialects (Bavarian, Franconian) and in singing.
 
 ### [Ab] Abyssinian cat
 
@@ -252,7 +252,7 @@ _No gallery images._
 **Concept**
 💡 The weak 'e' sound can be completely dropped.
 
-**Quote**
+**Note**
 —
 
 ### [Aa] aardvark
@@ -262,7 +262,7 @@ _No gallery images._
 **Concept**
 💡 Long vowels get short when they are not stressed.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -291,7 +291,7 @@ _No gallery images._
 **Concept**
 💡 The letter 'h' acts as a vowel lengthener.
 
-**Quote**
+**Note**
 —
 
 ### [W] Wombat
@@ -301,7 +301,7 @@ _No gallery images._
 **Concept**
 💡 Long vowels usually come before one or fewer consonants.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -330,7 +330,7 @@ _No gallery images._
 **Concept**
 💡 Short vowels almost always come before two or more consonants.
 
-**Quote**
+**Note**
 —
 
 ### [U] Unicorn
@@ -340,7 +340,7 @@ _No gallery images._
 **Concept**
 💡 To pronounce a short vowel, move to the consonants early and hold them.
 
-**Quote**
+**Note**
 —
 
 ### [T] Toucan
@@ -350,7 +350,7 @@ _No gallery images._
 **Concept**
 💡 Word elements keep their strict pronunciation rules even when trapped inside compound words.
 
-**Quote**
+**Note**
 —
 
 ### [S] Skull
@@ -360,7 +360,7 @@ _No gallery images._
 **Concept**
 💡 Voiced consonants harden into unvoiced sounds at the absolute end of a word.
 
-**Quote**
+**Note**
 —
 
 ### [R] Rat
@@ -370,7 +370,7 @@ _No gallery images._
 **Concept**
 💡 Compound words keep their original stress patterns, but one primary stress dominates the whole word.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -399,7 +399,7 @@ _No gallery images._
 **Concept**
 💡 For the `[ɔʏ̯]` sound, the lips must stay tight and rounded all the way to the end.
 
-**Quote**
+**Note**
 —
 
 ### [P] panther
@@ -409,7 +409,7 @@ _No gallery images._
 **Concept**
 💡 Germans transition to the second vowel in a diphthong much faster than English speakers.
 
-**Quote**
+**Note**
 —
 
 ### [O] owl
@@ -419,7 +419,7 @@ _No gallery images._
 **Concept**
 💡 The unaccented `[ɐ]` sound is placed extremely close to the English `[ʌ]` vowel.
 
-**Quote**
+**Note**
 —
 
 ### [N] Neanderthal
@@ -429,7 +429,7 @@ _No gallery images._
 **Concept**
 💡 The `[ʏ]` sound uses a slightly lower tongue position while keeping lips round.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -458,7 +458,7 @@ _No gallery images._
 **Concept**
 💡 The `[ɔ]` sound starts in the back-center of the mouth with round lips.
 
-**Quote**
+**Note**
 —
 
 ### [L] lion
@@ -468,7 +468,7 @@ _No gallery images._
 **Concept**
 💡 The `[œ]` sound uses a mid-mouth tongue shape with rounded lips.
 
-**Quote**
+**Note**
 —
 
 ### [K] kitten
@@ -478,7 +478,7 @@ _No gallery images._
 **Concept**
 💡 The `[øː]` sound moves the tongue slightly down but keeps the lips round.
 
-**Quote**
+**Note**
 —
 
 ### [J] jester
@@ -488,7 +488,7 @@ _No gallery images._
 **Concept**
 💡 The `[yː]` sound takes a high front tongue position but rounds the lips.
 
-**Quote**
+**Note**
 —
 
 ### [I] imp
@@ -498,7 +498,7 @@ _No gallery images._
 **Concept**
 💡 The long `[aː]` sound pushes the tongue slightly closer to the front of the mouth.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -527,7 +527,7 @@ _No gallery images._
 **Concept**
 💡 The ich-laut [ç] is a hissing sound made farther forward from a y-like tongue position.
 
-**Quote**
+**Note**
 —
 
 ### [G] goat
@@ -537,7 +537,7 @@ _No gallery images._
 **Concept**
 💡 The ach-laut [x] is a tight back-of-mouth air sound, like controlled choking air.
 
-**Quote**
+**Note**
 —
 
 ### [F] frog
@@ -547,7 +547,7 @@ _No gallery images._
 **Concept**
 💡 German [r] is made deep in the throat with the back of the tongue.
 
-**Quote**
+**Note**
 —
 
 #### Notes
@@ -576,7 +576,7 @@ _No gallery images._
 **Concept**
 💡 Clusters join two consonants into one fast combined move.
 
-**Quote**
+**Note**
 —
 
 ### [D] dragon
@@ -586,7 +586,7 @@ _No gallery images._
 **Concept**
 💡 German uses glottal stops often before vowel-starting words.
 
-**Quote**
+**Note**
 —
 
 ### [C] cat
@@ -596,7 +596,7 @@ _No gallery images._
 **Concept**
 💡 [ʃ] in German pulls the tongue farther back for a sharper sch feel.
 
-**Quote**
+**Note**
 —
 
 ### [B] bird of paradise
@@ -606,7 +606,7 @@ _No gallery images._
 **Concept**
 💡 [ŋ] uses the back of the tongue and should not end with a hard g.
 
-**Quote**
+**Note**
 —
 
 ### [A] Arachne
@@ -616,7 +616,7 @@ _No gallery images._
 **Concept**
 💡 German l is lighter than English l.
 
-**Quote**
+**Note**
 —
 
 #### Notes

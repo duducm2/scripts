@@ -39,7 +39,7 @@ def test_full_story_markdown_includes_character_and_justification():
     atom = {
         "concept": "[I use Databricks Jobs to convert] [notebooks] [into scheduled] [pipelines.]",
         "keywords": "calendar | Databricks Jobs || wand | convert || clock | scheduled || factory | pipelines",
-        "quote": "Jobs allow scheduled pipelines.",
+        "note": "Jobs allow scheduled pipelines.",
         "character": "Doctor Strange",
         "justification": "Doctor Strange manipulates timelines and cycles, embodying the scheduled calendar.",
     }
@@ -60,7 +60,7 @@ def test_full_story_markdown_omits_empty_character_and_justification():
     atom = {
         "concept": "[I use Databricks Jobs to convert] [notebooks] [into scheduled] [pipelines.]",
         "keywords": "calendar | Databricks Jobs || wand | convert || clock | scheduled || factory | pipelines",
-        "quote": "Jobs allow scheduled pipelines.",
+        "note": "Jobs allow scheduled pipelines.",
         "character": "",
         "justification": "",
     }

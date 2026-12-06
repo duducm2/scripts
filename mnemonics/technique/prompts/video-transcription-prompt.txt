@@ -96,7 +96,7 @@ Produce **one Markdown document** following this exact skeleton, top to bottom:
 
 - Polished, cohesive, concise, coherent. Full sentences where they help clarity.
 - Plain vocabulary. Prefer short everyday words in your own prose; keep discipline jargon only when it appears inside a preserved quote.
-- Optimize for **downstream reuse**: the Memory Palace prompt will scan your `>` blockquotes and your `## Exact verbatim quotes` list for verbatim quotes. Make both scannable. Do not write a mnemonic story.
+- Optimize for **downstream reuse**: the Memory Palace prompt will use your sections, `>` blockquotes, and `## Exact verbatim quotes` to craft `concept`, `keywords`, and `note`. Make both scannable. Do not write a mnemonic story.
 
 ### Common failure modes (NEVER do these)
 

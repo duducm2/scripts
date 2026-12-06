@@ -16,8 +16,8 @@
 **Concept**
 💡 End with a definitive salute or summary, never a weak thank you.
 
-**Quote**
-“"when you say thank you even worse thank you for listening it suggests that everybody has stayed that long out of politeness and that they had a profound desire to be somewhere else"”
+**Note**
+when you say thank you even worse thank you for listening it suggests that everybody has stayed that long out of politeness and that they had a profound desire to be somewhere else
 
 ### [Ab] Abyssinian cat
 
@@ -26,8 +26,8 @@
 **Concept**
 💡 Package ideas with a Symbol, Slogan, Surprise, Idea, and Story.
 
-**Quote**
-“"your ideas are like your children and you don't want them to go into the world in rags"”
+**Note**
+your ideas are like your children and you don't want them to go into the world in rags
 
 #### Notes
 
@@ -55,8 +55,8 @@ _No gallery images._
 **Concept**
 💡 Provide structural landmarks and ask questions to re-engage.
 
-**Quote**
-“"you need to provide some Landmark places where you're announcing that it's a good time to get back on"”
+**Note**
+you need to provide some Landmark places where you're announcing that it's a good time to get back on
 
 ### [Y] yak
 
@@ -65,8 +65,8 @@ _No gallery images._
 **Concept**
 💡 Cycle through main points three times to bypass natural fog.
 
-**Quote**
-“"at any given moment about 20% of you will be fogged out no matter what the lecture is so if you want to ensure that the probability that everybody gets it is high you need to say it three times"”
+**Note**
+at any given moment about 20% of you will be fogged out no matter what the lecture is so if you want to ensure that the probability that everybody gets it is high you need to say it three times
 
 ### [X] Xena, warrior woman
 
@@ -75,8 +75,8 @@ _No gallery images._
 **Concept**
 💡 Talks must open with an empowerment promise for the audience.
 
-**Quote**
-“"You want to tell people what they're going to know at the end of the hour that they didn't know at the beginning of the hour it's an empowerment promise"”
+**Note**
+You want to tell people what they're going to know at the end of the hour that they didn't know at the beginning of the hour it's an empowerment promise
 
 ### [W] wombat
 
@@ -85,8 +85,8 @@ _No gallery images._
 **Concept**
 💡 Success relies on acquired knowledge and practice over talent.
 
-**Quote**
-“"Your success in life will be determined largely by your ability to speak your ability to write and the quality of your ideas in that order"”
+**Note**
+Your success in life will be determined largely by your ability to speak your ability to write and the quality of your ideas in that order
 
 ### [Aa] aardvark
 
@@ -95,8 +95,8 @@ _No gallery images._
 **Concept**
 💡 Eliminate heavy text on slides because reading annoys listeners.
 
-**Quote**
-“"people in your audience know how to read and reading will just annoy them"”
+**Note**
+people in your audience know how to read and reading will just annoy them
 
 #### Notes
 
@@ -124,8 +124,8 @@ _No gallery images._
 **Concept**
 💡 Cognitive sharpness is governed by biological inputs; tracking diet and sleep dictates mental clarity.
 
-**Quote**
-“You cannot think or speak clearly if your hardware is compromised. Tracking and optimizing diet and sleep are essential rhetoric tools, as they directly dictate mental clarity.”
+**Note**
+You cannot think or speak clearly if your hardware is compromised. Tracking and optimizing diet and sleep are essential rhetoric tools, as they directly dictate mental clarity.
 
 ### [U] unicorn
 
@@ -134,8 +134,8 @@ _No gallery images._
 **Concept**
 💡 True comfort is built before speaking by aligning your body, mind, and spirit.
 
-**Quote**
-“You must align three pillars: Body: Regulate your nervous system (e.g., diaphragmatic/box breathing). Mind: Shift your focus to serving the audience with a mental primer. Spirit: Speak honestly and strictly in alignment with your core values.”
+**Note**
+You must align three pillars: Body: Regulate your nervous system (e.g., diaphragmatic/box breathing). Mind: Shift your focus to serving the audience with a mental primer. Spirit: Speak honestly and strictly in alignment with your core values.
 
 ### [T] toucan
 
@@ -144,8 +144,8 @@ _No gallery images._
 **Concept**
 💡 Anchor abstract ideas in lived sensory memory by populating speech with Time, Audio, Kinesthetic, Eyes, and Smell.
 
-**Quote**
-“To give your words "blood and bone," populate your speech using: Time, Audio, Kinesthetic (feeling/touch), Eyes (sight), Smell.”
+**Note**
+To give your words "blood and bone," populate your speech using: Time, Audio, Kinesthetic (feeling/touch), Eyes (sight), Smell.
 
 ### [S] skull
 
@@ -154,8 +154,8 @@ _No gallery images._
 **Concept**
 💡 Consciously move evocative words from your deep passive lexicon to your surface automatic retrieval.
 
-**Quote**
-“You must consciously move evocative words from your passive understanding (deep lexicon) to your automatic retrieval (surface lexicon) through repetition, replacing generic phrases with vivid ones.”
+**Note**
+You must consciously move evocative words from your passive understanding (deep lexicon) to your automatic retrieval (surface lexicon) through repetition, replacing generic phrases with vivid ones.
 
 ### [R] rat
 
@@ -164,8 +164,8 @@ _No gallery images._
 **Concept**
 💡 Achieving bedrock clarity requires stripping away unnecessary details.
 
-**Quote**
-“Achieving bedrock clarity requires stripping away unnecessary details (like Picasso's bull sketches) by continuously generating "bad output" until it becomes sharp.”
+**Note**
+Achieving bedrock clarity requires stripping away unnecessary details (like Picasso's bull sketches) by continuously generating "bad output" until it becomes sharp.
 
 #### Notes
 
@@ -193,8 +193,8 @@ Test
 **Concept**
 💡 The vocal ego represents your elite, top 2% self.
 
-**Quote**
-“the vocal ego is a representation of the elite version of you that 2% version of you”
+**Note**
+the vocal ego is a representation of the elite version of you that 2% version of you
 
 ### [P] panther
 
@@ -203,8 +203,8 @@ Test
 **Concept**
 💡 Use personal experiences to color in your speech outlines.
 
-**Quote**
-“populate or color your speech with your life use your life and your experiences to color in the outline”
+**Note**
+populate or color your speech with your life use your life and your experiences to color in the outline
 
 ### [O] owl
 
@@ -213,8 +213,8 @@ Test
 **Concept**
 💡 Texture is creatively bending words into striking phrases.
 
-**Quote**
-“texture is the ability to bend twist and and gum words together in creative ways to be able to say phrases that just strike like a lightning bolt”
+**Note**
+texture is the ability to bend twist and and gum words together in creative ways to be able to say phrases that just strike like a lightning bolt
 
 ### [N] Neanderthal
 
@@ -223,8 +223,8 @@ Test
 **Concept**
 💡 Clarity equals bad output multiplied by frequency.
 
-**Quote**
-“the formula for clarity on any idea is clarity equals bad output times frequency”
+**Note**
+the formula for clarity on any idea is clarity equals bad output times frequency
 
 ### [M] marmoset
 
@@ -233,8 +233,8 @@ Test
 **Concept**
 💡 Clear speaking requires clear thinking.
 
-**Quote**
-“clear speaking is the result of clear thinking”
+**Note**
+clear speaking is the result of clear thinking
 
 #### Notes
 
@@ -262,8 +262,8 @@ _No gallery images._
 **Concept**
 💡 Encourage others to take responsibility and achieve exceptional results.
 
-**Quote**
-“Incentiva os outros a assumir responsabilidade e alcançar resultados excepcionais. Cria autonomia e estimula a motivação intrínseca.”
+**Note**
+Incentiva os outros a assumir responsabilidade e alcançar resultados excepcionais. Cria autonomia e estimula a motivação intrínseca.
 
 ### [G] goat
 
@@ -272,8 +272,8 @@ _No gallery images._
 **Concept**
 💡 Create an environment where people feel comfortable expressing their opinions.
 
-**Quote**
-“Cria um ambiente onde as pessoas se sentem à vontade para expressar as suas opiniões e participar em debates saudáveis.”
+**Note**
+Cria um ambiente onde as pessoas se sentem à vontade para expressar as suas opiniões e participar em debates saudáveis.
 
 ### [F] frog
 
@@ -282,8 +282,8 @@ _No gallery images._
 **Concept**
 💡 Foster a collaborative and learning organization while driving digital business.
 
-**Quote**
-“Fomenta uma organização colaborativa e de aprendizagem. Impulsiona um negócio sustentável e digital.”
+**Note**
+Fomenta uma organização colaborativa e de aprendizagem. Impulsiona um negócio sustentável e digital.
 
 ### [E] eagle
 
@@ -292,8 +292,8 @@ _No gallery images._
 **Concept**
 💡 Create value according to the general interest of Bosch.
 
-**Quote**
-“Cria valor para a empresa de acordo com o interesse geral da Bosch.”
+**Note**
+Cria valor para a empresa de acordo com o interesse geral da Bosch.
 
 ### [D] dragon
 
@@ -302,8 +302,8 @@ _No gallery images._
 **Concept**
 💡 Define the business agenda for your own area.
 
-**Quote**
-“Define a agenda de negócios para a própria área.”
+**Note**
+Define a agenda de negócios para a própria área.
 
 #### Notes
 
@@ -331,8 +331,8 @@ _No gallery images._
 **Concept**
 💡 Logos is the logical structure and the evidence supporting the argument.
 
-**Quote**
-“Logos: A estrutura lógica e as evidências que sustentam o argumento.”
+**Note**
+Logos: A estrutura lógica e as evidências que sustentam o argumento.
 
 ### [B] bird of paradise
 
@@ -341,8 +341,8 @@ _No gallery images._
 **Concept**
 💡 Pathos is the emotional appeal used to engage the audience.
 
-**Quote**
-“Pathos: O apelo emocional utilizado para envolver o público.”
+**Note**
+Pathos: O apelo emocional utilizado para envolver o público.
 
 ### [A] Arachne
 
@@ -351,8 +351,8 @@ _No gallery images._
 **Concept**
 💡 Ethos is the credibility and authority of the speaker.
 
-**Quote**
-“Ethos: A credibilidade e a autoridade do orador.”
+**Note**
+Ethos: A credibilidade e a autoridade do orador.
 
 #### Notes
 

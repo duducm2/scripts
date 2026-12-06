@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
             parts.append(b.get("beast_name", ""))
             for a in atoms_by_beast.get(b.get("id", ""), []):
                 parts.append(a.get("concept", ""))
-                parts.append(a.get("quote", ""))
+                parts.append(a.get("note", ""))
                 parts.append(a.get("story", ""))
         return "\n".join(parts)
 

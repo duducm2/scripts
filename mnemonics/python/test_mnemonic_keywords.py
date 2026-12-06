@@ -39,10 +39,13 @@ def _chip(phrase: str, mnemonic: str, *, lead: bool = False) -> str:
 def test_two_part_contract_and_render_order() -> None:
     assert validate_atom_mnemonics(JOBS_CONCEPT, JOBS_KEYWORDS) is None
     assert (
-        validate_atom_mnemonics(
-            JOBS_CONCEPT + " — Note: supplemental nuance", JOBS_KEYWORDS
-        )
-        is None
+        "note"
+        in (
+            validate_atom_mnemonics(
+                JOBS_CONCEPT + " — Note: supplemental nuance", JOBS_KEYWORDS
+            )
+            or ""
+        ).lower()
     )
     assert embed_keyword_mnemonics(JOBS_CONCEPT, JOBS_KEYWORDS) == (
         f"[I use {_chip('Databricks Jobs', 'calendar', lead=True)} to "
@@ -77,7 +80,7 @@ def test_note_suffix_is_not_wrapped() -> None:
 def test_quick_recall_line_stays_without_keyword_pictures() -> None:
     line = render_atom_line(
         {"peg_code": "B", "beast_name": "Byron", "beast_source": ""},
-        {"concept": JOBS_CONCEPT, "keywords": JOBS_KEYWORDS, "quote": "q"},
+        {"concept": JOBS_CONCEPT, "keywords": JOBS_KEYWORDS, "note": "n"},
     )
     assert "keyword-images" not in line
     assert _chip("Databricks Jobs", "calendar", lead=True) in line
@@ -89,7 +92,7 @@ def test_atom_block_omits_keywords_section() -> None:
             {
                 "concept": JOBS_CONCEPT,
                 "keywords": JOBS_KEYWORDS,
-                "quote": "q",
+                "note": "n",
                 "story": "s",
             }
         )
@@ -227,7 +230,7 @@ def test_note_is_not_a_keyword_source() -> None:
         "calendar | Databricks Jobs || wand | convert || notebook | notebooks || "
         "net | nuance || factory | pipelines"
     )
-    assert "matching bracket group" in (
+    assert "inline ` — Note:` suffix" in (
         validate_atom_mnemonics(concept, keywords) or ""
     )
 
@@ -257,7 +260,7 @@ def test_unrelated_edit_preserves_legacy_keywords_byte_for_byte(tmp_path) -> Non
         "zone_label": "",
         "concept": "[Parallel Coordinates: I draw axes] [and connect tuples]",
         "keywords": legacy_keywords,
-        "quote": "",
+        "note": "",
         "story": "old",
         "ipa": "",
         "sort_order": "1",

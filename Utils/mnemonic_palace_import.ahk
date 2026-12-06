@@ -671,32 +671,32 @@ Palace_SynthesizeBeastsAtomsFromPreview(preview, palaceRows := 0) {
             rest := Trim(SubStr(rest, 1, cm.Pos - 1))
         }
         concept := rest
-        quote := ""
+        note := ""
         story := ""
-        if (RegExMatch(rest, "i)^(.*?)\s*\|\s*Quote:\s*(.*?)\s*\|\s*Story:\s*(.*?)\s*\|\s*Sensory:\s*(.*?)\s*$", &am)) {
+        if (RegExMatch(rest, "i)^(.*?)\s*\|\s*(?:Note|Quote):\s*(.*?)\s*\|\s*Story:\s*(.*?)\s*\|\s*Sensory:\s*(.*?)\s*$", &am)) {
             concept := Trim(am[1])
-            quote := Trim(am[2])
+            note := Trim(am[2])
             story := Trim(am[3])
             ; legacy Sensory value intentionally discarded
-            if (SubStr(quote, 1, 1) = '"' && SubStr(quote, -1) = '"')
-                quote := SubStr(quote, 2, StrLen(quote) - 2)
-            else if (SubStr(quote, 1, 1) = '"')
-                quote := SubStr(quote, 2)
-        } else if (RegExMatch(rest, "i)^(.*?)\s*\|\s*Quote:\s*(.*?)\s*\|\s*Story:\s*(.*?)\s*$", &am2)) {
+            if (SubStr(note, 1, 1) = '"' && SubStr(note, -1) = '"')
+                note := SubStr(note, 2, StrLen(note) - 2)
+            else if (SubStr(note, 1, 1) = '"')
+                note := SubStr(note, 2)
+        } else if (RegExMatch(rest, "i)^(.*?)\s*\|\s*(?:Note|Quote):\s*(.*?)\s*\|\s*Story:\s*(.*?)\s*$", &am2)) {
             concept := Trim(am2[1])
-            quote := Trim(am2[2])
+            note := Trim(am2[2])
             story := Trim(am2[3])
-            if (SubStr(quote, 1, 1) = '"' && SubStr(quote, -1) = '"')
-                quote := SubStr(quote, 2, StrLen(quote) - 2)
-            else if (SubStr(quote, 1, 1) = '"')
-                quote := SubStr(quote, 2)
-        } else if (RegExMatch(rest, "i)^(.*?)\s*\|\s*Quote:\s*(.*?)\s*$", &am3)) {
+            if (SubStr(note, 1, 1) = '"' && SubStr(note, -1) = '"')
+                note := SubStr(note, 2, StrLen(note) - 2)
+            else if (SubStr(note, 1, 1) = '"')
+                note := SubStr(note, 2)
+        } else if (RegExMatch(rest, "i)^(.*?)\s*\|\s*(?:Note|Quote):\s*(.*?)\s*$", &am3)) {
             concept := Trim(am3[1])
-            quote := Trim(am3[2])
-            if (SubStr(quote, 1, 1) = '"' && SubStr(quote, -1) = '"')
-                quote := SubStr(quote, 2, StrLen(quote) - 2)
-            else if (SubStr(quote, 1, 1) = '"')
-                quote := SubStr(quote, 2)
+            note := Trim(am3[2])
+            if (SubStr(note, 1, 1) = '"' && SubStr(note, -1) = '"')
+                note := SubStr(note, 2, StrLen(note) - 2)
+            else if (SubStr(note, 1, 1) = '"')
+                note := SubStr(note, 2)
         }
         if (peg = "" || name = "")
             continue
@@ -728,7 +728,7 @@ Palace_SynthesizeBeastsAtomsFromPreview(preview, palaceRows := 0) {
             "zone_label", "",
             "concept", concept,
             "keywords", "",
-            "quote", quote,
+            "note", note,
             "story", story,
             "ipa", "",
             "sort_order", "1",
@@ -2132,7 +2132,7 @@ Palace_ImportMnemonicsFromDesktop(path := "", *) {
                 "zone_label", "",
                 "concept", concept,
                 "keywords", keywords,
-                "quote", r.Has("quote") ? r["quote"] : "",
+                "note", r.Has("note") ? r["note"] : (r.Has("quote") ? r["quote"] : ""),
                 "story", story,
                 "ipa", r.Has("ipa") ? r["ipa"] : "",
                 "sort_order", r.Has("sort_order") ? r["sort_order"] : "1",

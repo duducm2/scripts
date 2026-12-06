@@ -1623,7 +1623,7 @@ def build_html(
       <button type="button" id="btnMethod" title="Method docs (M)">Method</button>
       <div>
         <label for="atomSearch">Search Knowledge Atoms</label>
-        <input type="search" id="atomSearch" placeholder="Beast, concept, quote…" autocomplete="off"/>
+        <input type="search" id="atomSearch" placeholder="Beast, concept, note…" autocomplete="off"/>
       </div>
     </div>
   </header>
@@ -1909,10 +1909,10 @@ def build_html(
       return '<span class="emoji" aria-hidden="true">💡</span>' + esc(t);
     }}
 
-    function formatQuote(v) {{
+    function formatNote(v) {{
       const t = (v ?? '').toString().trim();
       if (!t) return '—';
-      return '\u201c' + esc(t) + '\u201d';
+      return esc(t);
     }}
 
     async function copyPrompt(text, btn) {{
@@ -2210,7 +2210,7 @@ def build_html(
         + head
         + '<p class="field field-concept"><span class="lbl">Concept</span>'
         + formatConcept(a.concept) + '</p>'
-        + '<p class="field"><span class="lbl">Quote</span>' + formatQuote(a.quote) + '</p>'
+        + '<p class="field"><span class="lbl">Note</span>' + formatNote(a.note) + '</p>'
         + '</article>';
     }}
 
@@ -3282,7 +3282,7 @@ def build_html(
       Object.values(PALACE_DATA).forEach(st => {{
         if (studyId && st.study_id !== studyId) return;
         (st.atoms || []).forEach(a => {{
-          const blob = [a.beast, a.concept, a.quote, a.zone, a.zone_label]
+          const blob = [a.beast, a.concept, a.note, a.zone, a.zone_label]
             .map(x => (x || '').toString().toLowerCase()).join(' ');
           if (blob.includes(query)) {{
             hits.push({{ palaceId: st.id, palaceNumber: st.number, atom: a }});
@@ -3300,7 +3300,7 @@ def build_html(
         return '<button type="button" class="hit" data-palace-id="' + esc(h.palaceId)
           + '" data-atom-id="' + esc(h.atom.id) + '">'
           + '<span class="meta">Memory Palace ' + esc(h.palaceNumber) + ' · ' + dash(h.atom.beast) + '</span><br/>'
-          + dash(snip || h.atom.quote)
+          + dash(snip || h.atom.note)
           + '</button>';
       }}).join('');
       searchResults.querySelectorAll('.hit').forEach(btn => {{

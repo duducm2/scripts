@@ -15,7 +15,7 @@ def test_collapse_folds_the_second_atom_into_notes() -> None:
             "zone_label": "Head",
             "concept": "one",
             "keywords": "k | w",
-            "quote": "q1",
+            "note": "n1",
             "story": "s1",
             "sort_order": "1",
         },
@@ -27,7 +27,7 @@ def test_collapse_folds_the_second_atom_into_notes() -> None:
             "zone_label": "Paw",
             "concept": "two",
             "keywords": "a | b",
-            "quote": "q2",
+            "note": "n2",
             "story": "s2",
             "sort_order": "2",
         },
@@ -39,13 +39,13 @@ def test_collapse_folds_the_second_atom_into_notes() -> None:
     assert atoms_out[0]["zone"] == ""
     assert atoms_out[0]["zone_label"] == ""
     assert atoms_out[0]["concept"] == "one"
-    assert atoms_out[0]["quote"] == "q1"
+    assert atoms_out[0]["note"] == "n1"
     notes = beasts_out[0]["beast_notes"]
     assert notes.startswith("Kept.")
     assert "[Z2 · Paw]" in notes
     assert "Concept: two" in notes
     assert "Keywords: a | b" in notes
-    assert "Quote: q2" in notes
+    assert "Note: n2" in notes
     assert "Story: s2" in notes
     assert beasts_out[0]["is_smashed"] == "0"
 
@@ -65,7 +65,7 @@ def test_second_atom_save_is_rejected(tmp_path) -> None:
         "zone_label": "",
         "concept": "one",
         "keywords": "",
-        "quote": "",
+        "note": "",
         "story": "",
         "ipa": "",
         "sort_order": "1",

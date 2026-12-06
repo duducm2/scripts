@@ -687,8 +687,8 @@
         font-size: 0.62rem;
         margin-bottom: 0.05rem;
       }
-      /* Concept-first: hide Quote until Details (D) */
-      #overlay:not(.show-atom-details) .atom-card .field-quote {
+      /* Concept-first: hide Note until Details (D) */
+      #overlay:not(.show-atom-details) .atom-card .field-note {
         display: none !important;
       }
       #overlay:not(.image-expanded) .atom-card .field-concept {
@@ -1251,7 +1251,7 @@
           <input
             type="search"
             id="atomSearch"
-            placeholder="Beast, concept, keywords, quote…"
+            placeholder="Beast, concept, keywords, note…"
             autocomplete="off"
           />
         </div>
@@ -2315,7 +2315,7 @@
           lines.push(`${peg ? `[${peg}] ` : ""}${name}`.trim());
           lines.push(`Concept: ${String(atom.concept || "").trim() || "—"}`);
           lines.push(`Keywords: ${String(atom.keywords || "").trim() || "—"}`);
-          lines.push(`Quote: ${String(atom.quote || "").trim() || "—"}`);
+          lines.push(`Note: ${String(atom.note || "").trim() || "—"}`);
           lines.push(`Story: ${String(atom.story || "").trim() || "—"}`);
           const notes = String(beast?.beast_notes || "").trim();
           if (notes) {
@@ -3829,8 +3829,8 @@
         if (!t) return "—";
         return `<span class="emoji" aria-hidden="true">💡</span> ${embedKeywordMnemonics(t, keywords)}`;
       }
-      function formatQuote(q) {
-        const t = String(q || "").trim();
+      function formatNote(n) {
+        const t = String(n || "").trim();
         return t ? esc(t) : "—";
       }
 
@@ -3843,7 +3843,7 @@
           : "";
         return `<article class="atom-card" data-atom-id="${escAttr(a.id)}">
           <div class="field field-concept"><span class="lbl">Concept</span><div class="concept-copy">${formatConcept(a.concept, a.keywords)}</div></div>
-          <p class="field field-quote"><span class="lbl">Quote</span>${formatQuote(a.quote)}</p>
+          <p class="field field-note"><span class="lbl">Note</span>${formatNote(a.note)}</p>
           ${charHtml}
           ${justHtml}
         </article>`;
@@ -5788,7 +5788,7 @@
           a?.keywords || "",
         );
         if (keywordsRaw == null) return;
-        const quote = prompt("Quote", a?.quote || "") || "";
+        const note = prompt("Note", a?.note || "") || "";
         const character =
           prompt(
             "Character (strictly based on primary keyword)",
@@ -5804,7 +5804,7 @@
           kind: "single",
           concept,
           keywords: keywordsRaw,
-          quote,
+          note,
           character,
           justification,
           story: a?.story || "",
@@ -7415,7 +7415,7 @@
         const hits = [];
         for (const a of state.data?.atoms || []) {
           const blob =
-            `${a.concept} ${a.keywords || ""} ${a.quote} ${a.story}`.toLowerCase();
+            `${a.concept} ${a.keywords || ""} ${a.note || ""} ${a.story}`.toLowerCase();
           if (!blob.includes(q)) continue;
           const beast = (state.data.beasts || []).find(
             (b) => b.id === a.beast_id,
