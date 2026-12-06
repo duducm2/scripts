@@ -1954,7 +1954,10 @@ footer {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 2px;
-  padding: 0.85rem 1rem;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .overlay-notes h3,
 .overlay-gallery h3 {
@@ -1966,6 +1969,7 @@ footer {
 }
 .overlay-notes textarea {
   width: 100%;
+  flex: 1 1 auto;
   min-height: 12rem;
   box-sizing: border-box;
   background: #120f0c;
