@@ -136,14 +136,11 @@ ClipAngel_CopyFocusedFilteredContent() {
     ClipAngel_SelectClipPasteThenMinimize(4)
 }
 
-; Enter : paste focused list clip into prior text field, then minimize (skip when editing filters/preview).
+; Enter : handled natively by Clip Angel (closes & pastes into prior window); only block during Constant Paste.
 $Enter:: {
     if ClipAngel_ConstantPaste_IsActive() || ClipAngel_ConstantPaste_IsDelimiterPromptActive()
         return
-    if ClipAngel_IsListPasteEnterContext()
-        ClipAngel_SelectClipPasteThenMinimize(0)
-    else
-        Send "{Enter}"
+    Send "{Enter}"
 }
 
 ; Alt + Enter : Paste file — Clip > Paste > Paste file; then minimize (process stays running).
@@ -721,6 +718,11 @@ ClipAngel_ConstantPaste_IsDelimiterPromptActive()
 +b:: ClipAngel_ConstantPaste_ToggleUp()
 #MaxThreadsPerHotkey 1
 #HotIf
+
+; Passive passthrough (~): never blocks or delays Clip Angel's native Alt+P / Alt+B RegisterHotKey,
+; captures the live GetForegroundWindow() monitor at the exact moment the shortcut is pressed.
+~!p:: ClipAngel_CaptureActiveMonitorBeforeNativeOpen()
+~!b:: ClipAngel_CaptureActiveMonitorBeforeNativeOpen()
 
 ; Only Shift keys owns this hook (Utils is shared across processes).
 ClipAngel_InitAutoMinimizeOnDeactivate()

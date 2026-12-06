@@ -343,9 +343,9 @@ ClipAngelDb_SetFav(id, isFav := 1) {
 }
 
 ; Marks the newest clip Favorite = 1/0 atomically. Returns true on success.
-ClipAngelDb_FavNewest(isFav := 1, &clipId := 0, &title := "") {
+ClipAngelDb_FavNewest(isFav := 1, &clipId := 0, &title := "", timeoutMs := 1200) {
     fav := isFav ? 1 : 0
-    out := ClipAngelDb_Run("favnewest " fav, 3500)
+    out := ClipAngelDb_Run("favnewest " fav, timeoutMs)
     if (out = "")
         return false
     parts := StrSplit(out, "`t")

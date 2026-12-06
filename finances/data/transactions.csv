@@ -427,3 +427,5 @@ TX434,2026-12-05,Mason for new house construction,"1225,00",expense,CAT_NEWHOUSE
 TX435,2026-12-05,Food,"52,45",card_expense,CAT_ALIMENTA,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX436,2026-12-05,Barber,"140,00",expense,CAT_BELEZA,ACC_MERCADOP,,,1,1,,0
 TX437,2026-12-05,Transfer to Mercado Pago checking account,"1273,00",transfer,,ACC_MERCADOP3,,ACC_MERCADOP,1,1,,0
+TX438,2026-12-05,Transfer to short-term account,"1273,00",transfer,,ACC_MERCADOP3,,ACC_MERCADOP2,1,1,,0
+TX439,2026-12-05,Restaurant lunch with husband,"45,00",card_expense,CAT_LAZER,ACC_MERCADOP,CARD_MP,,1,1,,0

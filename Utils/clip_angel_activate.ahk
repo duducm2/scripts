@@ -349,6 +349,14 @@ ClipAngel_OpenNative(letter, targetMon := 0, playSound := true) {
             }
             return true
         }
+        if (alreadyHere) {
+            if (wantAll) {
+                try ControlSend("{F9}", , "ahk_id " hwnd)
+                catch {
+                }
+            }
+            return true
+        }
     }
     if !ClipAngel_PostHotkey(letter, "a")
         return ClipAngel_OpenWithMarkFilter(mode)
@@ -521,6 +529,8 @@ global g_ClipAngelPrevFgHwnd := 0
 global g_ClipAngelLastNonCaHwnd := 0
 global g_ClipAngelLastNonCaMon := 0
 global g_ClipAngelPendingLayoutMon := 0
+global g_ClipAngelExplicitTargetMon := 0
+global g_ClipAngelExplicitTargetTick := 0
 global g_ClipAngelWasFg := false
 ; Default false here (Utils hosts); Shift keys hotif_clipangel toggles it for the filter selector.
 global g_ClipAngelFilterSelectorActive := false
@@ -615,7 +625,7 @@ ClipAngel_IsDesktopShellHwnd(hwnd) {
 
 ClipAngel_ResolveTargetMonitorFromNonCaHwnd(hwnd) {
     global g_ClipAngelLastNonCaMon
-    if (hwnd && WinExist("ahk_id " hwnd)) {
+    if (hwnd && DllCall("user32\IsWindow", "ptr", hwnd)) {
         if ClipAngel_IsDesktopShellHwnd(hwnd)
             return ClipAngel_GetMonitorIndexFromCursor()
         try {
@@ -628,6 +638,22 @@ ClipAngel_ResolveTargetMonitorFromNonCaHwnd(hwnd) {
     if (g_ClipAngelLastNonCaMon >= 1 && g_ClipAngelLastNonCaMon <= MonitorGetCount())
         return g_ClipAngelLastNonCaMon
     return ClipAngel_GetMonitorIndexFromCursor()
+}
+
+; Passive ~!p / ~!b pre-capture: O(1) live GetForegroundWindow() monitor at exact keypress time.
+ClipAngel_CaptureActiveMonitorBeforeNativeOpen() {
+    global g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
+    fg := 0
+    try fg := DllCall("user32\GetForegroundWindow", "ptr")
+    catch
+        fg := 0
+    if (fg && !ClipAngel_FgIsClipAngelExe(fg)) {
+        mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(fg)
+        if (mon >= 1) {
+            g_ClipAngelExplicitTargetMon := mon
+            g_ClipAngelExplicitTargetTick := A_TickCount
+        }
+    }
 }
 
 ClipAngel_MaximizeOnMonitorFast(hwnd, targetMon := 0) {
@@ -673,26 +699,33 @@ ClipAngel_VerifyMaximizedOnMonitorTick(*) {
 ; Schedule or cancel debounced minimize when foreground changes.
 ClipAngel_OnForegroundChanged(*) {
     global g_ClipAngelLastFgHwnd, g_ClipAngelPrevFgHwnd, g_ClipAngelLastNonCaHwnd, g_ClipAngelLastNonCaMon
-    global g_ClipAngelPendingLayoutMon, g_ClipAngelWasFg
+    global g_ClipAngelPendingLayoutMon, g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick, g_ClipAngelWasFg
     global g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
     prevFg := g_ClipAngelPrevFgHwnd
-    if (prevFg && WinExist("ahk_id " prevFg) && !ClipAngel_FgIsClipAngelExe(prevFg)) {
-        g_ClipAngelLastNonCaHwnd := prevFg
-        mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(prevFg)
-        if (mon >= 1)
-            g_ClipAngelLastNonCaMon := mon
-    }
+    g_ClipAngelPrevFgHwnd := 0
     fg := g_ClipAngelLastFgHwnd
-    if (!fg || !WinExist("ahk_id " fg))
-        fg := WinExist("A")
+    if (!fg || !DllCall("user32\IsWindow", "ptr", fg))
+        fg := DllCall("user32\GetForegroundWindow", "ptr")
     ca := ClipAngel_MainHwnd()
     if (fg && (fg = ca || ClipAngel_FgIsClipAngelExe(fg))) {
         SetTimer(ClipAngel_AutoMinimizeTick, 0)
+        if (prevFg && DllCall("user32\IsWindow", "ptr", prevFg) && !ClipAngel_FgIsClipAngelExe(prevFg)) {
+            g_ClipAngelLastNonCaHwnd := prevFg
+            mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(prevFg)
+            if (mon >= 1)
+                g_ClipAngelLastNonCaMon := mon
+        }
         internalReturn := (prevFg && prevFg != ca && ClipAngel_FgIsClipAngelExe(prevFg))
         wasFg := g_ClipAngelWasFg
         g_ClipAngelWasFg := true
         if ((!wasFg || !internalReturn) && ca && fg = ca && !g_ClipAngelAutomationBusy && !g_ClipAngelFavoriteSuppressActive) {
-            targetMon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(g_ClipAngelLastNonCaHwnd)
+            if (g_ClipAngelExplicitTargetMon >= 1 && (A_TickCount - g_ClipAngelExplicitTargetTick) <= 1500) {
+                targetMon := g_ClipAngelExplicitTargetMon
+                g_ClipAngelExplicitTargetMon := 0
+                g_ClipAngelExplicitTargetTick := 0
+            } else {
+                targetMon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(g_ClipAngelLastNonCaHwnd)
+            }
             g_ClipAngelPendingLayoutMon := targetMon
             if (ClipAngel_IsWindowShown(ca))
                 ClipAngel_MaximizeOnMonitorFast(ca, targetMon)
@@ -702,7 +735,7 @@ ClipAngel_OnForegroundChanged(*) {
     }
     g_ClipAngelWasFg := false
     SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, 0)
-    if (fg && WinExist("ahk_id " fg)) {
+    if (fg && DllCall("user32\IsWindow", "ptr", fg)) {
         g_ClipAngelLastNonCaHwnd := fg
         mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(fg)
         if (mon >= 1)
@@ -738,7 +771,7 @@ ClipAngel_AutoMinimizeTick(*) {
 ; Escape while Clip Angel is focused: close filter overlay if any, then minimize.
 ; Cleanup lives in Shift keys\hotif_clipangel.ahk — call by name so Utils hosts do not #Warn.
 ClipAngel_EscapeMinimize() {
-    global g_ClipAngelFilterSelectorActive
+    global g_ClipAngelFilterSelectorActive, g_ClipAngelWasFg
     try {
         fnName := "ClipAngel_ConstantPaste_IsDelimiterPromptActive"
         if %fnName%()
@@ -757,6 +790,7 @@ ClipAngel_EscapeMinimize() {
         catch {
         }
     }
+    g_ClipAngelWasFg := false
     ClipAngel_CloseAndRestoreFocus(0)
 }
 

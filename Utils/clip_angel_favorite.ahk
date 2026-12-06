@@ -1527,7 +1527,7 @@ ClipAngel_CopyUnfavoriteSelectedClip(hwnd := 0) {
     return true
 }
 
-; Down N (optional), native Enter to paste selected clip, then minimize Clip Angel.
+; Down N (optional), native Enter to paste selected clip (Clip Angel natively closes & restores target focus).
 ClipAngel_SelectClipPasteThenMinimize(downCount := 0) {
     ; Alt+1–5 leave Alt logically down; without release, Enter becomes Alt+Enter (paste file).
     ClipAngel_WaitChordModifiersReleased()
@@ -1543,7 +1543,6 @@ ClipAngel_SelectClipPasteThenMinimize(downCount := 0) {
             Send "{Down}"
     }
     Send "{Enter}"
-    ClipAngel_CloseAndRestoreFocus(0)
 }
 
 ; Poll until richTextBox has keyboard focus (after F10 toggle to preview).
@@ -2917,6 +2916,9 @@ MarkLastClipAsFavorite(target := "first", waitForIngest := false, prevId := -1) 
                 favId := 0
                 if ClipAngelDb_FavNewest(1, &favId) {
                     dbHandled := true
+                    hwnd := ClipAngel_MainHwnd()
+                    if (hwnd)
+                        ClipAngel_TriggerBackgroundReloadList(hwnd)
                     try ScriptSoundPlay(A_ScriptDir "\assets\sounds\favorite-set.wav")
                     catch {
                     }
@@ -3192,7 +3194,7 @@ ClipAngel_UnfavoriteAllClips() {
         loadingShown := true
 
         clearedCount := 0
-        if (hasDb && ClipAngelDb_UnfavAll(&clearedCount)) {
+        if (!hwnd && hasDb && ClipAngelDb_UnfavAll(&clearedCount)) {
             ok := true
         } else {
             if !hwnd {
