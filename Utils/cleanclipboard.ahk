@@ -103,7 +103,7 @@ CleanClipboard_TryClearOsClipboardOnce() {
     }
     try {
         A_Clipboard := ""
-        if (CleanClipboard_IsOsClipboardEmpty() || A_Clipboard = "")
+        if (CleanClipboard_IsOsClipboardEmpty())
             return true
     } catch {
     }
@@ -173,7 +173,6 @@ CleanClipboard_Proceed(sessionId := 0) {
         try StandardLoadingBar_CloseKeysOverlay()
         catch {
         }
-        CleanClipboard_SetAbortHotkeys(true)
         startedAsync := CleanClipboardInternal(sessionId)
     } catch Error as e {
         try CleanClipboard_LogError(0, "Proceed", e.Message)
@@ -182,12 +181,13 @@ CleanClipboard_Proceed(sessionId := 0) {
         try StandardLoadingBar_Hide(0)
         catch {
         }
+        try PlayCleanClipboardErrorSound()
+        catch {
+        }
         ShowCenteredOverlay_Utils("❌ Clipboard cleanup error: " e.Message, 3500, BANNER_ACCENT_ERROR)
     } finally {
-        if (!startedAsync) {
-            CleanClipboard_SetAbortHotkeys(false)
+        if (!startedAsync)
             CleanClipboard_EndSession()
-        }
     }
 }
 

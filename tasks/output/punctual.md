@@ -8,7 +8,7 @@
 
 ⏳ Continue with your idea of the book
 
-🔲 You need to transfer your voting place to Nova Odessa and change our photo
+⚡ You need to transfer your voting place to Nova Odessa and change our photo
 
 ⏳ Buy 3 frames do add your and Leo's diplomas
 ℹ️ Show big processes mapped
@@ -20,8 +20,6 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ 🕒 Review your habitual activities
 
-⚡ Fix the kitchen falset
-
 🔲 Agendar o retorno ao médico.
 ℹ️ Unicoo Laboratório
 Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
@@ -31,7 +29,7 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ## Job Search
 
-⚡ Check Job openings
+⏳ Check Job openings
 ℹ️ C:\Users\eduev\Meu Drive\17 - Projects\my-personal-repo\web\start.bat
 
 ⏳ You have subscribed yourself to LinkedIn Premium paying 69 reels for the next two months starting today, October 13th, till December 13th. Then after you will have to pay more
