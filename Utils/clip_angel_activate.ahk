@@ -640,8 +640,9 @@ ClipAngel_ResolveTargetMonitorFromNonCaHwnd(hwnd) {
     return ClipAngel_GetMonitorIndexFromCursor()
 }
 
-; Passive ~!p / ~!b pre-capture: O(1) live GetForegroundWindow() monitor at exact keypress time.
-ClipAngel_CaptureActiveMonitorBeforeNativeOpen() {
+; Synchronous pre-capture + native WM_HOTKEY dispatch (<0.2 ms, zero UIA/polling/post-processing).
+; Guarantees GetForegroundWindow() is read BEFORE Clip Angel activates, eliminating the ~ passthrough race.
+ClipAngel_TriggerNativeOnActiveMonitor(letter) {
     global g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
     fg := 0
     try fg := DllCall("user32\GetForegroundWindow", "ptr")
@@ -654,6 +655,7 @@ ClipAngel_CaptureActiveMonitorBeforeNativeOpen() {
             g_ClipAngelExplicitTargetTick := A_TickCount
         }
     }
+    ClipAngel_PostHotkey(letter, "a")
 }
 
 ClipAngel_MaximizeOnMonitorFast(hwnd, targetMon := 0) {

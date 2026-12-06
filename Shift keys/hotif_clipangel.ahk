@@ -719,10 +719,10 @@ ClipAngel_ConstantPaste_IsDelimiterPromptActive()
 #MaxThreadsPerHotkey 1
 #HotIf
 
-; Passive passthrough (~): never blocks or delays Clip Angel's native Alt+P / Alt+B RegisterHotKey,
-; captures the live GetForegroundWindow() monitor at the exact moment the shortcut is pressed.
-~!p:: ClipAngel_CaptureActiveMonitorBeforeNativeOpen()
-~!b:: ClipAngel_CaptureActiveMonitorBeforeNativeOpen()
+; Hook hotkeys ($!, no Win32 RegisterHotKey collision): synchronously capture GetForegroundWindow()
+; monitor BEFORE posting Clip Angel's native WM_HOTKEY (zero UIA / zero post-processing).
+$!p:: ClipAngel_TriggerNativeOnActiveMonitor("p")
+$!b:: ClipAngel_TriggerNativeOnActiveMonitor("b")
 
 ; Only Shift keys owns this hook (Utils is shared across processes).
 ClipAngel_InitAutoMinimizeOnDeactivate()
