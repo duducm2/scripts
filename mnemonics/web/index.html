@@ -687,10 +687,6 @@
         font-size: 0.62rem;
         margin-bottom: 0.05rem;
       }
-      /* Concept-first: hide Note until Details (D) */
-      #overlay:not(.show-atom-details) .atom-card .field-note {
-        display: none !important;
-      }
       #overlay:not(.image-expanded) .atom-card .field-concept {
         margin-top: 0.35rem;
         padding: 0.45rem 0.55rem 0.5rem;
@@ -1522,14 +1518,6 @@
             title="Toggle full-screen image (Shift+Z)"
           >
             Full image (F)
-          </button>
-          <button
-            type="button"
-            id="btnToggleAtomDetails"
-            data-ico="eye"
-            title="Show or hide Quote (Shift+D)"
-          >
-            Details (Shift+D)
           </button>
           <button
             type="button"
@@ -3956,9 +3944,7 @@
         };
         overlay.classList.add("open");
         overlay.classList.remove("image-expanded");
-        overlay.classList.remove("show-atom-details");
         syncExpandImageButton();
-        syncAtomDetailsButton();
         overlay.setAttribute("aria-hidden", "false");
         const imgPane = document.getElementById("ovImage");
         imgPane.onclick = () => toggleOverlayImageExpand();
@@ -3976,24 +3962,6 @@
           : "Toggle full-screen image (Shift+Z)";
       }
 
-      function syncAtomDetailsButton() {
-        const ov = document.getElementById("overlay");
-        const btn = document.getElementById("btnToggleAtomDetails");
-        if (!btn) return;
-        const show = ov.classList.contains("show-atom-details");
-        btn.textContent = show ? "Concepts (D)" : "Details (D)";
-        btn.dataset.ico = show ? "list" : "eye";
-        btn.title = show ? "Show concepts only (D)" : "Show Quote (D)";
-        btn.setAttribute("aria-pressed", show ? "true" : "false");
-      }
-
-      function toggleAtomDetails() {
-        const ov = document.getElementById("overlay");
-        if (!ov.classList.contains("open")) return;
-        ov.classList.toggle("show-atom-details");
-        syncAtomDetailsButton();
-      }
-
       function toggleOverlayImageExpand() {
         const ov = document.getElementById("overlay");
         if (!ov.classList.contains("open")) return;
@@ -4004,15 +3972,11 @@
       function closeOverlay() {
         document.getElementById("overlay").classList.remove("open");
         document.getElementById("overlay").classList.remove("image-expanded");
-        document
-          .getElementById("overlay")
-          .classList.remove("show-atom-details");
         document.getElementById("overlay").setAttribute("aria-hidden", "true");
         delete document.getElementById("overlay").dataset.beastCount;
         state.overlayPalaceId = "";
         closePalaceNameModal();
         syncExpandImageButton();
-        syncAtomDetailsButton();
       }
 
       function setNotesStatus(msg, cls) {
@@ -7147,7 +7111,7 @@
         const plansGh = state.data.meta?.plans_github || "#";
         root.innerHTML = `<div class="spa-panel">
           <h2 style="margin-top:0">Help / glossary</h2>
-          <p class="muted" style="margin-top:0">Keyboard: <b>Esc</b> Practice · <b>Shift+S</b> Switch study (type first letter + Enter) · <b>Shift+P</b> Plans · <b>Shift+T</b> / <b>Alt+W</b> Trophy Hall · <b>Alt+C</b> Characters (PAO catalog) · <b>Shift+N</b> first empty phase task (skips done, for-later, and backlog) · <b>Shift+Up/Down</b> move that phase and renumber · <b>Shift+I</b> Images backlog · <b>Shift+B</b> Browse · <b>Shift+Y</b> YouTube playlists · <b>Shift+M</b> Method · <b>Shift+H</b> Help · <b>Shift+1</b> Links · <b>Shift+L</b> Latest palace. Practice grid: <b>Ctrl+Click</b> select · <b>Delete</b> remove selected. <b>Shift+R</b> Story Update toggle · drag the beasts this change is about · one note can update some and delete others · <b>Generate Prompt</b> sends that instruction plus palace context to the AI companion. <b>Shift+Q</b> Ask · drag knowledge atoms · write a question · <b>Generate Prompt</b> copies it, pastes it into the open AI companion, and sends it. Overlay: <b>Shift+Z</b> full image · <b>Shift+D</b> details · <b>Shift+C</b> toggle image generation, then send the compose prompt and the newest Desktop image to the AI companion · <b>Shift+G</b> find a palace trophy.</p>
+          <p class="muted" style="margin-top:0">Keyboard: <b>Esc</b> Practice · <b>Shift+S</b> Switch study (type first letter + Enter) · <b>Shift+P</b> Plans · <b>Shift+T</b> / <b>Alt+W</b> Trophy Hall · <b>Alt+C</b> Characters (PAO catalog) · <b>Shift+N</b> first empty phase task (skips done, for-later, and backlog) · <b>Shift+Up/Down</b> move that phase and renumber · <b>Shift+I</b> Images backlog · <b>Shift+B</b> Browse · <b>Shift+Y</b> YouTube playlists · <b>Shift+M</b> Method · <b>Shift+H</b> Help · <b>Shift+1</b> Links · <b>Shift+L</b> Latest palace. Practice grid: <b>Ctrl+Click</b> select · <b>Delete</b> remove selected. <b>Shift+R</b> Story Update toggle · drag the beasts this change is about · one note can update some and delete others · <b>Generate Prompt</b> sends that instruction plus palace context to the AI companion. <b>Shift+Q</b> Ask · drag knowledge atoms · write a question · <b>Generate Prompt</b> copies it, pastes it into the open AI companion, and sends it. Overlay: <b>Shift+Z</b> full image · <b>Shift+C</b> toggle image generation, then send the compose prompt and the newest Desktop image to the AI companion · <b>Shift+G</b> find a palace trophy.</p>
           <div class="spa-row" style="margin-bottom:1rem">
             <a class="spa-btn" data-ico="external" target="_blank" href="${escAttr(practiceGh)}">Practice GitHub</a>
             <a class="spa-btn" data-ico="external" target="_blank" href="${escAttr(plansGh)}">Plans GitHub</a>
@@ -7269,8 +7233,6 @@
       document.getElementById("btnClose").onclick = () => closeOverlay();
       document.getElementById("btnExpandImage").onclick = () =>
         toggleOverlayImageExpand();
-      document.getElementById("btnToggleAtomDetails").onclick = () =>
-        toggleAtomDetails();
       document.getElementById("btnNotesSave").onclick = () => saveNotes();
       document.getElementById("ovNotesInput").oninput = () => {
         clearTimeout(state.notesTimer);
@@ -8285,17 +8247,6 @@
           ) {
             e.preventDefault();
             toggleOverlayImageExpand();
-            return;
-          }
-          if (
-            (e.key === "d" || e.key === "D") &&
-            e.shiftKey &&
-            !e.ctrlKey &&
-            !e.metaKey &&
-            !e.altKey
-          ) {
-            e.preventDefault();
-            toggleAtomDetails();
             return;
           }
           if (
