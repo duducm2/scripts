@@ -25,3 +25,5 @@
 2026-12-05 20:01:12 | attempt=2 | stage=1/2 Delete | Non-favorite clips remained after background Delete
 2026-12-05 20:01:33 | attempt=1 | stage=1/2 DB | ClipAngelDb timed out
 2026-12-05 20:12:07 | attempt=1 | stage=1/2 DB | ClipAngelDb timed out
+2026-12-06 11:03:33 | attempt=1 | stage=1/2 DB | ClipAngelDb timed out
+2026-12-06 11:03:44 | attempt=2 | stage=1/2 Delete | Non-favorite clips remained after background Delete

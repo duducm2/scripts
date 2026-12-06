@@ -1614,8 +1614,8 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Symbol Layer] Win+Alt+Shift - Primary combination
     [Window Management] Ctrl+Alt+Win - Secondary combination
     
-    [Alt+P] Clip Angel: AHK posts the native reset hotkey (no key injected, so Window does not take focus).
-    [Alt+B] Clip Angel: AHK posts the native favorites hotkey (no key injected, so Window does not take focus).
+    [Alt+P] Clip Angel: native reset / all-marks hotkey (handled directly by Clip Angel).
+    [Alt+B] Clip Angel: native favorites hotkey (handled directly by Clip Angel).
     [Esc] (Clip Angel focused) Minimize
     
     === CURSOR ===
@@ -1627,8 +1627,8 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Win+Alt+Shift+S] > Opens or activates Spotify
     
     === CLIP ANGEL ===
-    [Alt+P] AHK posts the native reset hotkey. Alt never reaches the Window menu.
-    [Alt+B] AHK posts the native favorites hotkey. Alt never reaches the Window menu.
+    [Alt+P] Native Clip Angel reset / all-marks hotkey (no AHK post-processing).
+    [Alt+B] Native Clip Angel favorites hotkey (no AHK post-processing).
     [Esc] (Clip Angel focused) Minimize
     [Win+Alt+Shift+C] > Mark Last Clip as Favorite
     [Win+Alt+Shift+1] > Send top list item from Clip Angel

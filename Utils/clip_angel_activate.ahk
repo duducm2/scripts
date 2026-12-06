@@ -491,14 +491,6 @@ ClipAngel_ClearSearchWithBackspace(hwnd) {
     ClipAngel_ReturnFocusFromMainMenu(hwnd)
 }
 
-; After native Alt+P / Alt+B open: short settle, one maximize gate, one retry if needed.
-; Efficiency canon: hotkey returns immediately; same-monitor path skips MoveWindow+Sleep.
-; Legacy: unused by AHK-owned !p/!b (kept for any external callers).
-CLIPANGEL_NATIVE_OPEN_SETTLE_MS := 50
-CLIPANGEL_NATIVE_OPEN_RETRY_MS := 100
-global g_ClipAngelNativeOpenTargetMon := 0
-global g_ClipAngelNativeOpenRetryArmed := false
-
 ; Monitor under the mouse — where the user is looking.
 ClipAngel_GetMonitorIndexFromCursor() {
     CoordMode "Mouse", "Screen"
@@ -516,84 +508,40 @@ ClipAngel_GetMonitorIndexFromCursor() {
         return 1
 }
 
-; True when shown, maximized, on targetMon, and foreground — sole quality gate.
-ClipAngel_IsForegroundLayoutOk(hwnd, targetMon) {
-    if !hwnd || !ClipAngel_IsWindowShown(hwnd)
-        return false
-    if !WinActive("ahk_id " hwnd)
-        return false
-    try {
-        if (WinGetMinMax("ahk_id " hwnd) != 1)
-            return false
-    } catch {
-        return false
-    }
-    if (targetMon >= 1) {
-        try {
-            if (GetAhkMonitorIndexFromHwnd(hwnd) != targetMon)
-                return false
-        } catch {
-            return false
-        }
-    }
-    return true
-}
-
-; Capture look-at monitor; replace any pending settle timer (second Alt+P/B does not stack layouts).
-ClipAngel_EnsureForegroundAfterNativeOpen() {
-    global g_ClipAngelNativeOpenTargetMon, g_ClipAngelNativeOpenRetryArmed
-    targetMon := ClipAngel_GetMonitorIndexFromCursor()
-    if (!targetMon || targetMon < 1) {
-        try targetMon := MonitorGetPrimary()
-        catch
-            targetMon := 1
-    }
-    g_ClipAngelNativeOpenTargetMon := targetMon
-    g_ClipAngelNativeOpenRetryArmed := false
-    SetTimer(ClipAngel_ApplyForegroundMaximizeOnce, -CLIPANGEL_NATIVE_OPEN_SETTLE_MS)
-}
-
-; One layout+activate if gate fails; one short retry if still not ok.
-ClipAngel_ApplyForegroundMaximizeOnce(*) {
-    global g_ClipAngelNativeOpenTargetMon, g_ClipAngelNativeOpenRetryArmed
-    targetMon := g_ClipAngelNativeOpenTargetMon
-    hwnd := ClipAngel_MainHwnd()
-    if !hwnd
-        return
-    if ClipAngel_IsForegroundLayoutOk(hwnd, targetMon)
-        return
-    try {
-        if (WinGetMinMax("ahk_id " hwnd) = -1 || DllCall("IsIconic", "ptr", hwnd))
-            WinRestore("ahk_id " hwnd)
-    } catch {
-    }
-    try WinShow("ahk_id " hwnd)
-    catch {
-    }
-    ClipAngel_ApplyLayoutOnMonitor(hwnd, targetMon)
-    if ClipAngel_IsForegroundLayoutOk(hwnd, targetMon)
-        return
-    if (!g_ClipAngelNativeOpenRetryArmed) {
-        g_ClipAngelNativeOpenRetryArmed := true
-        SetTimer(ClipAngel_ApplyForegroundMaximizeOnce, -CLIPANGEL_NATIVE_OPEN_RETRY_MS)
-    }
-}
-
 ; =============================================================================
 ; Auto-minimize when Clip Angel loses focus to another process
 ; =============================================================================
 
 CLIPANGEL_AUTO_MINIMIZE_DEBOUNCE_MS := 250
+CLIPANGEL_NATIVE_MAXIMIZE_VERIFY_MS := 45
 global g_ClipAngelFgHook := 0
 global g_ClipAngelFgHookCb := 0
 global g_ClipAngelLastFgHwnd := 0
+global g_ClipAngelPrevFgHwnd := 0
+global g_ClipAngelLastNonCaHwnd := 0
+global g_ClipAngelLastNonCaMon := 0
+global g_ClipAngelPendingLayoutMon := 0
+global g_ClipAngelWasFg := false
 ; Default false here (Utils hosts); Shift keys hotif_clipangel toggles it for the filter selector.
 global g_ClipAngelFilterSelectorActive := false
 
 ClipAngel_InitAutoMinimizeOnDeactivate() {
     global g_ClipAngelFgHook, g_ClipAngelFgHookCb
+    global g_ClipAngelLastNonCaHwnd, g_ClipAngelLastNonCaMon, g_ClipAngelWasFg
     if (g_ClipAngelFgHook)
         return
+    try {
+        initFg := WinExist("A")
+        if (initFg && !ClipAngel_FgIsClipAngelExe(initFg)) {
+            g_ClipAngelLastNonCaHwnd := initFg
+            mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(initFg)
+            if (mon >= 1)
+                g_ClipAngelLastNonCaMon := mon
+        } else if (initFg && ClipAngel_FgIsClipAngelExe(initFg)) {
+            g_ClipAngelWasFg := true
+        }
+    } catch {
+    }
     g_ClipAngelFgHookCb := CallbackCreate(ClipAngel_ForegroundHookProc, "F", 7)
     g_ClipAngelFgHook := DllCall("user32\SetWinEventHook",
         "UInt", 0x0003,  ; EVENT_SYSTEM_FOREGROUND
@@ -612,9 +560,11 @@ ClipAngel_InitAutoMinimizeOnDeactivate() {
     }
 }
 
-; Hook thread: store hwnd and bounce to main thread.
+; Hook thread: store hwnd (preserving previous) and bounce to main thread.
 ClipAngel_ForegroundHookProc(hHook, event, hwnd, idObject, idChild, idEventThread, dwmsEventTime) {
-    global g_ClipAngelLastFgHwnd
+    global g_ClipAngelLastFgHwnd, g_ClipAngelPrevFgHwnd
+    if (hwnd && hwnd != g_ClipAngelLastFgHwnd)
+        g_ClipAngelPrevFgHwnd := g_ClipAngelLastFgHwnd
     g_ClipAngelLastFgHwnd := hwnd
     ; -0 is treated as period 0 (disable timer). Must use -1 for next-tick once.
     SetTimer(ClipAngel_OnForegroundChanged, -1)
@@ -652,22 +602,117 @@ ClipAngel_FgIsClipAngelExe(hwnd) {
         return false
 }
 
+ClipAngel_IsDesktopShellHwnd(hwnd) {
+    if (!hwnd)
+        return false
+    try {
+        cls := WinGetClass("ahk_id " hwnd)
+        return (cls = "Progman" || cls = "WorkerW")
+    } catch {
+        return false
+    }
+}
+
+ClipAngel_ResolveTargetMonitorFromNonCaHwnd(hwnd) {
+    global g_ClipAngelLastNonCaMon
+    if (hwnd && WinExist("ahk_id " hwnd)) {
+        if ClipAngel_IsDesktopShellHwnd(hwnd)
+            return ClipAngel_GetMonitorIndexFromCursor()
+        try {
+            mon := GetAhkMonitorIndexFromHwnd(hwnd)
+            if (mon >= 1)
+                return mon
+        } catch {
+        }
+    }
+    if (g_ClipAngelLastNonCaMon >= 1 && g_ClipAngelLastNonCaMon <= MonitorGetCount())
+        return g_ClipAngelLastNonCaMon
+    return ClipAngel_GetMonitorIndexFromCursor()
+}
+
+ClipAngel_MaximizeOnMonitorFast(hwnd, targetMon := 0) {
+    if (!hwnd || !ClipAngel_IsWindowShown(hwnd))
+        return false
+    if (!targetMon || targetMon < 1 || targetMon > MonitorGetCount()) {
+        targetMon := ClipAngel_GetMonitorIndexFromCursor()
+        if (!targetMon || targetMon < 1) {
+            try targetMon := MonitorGetPrimary()
+            catch
+                targetMon := 1
+        }
+    }
+    mm := 0
+    try mm := WinGetMinMax("ahk_id " hwnd)
+    catch
+        mm := 0
+    curMon := 0
+    try curMon := GetAhkMonitorIndexFromHwnd(hwnd)
+    catch
+        curMon := 0
+    if (mm = 1 && curMon = targetMon && !ClipAngel_IsTinyLayout(hwnd))
+        return true
+    return ClipAngel_ApplyLayoutOnMonitor(hwnd, targetMon)
+}
+
+ClipAngel_VerifyMaximizedOnMonitorTick(*) {
+    global g_ClipAngelPendingLayoutMon, g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
+    if (g_ClipAngelAutomationBusy || g_ClipAngelFavoriteSuppressActive)
+        return
+    ca := ClipAngel_MainHwnd()
+    if (!ca || !ClipAngel_IsWindowShown(ca))
+        return
+    fg := WinExist("A")
+    if (fg != ca)
+        return
+    targetMon := g_ClipAngelPendingLayoutMon
+    if (!targetMon || targetMon < 1)
+        targetMon := ClipAngel_GetMonitorIndexFromCursor()
+    ClipAngel_MaximizeOnMonitorFast(ca, targetMon)
+}
+
 ; Schedule or cancel debounced minimize when foreground changes.
 ClipAngel_OnForegroundChanged(*) {
+    global g_ClipAngelLastFgHwnd, g_ClipAngelPrevFgHwnd, g_ClipAngelLastNonCaHwnd, g_ClipAngelLastNonCaMon
+    global g_ClipAngelPendingLayoutMon, g_ClipAngelWasFg
+    global g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
+    prevFg := g_ClipAngelPrevFgHwnd
+    if (prevFg && WinExist("ahk_id " prevFg) && !ClipAngel_FgIsClipAngelExe(prevFg)) {
+        g_ClipAngelLastNonCaHwnd := prevFg
+        mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(prevFg)
+        if (mon >= 1)
+            g_ClipAngelLastNonCaMon := mon
+    }
+    fg := g_ClipAngelLastFgHwnd
+    if (!fg || !WinExist("ahk_id " fg))
+        fg := WinExist("A")
+    ca := ClipAngel_MainHwnd()
+    if (fg && (fg = ca || ClipAngel_FgIsClipAngelExe(fg))) {
+        SetTimer(ClipAngel_AutoMinimizeTick, 0)
+        internalReturn := (prevFg && prevFg != ca && ClipAngel_FgIsClipAngelExe(prevFg))
+        wasFg := g_ClipAngelWasFg
+        g_ClipAngelWasFg := true
+        if ((!wasFg || !internalReturn) && ca && fg = ca && !g_ClipAngelAutomationBusy && !g_ClipAngelFavoriteSuppressActive) {
+            targetMon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(g_ClipAngelLastNonCaHwnd)
+            g_ClipAngelPendingLayoutMon := targetMon
+            if (ClipAngel_IsWindowShown(ca))
+                ClipAngel_MaximizeOnMonitorFast(ca, targetMon)
+            SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, -CLIPANGEL_NATIVE_MAXIMIZE_VERIFY_MS)
+        }
+        return
+    }
+    g_ClipAngelWasFg := false
+    SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, 0)
+    if (fg && WinExist("ahk_id " fg)) {
+        g_ClipAngelLastNonCaHwnd := fg
+        mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(fg)
+        if (mon >= 1)
+            g_ClipAngelLastNonCaMon := mon
+    }
     if (ClipAngel_ShouldSkipAutoMinimize()) {
         SetTimer(ClipAngel_AutoMinimizeTick, 0)
         return
     }
-    ca := ClipAngel_MainHwnd()
     if (!ca || !ClipAngel_IsWindowShown(ca)) {
-        SetTimer(ClipAngel_AutoMinimizeTick, 0)
-        return
-    }
-    global g_ClipAngelLastFgHwnd
-    fg := g_ClipAngelLastFgHwnd
-    if (!fg)
-        fg := WinExist("A")
-    if (fg = ca || ClipAngel_FgIsClipAngelExe(fg)) {
         SetTimer(ClipAngel_AutoMinimizeTick, 0)
         return
     }
@@ -675,14 +720,18 @@ ClipAngel_OnForegroundChanged(*) {
 }
 
 ClipAngel_AutoMinimizeTick(*) {
+    global g_ClipAngelWasFg
     if (ClipAngel_ShouldSkipAutoMinimize())
         return
     ca := ClipAngel_MainHwnd()
-    if (!ca || !ClipAngel_IsWindowShown(ca))
+    if (!ca || !ClipAngel_IsWindowShown(ca)) {
+        g_ClipAngelWasFg := false
         return
+    }
     fg := WinExist("A")
     if (fg = ca || ClipAngel_FgIsClipAngelExe(fg))
         return
+    g_ClipAngelWasFg := false
     ClipAngel_HideWindow(ca)
 }
 
