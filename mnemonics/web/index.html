@@ -1645,7 +1645,7 @@
           maxlength="240"
           rows="3"
           aria-label="Palace name"
-          placeholder="A vivid scene that still says the topic"
+          placeholder="Concise words describing this palace's underlying concepts"
         ></textarea>
         <p class="notes-status" id="ovNameStatus"></p>
         <div class="palace-name-actions">
@@ -3477,8 +3477,13 @@
 
       function palaceHeading(p) {
         const cue = String(p.mnemonic_name || "").trim();
-        const topic = `Memory Palace ${p.palace_number}: ${p.title || ""}`;
-        return cue ? `${cue} · ${topic}` : topic;
+        const rawTitle = String(p.title || "").trim();
+        const topic = `Memory Palace ${p.palace_number}: ${rawTitle}`;
+        if (!cue) return topic;
+        if (rawTitle && cue.toLowerCase() === rawTitle.toLowerCase()) {
+          return `Memory Palace ${p.palace_number}: ${cue}`;
+        }
+        return `${cue} · ${topic}`;
       }
 
       function renderPractice() {

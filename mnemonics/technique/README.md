@@ -139,6 +139,7 @@ Locations taken from your hometown, e.g. using Google Maps.
 - Streets are dynamically assigned per study topic; the Story Generator MUST state **how many** streets the topic requires (`Total streets required: N` = ceil(beast_count / 5)).
 - A later continuous session leaves every existing under-filled street untouched and adds **new** streets packed 5-at-a-time with remainder only on the newest last street of that run. Continue peg letters after the last existing peg; start new street numbers after the highest existing street/palace number.
 - **No named character:** Do not assign a real person or a copyrighted character to a street. Leave `character_name` blank.
+- **Palace naming (`mnemonic_name`):** Name each Memory Palace with the concise set of plain words that best describe its content so reading the name immediately reveals what the underlying memory pegs (concepts) are. Keep it purely descriptive — no jokes, metaphors, pop-culture hooks, celebrities, rhymes, or beast names/counts.
 - **Maps capture tip (user):** Prefer Street View locations with visible depth cues—facades, roofs, gates, corners—not flat homogeneous pavement filling the frame.
 
 **Depth slots (Fan Effect mitigation):**

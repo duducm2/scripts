@@ -1,7 +1,7 @@
 # Data Analyst
 
 <details open>
-<summary><strong>Ice Bucket Challenge Dumping a Databricks Cloud Storage Bucket Over a Server</strong> · Memory Palace 40: Databricks Cloud Storage Bucket · Character: — · 1 beast · 1 atom</summary>
+<summary><strong>Memory Palace 40: Databricks Cloud Storage Bucket</strong> · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 40](images/data-analyst/40.jpg)
 
@@ -36,7 +36,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Home Alone Burglar Picking the Power BI Get Data Lock</strong> · Memory Palace 39: Power BI Get Data Entry Point · Character: — · 1 beast · 1 atom</summary>
+<summary><strong>Memory Palace 39: Power BI Get Data Entry Point</strong> · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 39](images/data-analyst/39.jpg)
 
@@ -71,7 +71,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Home Sweet Home Folders Without the Repo Mess</strong> · Memory Palace 38: Databricks Git Folders in Home · Character: — · 1 beast · 1 atom</summary>
+<summary><strong>Memory Palace 38: Databricks Git Folders in Home</strong> · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 38](images/data-analyst/38.jpg)
 
@@ -106,7 +106,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Lady Gaga Wearing a Meat Dress to Delta Lake Schema Evolution and MergeSchema</strong> · Memory Palace 37: Delta Lake Schema Evolution and MergeSchema · Character: — · 3 beasts · 3 atoms</summary>
+<summary><strong>Schema Evolution, Default Schema Validation, and mergeSchema Option</strong> · Memory Palace 37: Delta Lake Schema Evolution and MergeSchema · Character: — · 3 beasts · 3 atoms</summary>
 
 ![Memory Palace 37](images/data-analyst/37.jpg)
 
@@ -173,7 +173,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Joey Chestnut Sweating Over a Greasy Databricks Ingestion Stack at a Fourth of July Contest</strong> · Memory Palace 36: Databricks Ingestion Stack · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>Databricks Ingestion Stack, Structured Streaming, Lakeflow Declarative Pipelines, and Lakeflow Connect</strong> · Memory Palace 36: Databricks Ingestion Stack · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 36](images/data-analyst/36.jpg)
 
@@ -256,7 +256,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Gordon Ramsay Screaming at Orchestration With Lakeflow Jobs in a Messy Kitchen</strong> · Memory Palace 35: Orchestration With Lakeflow Jobs · Character: — · 3 beasts · 3 atoms</summary>
+<summary><strong>Lakeflow Jobs: Visual Pipeline Management, Smart Triggers, and Dynamic Control Flow</strong> · Memory Palace 35: Orchestration With Lakeflow Jobs · Character: — · 3 beasts · 3 atoms</summary>
 
 ![Memory Palace 35](images/data-analyst/35.png)
 
@@ -323,7 +323,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Gossiping Through a Semantic Layer While Eyes Trace F-Pattern, Z-Pattern, and Gestalt Curves on a Neon Runway</strong> · Memory Palace 34: Semantic Layer and Visual Layout Patterns · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>Semantic Layer, F-Pattern, Z-Pattern, and Gestalt Layout</strong> · Memory Palace 34: Semantic Layer and Visual Layout Patterns · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 34](images/data-analyst/34.jpg)
 
@@ -406,7 +406,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Dropping External Delta Tables Like Ghosting an Ex While Keeping All Their Stuff in Your Closet</strong> · Memory Palace 33: Dropping External Delta Tables · Character: — · 1 beast · 1 atom</summary>
+<summary><strong>DROP TABLE on External Delta Tables Preserving Storage Files</strong> · Memory Palace 33: Dropping External Delta Tables · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 33](images/data-analyst/33.jpg)
 
@@ -441,7 +441,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Creating and Inspecting Managed and External Delta Tables at a VIP Cloud Club Where Bouncers Check Your Location</strong> · Memory Palace 32: Creating and Inspecting Managed and External Delta Tables · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>CREATE OR REPLACE TABLE, saveAsTable, Managed vs. External Tables, DESCRIBE EXTENDED, and LOCATION</strong> · Memory Palace 32: Creating and Inspecting Managed and External Delta Tables · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 32](images/data-analyst/32.jpg)
 
@@ -540,7 +540,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Olympic Podium Champagne Shower on Medallion Architecture Data Layers</strong> · Memory Palace 31: Medallion Architecture Data Layers · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>Medallion Architecture: Bronze, Silver, and Gold Data Layers</strong> · Memory Palace 31: Medallion Architecture Data Layers · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 31](images/data-analyst/31.png)
 
@@ -623,7 +623,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Table Restoration Carpenter Glue Mess</strong> · Memory Palace 30: Delta Table Restoration · Character: — · 1 beast · 1 atom</summary>
+<summary><strong>Delta Table Overwrite Preserving Version History</strong> · Memory Palace 30: Delta Table Restoration · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 30](images/data-analyst/30.png)
 
@@ -658,7 +658,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Time Travel DeLorean Tracks in the Mud</strong> · Memory Palace 29: Delta Lake Time Travel · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Delta Time Travel, History Log, versionAsOf, timestampAsOf, and RESTORE TABLE</strong> · Memory Palace 29: Delta Lake Time Travel · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 29](images/data-analyst/29.png)
 
@@ -757,7 +757,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Late Night Casino Blackjack Dealer PySpark Aggregations and Window Functions</strong> · Memory Palace 28: PySpark Aggregations and Window Functions · Character: — · 2 beasts · 2 atoms</summary>
+<summary><strong>PySpark Collect Set Lists and Partition Ranking Functions</strong> · Memory Palace 28: PySpark Aggregations and Window Functions · Character: — · 2 beasts · 2 atoms</summary>
 
 ![Memory Palace 28](images/data-analyst/28.jpg)
 
@@ -808,7 +808,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>PySpark DataFrame Operations, a Warehouse Menu of Rows You Can Taste</strong> · Memory Palace 27: PySpark DataFrame Operations · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Spark CSV Reader, Schema Inference, SQL Filters, Aggregation Method, and Spark UDFs</strong> · Memory Palace 27: PySpark DataFrame Operations · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 27](images/data-analyst/27.jpg)
 
@@ -883,7 +883,7 @@ _No notes._
 </details>
 
 <details open>
-<summary><strong>PySpark SQL Operations, a Nightclub Sparkler Show Run by SQL</strong> · Memory Palace 26: PySpark SQL Operations · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>Spark SQL Integration, spark.sql, createOrReplaceTempView, and Partitioned Aggregations</strong> · Memory Palace 26: PySpark SQL Operations · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 26](images/data-analyst/26.png)
 
@@ -960,7 +960,7 @@ _No notes._
 </details>
 
 <details open>
-<summary><strong>Mariah Carey Christmas Snowflake Schema Core</strong> · Memory Palace 25: Snowflake Schema Core · Character: — · 2 beasts · 2 atoms</summary>
+<summary><strong>Snowflake Schema and High-Normalization Trade-Offs</strong> · Memory Palace 25: Snowflake Schema Core · Character: — · 2 beasts · 2 atoms</summary>
 
 ![Memory Palace 25](images/data-analyst/25.jpg)
 
@@ -999,7 +999,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Database Views for Gossipers and Acid for the Ones Who Like the Illegal Stuff</strong> · Memory Palace 24: Database Views and ACID · Character: — · 1 beast · 1 atom</summary>
+<summary><strong>Database Transaction ACID Properties</strong> · Memory Palace 24: Database Views and ACID · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 24](images/data-analyst/24.jpg)
 
@@ -1028,7 +1028,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Data Infrastructure Foundations, Hard Hats and Pipes Under a Glass City</strong> · Memory Palace 23: Data Infrastructure Foundations · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Data Lineage Graph, Apache Spark, Data Engineering vs. Analysis, and Database Views</strong> · Memory Palace 23: Data Infrastructure Foundations · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 23](images/data-analyst/23.jpg)
 
@@ -1097,7 +1097,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Apache Spark Architecture, a Rock Concert of Machines that Refuse to Wait</strong> · Memory Palace 22: Apache Spark Architecture · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>Spark Master-Worker Architecture, In-Memory Computing, DAG, and RDDs</strong> · Memory Palace 22: Apache Spark Architecture · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 22](images/data-analyst/22.jpg)
 
@@ -1156,7 +1156,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Unity Catalog Architecture, a Library Card that Opens Every Locked Drawer</strong> · Memory Palace 21: Unity Catalog Architecture · Character: — · 3 beasts · 3 atoms</summary>
+<summary><strong>Unity Catalog Managed Delta Tables, Cross-Workspace Permissions, and Three-Level Namespace</strong> · Memory Palace 21: Unity Catalog Architecture · Character: — · 3 beasts · 3 atoms</summary>
 
 ![Memory Palace 21](images/data-analyst/21.jpg)
 
@@ -1213,7 +1213,7 @@ _No notes._
 </details>
 
 <details open>
-<summary><strong>Databricks Workspace Navigation, Wandering a Marble Office in Slippers</strong> · Memory Palace 20: Databricks Workspace Navigation · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Catalog Tab, Organization Workspace, Unity Catalog, Metastore, and Admin Roles</strong> · Memory Palace 20: Databricks Workspace Navigation · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 20](images/data-analyst/20.jpg)
 
@@ -1282,7 +1282,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Databricks Foundations, a Lightning Factory You Can Hear Humming</strong> · Memory Palace 19: Databricks Foundations · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Databricks Core, Auto-Terminating Clusters, Tables, Interactive Notebooks, and Jobs</strong> · Memory Palace 19: Databricks Foundations · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 19](images/data-analyst/19.jpg)
 
@@ -1357,7 +1357,7 @@ _No notes._
 </details>
 
 <details open>
-<summary><strong>Star Schema Best Practices, a Lean Fact Table on a Diet of Keys and Measures</strong> · Memory Palace 18: Star Schema Best Practices · Character: — · 1 beast · 1 atom</summary>
+<summary><strong>Lean Fact Tables with Keys and Measures</strong> · Memory Palace 18: Star Schema Best Practices · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 18](images/data-analyst/18.png)
 
@@ -1386,7 +1386,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Star Schema Core Architecture, a Gold Star with the Facts in the Middle like a Sundae</strong> · Memory Palace 17: Star Schema Core Architecture · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Star Schema, Fact Table, Dimension Table, Denormalization, and Surrogate Keys</strong> · Memory Palace 17: Star Schema Core Architecture · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 17](images/data-analyst/17.png)
 
@@ -1455,7 +1455,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>API to Power BI, a Fire Hose Spraying Numbers into a Glowing Battery</strong> · Memory Palace 16: API to Power BI · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>API to Power BI: No-Code Intermediaries, Native Web Connector, Custom Scripts, and Push Datasets</strong> · Memory Palace 16: API to Power BI · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 16](images/data-analyst/16.jpg)
 
@@ -1514,7 +1514,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>SQL Window Functions, Peeking Through a Neighbor's Window Without Moving the Furniture</strong> · Memory Palace 15: SQL Window Functions · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>SQL Window Functions: LAG, PARTITION BY, Isolated Aggregation, and Inline Aggregates</strong> · Memory Palace 15: SQL Window Functions · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 15](images/data-analyst/15.jpg)
 
@@ -1576,7 +1576,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>SQL Joins, a Crowded Dance where Only Matching Partners Stay</strong> · Memory Palace 14: SQL Joins · Character: — · 3 beasts · 3 atoms</summary>
+<summary><strong>SQL Joins: INNER JOIN, LEFT JOIN, and FULL OUTER JOIN</strong> · Memory Palace 14: SQL Joins · Character: — · 3 beasts · 3 atoms</summary>
 
 ![Memory Palace 14](images/data-analyst/14.jpg)
 
@@ -1625,7 +1625,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>SQL Advanced Analytics, a Velvet Casino where the Queries Wear Tuxedos</strong> · Memory Palace 13: SQL Advanced Analytics · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>CTEs, Temporary Tables, HAVING Clause, and GROUP BY Scope</strong> · Memory Palace 13: SQL Advanced Analytics · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 13](images/data-analyst/13.jpg)
 
@@ -1684,7 +1684,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Location Probes and Rearrangement, Shuffling a Map Until the Secret Pops</strong> · Memory Palace 12: Location Probes & Rearrangement · Character: — · 2 beasts · 2 atoms</summary>
+<summary><strong>Viewpoint Controls and Layout Rearrangement</strong> · Memory Palace 12: Location Probes & Rearrangement · Character: — · 2 beasts · 2 atoms</summary>
 
 ![Memory Palace 12](images/data-analyst/12.jpg)
 
@@ -1723,7 +1723,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Hybrid Marks and View Transforms, a Mask that Changes Face when You Twist It</strong> · Memory Palace 11: Hybrid Marks & View Transforms · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Glyphs, Dense Pixel Displays, View Transformation, Location Investigations, and Distortions</strong> · Memory Palace 11: Hybrid Marks & View Transforms · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 11](images/data-analyst/11.jpg)
 
@@ -1792,7 +1792,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Multivariate Line and Table Views, Neon Noodles on a Spinning Table</strong> · Memory Palace 10: Multivariate Line & Table Views · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Multivariate Line Charts, Parallel Coordinates, Radial Axes, Table Lens, and Parallel Sets</strong> · Memory Palace 10: Multivariate Line & Table Views · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 10](images/data-analyst/10.jpg)
 
@@ -1861,7 +1861,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Encoding and Perception Basics, Paint Hoses Plugged into Your Eyeballs</strong> · Memory Palace 9: Encoding & Perception Basics · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Visual Mapping, Preattentive Processing, Expressiveness, Effectiveness, and RadViz</strong> · Memory Palace 9: Encoding & Perception Basics · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 9](images/data-analyst/9.jpg)
 
@@ -1930,7 +1930,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Schema and Visual Structure Core, a Blueprint You Can Smell like Fresh Ink</strong> · Memory Palace 8: Schema & Visual Structure Core · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Database Schema, Visual Structure, Spatial Substrate, Marks, and Small Multiples</strong> · Memory Palace 8: Schema & Visual Structure Core · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 8](images/data-analyst/8.jpg)
 
@@ -1999,7 +1999,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>M Code Pipeline and Database Architectures, Code Flowing Through Glass Pipes</strong> · Memory Palace 7: M Code Pipeline & Database Architectures · Character: — · 1 beast · 1 atom</summary>
+<summary><strong>Non-Relational Flexible Storage and Horizontal Scaling</strong> · Memory Palace 7: M Code Pipeline & Database Architectures · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 7](images/data-analyst/7.jpg)
 
@@ -2028,7 +2028,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Power Query Transformations and Step Reuse, a Recipe You Stamp onto Every Cake</strong> · Memory Palace 6: Power Query Transformations & Step Reuse · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Unpivoting Columns, Null Handling, Query Step Reuse, and Relational Tables</strong> · Memory Palace 6: Power Query Transformations & Step Reuse · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 6](images/data-analyst/6.jpg)
 
@@ -2100,7 +2100,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>M Engine and Syntax, a Car Engine that Speaks in Brackets</strong> · Memory Palace 5: M Engine & Syntax · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Power Query Mashup Engine, Clean Step Names, Query Folding, and OData Discovery Latency</strong> · Memory Palace 5: M Engine & Syntax · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 5](images/data-analyst/5.jpg)
 
@@ -2169,7 +2169,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Data Architectures 2, the Sequel where the Database Floods</strong> · Memory Palace 4: Data Architectures 2 · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Data Lake, Data Warehouse, Data Lakehouse, Data Swamp, and Data Mart</strong> · Memory Palace 4: Data Architectures 2 · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 4](images/data-analyst/4.png)
 
@@ -2238,7 +2238,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Data Architectures 1, a City of Tables Built Out of Lego and Leather</strong> · Memory Palace 3: Data Architectures 1 · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>ETL Pipeline, Extract, Transform, Load, and Data Stores</strong> · Memory Palace 3: Data Architectures 1 · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 3](images/data-analyst/3.png)
 
@@ -2307,7 +2307,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Data Analytics Fundamentals, a Detective Tasting the Evidence</strong> · Memory Palace 2: Data Analytics Fundamentals · Character: — · 5 beasts · 5 atoms</summary>
+<summary><strong>Data Analytics Workflow: Raw Data Analysis, Cost Speedup, Strategy, Insights, and Root Causes</strong> · Memory Palace 2: Data Analytics Fundamentals · Character: — · 5 beasts · 5 atoms</summary>
 
 ![Memory Palace 2](images/data-analyst/2.jpg)
 
@@ -2376,7 +2376,7 @@ _No gallery images._
 </details>
 
 <details open>
-<summary><strong>Data Analyst vs Data Scientist Foundations, the Inspector versus the Plumber in a Wet Basement</strong> · Memory Palace 1: Data Analyst vs Data Scientist Foundations · Character: — · 4 beasts · 4 atoms</summary>
+<summary><strong>Data Analyst vs. Data Scientist: Objectives, Data Types, and Tooling</strong> · Memory Palace 1: Data Analyst vs Data Scientist Foundations · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 1](images/data-analyst/1.jpg)
 

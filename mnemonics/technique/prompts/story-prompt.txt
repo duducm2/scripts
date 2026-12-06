@@ -163,8 +163,8 @@ id,study_id,palace_number,title,mnemonic_name,character_name,image_rel_path,dept
 
 Rules:
 - Prefer `id` like `PALACE_<STUDY_SLUG>_<NN>` for **new** palaces (e.g. next free `NN` after inventory). Leave empty only if the importer must assign.
-- `palace_number` — optional integer within the study. Prefer values **after** the highest existing palace in inventory (or leave empty for importer next-free). Prefer a stable `id` and a clear `title` (the topic). `mnemonic_name` is the recall cue.
-- `mnemonic_name` — required on every new palace. Keep the topic words in the name and glue on one sticky hook: pop culture, a sense, something funny, sexy, strange, or a little taboo. One spoken scene, not a short rhyme, and not a beast count or beast name. Quality bar: `Mariah Carey Christmas Snowflake Schema Core` for Snowflake Schema Core; `Database Views for Gossipers and Acid for the Ones Who Like the Illegal Stuff` for Database Views and ACID. Celebrities and taboo hooks belong in this field only.
+- `palace_number` — optional integer within the study. Prefer values **after** the highest existing palace in inventory (or leave empty for importer next-free). Prefer a stable `id` and a clear `title` (the broad topic).
+- `mnemonic_name` — required on every new palace. Write the concise set of plain words that best describe this palace's content so reading the name immediately reveals what the underlying memory pegs (concepts) are. List or synthesize the specific concepts stored in this palace (e.g., `Semantic Layer, F-Pattern, Z-Pattern, and Gestalt Layout`; `Databricks Ingestion Stack, Structured Streaming, Lakeflow Declarative Pipelines, and Lakeflow Connect`). Keep it purely descriptive — no jokes, metaphors, pop-culture hooks, celebrities, rhymes, or beast names/counts.
 - `character_name` — leave blank. Do not write a real person, historical figure, celebrity, or copyrighted character.
 - `image_rel_path` — relative to notes studies root when known (e.g. `violin/images/1.png`); leave empty if unknown (human may use Memory Palace **[Q]** later).
 - `depth_slots_used` — 0–5 (beast count / depth slots for that **new** palace).
@@ -331,6 +331,7 @@ Do this **before** writing PREVIEW. Bad packing **inside this pack** = failed de
 | 5–6 keyword pairs matching `group_count + 1` (4 groups → 5 pairs; 5 groups → 6 pairs): formal name + bare infinitive from group 1, then one single concrete word from each later group | Yes |
 | CSV quotes escaped as `""` (RFC 4180), never `\"` | Yes |
 | image_prompt filled per new palace | Yes |
+| Every new palace has a concise, purely descriptive `mnemonic_name` that reflects its underlying concepts (no hooks, celebrities, jokes, or beast names) | Yes |
 | image_prompt: exactly one object per beast (pair-1 Keyword); no harness, cart, costume, or second prop | Yes |
 | image_prompt: beasts far apart (near / middle / far / high), each with its own anchor and a distance cue | Yes |
 | image_prompt: no new structures or place changes; only local damage from a beast's action | Yes |

@@ -185,10 +185,11 @@ def render_palace_section_md(
         f" · {beast_count} {_beast_noun(beast_count)}"
         f" · {atom_count} {atom_short}"
     )
-    if cue:
+    if cue and cue.lower() != ptitle.lower():
         summary = f"<strong>{cue}</strong> · Memory Palace {num}: {ptitle}{tail}"
     else:
-        summary = f"<strong>Memory Palace {num}: {ptitle}</strong>{tail}"
+        label = cue or ptitle
+        summary = f"<strong>Memory Palace {num}: {label}</strong>{tail}"
 
     lines: list[str] = [
         f"<details{open_attr}>",
