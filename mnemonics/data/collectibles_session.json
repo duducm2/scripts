@@ -1,19 +1,6 @@
 {
   "items": [
     {
-      "id": "col_98b4bfcf68ea",
-      "palace_id": "PALACE_DATAANALYST_16",
-      "slot": "trophy",
-      "name": "API to Power BI Clay Conduit",
-      "blurb": "This hand-built clay trophy celebrates the bridge between web APIs and Power BI, guarded by a curious bower-bird and a Bone marmoset.",
-      "svg": "",
-      "image": "/assets/trophies/col_98b4bfcf68ea.png",
-      "anim": "bob",
-      "anchor": "pedestal",
-      "equipped": true,
-      "created_at": "2026-11-02T15:58:33Z"
-    },
-    {
       "id": "col_0a1633286b68",
       "palace_id": "PALACE_DATAANALYST_28",
       "slot": "trophy",
@@ -145,7 +132,6 @@
     },
     {
       "id": "col_df3b7641f12f",
-      "created_at": "2026-12-05T23:54:19Z",
       "palace_id": "PALACE_DATAANALYST_37",
       "slot": "trophy",
       "name": "Delta Lake MergeSchema Emblem",
@@ -153,6 +139,20 @@
       "svg": "",
       "image": "/assets/trophies/col_df3b7641f12f.png",
       "anim": "float",
+      "anchor": "pedestal",
+      "equipped": true,
+      "created_at": "2026-12-05T23:54:19Z"
+    },
+    {
+      "id": "col_f1281ff9f624",
+      "created_at": "2026-12-06T21:34:27Z",
+      "palace_id": "PALACE_DATAANALYST_40",
+      "slot": "trophy",
+      "name": "Databricks Cloud Storage Bucket Figurine",
+      "blurb": "This glazed porcelain elephant hauls a brick-walled cloud bucket packed with folders and scrolls to honor mastery of external Databricks cloud storage.",
+      "svg": "",
+      "image": "/assets/trophies/col_f1281ff9f624.png",
+      "anim": "bob",
       "anchor": "pedestal",
       "equipped": true
     }
