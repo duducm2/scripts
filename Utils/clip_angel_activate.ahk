@@ -522,6 +522,7 @@ ClipAngel_GetMonitorIndexFromCursor() {
 
 CLIPANGEL_AUTO_MINIMIZE_DEBOUNCE_MS := 250
 CLIPANGEL_NATIVE_MAXIMIZE_VERIFY_MS := 45
+CLIPANGEL_NATIVE_MAXIMIZE_WINDOW_MS := 800
 global g_ClipAngelFgHook := 0
 global g_ClipAngelFgHookCb := 0
 global g_ClipAngelLastFgHwnd := 0
@@ -531,6 +532,7 @@ global g_ClipAngelLastNonCaMon := 0
 global g_ClipAngelPendingLayoutMon := 0
 global g_ClipAngelExplicitTargetMon := 0
 global g_ClipAngelExplicitTargetTick := 0
+global g_ClipAngelVerifyDeadline := 0
 global g_ClipAngelWasFg := false
 ; Default false here (Utils hosts); Shift keys hotif_clipangel toggles it for the filter selector.
 global g_ClipAngelFilterSelectorActive := false
@@ -645,18 +647,21 @@ ClipAngel_ResolveTargetMonitorFromNonCaHwnd(hwnd) {
 ClipAngel_TriggerNativeOnActiveMonitor(letter) {
     global g_ClipAngelLastNonCaHwnd, g_ClipAngelLastNonCaMon
     global g_ClipAngelPendingLayoutMon, g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
+    global g_ClipAngelVerifyDeadline
     fg := 0
     try fg := DllCall("user32\GetForegroundWindow", "ptr")
     catch
         fg := 0
-    if (fg && !ClipAngel_FgIsClipAngelExe(fg)) {
-        mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(fg)
+    if (!fg || !ClipAngel_FgIsClipAngelExe(fg)) {
+        mon := fg ? ClipAngel_ResolveTargetMonitorFromNonCaHwnd(fg) : ClipAngel_GetMonitorIndexFromCursor()
         if (mon >= 1) {
-            g_ClipAngelLastNonCaHwnd := fg
+            if (fg)
+                g_ClipAngelLastNonCaHwnd := fg
             g_ClipAngelLastNonCaMon := mon
             g_ClipAngelPendingLayoutMon := mon
             g_ClipAngelExplicitTargetMon := mon
             g_ClipAngelExplicitTargetTick := A_TickCount
+            g_ClipAngelVerifyDeadline := A_TickCount + CLIPANGEL_NATIVE_MAXIMIZE_WINDOW_MS
             SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, -CLIPANGEL_NATIVE_MAXIMIZE_VERIFY_MS)
         }
     }
@@ -701,26 +706,54 @@ ClipAngel_MaximizeOnMonitorFast(hwnd, targetMon := 0) {
 
 ClipAngel_VerifyMaximizedOnMonitorTick(*) {
     global g_ClipAngelPendingLayoutMon, g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
-    global g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
-    if (g_ClipAngelAutomationBusy || g_ClipAngelFavoriteSuppressActive)
+    global g_ClipAngelVerifyDeadline, g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
+    if (g_ClipAngelAutomationBusy || g_ClipAngelFavoriteSuppressActive) {
+        g_ClipAngelVerifyDeadline := 0
         return
+    }
+    if (g_ClipAngelVerifyDeadline && A_TickCount > g_ClipAngelVerifyDeadline) {
+        g_ClipAngelVerifyDeadline := 0
+        return
+    }
     ca := ClipAngel_MainHwnd()
-    if (!ca || !ClipAngel_IsWindowShown(ca))
+    if (!ca || !ClipAngel_IsWindowShown(ca)) {
+        if (g_ClipAngelVerifyDeadline && A_TickCount < g_ClipAngelVerifyDeadline)
+            SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, -50)
         return
+    }
     fg := DllCall("user32\GetForegroundWindow", "ptr")
-    explicitActive := (g_ClipAngelExplicitTargetMon >= 1 && (A_TickCount - g_ClipAngelExplicitTargetTick) <= 400)
-    if (fg != ca && !explicitActive)
+    explicitActive := (g_ClipAngelExplicitTargetMon >= 1 && (A_TickCount - g_ClipAngelExplicitTargetTick) <= CLIPANGEL_NATIVE_MAXIMIZE_WINDOW_MS)
+    if (fg != ca && !explicitActive) {
+        g_ClipAngelVerifyDeadline := 0
         return
+    }
     targetMon := explicitActive ? g_ClipAngelExplicitTargetMon : g_ClipAngelPendingLayoutMon
     if (!targetMon || targetMon < 1)
         targetMon := ClipAngel_GetMonitorIndexFromCursor()
+    mm := 0
+    try mm := WinGetMinMax("ahk_id " ca)
+    catch
+        mm := 0
+    curMon := 0
+    try curMon := GetAhkMonitorIndexFromHwnd(ca)
+    catch
+        curMon := 0
+    if (mm = 1 && curMon = targetMon && !ClipAngel_IsTinyLayout(ca)) {
+        g_ClipAngelVerifyDeadline := 0
+        return
+    }
     ClipAngel_MaximizeOnMonitorFast(ca, targetMon)
+    if (g_ClipAngelVerifyDeadline && A_TickCount < g_ClipAngelVerifyDeadline)
+        SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, -80)
+    else
+        g_ClipAngelVerifyDeadline := 0
 }
 
 ; Schedule or cancel debounced minimize when foreground changes.
 ClipAngel_OnForegroundChanged(*) {
     global g_ClipAngelLastFgHwnd, g_ClipAngelPrevFgHwnd, g_ClipAngelLastNonCaHwnd, g_ClipAngelLastNonCaMon
-    global g_ClipAngelPendingLayoutMon, g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick, g_ClipAngelWasFg
+    global g_ClipAngelPendingLayoutMon, g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
+    global g_ClipAngelVerifyDeadline, g_ClipAngelWasFg
     global g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
     prevFg := g_ClipAngelPrevFgHwnd
     g_ClipAngelPrevFgHwnd := 0
@@ -740,20 +773,26 @@ ClipAngel_OnForegroundChanged(*) {
         wasFg := g_ClipAngelWasFg
         g_ClipAngelWasFg := true
         if ((!wasFg || !internalReturn) && ca && fg = ca && !g_ClipAngelAutomationBusy && !g_ClipAngelFavoriteSuppressActive) {
-            if (g_ClipAngelExplicitTargetMon >= 1 && (A_TickCount - g_ClipAngelExplicitTargetTick) <= 400) {
+            if (g_ClipAngelExplicitTargetMon >= 1 && (A_TickCount - g_ClipAngelExplicitTargetTick) <= CLIPANGEL_NATIVE_MAXIMIZE_WINDOW_MS) {
                 targetMon := g_ClipAngelExplicitTargetMon
             } else {
                 targetMon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(g_ClipAngelLastNonCaHwnd)
             }
             g_ClipAngelPendingLayoutMon := targetMon
+            if (!g_ClipAngelVerifyDeadline)
+                g_ClipAngelVerifyDeadline := A_TickCount + CLIPANGEL_NATIVE_MAXIMIZE_WINDOW_MS
             if (ClipAngel_IsWindowShown(ca))
                 ClipAngel_MaximizeOnMonitorFast(ca, targetMon)
             SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, -CLIPANGEL_NATIVE_MAXIMIZE_VERIFY_MS)
         }
         return
     }
+    wasFgBefore := g_ClipAngelWasFg
     g_ClipAngelWasFg := false
-    SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, 0)
+    if (wasFgBefore || !g_ClipAngelVerifyDeadline || A_TickCount > g_ClipAngelVerifyDeadline) {
+        g_ClipAngelVerifyDeadline := 0
+        SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, 0)
+    }
     if (fg && DllCall("user32\IsWindow", "ptr", fg)) {
         g_ClipAngelLastNonCaHwnd := fg
         mon := ClipAngel_ResolveTargetMonitorFromNonCaHwnd(fg)
