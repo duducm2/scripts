@@ -353,3 +353,12 @@ INFO_0755,task,TASK_0928,Option 3: Standard Installer (Temp Admin Rights),"1. Re
 INFO_0756,task,TASK_0928,Running Scripts: Version & Startup Tips,"- Version check: AutoHotkey v2.0+ changed syntax significantly—use v2 for newer scripts (marked #Requires AutoHotkey v2.0) and v1.1 for legacy Bosch scripts.
 - Auto-start on login: Press Win + R, type shell:startup, and place a shortcut to your .ahk file in that folder.",ℹ️,Usage & Security,6620,2026-12-03 15:51:12,,
 INFO_0757,task,TASK_0928,Security Rule,"Never store or type passwords, authentication codes, or confidential secrets inside an AutoHotkey script.",ℹ️,Usage & Security,6630,2026-12-03 15:51:12,,
+INFO_0758,task,TASK_0935,Exemplo,Exemplo: Funil,ℹ️,Estrutura,6640,2026-12-07 16:50:55,,
+INFO_0759,task,TASK_0935,O que precisa fazer o funil,O que precisa fazer o funil,ℹ️,Estrutura,6650,2026-12-07 16:50:55,,
+INFO_0760,task,TASK_0935,Dados dos usuários,Quais dados os usuarios precisam,ℹ️,Estrutura,6660,2026-12-07 16:50:55,,
+INFO_0761,task,TASK_0935,Objetivo,Objetivo,ℹ️,Estrutura,6670,2026-12-07 16:50:55,,
+INFO_0762,task,TASK_0935,Contexto,Contexto,ℹ️,Estrutura,6680,2026-12-07 16:50:55,,
+INFO_0763,task,TASK_0935,Necessidade,Necessidade,ℹ️,Estrutura,6690,2026-12-07 16:50:55,,
+INFO_0764,task,TASK_0935,Risco,Risco se nao atendido,ℹ️,Estrutura,6700,2026-12-07 16:50:55,,
+INFO_0765,task,TASK_0935,Funcionalidade exata,Não precisa da funcionalidade exata,ℹ️,Limites,6710,2026-12-07 16:50:55,,
+INFO_0766,task,TASK_0935,Requisitos funcionais e não funcionais,Não precisa entender os requisitos funcionais e nao funcionais,ℹ️,Limites,6720,2026-12-07 16:50:55,,
