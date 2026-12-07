@@ -27,6 +27,8 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 🔲 Consertar a máquina de lavar roupas.
 
+⚡ Register all the vaccines you have in your SUS app inside the tasks app for future references. Take a look specifically if you already had the one for Hepatite B.
+
 ## Job Search
 
 ⏳ Check Job openings
