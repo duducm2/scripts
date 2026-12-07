@@ -27,13 +27,12 @@
 🔲 🐕 Apply tick and flea prevention to German Shepherd
 🔲 🐈 Apply tick and flea prevention to cats
 🔲 🥗 Buy monthly frozen meals (marmitas)
-🔲 🐕 Give dewormer to Moka
 
 ## Quarterly
 
 🔲 🧹 We need to eventually clean our coffee machine.
 🔲 🧹 Clean your keyboard.
-🔲 💼 Update your lattes curriculum
+⏳ 💼 Update your lattes curriculum
 🔲 💰 Transfer R$ 1,000 to US Broker
 
 ## Bi-yearly (Every 6 months)
@@ -41,10 +40,10 @@
 🩺 Dental check-up and cleaning (suggest Jan and Jul each year)
 🩺 Consulta com tricologista (hair health)
 🔲 💼 Levar projetos importantes ao LinkedIn
-🔲 📚 Reler as anotações dos seus livros pertinentes
 🔲 🧠 Ativar Ciclos de Repensamento: quando e como suas aspirações mudaram; avaliar necessidade de mudança
 🔲 💻 Azure: revisar status da assinatura; trial iniciado em Out/2024 cancela após 12 meses — confirmar até Out/2025
 🔲 💰 Transfer and invest US Treasury allocation
+🔲 📚 Reler as anotações dos seus livros pertinentes
 
 ## Yearly
 

@@ -1,6 +1,89 @@
 # Data Analyst
 
 <details open>
+<summary><strong>OneLake, Workspace Task Flows, Fabric Lakehouse, and Direct Lake Semantic Models</strong> · Memory Palace 41: Microsoft Fabric Core Architecture and Direct Lake · Character: — · 4 beasts · 4 atoms</summary>
+
+![Memory Palace 41](images/data-analyst/41.png)
+
+<p><em>4 beasts · 4 Knowledge Atoms</em></p>
+
+#### Knowledge Atoms
+
+### [Ep] Ember panther
+
+<img src="../../web/assets/beast-thumbs/adj_ember.png" alt="ember" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/panther.png" alt="Ember panther" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Direct Lake Semantic Models]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDirect%20Lake%20Semantic%20Models%5D&color=9fd4ff" />(portal gun) to <img alt="[connect]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bconnect%5D&color=ffd966" />(plug)] [Power BI <img alt="[reports]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Breports%5D&color=ffd966" />(chart)] [<img alt="[straight]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bstraight%5D&color=ffd966" />(ruler) to] [OneLake <img alt="[Delta]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDelta%5D&color=ffd966" />(triangle)] [<img alt="[files]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bfiles%5D&color=ffd966" />(scroll).]
+
+**Note**
+Gives fast Import-like report speed without copying data or running scheduled refreshes by reading Delta Parquet files straight from OneLake memory, while letting you link fact and dimension tables in the web editor.
+
+**Character**
+Rick Sanchez
+
+**Justification**
+Rick Sanchez fires a glowing green portal gun to open instant shortcuts across space without traveling the gap, directly matching the portal gun keyword.
+
+### [Eo] Ember owl
+
+<img src="../../web/assets/beast-thumbs/adj_ember.png" alt="ember" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/owl.png" alt="Ember owl" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use a <img alt="[Fabric Lakehouse]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BFabric%20Lakehouse%5D&color=9fd4ff" />(diamond pickaxe) to <img alt="[load]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bload%5D&color=ffd966" />(crane)] [raw <img alt="[files]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bfiles%5D&color=ffd966" />(scroll)] [into <img alt="[managed]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bmanaged%5D&color=ffd966" />(leash)] [<img alt="[Delta]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BDelta%5D&color=ffd966" />(triangle) tables] [for SQL <img alt="[queries]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bqueries%5D&color=ffd966" />(magnifying glass).]
+
+**Note**
+Blends data lake storage with data warehouse structure: drop CSV or Parquet files into the Files folder, pick Load to Tables to build Delta tables, and query them right away through the built-in SQL endpoint.
+
+**Character**
+Steve (Minecraft)
+
+**Justification**
+Steve (Minecraft) mines stone blocks using a glowing blue square diamond pickaxe as his signature object, directly matching the diamond pickaxe keyword.
+
+### [En] engraving
+
+<img src="../../web/assets/beast-thumbs/engraving.png" alt="engraving" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Workspace Task Flows]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BWorkspace%20Task%20Flows%5D&color=9fd4ff" />(paper map) to <img alt="[map]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bmap%5D&color=ffd966" />(compass)] [and <img alt="[filter]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bfilter%5D&color=ffd966" />(sieve)] [data <img alt="[items]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bitems%5D&color=ffd966" />(blocks)] [across my <img alt="[project]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bproject%5D&color=ffd966" />(folder)] [<img alt="[pipeline]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpipeline%5D&color=ffd966" />(pipe).]
+
+**Note**
+Switches the workspace into a visual flowchart blueprint—such as linking raw ingestion to Bronze and Gold Lakehouses—so you open steps like semantic models straight from the flow instead of hunting through a flat list.
+
+**Character**
+Professor César de história
+
+**Justification**
+Professor César de história gestures with a historical map rolled on old papyrus as his signature object, directly matching the paper map keyword.
+
+### [Em] emu
+
+<img src="../../web/assets/beast-thumbs/emu.png" alt="emu" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[OneLake]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BOneLake%5D&color=9fd4ff" />(canteen) to <img alt="[store]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bstore%5D&color=ffd966" />(crate)] [all <img alt="[workspace]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bworkspace%5D&color=ffd966" />(desk)] [<img alt="[data]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bdata%5D&color=ffd966" />(folder)] [in one <img alt="[shared]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bshared%5D&color=ffd966" />(bridge)] [<img alt="[lake]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Blake%5D&color=ffd966" />(pond).]
+
+**Note**
+Every Microsoft Fabric tool, from Spark notebooks to Power BI, reads and writes the same bronze, silver, and gold files without copying or moving data, and OneLake File Explorer syncs them in Windows like OneDrive.
+
+**Character**
+Katara (Avatar)
+
+**Justification**
+Katara (Avatar) carries a rounded sealskin canteen full of water to bend liquid streams, directly matching the canteen keyword.
+
+#### Notes
+
+_No notes._
+
+#### Gallery
+
+_No gallery images._
+
+</details>
+
+<details open>
 <summary><strong>Memory Palace 40: Databricks Cloud Storage Bucket</strong> · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 40](images/data-analyst/40.jpg)

@@ -29,6 +29,12 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⚡ Register all the vaccines you have in your SUS app inside the tasks app for future references. Take a look specifically if you already had the one for Hepatite B. You should also check if you already had the vaccine for yellow fever. If I remember it well, you had in 2020.
 
+⏳ Remover o dente do ciso.
+
+🔲 Tomar vermífugo
+
+🔲 💰 Transfer R$ 1,000 to US Broker
+
 ## Job Search
 
 ⏳ Check Job openings

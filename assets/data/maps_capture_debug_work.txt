@@ -1,29 +1,18 @@
-﻿{"session":"20261124214410","seq":1,"t":47746937,"step":"machine","data":{"computer":"CA-C-00806","log":"C:\\Users\\fie7ca\\Documents\\scripts\\assets\\data\\maps_capture_debug_work.txt","scriptDir":"C:\\Users\\fie7ca\\Documents\\scripts","user":"FIE7CA","work":"yes"}}
-{"session":"20261124214410","seq":2,"t":47746937,"step":"enter","data":{"desktop":"C:\\Users\\fie7ca\\Desktop","dpi":"144","title":"R. Santa Margarida Maria Alacoque - Google Maps - Google Chrome"}}
-{"session":"20261124214410","seq":3,"t":47748171,"step":"attach","data":{"hwnd":"2099276","ok":"1"}}
-{"session":"20261124214410","seq":4,"t":47748171,"step":"maximize","data":{"hwnd":"2099276","ok":"1"}}
-{"session":"20261124214410","seq":5,"t":47748187,"step":"document","data":{"ok":"1"}}
-{"session":"20261124214410","seq":6,"t":47748187,"step":"collapse_panel","data":{"ok":"0"}}
-{"session":"20261124214410","seq":7,"t":47750875,"step":"hide_chrome","data":{"ok":"0"}}
-{"session":"20261124214410","seq":8,"t":47752078,"step":"session_start","data":{"desktop":"C:\\Users\\fie7ca\\Desktop","dpi":"144","isWork":"1","methods":"canvas,print,screen","outPath":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE_02.png"}}
-{"session":"20261124214410","seq":9,"t":47752203,"step":"pane","data":{"attempt":"1","b":"2089","h":"1907","l":"0","name":"Street View","ok":"1","r":"3840","t":"182","w":"3840"}}
-{"session":"20261124214410","seq":10,"t":47752203,"step":"rect_fit","data":{"attempt":"1","clientB":"2088","clientL":"0","clientR":"3840","clientT":"0","h":"1906","l":"0","ok":"1","paneH":"1907","paneL":"0","paneT":"182","paneW":"3840","rule":"intersect","t":"182","w":"3840"}}
-{"session":"20261124214410","seq":11,"t":47752218,"step":"method_start","data":{"attempt":"1","method":"canvas"}}
-{"session":"20261124214410","seq":12,"t":47752531,"step":"canvas_token","data":{"title":"AHKMAPS:0:blank - Google Chrome","token":"0:blank"}}
-{"session":"20261124214410","seq":13,"t":47752578,"step":"method_fail","data":{"attempt":"1","bytes":"0","err":"blank or black image","h":"0","headerErr":"capture file missing","method":"canvas","w":"0"}}
-{"session":"20261124214410","seq":14,"t":47752578,"step":"method_start","data":{"attempt":"1","method":"print"}}
-{"session":"20261124214410","seq":15,"t":47752718,"step":"print_window","data":{"err":"","exists":"1","h":"1906","hwnd":"2099276","ok":"1","out":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840","x":"0","y":"182"}}
-{"session":"20261124214410","seq":16,"t":47752750,"step":"method_file","data":{"attempt":"1","bytes":"31875","h":"1906","headerErr":"","method":"print","src":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840"}}
-{"session":"20261124214410","seq":17,"t":47752765,"step":"commit_start","data":{"dest":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE_02.png","minH":"1524","minW":"3072","src":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png"}}
-{"session":"20261124214410","seq":18,"t":47753062,"step":"commit_header","data":{"bytes":"31875","err":"","h":"1906","ok":"1","w":"3840"}}
-{"session":"20261124214410","seq":19,"t":47753062,"step":"pixel_gate","data":{"code":"2","err":"blank or black image","reason":"blank or black image"}}
-{"session":"20261124214410","seq":20,"t":47753078,"step":"keep_png","data":{"bytes":"31875","dest":"C:\\Users\\fie7ca\\Documents\\scripts\\debug-maps-capture\\20261124-214416-print-a1.png","reason":"blank or black image","src":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png"}}
-{"session":"20261124214410","seq":21,"t":47753078,"step":"method_fail","data":{"attempt":"1","err":"blank or black image","method":"print"}}
-{"session":"20261124214410","seq":22,"t":47753093,"step":"method_start","data":{"attempt":"1","method":"screen"}}
-{"session":"20261124214410","seq":23,"t":47755218,"step":"copy_from_screen","data":{"err":"","exists":"1","h":"1906","ok":"1","out":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840","x":"0","y":"182"}}
-{"session":"20261124214410","seq":24,"t":47755250,"step":"method_file","data":{"attempt":"1","bytes":"14648353","h":"1906","headerErr":"","method":"screen","src":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840"}}
-{"session":"20261124214410","seq":25,"t":47755281,"step":"commit_start","data":{"dest":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE_02.png","minH":"1524","minW":"3072","src":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png"}}
-{"session":"20261124214410","seq":26,"t":47755593,"step":"commit_header","data":{"bytes":"14648353","err":"","h":"1906","ok":"1","w":"3840"}}
-{"session":"20261124214410","seq":27,"t":47755687,"step":"pixel_gate","data":{"code":"0","err":"","reason":"ok"}}
-{"session":"20261124214410","seq":28,"t":47755937,"step":"commit_ok","data":{"bytes":"14648353","dest":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE_02.png","h":"1906","w":"3840"}}
-{"session":"20261124214410","seq":29,"t":47758046,"step":"saved","data":{"name":"PALACE_QUICK_IMAGE_02.png","path":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE_02.png"}}
+﻿{"session":"20261207135231","seq":1,"t":23126140,"step":"machine","data":{"computer":"CA-C-00806","log":"C:\\Users\\fie7ca\\Documents\\scripts\\assets\\data\\maps_capture_debug_work.txt","scriptDir":"C:\\Users\\fie7ca\\Documents\\scripts","user":"FIE7CA","work":"yes"}}
+{"session":"20261207135231","seq":2,"t":23126156,"step":"enter","data":{"desktop":"C:\\Users\\fie7ca\\Desktop","dpi":"144","title":"757 R. Santa Margarida Maria Alacoque - Google Maps - Google Chrome"}}
+{"session":"20261207135231","seq":3,"t":23126796,"step":"attach","data":{"hwnd":"2559528","ok":"1"}}
+{"session":"20261207135231","seq":4,"t":23127406,"step":"maximize","data":{"hwnd":"2559528","ok":"1","state":"maximized"}}
+{"session":"20261207135231","seq":5,"t":23127421,"step":"document","data":{"ok":"1"}}
+{"session":"20261207135231","seq":6,"t":23127437,"step":"collapse_panel","data":{"ok":"0"}}
+{"session":"20261207135231","seq":7,"t":23128156,"step":"hide_chrome","data":{"ok":"1"}}
+{"session":"20261207135231","seq":8,"t":23129359,"step":"session_start","data":{"desktop":"C:\\Users\\fie7ca\\Desktop","dpi":"144","isWork":"1","methods":"screen,print,canvas","outPath":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE.png"}}
+{"session":"20261207135231","seq":9,"t":23129468,"step":"pane","data":{"attempt":"1","b":"2089","h":"1907","l":"0","name":"Street View","ok":"1","r":"3840","t":"182","w":"3840"}}
+{"session":"20261207135231","seq":10,"t":23129468,"step":"rect_fit","data":{"attempt":"1","clientB":"2088","clientL":"0","clientR":"3840","clientT":"0","h":"1906","l":"0","ok":"1","paneH":"1907","paneL":"0","paneT":"182","paneW":"3840","rule":"intersect","t":"182","w":"3840"}}
+{"session":"20261207135231","seq":11,"t":23129484,"step":"method_start","data":{"attempt":"1","method":"screen"}}
+{"session":"20261207135231","seq":12,"t":23131062,"step":"copy_from_screen","data":{"err":"","exists":"1","h":"1906","ok":"1","out":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840","x":"0","y":"182"}}
+{"session":"20261207135231","seq":13,"t":23131093,"step":"method_file","data":{"attempt":"1","bytes":"6892326","h":"1906","headerErr":"","method":"screen","src":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840"}}
+{"session":"20261207135231","seq":14,"t":23131140,"step":"commit_start","data":{"dest":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE.png","minH":"1524","minW":"3072","src":"C:\\Users\\fie7ca\\AppData\\Local\\Temp\\ahk-maps-cap.png"}}
+{"session":"20261207135231","seq":15,"t":23131437,"step":"commit_header","data":{"bytes":"6892326","err":"","h":"1906","ok":"1","w":"3840"}}
+{"session":"20261207135231","seq":16,"t":23131500,"step":"pixel_gate","data":{"blackRatio":"0.102","botBlackPct":"0.0","code":"0","err":"","grad1":"0.65","grad16":"7.70","leftBlackPct":"0.0","reason":"ok","rightBlackPct":"0.0","sharpRatio":"0.084","std":"52.34","topBlackPct":"0.0"}}
+{"session":"20261207135231","seq":17,"t":23131750,"step":"commit_ok","data":{"bytes":"6892326","dest":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE.png","h":"1906","w":"3840"}}
+{"session":"20261207135231","seq":18,"t":23132343,"step":"saved","data":{"name":"PALACE_QUICK_IMAGE.png","path":"C:\\Users\\fie7ca\\Desktop\\PALACE_QUICK_IMAGE.png"}}

@@ -184,9 +184,6 @@ INFO_0529,task,TASK_0682,Maybe we need to align that with Mark,,ℹ️,,10,2026-
 INFO_0556,task,TASK_0741,Treatment Duration,Give daily from now until she reaches 1 year of age.,ℹ️,Daily,5510,2026-10-29 17:12:51,,
 INFO_0557,task,TASK_0741,Correct Dosage (Condroplex 1000),1 capsule per day (ideal for her estimated 12 kg to 16 kg weight range). Do not buy the 500 strength anymore.,ℹ️,Daily,5520,2026-10-29 17:12:51,,
 INFO_0558,task,TASK_0741,Purchase Reminder,Buy more Condroplex 1000 on Mercado Livre before the current supply runs out.,ℹ️,Daily,5530,2026-10-29 17:12:51,,
-INFO_0559,task,TASK_0742,Chosen Product,Top Dog 30 kg (Ourofino). Cut tablet in half for current dosage (~15 kg weight).,ℹ️,Monthly,5540,2026-10-29 17:30:05,,
-INFO_0560,task,TASK_0742,Treatment Duration,Give monthly until she reaches 6 months of age.,ℹ️,Monthly,5550,2026-10-29 17:30:05,,
-INFO_0561,task,TASK_0742,Future Interval (After 6 Months),"After she is 6 months old, change the dosing frequency from monthly to once every 3 to 4 months.",ℹ️,Monthly,5560,2026-10-29 17:30:05,,
 INFO_0563,task,TASK_0679,"$env:GOOGLE_CLOUD_PROJECT=""rbprj-100397""",,ℹ️,,30,2026-10-29 18:03:57,,
 INFO_0564,task,TASK_0745,"Track side effects, sleep changes, and activation; discuss any concerns promptly with your prescriber",,🩺,,2340,2026-08-29 15:48:39,,
 INFO_0565,task,TASK_0745,Interaction cautions: review all new meds/supplements for interactions with fluvoxamina,,🩺,,2350,2026-08-29 15:48:39,,
@@ -280,29 +277,6 @@ task,Record every breakout room in focus groups,X-Tower,work,Access limits,""The
 ===END_FILE===
 
 Please copy the code block above and save it as TASK_PACK.txt to import the new task and notes into your project.",,ℹ️,,10,2026-11-09 15:11:56,,
-INFO_0651,task,TASK_0789,"Idioma (mencionar o idioma e nível necessários): Inglês fluente mandatório
-Informática (quais softwares/ferramentas são necessários para desenvolvimento da atividade e nível de conhecimento):  Pacote Office, MS Teams, Figma e ferramenta de modelagem de processos
-Mandatório:  Pacote Office: Excel (intermediário), PowerPoint (avançado), Word; MS Teams; Figma; ferramenta de modelagem de processos (VSDiA, BPMN...).
-Desejável:  Conhecimento em UX (ex.: Design Thinking, UX Research) ou em gestão de processos (ex.: BPM, Lean). Power Platform (Power Apps, Power Automate, Power BI), SharePoint, Azure DevOps (boards), ferramentas de colaboração visual (Miro/Mural), Copilot e demais ferramentas de IA generativa (Copilot, Gemini).
-Experiência profissional desejada:
-Experiência comprovada em mapeamento e redesenho de processos (AS-IS / TO-BE), preferencialmente em áreas administrativas
-Experiência prática em UX: entrevistas com usuários, mapeamento de jornada, wireframes, protótipos e testes de usabilidade, com portfólio que demonstre o processo
-Vivência em projetos de transformação digital ou automação, atuando junto a times de desenvolvimento em metodologia ágil
-Conhecimento de Lean e melhoria contínua: já ter participado de kaizen, VSM ou workshops de melhoria.
-Perfil de colaborador desejado:
-Foco no usuário: defende as necessidades de quem usa a solução com base em dados e evidências, não em opinião
-Pensamento analítico e visão sistêmica, enxergando o processo de ponta a ponta antes de propor a solução
-Comunicação clara e assertiva com todos os níveis hierárquicos, traduzindo necessidades de negócio em requisitos para o time de desenvolvimento
-Autonomia para estruturar temas novos, sem depender de uma área de design ou processos já existente
-Pragmatismo e mentalidade ágil: entrega o suficiente para validar a PoC e evolui a partir do feedback
-Habilidade para trabalhar em equipe de maneira multifuncional
-Curiosidade por IA e novas tecnologias, acompanhando novas formas de interação (chatbots, copilotos, agentes)
-Descrever as principais atividades que serão desenvolvidas:
-Conduzir, junto às áreas de negócio, o mapeamento de processos atuais e futuros (AS-IS / TO-BE), identificando oportunidades de digitalização, automação e IA.
-Realizar entrevistas, observação e workshops com usuários para entender dores e necessidades, traduzindo os achados em jornadas, fluxos e requisitos para o time de desenvolvimento.
-Conduzir testes de usabilidade antes e depois das entregas e acompanhar a adoção das soluções em uso, propondo melhorias.
-Participar dos ritos ágeis do time (sprints, POC Demo) e apoiar a evolução das soluções desde a PoC até a escala.
-Disseminar boas práticas de processos e UX na organização através das plataformas atuais existentes.",,ℹ️,,10,2026-11-12 11:08:02,,
 INFO_0652,task,TASK_0790,Show big processes mapped,Show that these big processes that you mapped (e.g. from X-Tower) are key deliverables.,ℹ️,,6020,2026-11-13 08:04:36,,
 INFO_0653,task,TASK_0790,Add that you are a memorist,Incorporate details about being a memorist (referencing Art of Memory) into the portfolio.,ℹ️,,6030,2026-11-13 08:04:36,,
 INFO_0654,task,TASK_0790,Show ongoing big deliverables,Show things that were big deliverables that are still active and not dead.,ℹ️,,6040,2026-11-13 08:04:36,,
@@ -379,11 +353,3 @@ INFO_0755,task,TASK_0928,Option 3: Standard Installer (Temp Admin Rights),"1. Re
 INFO_0756,task,TASK_0928,Running Scripts: Version & Startup Tips,"- Version check: AutoHotkey v2.0+ changed syntax significantly—use v2 for newer scripts (marked #Requires AutoHotkey v2.0) and v1.1 for legacy Bosch scripts.
 - Auto-start on login: Press Win + R, type shell:startup, and place a shortcut to your .ahk file in that folder.",ℹ️,Usage & Security,6620,2026-12-03 15:51:12,,
 INFO_0757,task,TASK_0928,Security Rule,"Never store or type passwords, authentication codes, or confidential secrets inside an AutoHotkey script.",ℹ️,Usage & Security,6630,2026-12-03 15:51:12,,
-INFO_0758,task,TASK_0929,https://raw.githubusercontent.com/bpmn-io/bpmn.io/99d5ea0/src/assets/img/toolkit/bpmn-js.gif,,ℹ️,,10,2026-12-03 16:25:15,,
-INFO_0759,task,TASK_0929,image.png,,ℹ️,,20,2026-12-03 16:25:20,,
-INFO_0760,task,TASK_0929,Por perfil de usuário,,ℹ️,,30,2026-12-03 16:26:32,,
-INFO_0761,task,TASK_0929,"Add a button to check the quotes if they are really on the interviews (in the open coding, axial coding and selective coding)",,ℹ️,,40,2026-12-03 17:01:46,,
-INFO_0762,task,TASK_0929,"In the open coding, we should not consider all",,ℹ️,,50,2026-12-03 17:02:17,,
-INFO_0763,task,TASK_0929,open coding,,ℹ️,,60,2026-12-03 17:25:53,,
-INFO_0764,task,TASK_0929,"Criar filtros: por pessoa, por perfil",,ℹ️,,70,2026-12-03 17:27:47,,
-INFO_0765,task,TASK_0929,fluxo,,ℹ️,,80,2026-12-03 17:42:54,,
