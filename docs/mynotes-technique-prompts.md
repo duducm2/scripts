@@ -55,15 +55,14 @@ Adjust in [`env.ahk`](../env.ahk) if your layout differs.
 | File                                       | Role (short)                                                             |
 | ------------------------------------------ | ------------------------------------------------------------------------ |
 | `story-prompt.txt`                         | Creating mnemonic stories                                                |
-| `video-transcription-prompt.txt`           | YouTube transcript workflow                                              |
-| `concept-curation-prompt.txt`              | Curate knowledge atoms from long transcripts/text (before story)         |
+| `video-transcription-prompt.txt`           | Transcribe YouTube video & output curated knowledge atoms                |
 | `story-reduction-prompt.txt`               | Story reduction                                                          |
 | `punctual-beast-append-prompt.txt`         | Append isolated beasts or small punctual batches into open streets       |
 | `image-background-preservation-prompt.txt` | Preserve the locked background while adding mnemonic foreground elements |
 
 Registration lives in [`assets/data/prompts.ini`](../assets/data/prompts.ini): each technique row uses `Source=technique` and `FilePath=<basename>`. The Utility Shortcuts Prompts view loads the file **at paste time** via `PromptData_ReadBody()` in [`Utils/prompt_data.ahk`](../Utils/prompt_data.ahk). Add/edit/delete of metadata is done in the Prompts ListView (Insert / E / Delete); the `.txt` file is never deleted.
 
-Pack prompts (`story-prompt`, `story-reduction-prompt`, `plan-prompt`) also use `ExpectsDataOutput` / `DataOutputFormat` so AIB delivery is **file** or **code**. `concept-curation-prompt.txt` is seeded as **code** (one grab-able fence). See [`prompt-data-output-and-finance-packs.md`](prompt-data-output-and-finance-packs.md).
+Pack prompts (`story-prompt`, `story-reduction-prompt`, `plan-prompt`) also use `ExpectsDataOutput` / `DataOutputFormat` so AIB delivery is **file** or **code**. `video-transcription-prompt.txt` is seeded as **code** (one grab-able fence). See [`prompt-data-output-and-finance-packs.md`](prompt-data-output-and-finance-packs.md).
 
 Before pasting from Utility Shortcuts → Prompts, a 3s banner appears **immediately** after you pick a prompt (before context attach): **[Y]** paste stripped and send Enter, **[Esc]** paste stripped (default), or **[H]** include human reminders (below `---`). After any choice, a **Loading Indication** (`PromptPaste_Busy*`) stays visible while context is resolved/attached, the prompt is pasted/assembled, and (for **[Y]**) while waiting to send, submitting, and confirming generation. The bar pauses for the context-file picker modal. **[Y]** auto-send is capped at **10s** total; reserves the last ~4s to focus the companion composer and submit (same readiness checks as dictation/D2C), then confirms generation started via the stop button. Shift-keys composer strip still uses `ReplaceComposerWithStrippedReminders`.
 
