@@ -143,13 +143,15 @@ D2C_ProbeCompanionHasStop(hwnd, companion) {
     return false
 }
 
-; Self-chat names: "eu (" plus fast-typing neighbors (dropped space, extra letter, wrong bracket).
+; Self-chat names: "@eduardoassis" and legacy "eu (" plus fast-typing neighbors (dropped space, extra letter, wrong bracket).
 D2C_WhatsAppIsSelfContact(contact) {
     compact := StrLower(Trim(contact))
     compact := RegExReplace(compact, "\s+")
     if (compact = "")
         return false
     aliases := Map(
+        "@eduardoassis", true,
+        "eduardoassis", true,
         "eu(", true,
         "eu", true,
         "e(", true,

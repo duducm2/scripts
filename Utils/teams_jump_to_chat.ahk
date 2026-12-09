@@ -576,26 +576,26 @@ TeamsJump_EnsureGoToFocused(hwndTeams, gotoAlreadyOpen := false, attempts := 4) 
             try {
                 searchEl.SetFocus()
                 Sleep 120
-                if (TeamsJump_ReadFocus().isGoTo)
+                if (TeamsJump_ReadFocus().isNamedSearch)
                     return true
             } catch {
             }
             try {
                 searchEl.Click()
                 Sleep 120
-                if (TeamsJump_ReadFocus().isGoTo)
+                if (TeamsJump_ReadFocus().isNamedSearch)
                     return true
             } catch {
             }
         }
     }
-    return TeamsJump_ReadFocus().isGoTo
+    return TeamsJump_ReadFocus().isNamedSearch
 }
 
 TeamsJump_ReadFocusedOrSearchValue(hwndTeams) {
     try {
         fe := UIA.GetFocusedElement()
-        if (fe) {
+        if (fe && TeamsJump_IsSearchOrGoToElement(fe)) {
             v := ""
             try v := fe.Value
             catch {
@@ -622,41 +622,48 @@ TeamsJump_ReadFocusedOrSearchValue(hwndTeams) {
 
 TeamsJump_WriteSearchText(hwndTeams, contact) {
     targetLow := StrLower(Trim(contact))
+    lastVal := ""
     loop 3 {
-        if (A_Index > 1) {
+        if (!WinActive("ahk_id " hwndTeams)) {
+            if (!TeamsJump_ActivateWindowWithRetry(hwndTeams, 2, 250)) {
+                Sleep 100
+                continue
+            }
+        }
+        if (A_Index > 1 || !TeamsJump_ReadFocus().isNamedSearch) {
             if (!TeamsJump_EnsureGoToFocused(hwndTeams, false, 2))
                 return false
         }
+        Send "{LWin Up}{RWin Up}{LAlt Up}{RAlt Up}{LShift Up}{RShift Up}"
+        Sleep 60
         Send "^a"
-        Sleep 40
+        Sleep 50
         if (A_Index = 1) {
+            if (A_Clipboard != contact) {
+                A_Clipboard := contact
+                ClipWait(1)
+            }
             Send "^v"
         } else {
             Send "{BackSpace}"
-            Sleep 40
-            SendText(contact)
-        }
-        Sleep 140
-        val := StrLower(Trim(TeamsJump_ReadFocusedOrSearchValue(hwndTeams)))
-        if (val != "" && InStr(val, targetLow))
-            return true
-        if (A_Index = 2) {
+            Sleep 50
+            oldKeyDelay := A_KeyDelay
             try {
-                root := TeamsJump_AttachUiaRoot(hwndTeams)
-                el := TeamsJump_FindSearchElement(root)
-                if (el) {
-                    el.SetFocus()
-                    Sleep 80
-                    el.Value := contact
-                    Sleep 100
-                    val := StrLower(Trim(TeamsJump_ReadFocusedOrSearchValue(hwndTeams)))
-                    if (val != "" && InStr(val, targetLow))
-                        return true
-                }
-            } catch {
+                SetKeyDelay 10, 10
+                SendText(contact)
+            } finally {
+                SetKeyDelay oldKeyDelay, 0
             }
         }
+        deadline := A_TickCount + 400
+        while (A_TickCount < deadline) {
+            lastVal := StrLower(Trim(TeamsJump_ReadFocusedOrSearchValue(hwndTeams)))
+            if (lastVal != "" && InStr(lastVal, targetLow))
+                return true
+            Sleep 60
+        }
     }
+    TeamsJump_DebugLog("WriteSearchText failed: val='" . lastVal . "' isNamedSearch=" . (TeamsJump_ReadFocus().isNamedSearch ? "1" : "0"))
     return false
 }
 

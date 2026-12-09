@@ -457,7 +457,8 @@ Teams_SharePollTick() {
         return
     shareBtn.Invoke()
 
-    g_TeamsSharePollState := { root: root, texts: windowListTexts, prev: prev, hwndTeams: hwndTeams, deadline: A_TickCount + 1500 }
+    g_TeamsSharePollState := { root: root, texts: windowListTexts, prev: prev, hwndTeams: hwndTeams, deadline: A_TickCount +
+        1500 }
     SetTimer(Teams_SharePollTick, 80)
 }
 
@@ -968,7 +969,7 @@ WhatsApp_RunCdpJumpNow(job) {
         StandardLoadingBar_Hide(0)
     }
     WhatsApp_DebugLog("ChatCDP_Jump done ok=" . (res.ok ? "1" : "0") . " err=" . res.error .
-        " elapsedMs=" . (A_TickCount - tJump) . " totalMs=" . (A_TickCount - job.startedAt))
+    " elapsedMs=" . (A_TickCount - tJump) . " totalMs=" . (A_TickCount - job.startedAt))
     if (res.ok) {
         if (job.isSelf)
             ShowCenteredOverlay_Utils("✅ Message sent in WhatsApp (CDP)", 1500, BANNER_ACCENT_SUCCESS)
@@ -1000,7 +1001,7 @@ WhatsApp_StartPendingJump(contact, isSelf, clipText, filePaths, tempFiles, initi
     if (!tabOpen)
         ChatCDP_EnsureAppOpenAsync("whatsapp")
     StandardLoadingBar_Show(WhatsApp_PendingBannerText(g_WhatsAppPendingJump, 0),
-        BANNER_ACCENT_INTERMEDIATE, { passive: true, noActivate: true, maxDurationMs: 130000 })
+    BANNER_ACCENT_INTERMEDIATE, { passive: true, noActivate: true, maxDurationMs: 130000 })
     g_WhatsAppPendingJumpTimer := WhatsApp_PollPendingJump
     SetTimer(g_WhatsAppPendingJumpTimer, 700)
 }
@@ -1018,7 +1019,7 @@ WhatsApp_PollPendingJump() {
     try {
         elapsedSec := Max(0, Round((A_TickCount - job.startedAt) / 1000))
         StandardLoadingBar_Show(WhatsApp_PendingBannerText(job, elapsedSec),
-            BANNER_ACCENT_INTERMEDIATE, { passive: true, noActivate: true, maxDurationMs: 130000 })
+        BANNER_ACCENT_INTERMEDIATE, { passive: true, noActivate: true, maxDurationMs: 130000 })
 
         st := ChatCDP_WhatsAppReady(2500)
         if (!IsObject(g_WhatsAppPendingJump) || g_WhatsAppPendingJump != job)
@@ -1096,7 +1097,7 @@ WhatsApp_ExecuteJump(contact) {
 
         readyState := ChatCDP_WhatsAppReady(2500)
         WhatsApp_DebugLog("Ready check ok=" . (readyState.ok ? "1" : "0") . " ready=" . (readyState.ready ? "1" : "0") .
-            " stage=" . readyState.stage . (readyState.error != "" ? " err=" . readyState.error : ""))
+        " stage=" . readyState.stage . (readyState.error != "" ? " err=" . readyState.error : ""))
         if (readyState.authRequired) {
             WhatsApp_CleanupTempFiles(tempFiles)
             StandardLoadingBar_Hide(0)
