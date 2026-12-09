@@ -697,8 +697,8 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
             Sleep 50
             oldKeyDelay := A_KeyDelay
             try {
-                SetKeyDelay 10, 10
-                SendText(contact)
+                SetKeyDelay 15, 15
+                SendEvent("{Text}" . contact)
             } finally {
                 SetKeyDelay oldKeyDelay, 0
             }
