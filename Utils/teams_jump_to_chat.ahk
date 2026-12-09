@@ -706,8 +706,11 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
         deadline := A_TickCount + 400
         while (A_TickCount < deadline) {
             lastVal := StrLower(Trim(TeamsJump_ReadFocusedOrSearchValue(hwndTeams)))
-            if (lastVal != "" && InStr(lastVal, targetLow))
+            if (lastVal != "" && InStr(lastVal, targetLow)) {
+                ; Let Teams' search dropdown debounce/refresh with the newly entered query before Gate 4 scans it.
+                Sleep 250
                 return true
+            }
             Sleep 60
         }
     }
