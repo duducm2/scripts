@@ -44,10 +44,6 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⏳ Remember that you have saved your LinkedIn profile to open to work
 
-⚡ I need to add more pictures to the X tower deliverable in my portfolio
-
-⚡ Subscribe to Elton opening
-
 ### Alumni Unicamp
 
 ⏳ You can get in touch with people directly through this page and check if the companies have job openings
