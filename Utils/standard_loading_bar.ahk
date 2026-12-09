@@ -53,6 +53,8 @@ global g_StandardLoadingBarForceHideTimerArmed := false
 global STANDARD_LOADING_BAR_FORCE_HIDE_MS := 5000
 global STANDARD_LOADING_BAR_DEFAULT_MAX_MS := 30000
 global g_StandardLoadingBarGen := 0
+global g_StandardLoadingBarPreviewGui := 0
+global g_StandardLoadingBarPreviewState := ""
 
 ; Return work area { left, top, right, bottom } for the monitor containing hwnd, or "" on failure.
 GetWorkAreaForWindow_StandardBar(hwnd) {
@@ -185,6 +187,9 @@ StandardLoadingBar_RepositionToActiveMonitor() {
             DllCall("SetWindowPos", "Ptr", hwnd, "Ptr", 0, "Int", guiX, "Int", guiY, "Int", 0, "Int", 0, "UInt", 0x0015
             )
     } catch {
+    }
+    try StandardLoadingBar_RepositionPreviewContainer()
+    catch {
     }
 }
 
@@ -563,6 +568,9 @@ StandardLoadingBar_Hide(delayMs := 0) {
         g_StandardLoadingBarHideTimerArmed := false
         StandardLoadingBar_StopActiveMonitorTracking()
         StandardLoadingBar_StopTimedProgress()
+        try StandardLoadingBar_DestroyPreviewContainer()
+        catch {
+        }
         if (g_StandardLoadingBarIsKeysOverlay) {
             StandardLoadingBar_CloseKeysOverlay()
             return
@@ -628,6 +636,9 @@ StandardLoadingBar_CloseKeysOverlay() {
     global g_StandardLoadingBarKeysEscapeActive, g_OnEscapePressed, g_StandardLoadingBarKeysEscapeUserCb
     StandardLoadingBar_CancelHideTimers()
     g_StandardLoadingBarIsKeysOverlay := false
+    try StandardLoadingBar_DestroyPreviewContainer()
+    catch {
+    }
     StandardLoadingBar_StopKeysSelectionPoll()
     hadEscStack := g_StandardLoadingBarKeysEscapeActive
     g_StandardLoadingBarKeysEscapeActive := false
@@ -1184,13 +1195,16 @@ StandardLoadingBar_KeyWrapper(key, cb, *) {
     if RegExMatch(key, "i)^Numpad([0-9])$", &numpadDigit) && UtilityShortcuts_ShouldSwallowOpenerKey(numpadDigit[1])
         return
     ; Run callback first so it can close the overlay (avoids destroying GUI from hotkey context before callback runs).
+    cbResult := ""
     if (cb) {
         try {
-            cb.Call()
+            cbResult := cb.Call()
         }
         catch {
         }
     }
+    if (cbResult = "KEEP_OPEN")
+        return
     ; Callback may have closed the keys overlay and started a loading bar — do not destroy the replacement GUI.
     if (g_StandardLoadingBarIsKeysOverlay)
         StandardLoadingBar_CloseKeysOverlay()
@@ -2462,4 +2476,263 @@ ShowCopiedResponse_ArmDismissKeys() {
     try HotIf()
     catch {
     }
+}
+
+; =============================================================================
+; Keys Overlay Timeout Pause & Secondary Dictation Preview Container
+; =============================================================================
+
+; Stop the auto-submit / auto-dismiss countdown and progress bar while keeping all keys active.
+StandardLoadingBar_PauseKeysTimeout(newState := "") {
+    global g_StandardLoadingBarIsKeysOverlay, g_StandardLoadingBarKeysTimeoutTimer
+    global g_StandardLoadingBarKeysTimeoutCb, g_StandardLoadingBarGui
+    if (!g_StandardLoadingBarIsKeysOverlay)
+        return false
+    if (IsObject(g_StandardLoadingBarKeysTimeoutTimer)) {
+        try SetTimer(g_StandardLoadingBarKeysTimeoutTimer, 0)
+        catch {
+        }
+    }
+    g_StandardLoadingBarKeysTimeoutTimer := ""
+    g_StandardLoadingBarKeysTimeoutCb := ""
+    StandardLoadingBar_StopTimedProgress()
+    StandardLoadingBar_CancelHideTimers()
+    StandardLoadingBar_SetProgressValue(0)
+    if (newState != "" && IsObject(g_StandardLoadingBarGui)) {
+        try {
+            if (g_StandardLoadingBarGui.Controls.Length >= 1)
+                g_StandardLoadingBarGui.Controls[1].Text := newState
+        } catch {
+        }
+    }
+    return true
+}
+
+StandardLoadingBar_TruncatePreviewText(text, maxChars := 240, &isTruncated := false) {
+    isTruncated := false
+    trimmed := Trim(text, " `t`r`n")
+    if (trimmed = "")
+        return ""
+    compact := RegExReplace(trimmed, "\s+", " ")
+    if (StrLen(compact) <= maxChars)
+        return compact
+    isTruncated := true
+    cut := SubStr(compact, 1, maxChars)
+    lastSpace := InStr(cut, " ", , -1)
+    if (lastSpace > Floor(maxChars * 0.6))
+        cut := SubStr(cut, 1, lastSpace - 1)
+    return RTrim(cut) . "..."
+}
+
+StandardLoadingBar_MeasureWrappedTextHeight(text, widthPx, fontSize := 14, fontName := "Segoe UI") {
+    measureGui := Gui("-Caption +ToolWindow -DPIScale")
+    measureGui.MarginX := 0
+    measureGui.MarginY := 0
+    measureGui.SetFont("s" . fontSize, fontName)
+    ctrl := measureGui.Add("Text", "w" . widthPx . " Wrap", text)
+    measureGui.Show("AutoSize Hide")
+    ctrl.GetPos(, , , &textH)
+    measureGui.Destroy()
+    return textH
+}
+
+StandardLoadingBar_DestroyPreviewContainer() {
+    global g_StandardLoadingBarPreviewGui, g_StandardLoadingBarPreviewState
+    guiObj := g_StandardLoadingBarPreviewGui
+    g_StandardLoadingBarPreviewGui := 0
+    g_StandardLoadingBarPreviewState := ""
+    if (IsObject(guiObj)) {
+        hwnd := 0
+        try hwnd := Integer(guiObj.Hwnd)
+        catch {
+            hwnd := 0
+        }
+        if (hwnd)
+            StandardLoadingBar_ForceDestroyHwnd(hwnd)
+        try guiObj.Destroy()
+        catch {
+        }
+    }
+}
+
+StandardLoadingBar_ShowPreviewContainer(fullText, options := "") {
+    global g_StandardLoadingBarPreviewState
+    truncateChars := (options && options.HasProp("truncateChars")) ? Integer(options.truncateChars) : 240
+    noActivate := (options && options.HasProp("noActivate")) ? !!options.noActivate : true
+    expanded := (options && options.HasProp("expanded")) ? !!options.expanded : false
+    g_StandardLoadingBarPreviewState := {
+        fullText: fullText,
+        truncateChars: truncateChars,
+        noActivate: noActivate,
+        expanded: expanded
+    }
+    return StandardLoadingBar_RenderPreviewContainer()
+}
+
+StandardLoadingBar_ExpandPreviewContainer() {
+    global g_StandardLoadingBarPreviewState
+    if (!IsObject(g_StandardLoadingBarPreviewState))
+        return false
+    g_StandardLoadingBarPreviewState.expanded := true
+    return StandardLoadingBar_RenderPreviewContainer()
+}
+
+StandardLoadingBar_RepositionPreviewContainer() {
+    global g_StandardLoadingBarPreviewGui, g_StandardLoadingBarPreviewState
+    if (!IsObject(g_StandardLoadingBarPreviewGui) || !IsObject(g_StandardLoadingBarPreviewState))
+        return false
+    return StandardLoadingBar_RenderPreviewContainer()
+}
+
+StandardLoadingBar_RenderPreviewContainer() {
+    global g_StandardLoadingBarGui, g_StandardLoadingBarBorderGui
+    global g_StandardLoadingBarPreviewGui, g_StandardLoadingBarPreviewState
+    if (!IsObject(g_StandardLoadingBarGui) || !IsObject(g_StandardLoadingBarPreviewState))
+        return false
+
+    state := g_StandardLoadingBarPreviewState
+    ; Destroy previous preview GUI before creating the updated one.
+    oldGui := g_StandardLoadingBarPreviewGui
+    g_StandardLoadingBarPreviewGui := 0
+    if (IsObject(oldGui)) {
+        oldHwnd := 0
+        try oldHwnd := Integer(oldGui.Hwnd)
+        catch {
+            oldHwnd := 0
+        }
+        if (oldHwnd)
+            StandardLoadingBar_ForceDestroyHwnd(oldHwnd)
+        try oldGui.Destroy()
+        catch {
+        }
+    }
+
+    try {
+        g_StandardLoadingBarGui.GetPos(&barX, &barY, &barW, &barH)
+    } catch {
+        return false
+    }
+
+    borderWidth := 6
+    if (IsObject(g_StandardLoadingBarBorderGui)) {
+        try {
+            g_StandardLoadingBarBorderGui.GetPos(&outerX, &outerY, &outerW, &outerH)
+        } catch {
+            outerX := barX - borderWidth
+            outerY := barY - borderWidth
+            outerW := barW + 2 * borderWidth
+            outerH := barH + 2 * borderWidth
+        }
+    } else {
+        outerX := barX - borderWidth
+        outerY := barY - borderWidth
+        outerW := barW + 2 * borderWidth
+        outerH := barH + 2 * borderWidth
+    }
+
+    workArea := GetWorkAreaForWindow_StandardBar(g_StandardLoadingBarGui.Hwnd)
+    if (workArea != "") {
+        ml := workArea.left
+        mt := workArea.top
+        mr := workArea.right
+        mb := workArea.bottom
+    } else {
+        GetActiveMonitorWorkArea_StandardBar(&ml, &mt, &mr, &mb)
+    }
+
+    gap := 10
+    previewX := outerX
+    previewY := outerY + outerH + gap
+    if (previewX < ml)
+        previewX := ml
+    if (previewX + outerW > mr)
+        outerW := Max(240, mr - previewX)
+
+    innerW := Max(200, outerW - 2 * borderWidth)
+    padX := 18
+    padY := 12
+    contentW := Max(160, innerW - 2 * padX)
+
+    rawText := state.fullText
+    trimmed := Trim(rawText, " `t`r`n")
+    charCount := StrLen(trimmed)
+
+    isTruncated := false
+    if (state.expanded) {
+        displayText := (trimmed != "") ? trimmed : "(No dictated text in clipboard)"
+        headerText := "🎙 DICTATED TEXT — FULL VIEW (TIMER PAUSED  •  " . charCount . " chars)"
+    } else {
+        if (trimmed = "") {
+            displayText := "(No dictated text in clipboard)"
+            headerText := "🎙 DICTATED TEXT  •  [X] Pause Timer"
+        } else {
+            displayText := StandardLoadingBar_TruncatePreviewText(trimmed, state.truncateChars, &isTruncated)
+            headerText := isTruncated
+                ? ("🎙 DICTATED TEXT  •  [X] Expand & Pause (" . charCount . " chars)")
+                : ("🎙 DICTATED TEXT  •  [X] Pause Timer (" . charCount . " chars)")
+        }
+    }
+
+    guiOpt := "+AlwaysOnTop -Caption +ToolWindow -DPIScale"
+    if (state.noActivate)
+        guiOpt .= " +E0x08000000"
+    previewGui := Gui(guiOpt)
+    ; High-contrast light card (#F8FAFC) framed by a vivid blue border (#0284C7).
+    previewGui.BackColor := "0284C7"
+    previewGui.MarginX := 0
+    previewGui.MarginY := 0
+
+    headerH := 24
+    headerGap := 6
+    bodyColor := (trimmed = "") ? "475569" : "0F172A"
+    bodyFontSize := state.expanded ? 14 : 15
+
+    availOuterH := Max(120, mb - previewY - 16)
+    availInnerH := availOuterH - 2 * borderWidth
+    maxBodyH := Max(60, availInnerH - 2 * padY - headerH - headerGap)
+
+    measuredH := StandardLoadingBar_MeasureWrappedTextHeight(displayText, contentW, bodyFontSize, "Segoe UI")
+    useScroll := false
+    if (state.expanded) {
+        bodyH := Max(70, Min(measuredH + 14, maxBodyH))
+        useScroll := (measuredH + 14 > maxBodyH)
+    } else {
+        bodyH := Max(28, Min(measuredH + 4, maxBodyH))
+    }
+
+    innerH := padY + headerH + headerGap + bodyH + padY
+    outerH := innerH + 2 * borderWidth
+
+    ; Inner high-contrast background panel
+    previewGui.Add("Text", "x" . borderWidth . " y" . borderWidth . " w" . innerW . " h" . innerH . " BackgroundF8FAFC", " ")
+
+    ; Header strip
+    previewGui.SetFont("s11 Bold c0284C7", "Segoe UI")
+    previewGui.Add("Text", "x" . (borderWidth + padX) . " y" . (borderWidth + padY) . " w" . contentW . " h" . headerH . " BackgroundF8FAFC", headerText)
+
+    ; Body content
+    bodyY := borderWidth + padY + headerH + headerGap
+    if (state.expanded) {
+        previewGui.SetFont("s" . bodyFontSize . " Norm c" . bodyColor, "Segoe UI")
+        editOpts := "x" . (borderWidth + padX) . " y" . bodyY . " w" . contentW . " h" . bodyH
+            . " +ReadOnly +Multi -WantReturn -E0x200 BackgroundF8FAFC"
+        if (useScroll)
+            editOpts .= " +VScroll"
+        editCtrl := previewGui.Add("Edit", editOpts, displayText)
+    } else {
+        previewGui.SetFont("s" . bodyFontSize . " Norm c" . bodyColor, "Segoe UI")
+        previewGui.Add("Text", "x" . (borderWidth + padX) . " y" . bodyY . " w" . contentW . " h" . bodyH . " Wrap BackgroundF8FAFC", displayText)
+    }
+
+    previewGui.Show("x" . previewX . " y" . previewY . " w" . outerW . " h" . outerH . " NA")
+    try StandardLoadingBar_RememberHwnd(previewGui.Hwnd)
+    catch {
+    }
+    try {
+        if (previewGui.Hwnd)
+            DllCall("SetWindowPos", "Ptr", previewGui.Hwnd, "Ptr", 0, "Int", previewX, "Int", previewY, "Int", 0, "Int", 0, "UInt", 0x0015)
+    } catch {
+    }
+    g_StandardLoadingBarPreviewGui := previewGui
+    return true
 }
