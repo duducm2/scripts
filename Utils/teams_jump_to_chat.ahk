@@ -549,25 +549,39 @@ TeamsJump_EnsureGoToFocused(hwndTeams, gotoAlreadyOpen := false, attempts := 4) 
         return false
     if (gotoAlreadyOpen && WinActive("ahk_id " hwndTeams) && TeamsJump_ReadFocus().isNamedSearch)
         return true
+
+    ; Gate 3a: Wait briefly for Teams WebView2 search element to be discoverable after activation/restore.
+    searchReadyDeadline := A_TickCount + 1200
+    while (A_TickCount < searchReadyDeadline) {
+        rootCheck := TeamsJump_AttachUiaRoot(hwndTeams)
+        if (TeamsJump_FindSearchElement(rootCheck))
+            break
+        Sleep 80
+    }
+
     loop attempts {
         if (!WinActive("ahk_id " hwndTeams)) {
             if (!TeamsJump_ActivateWindowWithRetry(hwndTeams, 2, 300)) {
                 Sleep 150
                 continue
             }
+            Sleep 80
         }
         cur := TeamsJump_ReadFocus()
         if (cur.isNamedSearch)
             return true
         Send "{LWin Up}{RWin Up}{LAlt Up}{RAlt Up}{LShift Up}{RShift Up}"
+        Sleep 40
         for key in ["^g", "^e"] {
+            if (!WinActive("ahk_id " hwndTeams))
+                break
             Send key
-            deadline := A_TickCount + 550
+            deadline := A_TickCount + 650
             while (A_TickCount < deadline) {
                 cur := TeamsJump_ReadFocus()
                 if (cur.isNamedSearch)
                     return true
-                Sleep 90
+                Sleep 80
             }
         }
         root := TeamsJump_AttachUiaRoot(hwndTeams)
@@ -575,21 +589,55 @@ TeamsJump_EnsureGoToFocused(hwndTeams, gotoAlreadyOpen := false, attempts := 4) 
         if (searchEl) {
             try {
                 searchEl.SetFocus()
-                Sleep 120
-                if (TeamsJump_ReadFocus().isNamedSearch)
-                    return true
+                deadline := A_TickCount + 250
+                while (A_TickCount < deadline) {
+                    if (TeamsJump_ReadFocus().isNamedSearch)
+                        return true
+                    Sleep 60
+                }
             } catch {
             }
             try {
-                searchEl.Click()
-                Sleep 120
-                if (TeamsJump_ReadFocus().isNamedSearch)
-                    return true
+                searchEl.Click("left")
+                deadline := A_TickCount + 250
+                while (A_TickCount < deadline) {
+                    if (TeamsJump_ReadFocus().isNamedSearch)
+                        return true
+                    Sleep 60
+                }
+            } catch {
+            }
+            ; Physical screen-coordinate click fallback when UIA SetFocus/Click is ignored by WebView2.
+            try {
+                if (!WinActive("ahk_id " hwndTeams))
+                    WinActivate("ahk_id " hwndTeams)
+                rect := searchEl.BoundingRectangle
+                if (WinActive("ahk_id " hwndTeams) && IsObject(rect) && (rect.r > rect.l) && (rect.b > rect.t)) {
+                    cx := Round((rect.l + rect.r) / 2)
+                    cy := Round((rect.t + rect.b) / 2)
+                    prevMode := A_CoordModeMouse
+                    CoordMode("Mouse", "Screen")
+                    try {
+                        Click(cx, cy)
+                    } finally {
+                        CoordMode("Mouse", prevMode)
+                    }
+                    deadline := A_TickCount + 300
+                    while (A_TickCount < deadline) {
+                        if (TeamsJump_ReadFocus().isNamedSearch)
+                            return true
+                        Sleep 60
+                    }
+                }
             } catch {
             }
         }
+        Sleep 120
     }
-    return TeamsJump_ReadFocus().isNamedSearch
+    cur := TeamsJump_ReadFocus()
+    TeamsJump_DebugLog("EnsureGoToFocused failed: active=" . (WinActive("ahk_id " hwndTeams) ? "1" : "0") .
+        " isGoTo=" . (cur.isGoTo ? "1" : "0") . " isNamedSearch=" . (cur.isNamedSearch ? "1" : "0"))
+    return cur.isNamedSearch
 }
 
 TeamsJump_ReadFocusedOrSearchValue(hwndTeams) {
