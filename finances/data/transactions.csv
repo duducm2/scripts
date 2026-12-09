@@ -431,3 +431,7 @@ TX438,2026-12-05,Transfer to short-term account,"1273,00",transfer,,ACC_MERCADOP
 TX439,2026-12-05,Restaurant lunch with husband,"45,00",card_expense,CAT_LAZER,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX440,2026-12-06,items for my new house,"145,38",card_expense,CAT_NEWHOUSE,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX441,2026-12-06,toll booth,"50,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX442,2026-12-08,Received from husband,"50,00",income,CAT_PRESENTE,ACC_MERCADOP,,,1,1,,0
+TX443,2026-12-08,Subscription to online grocery store,"10,00",card_expense,CAT_SUBSCRIP,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX444,2026-12-08,Electrical equipment for new house maintenance,"148,30",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
+TX445,2026-12-08,McDonald's,"87,80",card_expense,CAT_ALIMENTA,ACC_MERCADOP,CARD_MP,,1,1,,0
