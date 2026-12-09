@@ -917,6 +917,55 @@ TeamsJump_ClickItemAndVerify(hwndTeams, item, firstTok := "", initialTitle := ""
     return false
 }
 
+; Gate 4 helper: Wait until Teams' search dropdown shows at least one non-action result row below the search box.
+TeamsJump_WaitForSearchDropdownReady(hwndTeams, timeoutMs := 1800) {
+    if (!hwndTeams)
+        return false
+    root := TeamsJump_AttachUiaRoot(hwndTeams)
+    if (!root)
+        return false
+    searchRect := 0
+    try {
+        searchEl := TeamsJump_FindSearchElement(root)
+        if (searchEl)
+            searchRect := searchEl.BoundingRectangle
+    } catch {
+        searchRect := 0
+    }
+    deadline := A_TickCount + timeoutMs
+    while (A_TickCount < deadline) {
+        for ct in ["Option", "ListItem", "MenuItem"] {
+            try {
+                items := root.FindAll({ ControlType: ct })
+                for item in items {
+                    try {
+                        if (item.IsOffscreen)
+                            continue
+                    } catch {
+                    }
+                    if (IsObject(searchRect)) {
+                        try {
+                            ir := item.BoundingRectangle
+                            if (!IsObject(ir) || (ir.r <= ir.l) || (ir.b <= ir.t)
+                                || ir.t < (searchRect.b - 6) || ir.t > (searchRect.b + 520)
+                                || ir.l > (searchRect.r + 120) || ir.r < (searchRect.l - 120))
+                                continue
+                        } catch {
+                            continue
+                        }
+                    }
+                    nm := TeamsJump_NormalizeForMatch(TeamsJump_GetCandidateText(item))
+                    if (nm != "" && !TeamsJump_IsSearchActionRow(nm))
+                        return true
+                }
+            } catch {
+            }
+        }
+        Sleep 80
+    }
+    return false
+}
+
 ; Gate 4: Wait for search results to populate and click/invoke the matching contact item.
 TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle := "") {
     if (!hwndTeams || Trim(contact) = "")
@@ -1194,26 +1243,19 @@ TeamsJumpToChat(contact, backgroundOnly := false, forceColdStart := false) {
             return false
         }
 
-        ; Gate 4: Wait for matching contact result to appear and invoke/click it; Down+Enter fallback if UIA misses.
-        selected := TeamsJump_SelectSearchResult(hwndTeams, contact, teamsWasClosed ? 6000 : 3500, initialTitle)
-        if (!selected) {
-            if (!WinActive("ahk_id " hwndTeams)) {
-                try WinActivate("ahk_id " hwndTeams)
-                catch {
-                }
-                Sleep 50
-            }
-            if (WinActive("ahk_id " hwndTeams)) {
-                if (TeamsJump_ReadFocus().isGoTo) {
-                    TeamsJump_DebugLog("Gate 4 fallback: sending Down+Enter")
-                    Send "{Down}"
-                    Sleep 120
-                    Send "{Enter}"
-                } else if (!TeamsJump_FindComposer(hwndTeams) || !TeamsJump_IsChatNavigated(hwndTeams, "", initialTitle)) {
-                    TeamsJump_DebugLog("Gate 4 fallback: sending Enter on focused result")
-                    Send "{Enter}"
-                }
-            }
+        ; Gate 4: Wait for search dropdown results to populate, then run the in-house Alt+1 sequence (Down, Down, Enter).
+        dropdownReady := TeamsJump_WaitForSearchDropdownReady(hwndTeams, teamsWasClosed ? 3000 : 1800)
+        TeamsJump_DebugLog("Gate 4 dropdownReady=" . (dropdownReady ? "1" : "0") . " contact=" . contact)
+        if (!WinActive("ahk_id " hwndTeams))
+            TeamsJump_ActivateWindowWithRetry(hwndTeams, 2, 250)
+        selected := false
+        if (WinActive("ahk_id " hwndTeams)) {
+            Send "{Down}"
+            Sleep 100
+            Send "{Down}"
+            Sleep 100
+            Send "{Enter}"
+            selected := true
         }
 
         ; Gate 5: Confirm navigation landed in the chat before returning or restoring focus.
