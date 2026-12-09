@@ -714,7 +714,7 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
             lastVal := StrLower(Trim(TeamsJump_ReadFocusedOrSearchValue(hwndTeams, &cachedSearchEl)))
             if (lastVal != "" && InStr(lastVal, targetLow)) {
                 ; Let Teams' search dropdown debounce/refresh with the newly entered query before Gate 4 scans it.
-                Sleep 250
+                Sleep 350
                 return true
             }
             Sleep 50
@@ -761,11 +761,51 @@ TeamsJump_GetCandidateText(item) {
 TeamsJump_IsSearchActionRow(normText) {
     if (normText = "")
         return true
-    for prefix in ["search for ", "pesquisar ", "buscar ", "see all results", "ver todos os resultados", "press enter"] {
-        if (InStr(normText, prefix) = 1 || InStr(normText, prefix))
+    for prefix in [
+        "search for ", "pesquisar ", "buscar ",
+        "see all results", "ver todos os resultados",
+        "show all", "all results", "todos os resultados",
+        "press enter", "look for ", "procurar "
+    ] {
+        if (InStr(normText, prefix))
             return true
     }
+    if (normText = "messages" || normText = "mensagens" || normText = "files" || normText = "arquivos")
+        return true
     return false
+}
+
+TeamsJump_ScoreCandidate(normText, normContact, tokens, firstTok) {
+    score := 0
+    if (normText = normContact)
+        score += 120
+    else if (InStr(normText, normContact . " ") = 1
+        || InStr(normText, normContact . ",") = 1
+        || InStr(normText, normContact . "(") = 1)
+        score += 100
+
+    allWordBoundary := true
+    for tok in tokens {
+        if (tok = "")
+            continue
+        esc := "\Q" . StrReplace(tok, "\E", "\E\\E\Q") . "\E"
+        if (!RegExMatch(normText, "(?:^|[^a-z0-9])" . esc . "(?:$|[^a-z0-9])")) {
+            allWordBoundary := false
+            break
+        }
+    }
+    if (allWordBoundary)
+        score += 60
+
+    if (firstTok != "" && InStr(normText, firstTok) = 1)
+        score += 25
+
+    if (!InStr(normContact, ",")) {
+        StrReplace(normText, ",", ",", , &commaCount)
+        if (commaCount >= 2 || InStr(normText, "group chat") || InStr(normText, "chat em grupo"))
+            score -= 40
+    }
+    return score
 }
 
 TeamsJump_IsChatNavigated(hwndTeams, firstTok := "", initialTitle := "", item := 0) {
@@ -828,28 +868,35 @@ TeamsJump_ClickItemAndVerify(hwndTeams, item, firstTok := "", initialTitle := ""
     ; 1. Fast UIA InvokePattern (no cursor movement)
     try {
         item.Invoke()
-        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 220))
+        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 350))
             return true
     } catch {
     }
 
     ; 2. Direct screen-coordinate Click at item center (preserving mouse position) — most reliable in WebView2
     try {
-        rect := item.BoundingRectangle
-        if (IsObject(rect) && (rect.r > rect.l) && (rect.b > rect.t)) {
-            cx := Round((rect.l + rect.r) / 2)
-            cy := Round((rect.t + rect.b) / 2)
-            prevMode := A_CoordModeMouse
-            CoordMode("Mouse", "Screen")
-            MouseGetPos(&origX, &origY)
-            try {
-                Click(cx, cy)
-                MouseMove(origX, origY, 0)
-            } finally {
-                CoordMode("Mouse", prevMode)
+        isOff := false
+        try isOff := item.IsOffscreen
+        catch {
+            isOff := true
+        }
+        if (!isOff) {
+            rect := item.BoundingRectangle
+            if (IsObject(rect) && (rect.r > rect.l) && (rect.b > rect.t)) {
+                cx := Round((rect.l + rect.r) / 2)
+                cy := Round((rect.t + rect.b) / 2)
+                prevMode := A_CoordModeMouse
+                CoordMode("Mouse", "Screen")
+                MouseGetPos(&origX, &origY)
+                try {
+                    Click(cx, cy)
+                    MouseMove(origX, origY, 0)
+                } finally {
+                    CoordMode("Mouse", prevMode)
+                }
+                if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
+                    return true
             }
-            if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
-                return true
         }
     } catch {
     }
@@ -898,9 +945,18 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle
 
     startTick := A_TickCount
     deadline := startTick + timeoutMs
+    stableText := ""
+    stableY := 0
+    stableCount := 0
     while (A_TickCount < deadline) {
         bestDropdown := 0
+        bestDropScore := -99999
+        bestDropText := ""
+        bestDropY := 999999
         bestFallback := 0
+        bestFallScore := -99999
+        bestFallText := ""
+
         for ct in ["Option", "ListItem", "MenuItem"] {
             try {
                 items := root.FindAll({ ControlType: ct })
@@ -913,16 +969,19 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle
 
                     ; Geometry check first so we don't call expensive UIA text walks on unrelated sidebar/message items.
                     inDropdown := false
+                    itemY := 999999
                     if (IsObject(searchRect)) {
                         try {
                             ir := item.BoundingRectangle
-                            if (IsObject(ir) && (ir.r > ir.l) && (ir.b > ir.t)
-                                && ir.t >= (searchRect.b - 6) && ir.t <= (searchRect.b + 520)
-                                && ir.l <= (searchRect.r + 120) && ir.r >= (searchRect.l - 120))
-                                inDropdown := true
+                            if (IsObject(ir) && (ir.r > ir.l) && (ir.b > ir.t)) {
+                                itemY := ir.t
+                                if (ir.t >= (searchRect.b - 6) && ir.t <= (searchRect.b + 520)
+                                    && ir.l <= (searchRect.r + 120) && ir.r >= (searchRect.l - 120))
+                                    inDropdown := true
+                            }
                         } catch {
                         }
-                        if (!inDropdown && (A_TickCount - startTick) < 1200)
+                        if (!inDropdown && (A_TickCount - startTick) < 2500)
                             continue
                     }
 
@@ -940,21 +999,47 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle
                     if (!allMatch)
                         continue
 
+                    sc := TeamsJump_ScoreCandidate(nm, normContact, tokens, firstTok)
                     if (inDropdown) {
-                        bestDropdown := item
-                        break 2
-                    } else if (!bestFallback) {
+                        if (sc > bestDropScore || (sc = bestDropScore && itemY < bestDropY)) {
+                            bestDropdown := item
+                            bestDropScore := sc
+                            bestDropText := nm
+                            bestDropY := itemY
+                        }
+                    } else if (sc > bestFallScore) {
                         bestFallback := item
+                        bestFallScore := sc
+                        bestFallText := nm
                     }
                 }
             } catch {
             }
         }
-        allowFallback := !IsObject(searchRect) || ((A_TickCount - startTick) >= 1200)
-        chosen := bestDropdown ? bestDropdown : (allowFallback ? bestFallback : 0)
-        if (chosen) {
-            TeamsJump_DebugLog("SelectSearchResult: matched candidate (dropdown=" . (bestDropdown ? "1" : "0") . ") contact=" . contact)
-            if (TeamsJump_ClickItemAndVerify(hwndTeams, chosen, firstTok, initialTitle))
+
+        if (bestDropdown) {
+            if (bestDropText = stableText && Abs(bestDropY - stableY) <= 6) {
+                stableCount += 1
+            } else {
+                stableText := bestDropText
+                stableY := bestDropY
+                stableCount := 1
+            }
+            ; Wait for two consecutive matching polls (anti-reflow) unless near timeout.
+            if (stableCount >= 2 || (deadline - A_TickCount) <= 350) {
+                TeamsJump_DebugLog("SelectSearchResult: matched dropdown score=" . bestDropScore .
+                    " y=" . bestDropY . " text='" . bestDropText . "' contact=" . contact)
+                if (TeamsJump_ClickItemAndVerify(hwndTeams, bestDropdown, firstTok, initialTitle))
+                    return true
+                stableCount := 0
+            } else {
+                Sleep 140
+                continue
+            }
+        } else if (bestFallback && (!IsObject(searchRect) || (A_TickCount - startTick) >= 2500)) {
+            TeamsJump_DebugLog("SelectSearchResult: matched fallback score=" . bestFallScore .
+                " text='" . bestFallText . "' contact=" . contact)
+            if (TeamsJump_ClickItemAndVerify(hwndTeams, bestFallback, firstTok, initialTitle))
                 return true
         }
         Sleep 80
