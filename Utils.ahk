@@ -398,7 +398,7 @@ catch {
 ; [Utils module] Print Screen chime, global Escape hotkey -> Utils\print_screen_escape.ahk
 #include %A_ScriptDir%\Utils\print_screen_escape.ahk
 
-; [Utils module] Dictation indicator, ~#!+0 hotkey, ToggleDictationMode -> Utils\dictation_toggle.ahk
+; [Utils module] Dictation indicator, $#!+0 hotkey, ToggleDictationMode -> Utils\dictation_toggle.ahk
 #include %A_ScriptDir%\Utils\dictation_toggle.ahk
 
 ; Quick Update: restart Tasks (:8766) so the new task_server.py is what the banner refers to.
@@ -415,7 +415,7 @@ if (A_Args.Length > 0 && A_Args[1] = "/Updated") {
     }
 }
 
-; Handy model hotkeys and language flag: AppLaunchers.ahk only (after ^!#4 / ^!#7 are registered).
+; Handy model/dictation hotkeys and language flag: AppLaunchers.ahk only (after $#!+0 / ^!#4 are registered).
 HandyAi_ConfigureProcessOwnership()
 ; Desktop import watcher: AppLaunchers only (see ImportWatcher_IsOwnerProcess).
 try ImportWatcher_Init()

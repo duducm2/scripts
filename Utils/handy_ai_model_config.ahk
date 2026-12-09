@@ -21,7 +21,7 @@ global g_HandyAiBuiltinModels := Map(
 
 global g_HandyAiModels := Map()
 
-; Picker indices for ^!#4 / ^!#7; update g_HandyAiBuiltinModels names if Handy renames models.
+; Picker indices for #!+0 / ^!#4; update g_HandyAiBuiltinModels names if Handy renames models.
 global HANDY_AI_SLOT_LIVE := 1
 global HANDY_AI_SLOT_TRANSLATE := 2
 
@@ -59,12 +59,13 @@ HandyAi_IsOwnerProcess() {
     return A_ScriptName = "AppLaunchers.ahk"
 }
 
-; Disable Handy model hotkeys in non-owner processes (called after hotkey modules load in Utils.ahk).
+; Disable Handy model/dictation hotkeys in non-owner processes (called after hotkey modules load in Utils.ahk).
 HandyAi_ConfigureProcessOwnership() {
-    if (HandyAi_IsOwnerProcess())
+    global g_DictationHotkeyIsOwner
+    if (HandyAi_IsOwnerProcess() && IsSet(g_DictationHotkeyIsOwner) && g_DictationHotkeyIsOwner)
         return
+    try Hotkey("$#!+0", "Off")
     try Hotkey("^!#4", "Off")
-    try Hotkey("^!#7", "Off")
 }
 
 Handy_GetHandyAiModelIniPath() {

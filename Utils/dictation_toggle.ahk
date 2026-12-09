@@ -1100,18 +1100,22 @@ Dictation_ArmUserStopCompletion() {
     DictationCompletionChimeOrWaitForClipboard()
 }
 
-; Toggle dictation mode with Win+Alt+Shift+0
-; ~ prefix: key passes through to handy.exe. First press starts dictation, second stops and copies.
-; Uses KeyWait + state machine + recursion guard to prevent duplicate triggers (typematic repeats).
+; Start/stop dictation in Thorough transcription mode (slot 2) with Win+Alt+Shift+0.
+; Hooked without ~ so a model switch to slot 2 can complete before Handy receives #!+0.
 ; Only AppLaunchers owns this path (Dictation_IsOwnerProcess / g_DictationHotkeyIsOwner).
-~#!+0::
-{
-    global g_DictationActive, g_DictationSoundPlayed, g_LastStateTransitionTick, g_DictationStartSound, g_DictationStartClipboardText
+$#!+0:: Dictation_TriggerWithModel(HANDY_AI_SLOT_TRANSLATE, "0")
+
+; Unified dictation trigger for $#!+0 (Thorough, slot 2) and ^!#4 (Live, slot 1).
+; - If currently dictating: stops dictation and runs the standard completion + Send dictation? flow.
+; - If idle and targetSlot is already active: skips Handy UIA and starts dictation immediately.
+; - If idle and a different slot is active: switches Handy to targetSlot, then starts dictation.
+Dictation_TriggerWithModel(targetSlot, triggerKey := "0") {
+    global g_DictationActive, g_DictationSoundPlayed, g_LastStateTransitionTick, g_DictationStartClipboardText
     global g_ProgrammaticDictationStop, g_ProgrammaticDictationStart, g_PendingGeminiPromptAfterDictation,
         g_D2C_DictationSubmitMenuCycleFinished, g_DictationGeminiConfirmBannerVisible
     global g_DictationHotkeyIsOwner, g_DictationCompletionChimeScheduled
     global g_DictationSuppressCompletion, g_DictationAwaitRecordingWindow, g_DictationRestartSawOverlayAbsent
-    global g_DictationCompletedText, g_DictationLanguageSwapActive
+    global g_DictationCompletedText, g_DictationLanguageSwapActive, g_HandyModelSwitchBusy
     static lastHotkeyTick := 0
     static isProcessing := false
 
@@ -1124,92 +1128,100 @@ Dictation_ArmUserStopCompletion() {
         return
     }
 
-    ; Overlay up: this press finishes the take, even if a swap left a programmatic flag set.
-    ; A synthetic restart is forcedStart only while that overlay is absent and a swap is in progress.
+    if (IsSet(g_HandyModelSwitchBusy) && g_HandyModelSwitchBusy)
+        return
+
     overlayAlreadyUp := Dictation_RecordingWindowExists()
 
-    if (g_ProgrammaticDictationStop) {
-        g_ProgrammaticDictationStop := false
-        if (!overlayAlreadyUp)
-            return
-    }
+    ; Decide before KeyWait. The poll can clear g_DictationActive while KeyWait yields,
+    ; so a short second tap must not be dropped.
+    userStop := overlayAlreadyUp || g_DictationActive
 
-    forcedStart := false
-    if (g_ProgrammaticDictationStart) {
-        g_ProgrammaticDictationStart := false
-        SetTimer(Dictation_ExpireProgrammaticStart, 0)
-        if (!overlayAlreadyUp && g_DictationLanguageSwapActive) {
-            g_DictationActive := false
-            g_PendingGeminiPromptAfterDictation := false
-            forcedStart := true
-        }
-    }
-
-    ; Decide before KeyWait. The ~ chord already reached Handy, and the poll can clear
-    ; g_DictationActive while KeyWait yields. A short second tap must not be dropped.
-    userStop := !forcedStart && (overlayAlreadyUp || g_DictationActive)
-
-    if (!forcedStart && !userStop && isProcessing)
+    if (!userStop && isProcessing)
         return
 
     currentTick := A_TickCount
-    if (!forcedStart && !userStop && currentTick - lastHotkeyTick < 200)
+    if (!userStop && currentTick - lastHotkeyTick < 200)
         return
     lastHotkeyTick := currentTick
     isProcessing := true
     try {
-        ; A leftover swap must not swallow this user chord or the Send dictation banner.
-        if (!forcedStart) {
-            g_DictationSuppressCompletion := false
-            g_DictationAwaitRecordingWindow := false
-            g_DictationRestartSawOverlayAbsent := false
-        }
+        ; Clear any stale programmatic/swap state on an explicit user chord.
+        g_ProgrammaticDictationStop := false
+        g_ProgrammaticDictationStart := false
+        g_DictationSuppressCompletion := false
+        g_DictationAwaitRecordingWindow := false
+        g_DictationRestartSawOverlayAbsent := false
+
         if (userStop) {
             g_PendingGeminiPromptAfterDictation := true
             g_D2C_DictationSubmitMenuCycleFinished := false
             g_DictationGeminiConfirmBannerVisible := false
             g_DictationCompletedText := ""
-        }
 
-        if (userStop) {
-            ; Synthetic restart: Send has not released 0 yet, so KeyWait would never return.
-            if (!forcedStart)
-                KeyWait("0", "L")
+            try UtilityShortcuts_ReleaseStuckModifiers()
+            catch {
+            }
+            Send "#!+0"
+
+            KeyWait(triggerKey, "L")
             ; Never fall into the start branch if Recording closed during KeyWait.
             Dictation_ArmUserStopCompletion()
         } else if (!g_DictationActive) {
-            ; START. Play the start cue immediately on keydown (~ already passed to Handy),
-            ; before GUI creation, mic script, Recording overlay polling, or KeyWait.
-            Critical "On"
-            g_DictationActive := true
-            shouldPlayStartSound := !g_DictationSoundPlayed
-            g_DictationSoundPlayed := true
-            Critical "Off"
-            if (shouldPlayStartSound)
-                SafePlayDictationSound(Dictation_StartSoundForCurrentModel())
+            currentSlot := Handy_GetPersistedAiModelSlot()
+            if (currentSlot = targetSlot) {
+                ; Fast path: requested model is already active — skip Handy UIA and start immediately.
+                Critical "On"
+                g_DictationActive := true
+                shouldPlayStartSound := !g_DictationSoundPlayed
+                g_DictationSoundPlayed := true
+                Critical "Off"
+                if (shouldPlayStartSound)
+                    SafePlayDictationSound(Dictation_StartSoundForCurrentModel())
 
-            g_DictationCompletedText := ""
-            if (!forcedStart) {
+                try UtilityShortcuts_ReleaseStuckModifiers()
+                catch {
+                }
+                Send "#!+0"
+
+                g_DictationCompletedText := ""
                 Dictation_StopClipboardListen()
                 try g_DictationStartClipboardText := A_Clipboard
                 catch
                     g_DictationStartClipboardText := ""
+
+                g_LastStateTransitionTick := A_TickCount
+                ShowDictationIndicator()
+                StartDictationPulseTimer()
+                try {
+                    RunSetMicVolumeScript()
+                } catch {
+                }
+                ToggleDictationMode()
+                ; Wait for physical release after starting to block typematic repeats without delaying audio.
+                KeyWait(triggerKey, "L")
+            } else {
+                ; Switch path: select targetSlot in Handy first, then start dictation.
+                KeyWait(triggerKey, "L")
+                if (!ExecuteHandyAiModelSelection(targetSlot, false, 0, false))
+                    return
+
+                g_DictationLanguageSwapActive := true
+                started := false
+                try {
+                    started := Handy_RestartDictationAfterLanguageSwitch()
+                } finally {
+                    Dictation_EndLanguageSwap()
+                    Dictation_UnmuteCaptureAfterSwap()
+                }
+                if (started) {
+                    ToggleDictationMode()
+                } else {
+                    AiModelBanner_Show("❌ Could not start dictation", "E74C3C")
+                    Sleep 2000
+                    AiModelBanner_Hide()
+                }
             }
-            g_LastStateTransitionTick := A_TickCount
-            ShowDictationIndicator()
-            StartDictationPulseTimer()
-            try {
-                RunSetMicVolumeScript()
-            } catch {
-            }
-            ToggleDictationMode()
-            ; Wait for physical release after starting to block typematic repeats without delaying audio.
-            if (!forcedStart)
-                KeyWait("0", "L")
-        } else {
-            if (!forcedStart)
-                KeyWait("0", "L")
-            ToggleDictationMode()
         }
     } finally {
         isProcessing := false
