@@ -390,6 +390,8 @@ TeamsJump_WaitUntilGoToReady(&hwnd, &gotoAlreadyOpen, timeoutMs := 30000) {
 TeamsJump_ActivateWindowWithRetry(hwnd, attempts := 3, waitMs := 300) {
     if (!hwnd || hwnd <= 0 || !WinExist("ahk_id " hwnd))
         return false
+    if (WinActive("ahk_id " hwnd))
+        return true
 
     try {
         pid := WinGetPID("ahk_id " hwnd)
@@ -544,70 +546,66 @@ TeamsJump_SearchAndSelectViaUia(hwndTeams, contact) {
 }
 
 ; Gate 3: Ensure Teams is active and focus is actually in the Go-To / Search box before pasting.
-TeamsJump_EnsureGoToFocused(hwndTeams, gotoAlreadyOpen := false, attempts := 4) {
+TeamsJump_EnsureGoToFocused(hwndTeams, gotoAlreadyOpen := false, attempts := 3) {
     if (!hwndTeams || !WinExist("ahk_id " hwndTeams))
         return false
-    if (gotoAlreadyOpen && WinActive("ahk_id " hwndTeams) && TeamsJump_ReadFocus().isNamedSearch)
+    if (WinActive("ahk_id " hwndTeams) && TeamsJump_ReadFocus().isNamedSearch)
         return true
 
-    ; Gate 3a: Wait briefly for Teams WebView2 search element to be discoverable after activation/restore.
-    searchReadyDeadline := A_TickCount + 1200
-    while (A_TickCount < searchReadyDeadline) {
-        rootCheck := TeamsJump_AttachUiaRoot(hwndTeams)
-        if (TeamsJump_FindSearchElement(rootCheck))
-            break
-        Sleep 80
-    }
-
+    searchEl := 0
     loop attempts {
         if (!WinActive("ahk_id " hwndTeams)) {
             if (!TeamsJump_ActivateWindowWithRetry(hwndTeams, 2, 300)) {
-                Sleep 150
+                Sleep 120
                 continue
             }
-            Sleep 80
+            Sleep 60
         }
         cur := TeamsJump_ReadFocus()
         if (cur.isNamedSearch)
             return true
+
         Send "{LWin Up}{RWin Up}{LAlt Up}{RAlt Up}{LShift Up}{RShift Up}"
-        Sleep 40
-        for key in ["^g", "^e"] {
+        Sleep 30
+        ; Prefer Ctrl+E (top Search bar) first to avoid Ctrl+G Go-To modal flash; fall back to Ctrl+G only if needed.
+        for key in ["^e", "^g"] {
             if (!WinActive("ahk_id " hwndTeams))
                 break
             Send key
-            deadline := A_TickCount + 650
+            deadline := A_TickCount + 450
             while (A_TickCount < deadline) {
-                cur := TeamsJump_ReadFocus()
-                if (cur.isNamedSearch)
+                if (TeamsJump_ReadFocus().isNamedSearch)
                     return true
+                Sleep 60
+            }
+        }
+
+        ; Only attach UIA / wait for hydration if keyboard shortcuts did not focus the search bar.
+        if (!searchEl) {
+            hydrateDeadline := A_TickCount + (A_Index = 1 ? 1000 : 300)
+            while (A_TickCount < hydrateDeadline) {
+                root := TeamsJump_AttachUiaRoot(hwndTeams)
+                searchEl := TeamsJump_FindSearchElement(root)
+                if (searchEl)
+                    break
                 Sleep 80
             }
         }
-        root := TeamsJump_AttachUiaRoot(hwndTeams)
-        searchEl := TeamsJump_FindSearchElement(root)
         if (searchEl) {
             try {
                 searchEl.SetFocus()
-                deadline := A_TickCount + 250
+                deadline := A_TickCount + 220
                 while (A_TickCount < deadline) {
                     if (TeamsJump_ReadFocus().isNamedSearch)
                         return true
-                    Sleep 60
+                    Sleep 50
                 }
             } catch {
+                searchEl := 0
             }
-            try {
-                searchEl.Click("left")
-                deadline := A_TickCount + 250
-                while (A_TickCount < deadline) {
-                    if (TeamsJump_ReadFocus().isNamedSearch)
-                        return true
-                    Sleep 60
-                }
-            } catch {
-            }
-            ; Physical screen-coordinate click fallback when UIA SetFocus/Click is ignored by WebView2.
+        }
+        if (searchEl) {
+            ; Physical screen-coordinate click fallback (preserving cursor position) when UIA SetFocus is ignored.
             try {
                 if (!WinActive("ahk_id " hwndTeams))
                     WinActivate("ahk_id " hwndTeams)
@@ -617,22 +615,25 @@ TeamsJump_EnsureGoToFocused(hwndTeams, gotoAlreadyOpen := false, attempts := 4) 
                     cy := Round((rect.t + rect.b) / 2)
                     prevMode := A_CoordModeMouse
                     CoordMode("Mouse", "Screen")
+                    MouseGetPos(&origX, &origY)
                     try {
                         Click(cx, cy)
+                        MouseMove(origX, origY, 0)
                     } finally {
                         CoordMode("Mouse", prevMode)
                     }
-                    deadline := A_TickCount + 300
+                    deadline := A_TickCount + 280
                     while (A_TickCount < deadline) {
                         if (TeamsJump_ReadFocus().isNamedSearch)
                             return true
-                        Sleep 60
+                        Sleep 50
                     }
                 }
             } catch {
+                searchEl := 0
             }
         }
-        Sleep 120
+        Sleep 80
     }
     cur := TeamsJump_ReadFocus()
     TeamsJump_DebugLog("EnsureGoToFocused failed: active=" . (WinActive("ahk_id " hwndTeams) ? "1" : "0") .
@@ -640,7 +641,7 @@ TeamsJump_EnsureGoToFocused(hwndTeams, gotoAlreadyOpen := false, attempts := 4) 
     return cur.isNamedSearch
 }
 
-TeamsJump_ReadFocusedOrSearchValue(hwndTeams) {
+TeamsJump_ReadFocusedOrSearchValue(hwndTeams, &cachedSearchEl := 0) {
     try {
         fe := UIA.GetFocusedElement()
         if (fe && TeamsJump_IsSearchOrGoToElement(fe)) {
@@ -654,16 +655,20 @@ TeamsJump_ReadFocusedOrSearchValue(hwndTeams) {
     } catch {
     }
     try {
-        root := TeamsJump_AttachUiaRoot(hwndTeams)
-        el := TeamsJump_FindSearchElement(root)
-        if (el) {
+        if (!cachedSearchEl) {
+            root := TeamsJump_AttachUiaRoot(hwndTeams)
+            cachedSearchEl := TeamsJump_FindSearchElement(root)
+        }
+        if (cachedSearchEl) {
             v := ""
-            try v := el.Value
+            try v := cachedSearchEl.Value
             catch {
+                cachedSearchEl := 0
             }
             return v
         }
     } catch {
+        cachedSearchEl := 0
     }
     return ""
 }
@@ -671,6 +676,7 @@ TeamsJump_ReadFocusedOrSearchValue(hwndTeams) {
 TeamsJump_WriteSearchText(hwndTeams, contact) {
     targetLow := StrLower(Trim(contact))
     lastVal := ""
+    cachedSearchEl := 0
     loop 3 {
         if (!WinActive("ahk_id " hwndTeams)) {
             if (!TeamsJump_ActivateWindowWithRetry(hwndTeams, 2, 250)) {
@@ -683,9 +689,9 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
                 return false
         }
         Send "{LWin Up}{RWin Up}{LAlt Up}{RAlt Up}{LShift Up}{RShift Up}"
-        Sleep 60
+        Sleep 40
         Send "^a"
-        Sleep 50
+        Sleep 40
         if (A_Index = 1) {
             if (A_Clipboard != contact) {
                 A_Clipboard := contact
@@ -694,7 +700,7 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
             Send "^v"
         } else {
             Send "{BackSpace}"
-            Sleep 50
+            Sleep 40
             oldKeyDelay := A_KeyDelay
             try {
                 SetKeyDelay 15, 15
@@ -703,15 +709,15 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
                 SetKeyDelay oldKeyDelay, 0
             }
         }
-        deadline := A_TickCount + 400
+        deadline := A_TickCount + 360
         while (A_TickCount < deadline) {
-            lastVal := StrLower(Trim(TeamsJump_ReadFocusedOrSearchValue(hwndTeams)))
+            lastVal := StrLower(Trim(TeamsJump_ReadFocusedOrSearchValue(hwndTeams, &cachedSearchEl)))
             if (lastVal != "" && InStr(lastVal, targetLow)) {
                 ; Let Teams' search dropdown debounce/refresh with the newly entered query before Gate 4 scans it.
                 Sleep 250
                 return true
             }
-            Sleep 60
+            Sleep 50
         }
     }
     TeamsJump_DebugLog("WriteSearchText failed: val='" . lastVal . "' isNamedSearch=" . (TeamsJump_ReadFocus().isNamedSearch ? "1" : "0"))
@@ -719,6 +725,12 @@ TeamsJump_WriteSearchText(hwndTeams, contact) {
 }
 
 TeamsJump_GetCandidateText(item) {
+    try {
+        nm := Trim(String(item.Name))
+        if (nm != "")
+            return nm
+    } catch {
+    }
     parts := []
     seen := Map()
     addPart(txt) {
@@ -727,9 +739,6 @@ TeamsJump_GetCandidateText(item) {
             return
         seen[t] := true
         parts.Push(t)
-    }
-    try addPart(item.Name)
-    catch {
     }
     try addPart(item.FullDescription)
     catch {
@@ -809,7 +818,6 @@ TeamsJump_WaitAfterClick(hwndTeams, firstTok := "", initialTitle := "", item := 
 }
 
 TeamsJump_ClickItemAndVerify(hwndTeams, item, firstTok := "", initialTitle := "") {
-    ; Ensure Teams is active before invoking/clicking so WebView2 processes input events reliably.
     if (!WinActive("ahk_id " hwndTeams)) {
         try WinActivate("ahk_id " hwndTeams)
         catch {
@@ -817,23 +825,15 @@ TeamsJump_ClickItemAndVerify(hwndTeams, item, firstTok := "", initialTitle := ""
         Sleep 40
     }
 
-    ; 1. UIA InvokePattern
+    ; 1. Fast UIA InvokePattern (no cursor movement)
     try {
         item.Invoke()
-        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
+        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 220))
             return true
     } catch {
     }
 
-    ; 2. UIA Click()
-    try {
-        item.Click("left")
-        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
-            return true
-    } catch {
-    }
-
-    ; 3. Screen-coordinate Click at item center
+    ; 2. Direct screen-coordinate Click at item center (preserving mouse position) — most reliable in WebView2
     try {
         rect := item.BoundingRectangle
         if (IsObject(rect) && (rect.r > rect.l) && (rect.b > rect.t)) {
@@ -841,8 +841,10 @@ TeamsJump_ClickItemAndVerify(hwndTeams, item, firstTok := "", initialTitle := ""
             cy := Round((rect.t + rect.b) / 2)
             prevMode := A_CoordModeMouse
             CoordMode("Mouse", "Screen")
+            MouseGetPos(&origX, &origY)
             try {
                 Click(cx, cy)
+                MouseMove(origX, origY, 0)
             } finally {
                 CoordMode("Mouse", prevMode)
             }
@@ -852,16 +854,16 @@ TeamsJump_ClickItemAndVerify(hwndTeams, item, firstTok := "", initialTitle := ""
     } catch {
     }
 
-    ; 4. Focus/Select item + Enter
+    ; 3. Focus/Select item + Enter fallback
     try {
         try item.SetFocus()
         catch {
             item.Select()
         }
-        Sleep 80
+        Sleep 60
         if (WinActive("ahk_id " hwndTeams))
             Send "{Enter}"
-        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 360))
+        if (TeamsJump_WaitAfterClick(hwndTeams, firstTok, initialTitle, item, 300))
             return true
     } catch {
     }
@@ -899,7 +901,7 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle
     while (A_TickCount < deadline) {
         bestDropdown := 0
         bestFallback := 0
-        for ct in ["Option", "ListItem", "MenuItem", "DataItem", "TreeItem", "Button"] {
+        for ct in ["Option", "ListItem", "MenuItem"] {
             try {
                 items := root.FindAll({ ControlType: ct })
                 for item in items {
@@ -908,6 +910,22 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle
                             continue
                     } catch {
                     }
+
+                    ; Geometry check first so we don't call expensive UIA text walks on unrelated sidebar/message items.
+                    inDropdown := false
+                    if (IsObject(searchRect)) {
+                        try {
+                            ir := item.BoundingRectangle
+                            if (IsObject(ir) && (ir.r > ir.l) && (ir.b > ir.t)
+                                && ir.t >= (searchRect.b - 6) && ir.t <= (searchRect.b + 520)
+                                && ir.l <= (searchRect.r + 120) && ir.r >= (searchRect.l - 120))
+                                inDropdown := true
+                        } catch {
+                        }
+                        if (!inDropdown && (A_TickCount - startTick) < 1200)
+                            continue
+                    }
+
                     rawText := TeamsJump_GetCandidateText(item)
                     nm := TeamsJump_NormalizeForMatch(rawText)
                     if (nm = "" || TeamsJump_IsSearchActionRow(nm))
@@ -922,16 +940,6 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle
                     if (!allMatch)
                         continue
 
-                    inDropdown := false
-                    if (IsObject(searchRect)) {
-                        try {
-                            ir := item.BoundingRectangle
-                            if (IsObject(ir) && (ir.r > ir.l) && (ir.b > ir.t)
-                                && ir.t >= (searchRect.b - 6) && ir.t <= (searchRect.b + 520))
-                                inDropdown := true
-                        } catch {
-                        }
-                    }
                     if (inDropdown) {
                         bestDropdown := item
                         break 2
@@ -942,15 +950,14 @@ TeamsJump_SelectSearchResult(hwndTeams, contact, timeoutMs := 5000, initialTitle
             } catch {
             }
         }
-        ; Wait at least 700ms for a dropdown candidate before falling back to non-dropdown elements (e.g. sidebar items).
-        allowFallback := !IsObject(searchRect) || ((A_TickCount - startTick) >= 700)
+        allowFallback := !IsObject(searchRect) || ((A_TickCount - startTick) >= 1200)
         chosen := bestDropdown ? bestDropdown : (allowFallback ? bestFallback : 0)
         if (chosen) {
             TeamsJump_DebugLog("SelectSearchResult: matched candidate (dropdown=" . (bestDropdown ? "1" : "0") . ") contact=" . contact)
             if (TeamsJump_ClickItemAndVerify(hwndTeams, chosen, firstTok, initialTitle))
                 return true
         }
-        Sleep 100
+        Sleep 80
     }
     TeamsJump_DebugLog("SelectSearchResult: timed out for contact=" . contact)
     return false
