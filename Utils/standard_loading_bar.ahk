@@ -2715,7 +2715,7 @@ StandardLoadingBar_RenderPreviewContainer() {
         }
     }
 
-    guiOpt := "+AlwaysOnTop -Caption +ToolWindow -DPIScale +E0x02000000"
+    guiOpt := "+AlwaysOnTop -Caption +ToolWindow -DPIScale"
     if (state.noActivate)
         guiOpt .= " +E0x08000000"
     previewGui := Gui(guiOpt)
@@ -2769,6 +2769,11 @@ StandardLoadingBar_RenderPreviewContainer() {
         previewGui.Add("Text", "x" . (borderWidth + padX) . " y" . bodyY . " w" . contentW . " h" . bodyH . " Wrap BackgroundF8FAFC", displayText)
     }
 
+    ; Build hidden + WS_EX_LAYERED (WinSetTransparent) so DWM composites the entire card in one atomic frame (no paint flicker).
+    previewGui.Show("x" . previewX . " y" . previewY . " w" . outerW . " h" . outerH . " Hide")
+    try WinSetTransparent(245, previewGui)
+    catch {
+    }
     previewGui.Show("x" . previewX . " y" . previewY . " w" . outerW . " h" . outerH . " NA")
     try StandardLoadingBar_RememberHwnd(previewGui.Hwnd)
     catch {
