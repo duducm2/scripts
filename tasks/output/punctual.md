@@ -101,3 +101,27 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 ## Home
 
 🔲 perform a full audit before the bank engineer comes into the house.
+
+🔲 Corte na parede, passagem de fios e troca de interruptores na casinha
+ℹ️ Prazo
+Acontece na semana que vem (a partir de 14/12/2026).
+ℹ️ Corte na parede e passagem de fios
+Seu Rubens (pedreiro) precisa fazer um corte na parede da casinha (quarto/lavanderia) e passar os fios por lá.
+ℹ️ Troca de 3 interruptores
+Substituir 3 interruptores simples: 1 interruptor duplo na sala e 2 interruptores com tomada (lavanderia e cozinha).
+
+⚡ Comprar interruptores na internet
+ℹ️ Itens para comprar
+1 interruptor duplo (para a sala) e 2 interruptores com tomada (para a lavanderia e a cozinha).
+ℹ️ Prazo
+Comprar a tempo da instalação na semana que vem.
+
+🔲 Atualizar energia da casinha para 220V
+ℹ️ Quando fazer
+Executar somente quando já estiver morando/dentro da casinha.
+ℹ️ Conta de luz e solicitação CBFL
+A conta de luz precisa estar no meu nome para solicitar à CBFL a troca do relógio para 220V.
+ℹ️ Compra de material
+Comprar uma régua de aproximadamente R$ 50.
+ℹ️ Contato do eletricista
+Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualização para 220V.
