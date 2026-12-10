@@ -227,7 +227,7 @@ RegisterMacro(MacroStudyLink_OpenFavorite, "❤️ Open favorite", "f")
 }
 
 ; Ctrl+Alt+Win+L removed (available for future use).
-; Ctrl+Alt+Win+7 removed (available for future use; Handy slot 2 moved to Win+Alt+Shift+0 and slot 1 to Ctrl+Alt+Win+4).
+; Ctrl+Alt+Win+7 removed (available for future use; 1-tap #!+0 & 2-tap ^!#4 invert Live/Thorough by environment).
 
 ; Map ResolveGlobalAICompanion() → AI_COMPANION_* ids for AiCompanionModels_*.
 GlobalAICompanionModelsId() {
@@ -849,9 +849,9 @@ RegisterMacro(UtilityShortcuts_AICompanionSend, "🚀 AI companion send clipboar
 ^!#8:: DesktopToRecycle_Trigger()
 ; Win+Alt+Shift+O: 1× cut, 2× open, 3× paste→Desktop (clipboard / Explorer selection / Cursor·Code active file), hold 700ms+ copy path
 #!+o:: DesktopCutNewest_OnHotkey()
-; Ctrl+Alt+Win+4 - Handy Nemotron Streaming 3.5 (live preview / live transcription)
-; Starts dictation with slot 1 (skips model switch if already active); stops & finishes if dictating.
-^!#4:: Dictation_TriggerWithModel(HANDY_AI_SLOT_LIVE, "4")
+; Ctrl+Alt+Win+4 (ZMK 2-tap) - Thorough (slot 2) in personal, Live (slot 1) in work.
+; Skips model switch if already active; stops & finishes if currently dictating.
+^!#4:: Dictation_TriggerWithModel(Dictation_SlotForTapCount(2), "4")
 
 ; $ so the forwarded chord does not re-enter this hotkey and swallow Control's key-up.
 $#^!m::

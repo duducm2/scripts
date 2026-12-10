@@ -116,7 +116,7 @@ No computador do trabalho:
 4. Ir em **Models**.
 5. Verificar se `Nemotron Streaming 3.5` e `Voxtral Mini 3B` aparecem como instalados.
 6. Se ainda aparecerem como disponíveis para download, clicar uma vez no download para o Handy validar os arquivos locais.
-7. Rodar `git pull` no repo `scripts` e testar `Win+Alt+Shift+0` (Voxtral Mini 3B) e `Ctrl+Alt+Win+4` (Nemotron Streaming 3.5).
+7. Rodar `git pull` no repo `scripts` e testar `Win+Alt+Shift+0` (1-tap: Voxtral Mini 3B no trabalho / Nemotron Streaming 3.5 no pessoal) e `Ctrl+Alt+Win+4` (2-tap: Nemotron Streaming 3.5 no trabalho / Voxtral Mini 3B no pessoal).
 
 ---
 

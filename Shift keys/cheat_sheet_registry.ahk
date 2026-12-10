@@ -1602,7 +1602,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Ctrl+Alt+Win+2] > Quick Update to Your Scripts
     [Ctrl+Alt+Win+3] > Toggle Outlook and Teams
     [Ctrl+Alt+Win+5] > Clean the Clipboard
-    [Ctrl+Alt+Win+4] > Handy: Nemotron Streaming 3.5 (live preview / live transcription mode — model slot 1; starts dictation, or stops & finishes if dictating)
+    [Ctrl+Alt+Win+4] > Handy dictation (ZMK 2-tap: Personal = Voxtral Mini 3B thorough slot 2 · Work = Nemotron Streaming 3.5 live slot 1; starts dictation, or stops & finishes if dictating)
     [Ctrl+Alt+Win+7] > available for future use (empty)
     [Ctrl+Alt+Win+8] > Moves Desktop to Recycle Bin
     
@@ -1643,9 +1643,9 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Win+Alt+Shift+O] > Newest Desktop item: 1× cut (return to previous window); 2× open; 3× paste copy to Desktop (clipboard file, Explorer selection, or Cursor/VS Code active editor file); hold 700ms+ copy path as text
     
     === HANDY DICTATION ===
-    [Win+Alt+Shift+0] > Handy: Voxtral Mini 3B (thorough transcription, slot 2; skips switch if active & starts dictation; stops & finishes if dictating)
+    [Win+Alt+Shift+0] > Handy dictation (ZMK 1-tap: Personal = Nemotron Streaming 3.5 live slot 1 · Work = Voxtral Mini 3B thorough slot 2; skips switch if active & starts; stops & finishes if dictating)
     [Ctrl+Alt+Win+G] > Cancel dictation (Handy — user-defined; reserved in cheat sheet, not in AHK)
-    [Ctrl+Alt+Win+4] > Handy: Nemotron Streaming 3.5 (live mode, slot 1; skips switch if active & starts dictation; stops & finishes if dictating)
+    [Ctrl+Alt+Win+4] > Handy dictation (ZMK 2-tap: Personal = Voxtral Mini 3B thorough slot 2 · Work = Nemotron Streaming 3.5 live slot 1; skips switch if active & starts; stops & finishes if dictating)
     [Win+Alt+Shift+U] then [C] > AI model picker (Handy): 1 Nemotron Streaming 3.5, 2 Voxtral Mini 3B
     [Send dictation? B] > Toggle Nemotron Streaming 3.5 ↔ Voxtral Mini 3B, re-transcribe newest History entry, copy to clipboard, re-open menu
     [Send dictation? T] > Convert to Task pack (prompt char k → TASK_PACK.txt)
@@ -1796,8 +1796,8 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [ZMK L0 · P] tap 2× > Ctrl+Alt+Win+Y — PowerToys Command Palette bookmarks (show)
     [ZMK L0 · P] tap 3× > Ctrl+Alt+Win+M — Command Palette bookmark
     [ZMK L0 · L] hold > available (formerly Ctrl+Alt+Win+L)
-    [ZMK L0 · L] tap 1× > Win+Alt+Shift+0 — Handy Voxtral Mini 3B (thorough transcription; start/stop dictation)
-    [ZMK L0 · L] tap 2× > Ctrl+Alt+Win+4 — Handy Nemotron Streaming 3.5 (live mode; start/stop dictation)
+    [ZMK L0 · L] tap 1× > Win+Alt+Shift+0 — Handy dictation (Personal: Live slot 1 · Work: Thorough slot 2; start/stop)
+    [ZMK L0 · L] tap 2× > Ctrl+Alt+Win+4 — Handy dictation (Personal: Thorough slot 2 · Work: Live slot 1; start/stop)
     [ZMK L0 · L] tap 3× > available (formerly Ctrl+Alt+Win+7)
     [ZMK L0 · ;] hold > Ctrl+Shift+V — paste plain text
     [ZMK L0 · ;] tap 1× > Win+Alt+Shift+1 — Clip Angel top item

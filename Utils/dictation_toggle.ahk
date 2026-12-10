@@ -1100,12 +1100,23 @@ Dictation_ArmUserStopCompletion() {
     DictationCompletionChimeOrWaitForClipboard()
 }
 
-; Start/stop dictation in Thorough transcription mode (slot 2) with Win+Alt+Shift+0.
-; Hooked without ~ so a model switch to slot 2 can complete before Handy receives #!+0.
-; Only AppLaunchers owns this path (Dictation_IsOwnerProcess / g_DictationHotkeyIsOwner).
-$#!+0:: Dictation_TriggerWithModel(HANDY_AI_SLOT_TRANSLATE, "0")
+; Returns the Handy model slot for 1-tap (#!+0) vs 2-tap (^!#4) dictation chords.
+; Personal: 1-tap = Live (slot 1), 2-tap = Thorough (slot 2).
+; Work: 1-tap = Thorough (slot 2), 2-tap = Live (slot 1) — work GPU handles the thorough model.
+Dictation_SlotForTapCount(tapCount) {
+    global IS_WORK_ENVIRONMENT, HANDY_AI_SLOT_LIVE, HANDY_AI_SLOT_TRANSLATE
+    isWork := IsSet(IS_WORK_ENVIRONMENT) && IS_WORK_ENVIRONMENT
+    if (tapCount = 1)
+        return isWork ? HANDY_AI_SLOT_TRANSLATE : HANDY_AI_SLOT_LIVE
+    return isWork ? HANDY_AI_SLOT_LIVE : HANDY_AI_SLOT_TRANSLATE
+}
 
-; Unified dictation trigger for $#!+0 (Thorough, slot 2) and ^!#4 (Live, slot 1).
+; Start/stop dictation (ZMK 1-tap: Live in personal, Thorough in work) with Win+Alt+Shift+0.
+; Hooked without ~ so a model switch can complete before Handy receives #!+0.
+; Only AppLaunchers owns this path (Dictation_IsOwnerProcess / g_DictationHotkeyIsOwner).
+$#!+0:: Dictation_TriggerWithModel(Dictation_SlotForTapCount(1), "0")
+
+; Unified dictation trigger for $#!+0 (1-tap) and ^!#4 (2-tap).
 ; - If currently dictating: stops dictation and runs the standard completion + Send dictation? flow.
 ; - If idle and targetSlot is already active: skips Handy UIA and starts dictation immediately.
 ; - If idle and a different slot is active: switches Handy to targetSlot, then starts dictation.
