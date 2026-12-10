@@ -440,5 +440,5 @@ TX447,2026-12-09,Dog food,"166,90",card_expense,CAT_PETS,ACC_MERCADOP,CARD_MP,,1
 TX448,2026-12-09,Gasoline,"50,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX449,2026-12-09,Toll booth,"12,80",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX450,2026-12-09,Electrical service for new house,"3234,00",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
-TX451,2026-12-09,Transfer from Mercado Pago long-term to checking,"1000,00",transfer,,ACC_MERCADOP3,,ACC_MERCADOP,1,1,,0
+TX451,2026-12-09,Transfer from Mercado Pago long-term to checking,"1000,00",transfer,,ACC_MERCADOP2,,ACC_MERCADOP,1,1,,0
 TX452,2026-12-09,Groceries,"87,50",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
