@@ -1170,7 +1170,7 @@ class D2C_FlowManager {
             "grammar", "1",
             "aiopt", "3",
             "task_pack", "k",
-            "outlook_event", "e"
+            "outlook_event", "o"
         )
         if (presetCharMap.Has(presetMode)) {
             PromptData_Load(true)
@@ -1179,7 +1179,7 @@ class D2C_FlowManager {
             if (!IsObject(registryPrompt) && (presetMode = "finance_daily" || presetMode = "task_pack" || presetMode = "outlook_event")) {
                 missingMsg := (presetMode = "finance_daily") ? "⚠ Finance daily prompt not found (char d)"
                     : (presetMode = "task_pack") ? "⚠ Convert to Task pack prompt not found (char k)"
-                    : "⚠ Outlook Calendar Event prompt not found (char e)"
+                    : "⚠ Outlook Calendar Event prompt not found (char o)"
                 ShowCenteredOverlay_Utils(missingMsg, 2200, BANNER_ACCENT_ERROR)
                 this.Reset()
                 return
