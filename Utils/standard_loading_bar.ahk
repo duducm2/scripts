@@ -2580,10 +2580,50 @@ StandardLoadingBar_ExpandPreviewContainer() {
 }
 
 StandardLoadingBar_RepositionPreviewContainer() {
+    global g_StandardLoadingBarGui, g_StandardLoadingBarBorderGui
     global g_StandardLoadingBarPreviewGui, g_StandardLoadingBarPreviewState
-    if (!IsObject(g_StandardLoadingBarPreviewGui) || !IsObject(g_StandardLoadingBarPreviewState))
+    if (!IsObject(g_StandardLoadingBarGui) || !IsObject(g_StandardLoadingBarPreviewGui) || !IsObject(g_StandardLoadingBarPreviewState))
         return false
-    return StandardLoadingBar_RenderPreviewContainer()
+    try {
+        g_StandardLoadingBarGui.GetPos(&barX, &barY, &barW, &barH)
+        g_StandardLoadingBarPreviewGui.GetPos(, , &prevW, &prevH)
+    } catch {
+        return false
+    }
+    borderWidth := 6
+    if (IsObject(g_StandardLoadingBarBorderGui)) {
+        try {
+            g_StandardLoadingBarBorderGui.GetPos(&outerX, &outerY, &outerW, &outerH)
+        } catch {
+            outerX := barX - borderWidth
+            outerY := barY - borderWidth
+            outerW := barW + 2 * borderWidth
+            outerH := barH + 2 * borderWidth
+        }
+    } else {
+        outerX := barX - borderWidth
+        outerY := barY - borderWidth
+        outerW := barW + 2 * borderWidth
+        outerH := barH + 2 * borderWidth
+    }
+    workArea := GetWorkAreaForWindow_StandardBar(g_StandardLoadingBarGui.Hwnd)
+    if (workArea != "") {
+        ml := workArea.left
+        mr := workArea.right
+    } else {
+        GetActiveMonitorWorkArea_StandardBar(&ml, &mt, &mr, &mb)
+    }
+    previewX := outerX
+    previewY := outerY + outerH + 10
+    if (previewX < ml)
+        previewX := ml
+    if (previewX + prevW > mr)
+        previewX := Max(ml, mr - prevW)
+    try g_StandardLoadingBarPreviewGui.Move(previewX, previewY)
+    catch {
+        return false
+    }
+    return true
 }
 
 StandardLoadingBar_RenderPreviewContainer() {
@@ -2675,12 +2715,12 @@ StandardLoadingBar_RenderPreviewContainer() {
         }
     }
 
-    guiOpt := "+AlwaysOnTop -Caption +ToolWindow -DPIScale"
+    guiOpt := "+AlwaysOnTop -Caption +ToolWindow -DPIScale +E0x02000000"
     if (state.noActivate)
         guiOpt .= " +E0x08000000"
     previewGui := Gui(guiOpt)
-    ; High-contrast light card (#F8FAFC) framed by a vivid blue border (#0284C7).
-    previewGui.BackColor := "0284C7"
+    ; High-contrast light card (#F8FAFC) with 4 non-overlapping #0284C7 border strips (no overlapping Text controls).
+    previewGui.BackColor := "F8FAFC"
     previewGui.MarginX := 0
     previewGui.MarginY := 0
 
@@ -2705,8 +2745,11 @@ StandardLoadingBar_RenderPreviewContainer() {
     innerH := padY + headerH + headerGap + bodyH + padY
     outerH := innerH + 2 * borderWidth
 
-    ; Inner high-contrast background panel
-    previewGui.Add("Text", "x" . borderWidth . " y" . borderWidth . " w" . innerW . " h" . innerH . " BackgroundF8FAFC", " ")
+    ; 4 non-overlapping border strips (#0284C7) around the #F8FAFC interior
+    previewGui.Add("Text", "x0 y0 w" . outerW . " h" . borderWidth . " Background0284C7", "")
+    previewGui.Add("Text", "x0 y" . (outerH - borderWidth) . " w" . outerW . " h" . borderWidth . " Background0284C7", "")
+    previewGui.Add("Text", "x0 y" . borderWidth . " w" . borderWidth . " h" . innerH . " Background0284C7", "")
+    previewGui.Add("Text", "x" . (outerW - borderWidth) . " y" . borderWidth . " w" . borderWidth . " h" . innerH . " Background0284C7", "")
 
     ; Header strip
     previewGui.SetFont("s11 Bold c0284C7", "Segoe UI")
@@ -2729,11 +2772,6 @@ StandardLoadingBar_RenderPreviewContainer() {
     previewGui.Show("x" . previewX . " y" . previewY . " w" . outerW . " h" . outerH . " NA")
     try StandardLoadingBar_RememberHwnd(previewGui.Hwnd)
     catch {
-    }
-    try {
-        if (previewGui.Hwnd)
-            DllCall("SetWindowPos", "Ptr", previewGui.Hwnd, "Ptr", 0, "Int", previewX, "Int", previewY, "Int", 0, "Int", 0, "UInt", 0x0015)
-    } catch {
     }
     g_StandardLoadingBarPreviewGui := previewGui
     return true
