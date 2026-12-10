@@ -2500,8 +2500,10 @@ StandardLoadingBar_PauseKeysTimeout(newState := "") {
     StandardLoadingBar_SetProgressValue(0)
     if (newState != "" && IsObject(g_StandardLoadingBarGui)) {
         try {
-            if (g_StandardLoadingBarGui.Controls.Length >= 1)
-                g_StandardLoadingBarGui.Controls[1].Text := newState
+            for ctrl in g_StandardLoadingBarGui {
+                ctrl.Text := newState
+                break
+            }
         } catch {
         }
     }

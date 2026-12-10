@@ -5,6 +5,8 @@
 ; Utils.ahk orchestrator / shared library entry point.
 ; =============================================================================
 
+global D2C_DICTATION_PREVIEW_TRUNCATE_CHARS := 240
+
 ; Hold completion on screen: stop progress animation, fill bar, update message, block until hideMs elapses.
 PasteWindow_FinishLoadingHold(state, holdMs := 1000, accentColor := "") {
     if (accentColor = "")
@@ -454,9 +456,15 @@ class D2C_FlowManager {
             "L", this.OnSubmitL.Bind(this),
             "C", this.OnSubmitC.Bind(this),
             "B", this.OnSubmitB.Bind(this),
+            "X", this.OnSubmitX.Bind(this),
             "N", cancelCb,
             "Escape", cancelCb
         )
+        dictatedText := ""
+        try dictatedText := A_Clipboard
+        catch {
+            dictatedText := ""
+        }
         StandardLoadingBar_ShowWithKeys(
             "❓ Send dictation? (5s)",
             keyCallbacks,
@@ -464,11 +472,24 @@ class D2C_FlowManager {
             0,
             this.OnSubmitTimeout.Bind(this),
             BANNER_ACCENT_INTERMEDIATE, 1000, 17, "", true,
-            "[D] Display  [H] Here  [G] Grammar  [A] AI opt  [T] Tasks pack  [I] Finance daily  [Y] Send  [S] Paste only  [V] Paste dictated  [W] Paste to window  [E] Paste & send  [F] Favorite  [O] Clip Angel  [M] Teams to  [K] Teams paste  [Z] WhatsApp  [P] Spotify  [R] Replay  [B] Model+retranscribe  [L] Email note  [C] Chrome  [N]/Esc Cancel",
+            "[D] Display  [H] Here  [G] Grammar  [A] AI opt  [T] Tasks pack  [I] Finance daily  [Y] Send  [S] Paste only  [V] Paste dictated  [W] Paste to window  [E] Paste & send  [F] Favorite  [O] Clip Angel  [M] Teams to  [K] Teams paste  [Z] WhatsApp  [P] Spotify  [R] Replay  [B] Model+retranscribe  [L] Email note  [C] Chrome  [X] Expand  [N]/Esc Cancel",
             true,
             true,
             true
         )
+        StandardLoadingBar_ShowPreviewContainer(dictatedText, {
+            truncateChars: D2C_DICTATION_PREVIEW_TRUNCATE_CHARS,
+            noActivate: true
+        })
+    }
+
+    ; [X] Expand & Pause: stop the auto-submit timer and expand Container 2 to show full dictated text.
+    OnSubmitX(*) {
+        if (this.CurrentPhase != "PromptingSubmit")
+            return ""
+        StandardLoadingBar_PauseKeysTimeout("⏸ Send dictation? (Paused — choose an action)")
+        StandardLoadingBar_ExpandPreviewContainer()
+        return "KEEP_OPEN"
     }
 
     ; OriginHwnd is captured when the submit menu opens, before the keys overlay activates.
