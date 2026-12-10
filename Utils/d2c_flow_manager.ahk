@@ -441,6 +441,7 @@ class D2C_FlowManager {
             "A", this.OnSubmitA.Bind(this),
             "T", this.OnSubmitT.Bind(this),
             "I", this.OnSubmitI.Bind(this),
+            "U", this.OnSubmitU.Bind(this),
             "Y", this.OnSubmitY.Bind(this),
             "S", this.OnSubmitS.Bind(this),
             "V", this.OnSubmitV.Bind(this),
@@ -472,7 +473,7 @@ class D2C_FlowManager {
             0,
             this.OnSubmitTimeout.Bind(this),
             BANNER_ACCENT_INTERMEDIATE, 1000, 17, "", true,
-            "[D] Display  [H] Here  [G] Grammar  [A] AI opt  [T] Tasks pack  [I] Finance daily  [Y] Send  [S] Paste only  [V] Paste dictated  [W] Paste to window  [E] Paste & send  [F] Favorite  [O] Clip Angel  [M] Teams to  [K] Teams paste  [Z] WhatsApp  [P] Spotify  [R] Replay  [B] Model+retranscribe  [L] Email note  [C] Chrome  [X] Expand  [N]/Esc Cancel",
+            "[D] Display  [H] Here  [G] Grammar  [A] AI opt  [T] Tasks pack  [I] Finance daily  [U] Outlook event  [Y] Send  [S] Paste only  [V] Paste dictated  [W] Paste to window  [E] Paste & send  [F] Favorite  [O] Clip Angel  [M] Teams to  [K] Teams paste  [Z] WhatsApp  [P] Spotify  [R] Replay  [B] Model+retranscribe  [L] Email note  [C] Chrome  [X] Expand  [N]/Esc Cancel",
             true,
             true,
             true
@@ -523,6 +524,12 @@ class D2C_FlowManager {
         if (this.CurrentPhase != "PromptingSubmit")
             return
         this.ExecuteGeminiSubmit(true, "finance_daily")
+    }
+
+    OnSubmitU(*) {
+        if (this.CurrentPhase != "PromptingSubmit")
+            return
+        this.ExecuteGeminiSubmit(true, "outlook_event")
     }
 
     OnSubmitD(*) {
@@ -1140,7 +1147,7 @@ class D2C_FlowManager {
 
     ; --- Phase 2: Submit Execute ---
 
-    ; presetMode: "" = currentd clipboard; "grammar" | "aiopt" | "task_pack" | "finance_daily"
+    ; presetMode: "" = current clipboard; "grammar" | "aiopt" | "task_pack" | "finance_daily" | "outlook_event"
     ; load Utility Shortcuts prompt by char (Prompt Manager metadata applied via PreparedBodyForSend).
     ; Finance daily / registry presets: attach context files then paste prompt + dictation.
     ; Finance daily sends only (no wait / download / import); user finishes manually.
@@ -1158,27 +1165,22 @@ class D2C_FlowManager {
         dictation := ""
         try dictation := A_Clipboard
 
-        if (presetMode = "finance_daily" || presetMode = "grammar" || presetMode = "aiopt"
-            || presetMode = "task_pack") {
+        static presetCharMap := Map(
+            "finance_daily", "d",
+            "grammar", "1",
+            "aiopt", "3",
+            "task_pack", "k",
+            "outlook_event", "e"
+        )
+        if (presetCharMap.Has(presetMode)) {
             PromptData_Load(true)
-            charKey := ""
-            if (presetMode = "finance_daily")
-                charKey := "d"
-            else if (presetMode = "grammar")
-                charKey := "1"
-            else if (presetMode = "aiopt")
-                charKey := "3"
-            else if (presetMode = "task_pack")
-                charKey := "k"
+            charKey := presetCharMap[presetMode]
             registryPrompt := PromptData_FindByChar(charKey)
-            if (presetMode = "finance_daily" && !IsObject(registryPrompt)) {
-                ShowCenteredOverlay_Utils("⚠ Finance daily prompt not found (char d)", 2200, BANNER_ACCENT_ERROR)
-                this.Reset()
-                return
-            }
-            if (presetMode = "task_pack" && !IsObject(registryPrompt)) {
-                ShowCenteredOverlay_Utils("⚠ Convert to Task pack prompt not found (char k)", 2200, BANNER_ACCENT_ERROR
-                )
+            if (!IsObject(registryPrompt) && (presetMode = "finance_daily" || presetMode = "task_pack" || presetMode = "outlook_event")) {
+                missingMsg := (presetMode = "finance_daily") ? "⚠ Finance daily prompt not found (char d)"
+                    : (presetMode = "task_pack") ? "⚠ Convert to Task pack prompt not found (char k)"
+                    : "⚠ Outlook Calendar Event prompt not found (char e)"
+                ShowCenteredOverlay_Utils(missingMsg, 2200, BANNER_ACCENT_ERROR)
                 this.Reset()
                 return
             }
