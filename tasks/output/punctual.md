@@ -8,8 +8,6 @@
 
 ⏳ Continue with your idea of the book
 
-⚡ You need to transfer your voting place to Nova Odessa and change our photo
-
 ⏳ Buy 3 frames do add your and Leo's diplomas
 ℹ️ Show big processes mapped
 Show that these big processes that you mapped (e.g. from X-Tower) are key deliverables.
@@ -20,12 +18,12 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ 🕒 Review your habitual activities
 
-🔲 Agendar o retorno ao médico.
+⏳ Agendar o retorno ao médico.
 ℹ️ Unicoo Laboratório
 Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 ℹ️ "C:\Users\eduev\Meu Drive\02 - Saúde\07 - Exams\02. Exams Nov 2026\getFile.pdf"
 
-🔲 Consertar a máquina de lavar roupas.
+⏳ Consertar a máquina de lavar roupas.
 
 ⚡ Register all the vaccines you have in your SUS app inside the tasks app for future references. Take a look specifically if you already had the one for Hepatite B. You should also check if you already had the vaccine for yellow fever. If I remember it well, you had in 2020.
 
@@ -34,6 +32,18 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 🔲 Tomar vermífugo
 
 🔲 💰 Transfer R$ 1,000 to US Broker
+
+⏳ Cartório Eleitoral appointment - Nova Odessa (18 Dec - transfer & photo) (2026-12-18)
+ℹ️ Updated Appointment
+Date: 18/12/2026 at 13:00 (1:00 PM). Name: Eduardo Matos de Assis Figueiredo. Purpose: Transfer voting place to Nova Odessa and retake biometric photo. Verify and bring your updated confirmation protocol number (previous 15/01/2027 protocol was 430.011.122.622.213).
+ℹ️ Scheduling Platform Link
+TRE-SP AgendaBio portal: https://apps.tre-sp.jus.br/AgendaBioOrdinario/publico/index.jsp | Service page: https://www.tre-sp.jus.br/servicos-eleitorais/carta-de-servicos/agendamento-para-os-servicos-eleitorais
+ℹ️ Location
+NOVA ODESSA - 292 ZE — Rua VALDEMAR IGNOWSKI, 62/66 - BOSQUE DOS CEDROS.
+ℹ️ Required Documents
+1) Original, legible photo ID with current full name without abbreviations and parents' names (RG, CIN, or Passport with filiação). 2) Physical or digital proof of residential/local tie to Nova Odessa. 3) Updated appointment protocol number, date, and time (noted or printed).
+ℹ️ Attendance & Pre-Visit Checks
+Missing the scheduled date/time cancels the appointment automatically. If you booked a separate slot instead of modifying the old one, cancel the 15/01/2027 slot in AgendaBio. Check polling places and any pending electoral fines on the TRE-SP website beforehand.
 
 ## Job Search
 
@@ -60,7 +70,7 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ### Vaccination Timetable
 
-⚡ V10 (2027-11-31)
+⏳ V10 (2027-11-31)
 ℹ️ Outdoor Walks
 She will be fully protected and ready for public outdoor walks 15 days after this final round.
 
