@@ -100,7 +100,7 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ## New Home
 
-⚡ Week 3: Transfer R$ 1225 to the mason (2026-12-12)
+⚡ Week 3: Transfer R$ 612,50 to the mason (2026-12-12)
 
 ⏳ Week 4: Transfer R$ 1225 to the mason (2026-12-19)
 

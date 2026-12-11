@@ -12,12 +12,14 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import shutil
 import struct
 import subprocess
 import sys
 import threading
 import time
+import unicodedata
 import urllib.request
 import winreg
 
@@ -1861,6 +1863,340 @@ class CDPBridge:
         seen_map.pop(page_key, None)
         return {"ok": True, "ready": False, "auth_required": False, "stage": "loading"}
 
+    @staticmethod
+    def _normalize_chat_text(text: str) -> str:
+        if not text:
+            return ""
+        nfd = unicodedata.normalize("NFD", str(text))
+        stripped = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+        return re.sub(r"\s+", " ", stripped).strip().lower()
+
+    @classmethod
+    def _whatsapp_header_matches(cls, header_text: str, target_text: str) -> bool:
+        norm_h = cls._normalize_chat_text(header_text)
+        norm_t = cls._normalize_chat_text(target_text)
+        if not norm_h or not norm_t:
+            return False
+        if norm_t == norm_h or norm_t in norm_h:
+            return True
+        tokens = [t for t in norm_t.split(" ") if t]
+        return bool(tokens) and all(t in norm_h for t in tokens)
+
+    @staticmethod
+    def _get_whatsapp_active_chat_header(page) -> str:
+        try:
+            val = page.evaluate(
+                """() => {
+                    const header = document.querySelector('#main header');
+                    if (!header) return '';
+                    const titleEl = header.querySelector('span[title]');
+                    if (titleEl) {
+                        const t = (titleEl.getAttribute('title') || titleEl.innerText || '').trim();
+                        if (t) return t;
+                    }
+                    const alt = header.querySelector('h1, h2, span[dir="auto"]');
+                    if (alt) {
+                        const t = (alt.innerText || alt.textContent || '').trim();
+                        if (t) return t;
+                    }
+                    const lines = (header.innerText || '').split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
+                    return lines[0] || '';
+                }"""
+            )
+            return (val or "").strip() if isinstance(val, str) else ""
+        except Exception:
+            return ""
+
+    @staticmethod
+    def _whatsapp_get_side_titles(page, limit: int = 5) -> list[str]:
+        try:
+            res = page.evaluate(
+                """(limit) => {
+                    const pane = document.querySelector('#pane-side');
+                    if (!pane) return [];
+                    const out = [];
+                    const seen = new Set();
+                    for (const el of pane.querySelectorAll('span[title]')) {
+                        const r = el.getBoundingClientRect();
+                        if (r.width <= 0 || r.height <= 0) continue;
+                        const t = (el.getAttribute('title') || '').trim();
+                        if (!t || seen.has(t)) continue;
+                        seen.add(t);
+                        out.push(t);
+                        if (out.length >= limit) break;
+                    }
+                    return out;
+                }""",
+                limit,
+            )
+            return list(res) if isinstance(res, list) else []
+        except Exception:
+            return []
+
+    def _whatsapp_set_search_query(self, page, search_loc, contact: str) -> bool:
+        cancel_sels = (
+            '#side button[aria-label*="Cancel search" i]',
+            '#side button[aria-label*="Cancelar pesquisa" i]',
+            '#side button[aria-label*="Limpar" i]',
+            '#side button[aria-label*="Clear" i]',
+            '#side span[data-icon="x-alt"]',
+            '#side span[data-icon="back"]',
+        )
+        for sel in cancel_sels:
+            try:
+                btn = page.locator(sel).locator("visible=true").first
+                if btn.count() > 0:
+                    try:
+                        btn.evaluate('el => (el.closest("button, [role=\\"button\\"]") || el).click()')
+                    except Exception:
+                        btn.click(timeout=1000)
+                    time.sleep(0.15)
+                    break
+            except Exception:
+                pass
+
+        norm_target = self._normalize_chat_text(contact)
+        for _ in range(3):
+            try:
+                search_loc.click(timeout=1500)
+            except Exception:
+                try:
+                    search_loc.focus(timeout=1500)
+                except Exception:
+                    pass
+            try:
+                page.keyboard.press("Control+a")
+                page.keyboard.press("Backspace")
+            except Exception:
+                pass
+
+            is_input = False
+            try:
+                is_input = bool(search_loc.evaluate("el => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'"))
+            except Exception:
+                pass
+
+            if is_input:
+                try:
+                    search_loc.fill(contact, timeout=1500)
+                except Exception:
+                    self._insert_text_in_composer(page, search_loc, contact, clear=True)
+            else:
+                if not self._insert_text_in_composer(page, search_loc, contact, clear=True):
+                    try:
+                        page.keyboard.insert_text(contact)
+                    except Exception:
+                        pass
+
+            time.sleep(0.12)
+            cur_val = ""
+            try:
+                cur_val = search_loc.evaluate(
+                    "el => (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? (el.value || '') : (el.innerText || el.textContent || '')"
+                ) or ""
+            except Exception:
+                try:
+                    cur_val = search_loc.input_value() or ""
+                except Exception:
+                    try:
+                        cur_val = search_loc.inner_text() or ""
+                    except Exception:
+                        cur_val = ""
+
+            if norm_target and norm_target in self._normalize_chat_text(cur_val):
+                return True
+            time.sleep(0.1)
+        return False
+
+    def _whatsapp_find_search_result(self, page, contact: str, before_titles: list[str], timeout_s: float = 4.5) -> dict | None:
+        start_t = time.time()
+        deadline = start_t + timeout_s
+        prev_first_title = ""
+        first_seen_at = 0.0
+        before_norm = [self._normalize_chat_text(t) for t in before_titles if t]
+
+        while time.time() < deadline:
+            try:
+                res = page.evaluate(
+                    """(payload) => {
+                        const { contact } = payload;
+                        const pane = document.querySelector('#pane-side');
+                        if (!pane) return null;
+                        for (const old of pane.querySelectorAll('[data-cdp-wa-target]')) {
+                            old.removeAttribute('data-cdp-wa-target');
+                        }
+                        const norm = (s) => (s || '')
+                            .normalize('NFD')
+                            .replace(/[\\u0300-\\u036f]/g, '')
+                            .replace(/\\s+/g, ' ')
+                            .trim()
+                            .toLowerCase();
+                        const targetNorm = norm(contact);
+                        const tokens = targetNorm.split(' ').filter(Boolean);
+                        const sectionStop = new Set(['messages', 'mensagens']);
+                        const sectionSkip = new Set(['chats', 'conversas', 'contacts', 'contatos', 'groups', 'grupos', 'archived', 'arquivadas']);
+
+                        const candidates = Array.from(pane.querySelectorAll('[role="listitem"], [role="row"], [data-testid="cell-frame-container"]'));
+                        const rows = [];
+                        for (const el of candidates) {
+                            const r = el.getBoundingClientRect();
+                            if (r.width <= 0 || r.height <= 0) continue;
+                            if (rows.some(parent => parent.contains(el))) continue;
+                            rows.push(el);
+                        }
+
+                        let exactMatch = null;
+                        let tokenMatch = null;
+                        let rowTextMatch = null;
+                        let firstReal = null;
+                        const visibleTitles = [];
+
+                        for (const row of rows) {
+                            const titleEl = row.querySelector('span[title]');
+                            const rawTitle = titleEl ? (titleEl.getAttribute('title') || '').trim() : '';
+                            const rawText = (row.innerText || '').trim();
+                            const textNorm = norm(rawText);
+
+                            if (!rawTitle) {
+                                if (sectionStop.has(textNorm)) break;
+                                if (sectionSkip.has(textNorm)) continue;
+                                continue;
+                            }
+                            const titleVis = titleEl.getBoundingClientRect();
+                            if (titleVis.width <= 0 || titleVis.height <= 0) continue;
+
+                            const titleNorm = norm(rawTitle);
+                            if (sectionStop.has(titleNorm)) break;
+                            if (sectionSkip.has(titleNorm)) continue;
+
+                            visibleTitles.push(rawTitle);
+                            if (!firstReal) {
+                                firstReal = { row, title: rawTitle, rect: row.getBoundingClientRect() };
+                            }
+
+                            if (!exactMatch && titleNorm === targetNorm) {
+                                exactMatch = { row, title: rawTitle, match_kind: 'exact', rect: row.getBoundingClientRect() };
+                                break;
+                            }
+                            if (!tokenMatch && tokens.length && tokens.every(t => titleNorm.includes(t))) {
+                                tokenMatch = { row, title: rawTitle, match_kind: 'token', rect: row.getBoundingClientRect() };
+                            }
+                            if (!rowTextMatch && tokens.length && tokens.every(t => textNorm.includes(t))) {
+                                rowTextMatch = { row, title: rawTitle, match_kind: 'row_text', rect: row.getBoundingClientRect() };
+                            }
+                        }
+
+                        const chosen = exactMatch || tokenMatch || rowTextMatch;
+                        if (chosen) {
+                            chosen.row.setAttribute('data-cdp-wa-target', '1');
+                            return {
+                                matched: true,
+                                title: chosen.title,
+                                match_kind: chosen.match_kind,
+                                x: chosen.rect.left + chosen.rect.width / 2,
+                                y: chosen.rect.top + chosen.rect.height / 2,
+                                first_title: firstReal ? firstReal.title : '',
+                                visible_titles: visibleTitles.slice(0, 5),
+                            };
+                        }
+                        if (firstReal) {
+                            firstReal.row.setAttribute('data-cdp-wa-target', '1');
+                            return {
+                                matched: false,
+                                title: firstReal.title,
+                                match_kind: 'settled_first',
+                                x: firstReal.rect.left + firstReal.rect.width / 2,
+                                y: firstReal.rect.top + firstReal.rect.height / 2,
+                                first_title: firstReal.title,
+                                visible_titles: visibleTitles.slice(0, 5),
+                            };
+                        }
+                        return null;
+                    }""",
+                    {"contact": contact},
+                )
+            except Exception:
+                res = None
+
+            if isinstance(res, dict):
+                if res.get("matched"):
+                    return res
+                first_title = res.get("first_title") or ""
+                now = time.time()
+                if first_title and first_title == prev_first_title:
+                    stable_elapsed = now - first_seen_at
+                else:
+                    prev_first_title = first_title
+                    first_seen_at = now
+                    stable_elapsed = 0.0
+
+                elapsed = now - start_t
+                cur_norm = [self._normalize_chat_text(t) for t in (res.get("visible_titles") or []) if t]
+                list_changed = bool(cur_norm) and (cur_norm != before_norm)
+                if first_title and elapsed >= 1.2 and stable_elapsed >= 0.25 and (list_changed or elapsed >= 2.0):
+                    return res
+
+            time.sleep(0.15)
+        return None
+
+    def _whatsapp_click_search_result(self, page, search_loc, target: dict, method: str = "playwright") -> bool:
+        if method == "enter":
+            try:
+                search_loc.focus(timeout=1000)
+                search_loc.press("Enter")
+                return True
+            except Exception:
+                return False
+
+        if method == "js_events":
+            try:
+                return bool(
+                    page.evaluate(
+                        """() => {
+                            const row = document.querySelector('#pane-side [data-cdp-wa-target="1"]');
+                            if (!row) return false;
+                            row.scrollIntoView({ block: 'nearest' });
+                            const hit = row.querySelector('span[title]') || row;
+                            for (const evt of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+                                hit.dispatchEvent(new MouseEvent(evt, { bubbles: true, cancelable: true, view: window }));
+                            }
+                            return true;
+                        }"""
+                    )
+                )
+            except Exception:
+                return False
+
+        try:
+            loc = page.locator('#pane-side [data-cdp-wa-target="1"]').first
+            if loc.count() > 0:
+                try:
+                    loc.scroll_into_view_if_needed(timeout=1000)
+                except Exception:
+                    pass
+                loc.click(timeout=2000)
+                return True
+        except Exception:
+            pass
+        try:
+            page.mouse.click(float(target["x"]), float(target["y"]))
+            return True
+        except Exception:
+            return False
+
+    def _whatsapp_wait_chat_opened(self, page, expected_title: str, contact: str, composer_sels: list[str], timeout_s: float = 3.0):
+        deadline = time.time() + timeout_s
+        last_header = ""
+        while time.time() < deadline:
+            last_header = self._get_whatsapp_active_chat_header(page)
+            header_ok = self._whatsapp_header_matches(last_header, expected_title) or self._whatsapp_header_matches(last_header, contact)
+            if header_ok:
+                composer = self._find_first_visible(page, composer_sels, timeout_s=0.4)
+                if composer is not None:
+                    return composer, last_header
+            time.sleep(0.12)
+        return None, last_header
+
     def _chat_jump_whatsapp(self, page, contact: str, text: str, files: list[str], submit: bool, ready_timeout_s: float = 90.0) -> dict:
         t0 = time.time()
         self._wa_debug_log(f"_chat_jump_whatsapp start contact={contact!r} text_len={len(text)} files={len(files)} submit={submit} ready_timeout_s={ready_timeout_s}")
@@ -1880,28 +2216,12 @@ class CDPBridge:
         ]
 
         composer = None
-        # Fast-path: if the currently open chat header already matches contact, skip search & click.
-        try:
-            already_open = bool(
-                page.evaluate(
-                    """(contact) => {
-                        const header = document.querySelector('#main header');
-                        if (!header) return false;
-                        const tokens = contact.toLowerCase().split(/\\s+/).filter(Boolean);
-                        if (!tokens.length) return false;
-                        const titleEl = header.querySelector('span[title]');
-                        const label = ((titleEl && titleEl.getAttribute('title')) || header.innerText || '').toLowerCase();
-                        return tokens.every(t => label.includes(t));
-                    }""",
-                    contact,
-                )
-            )
-            if already_open:
-                composer = self._find_first_visible(page, composer_sels, timeout_s=1.0)
-                if composer is not None:
-                    self._wa_debug_log(f"fast-path matched active chat in {time.time() - t0:.2f}s")
-        except Exception:
-            composer = None
+        prev_header = self._get_whatsapp_active_chat_header(page)
+        # Gate 1 (Fast-path): if the currently open chat header already matches contact, skip search & click.
+        if prev_header and self._whatsapp_header_matches(prev_header, contact):
+            composer = self._find_first_visible(page, composer_sels, timeout_s=1.0)
+            if composer is not None:
+                self._wa_debug_log(f"fast-path matched active chat header={prev_header!r} in {time.time() - t0:.2f}s")
 
         last_err = "WHATSAPP_SEARCH_NOT_FOUND"
         for attempt in range(1, 4):
@@ -1918,51 +2238,21 @@ class CDPBridge:
                 time.sleep(0.5)
                 continue
 
-            self._insert_text_in_composer(page, search_loc, contact, clear=True)
-            time.sleep(0.45)
-
-            clicked = False
-            click_deadline = time.time() + 5.0
-            while time.time() < click_deadline:
+            before_titles = self._whatsapp_get_side_titles(page)
+            if not self._whatsapp_set_search_query(page, search_loc, contact):
+                last_err = "WHATSAPP_SEARCH_NOT_FOUND"
+                self._wa_debug_log(f"attempt={attempt} search_input_failed prev_header={prev_header!r}")
                 try:
-                    clicked = bool(
-                        page.evaluate(
-                            """(contact) => {
-                                const pane = document.querySelector('#pane-side');
-                                if (!pane) return false;
-                                const tokens = contact.toLowerCase().split(/\\s+/).filter(Boolean);
-                                const rows = Array.from(pane.querySelectorAll('[role="listitem"], [role="row"]'));
-                                let best = null;
-                                for (const row of rows) {
-                                    const titleEl = row.querySelector('span[title]');
-                                    const label = ((titleEl && titleEl.getAttribute('title')) || row.innerText || '').toLowerCase();
-                                    if (!label) continue;
-                                    if (tokens.every(t => label.includes(t))) {
-                                        best = titleEl || row.querySelector('[role="gridcell"]') || row;
-                                        break;
-                                    }
-                                }
-                                if (!best && rows.length > 0) {
-                                    const firstTitle = rows[0].querySelector('span[title]');
-                                    best = firstTitle || rows[0].querySelector('[role="gridcell"]') || rows[0];
-                                }
-                                if (!best) return false;
-                                for (const evt of ['mousedown', 'mouseup', 'click']) {
-                                    best.dispatchEvent(new MouseEvent(evt, { bubbles: true, cancelable: true, view: window }));
-                                }
-                                return true;
-                            }""",
-                            contact,
-                        )
-                    )
+                    page.keyboard.press("Escape")
                 except Exception:
-                    clicked = False
-                if clicked:
-                    break
-                time.sleep(0.15)
+                    pass
+                time.sleep(0.25)
+                continue
 
-            if not clicked:
+            target = self._whatsapp_find_search_result(page, contact, before_titles, timeout_s=4.5)
+            if target is None:
                 last_err = f"CONTACT_NOT_FOUND:{contact}"
+                self._wa_debug_log(f"attempt={attempt} contact_not_found prev_header={prev_header!r}")
                 try:
                     page.keyboard.press("Escape")
                 except Exception:
@@ -1970,16 +2260,34 @@ class CDPBridge:
                 time.sleep(0.3)
                 continue
 
-            composer = self._find_first_visible(page, composer_sels, timeout_s=2.5)
-            if composer is None:
-                try:
-                    search_loc.press("Enter")
-                except Exception:
-                    pass
-                composer = self._find_first_visible(page, composer_sels, timeout_s=3.5)
+            expected_title = target.get("title") or contact
+            match_kind = target.get("match_kind") or "unknown"
+            active_header = prev_header
+            used_method = ""
+
+            for method, wait_s in (("playwright", 1.5), ("js_events", 1.2), ("enter", 1.5)):
+                if not self._whatsapp_click_search_result(page, search_loc, target, method=method):
+                    continue
+                used_method = method
+                composer, active_header = self._whatsapp_wait_chat_opened(
+                    page, expected_title, contact, composer_sels, timeout_s=wait_s
+                )
+                if composer is not None:
+                    break
+
+            self._wa_debug_log(
+                f"attempt={attempt} prev_header={prev_header!r} matched_title={expected_title!r} "
+                f"match_kind={match_kind} click_method={used_method} active_header={active_header!r} "
+                f"opened={composer is not None}"
+            )
             if composer is not None:
                 break
-            last_err = "WHATSAPP_COMPOSER_NOT_FOUND"
+
+            last_err = f"CHAT_SWITCH_NOT_CONFIRMED:{contact}"
+            try:
+                page.keyboard.press("Escape")
+            except Exception:
+                pass
             time.sleep(0.3)
 
         if composer is None:

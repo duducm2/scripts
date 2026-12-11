@@ -350,4 +350,139 @@ def test_wait_whatsapp_ready_waits_past_10s_until_hydrated():
         wa_page.bring_to_front.assert_called_once()
 
 
+def test_chat_jump_whatsapp_rejects_stale_composer_and_retries_until_header_switches():
+    bridge = srv.CDPBridge()
+    wa_page = mock.MagicMock()
+    search_loc = mock.MagicMock()
+    stale_composer = mock.MagicMock()
+    new_composer = mock.MagicMock()
+
+    header_state = {"current": "Contact A"}
+    find_calls = {"n": 0}
+
+    def fake_find(_page, sels, timeout_s=6.0):
+        find_calls["n"] += 1
+        if any("footer" in s for s in sels):
+            return new_composer if header_state["current"] == "Contact B" else stale_composer
+        return search_loc
+
+    click_calls = {"n": 0}
+
+    def fake_click(_page, _search_loc, _target, method="playwright"):
+        click_calls["n"] += 1
+        # Simulate first 2 click methods failing to switch away from Contact A
+        if click_calls["n"] >= 3:
+            header_state["current"] = "Contact B"
+        return True
+
+    with (
+        mock.patch.object(bridge, "_wait_whatsapp_ready", return_value=(True, "")),
+        mock.patch.object(bridge, "_get_whatsapp_active_chat_header", side_effect=lambda _p: header_state["current"]),
+        mock.patch.object(bridge, "_whatsapp_get_side_titles", return_value=["Contact A"]),
+        mock.patch.object(bridge, "_whatsapp_set_search_query", return_value=True),
+        mock.patch.object(
+            bridge,
+            "_whatsapp_find_search_result",
+            return_value={"matched": True, "title": "Contact B", "match_kind": "exact", "x": 10.0, "y": 20.0},
+        ),
+        mock.patch.object(bridge, "_whatsapp_click_search_result", side_effect=fake_click),
+        mock.patch.object(bridge, "_find_first_visible", side_effect=fake_find),
+        mock.patch.object(srv.time, "sleep"),
+    ):
+        res = bridge._chat_jump_whatsapp(wa_page, "Contact B", "", [], False, ready_timeout_s=10.0)
+        assert res == {"ok": True}
+        assert click_calls["n"] == 3
+        assert header_state["current"] == "Contact B"
+
+
+def test_chat_jump_whatsapp_never_sends_to_wrong_chat_when_switch_fails():
+    bridge = srv.CDPBridge()
+    wa_page = mock.MagicMock()
+    search_loc = mock.MagicMock()
+    stale_composer = mock.MagicMock()
+
+    def fake_find(_page, sels, timeout_s=6.0):
+        if any("footer" in s for s in sels):
+            return stale_composer
+        return search_loc
+
+    with (
+        mock.patch.object(bridge, "_wait_whatsapp_ready", return_value=(True, "")),
+        mock.patch.object(bridge, "_get_whatsapp_active_chat_header", return_value="Contact A"),
+        mock.patch.object(bridge, "_whatsapp_get_side_titles", return_value=["Contact A"]),
+        mock.patch.object(bridge, "_whatsapp_set_search_query", return_value=True),
+        mock.patch.object(
+            bridge,
+            "_whatsapp_find_search_result",
+            return_value={"matched": True, "title": "Contact B", "match_kind": "exact", "x": 10.0, "y": 20.0},
+        ),
+        mock.patch.object(bridge, "_whatsapp_click_search_result", return_value=True),
+        mock.patch.object(bridge, "_find_first_visible", side_effect=fake_find),
+        mock.patch.object(bridge, "_insert_text_in_composer") as insert_mock,
+        mock.patch.object(srv.time, "sleep"),
+    ):
+        res = bridge._chat_jump_whatsapp(wa_page, "Contact B", "secret payload", [], True, ready_timeout_s=10.0)
+        assert res["ok"] is False
+        assert res["error"] == "CHAT_SWITCH_NOT_CONFIRMED:Contact B"
+        insert_mock.assert_not_called()
+
+
+def test_chat_jump_whatsapp_alias_handle_matches_expected_title():
+    bridge = srv.CDPBridge()
+    wa_page = mock.MagicMock()
+    search_loc = mock.MagicMock()
+    composer = mock.MagicMock()
+    header_state = {"current": "Someone Else"}
+
+    def fake_find(_page, sels, timeout_s=6.0):
+        if any("footer" in s for s in sels):
+            return composer
+        return search_loc
+
+    def fake_click(_page, _search_loc, target, method="playwright"):
+        header_state["current"] = target["title"]
+        return True
+
+    with (
+        mock.patch.object(bridge, "_wait_whatsapp_ready", return_value=(True, "")),
+        mock.patch.object(bridge, "_get_whatsapp_active_chat_header", side_effect=lambda _p: header_state["current"]),
+        mock.patch.object(bridge, "_whatsapp_get_side_titles", return_value=["Someone Else"]),
+        mock.patch.object(bridge, "_whatsapp_set_search_query", return_value=True),
+        mock.patch.object(
+            bridge,
+            "_whatsapp_find_search_result",
+            return_value={
+                "matched": False,
+                "title": "Eduardo Assis (Você)",
+                "match_kind": "settled_first",
+                "x": 15.0,
+                "y": 25.0,
+            },
+        ),
+        mock.patch.object(bridge, "_whatsapp_click_search_result", side_effect=fake_click),
+        mock.patch.object(bridge, "_find_first_visible", side_effect=fake_find),
+        mock.patch.object(srv.time, "sleep"),
+    ):
+        res = bridge._chat_jump_whatsapp(wa_page, "@eduardoassis", "", [], False, ready_timeout_s=10.0)
+        assert res == {"ok": True}
+        assert header_state["current"] == "Eduardo Assis (Você)"
+
+
+def test_chat_jump_whatsapp_accent_insensitive_fast_path():
+    bridge = srv.CDPBridge()
+    wa_page = mock.MagicMock()
+    composer = mock.MagicMock()
+
+    with (
+        mock.patch.object(bridge, "_wait_whatsapp_ready", return_value=(True, "")),
+        mock.patch.object(bridge, "_get_whatsapp_active_chat_header", return_value="Casa parque Fabrício"),
+        mock.patch.object(bridge, "_find_first_visible", return_value=composer),
+        mock.patch.object(bridge, "_whatsapp_set_search_query") as set_query_mock,
+    ):
+        res = bridge._chat_jump_whatsapp(wa_page, "Casa parque Fabricio", "", [], False, ready_timeout_s=10.0)
+        assert res == {"ok": True}
+        set_query_mock.assert_not_called()
+
+
+
 

@@ -187,6 +187,8 @@ ChatCDP_NotifyError(app, rawErr := "") {
         msg := "❌ " . label . " (CDP): Local CDP bridge unreachable after retries — try Win+Alt+Shift+I"
     else if (InStr(low, "contact_not_found:"))
         msg := "❌ " . label . " (CDP): Contact not found — " . Trim(SubStr(err, 19))
+    else if (InStr(low, "chat_switch_not_confirmed:"))
+        msg := "❌ " . label . " (CDP): Found contact but chat did not open — " . Trim(SubStr(err, 27))
     else
         msg := "❌ " . label . " (CDP): " . (err != "" ? err : "Failed")
     try ShowCenteredOverlay_Utils(msg, 2600, BANNER_ACCENT_ERROR)
