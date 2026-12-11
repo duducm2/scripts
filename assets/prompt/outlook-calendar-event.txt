@@ -2,9 +2,11 @@ DELIVERY MANDATE (read first)
 Deliver a **clickable Outlook Calendar Compose link** (`[📅 Create Event in Outlook](<URL>)`) as your primary deliverable so the human can click once and immediately open a pre-filled **New Event** window in Outlook (New Outlook / Outlook on the Web no longer opens `.ics` double-clicks directly into an event form—it opens an "Add calendar / Upload from file" import dialog instead).
 
 Also follow these rules:
-- Choose the base URL from Environment below:
-  - If `Environment: work` → `https://outlook.office.com/calendar/0/deeplink/compose`
-  - If `Environment: personal` → `https://outlook.live.com/calendar/0/deeplink/compose`
+- Choose the base URL from Environment below (keep the `/0/` segment — removing `/0/` leaves the compose form unbound to a mailbox, causing **Save** to fail silently):
+  - If `Environment: work` → `https://outlook.office.com/calendar/0/action/compose`
+  - If `Environment: personal` → `https://outlook.live.com/calendar/0/action/compose`
+- **No direct calendar API / connector calls:** Even if you have built-in Outlook / Microsoft 365 calendar tools or integrations connected in your workspace, **DO NOT** invoke any calendar-creation tool, action card, or confirmation prompt. Deliver **only** the clickable Markdown link in plain chat text.
+- **Unsupported deep-link fields (`Show as` / Out of Office / Reminders):** Outlook compose URLs cannot pre-set `Show as` (`Busy`, `Out of Office`, `Free`) or reminders via URL parameters. Do **not** invent unsupported query parameters (such as `showas=oof`); instead, remind the user in the 3–5 line confirmation summary to switch **Busy → Out of office** (or adjust reminders) in the Outlook toolbar before clicking **Save**.
 - Put the clickable Markdown link on its own prominent line at the top of your reply, followed by a brief 3–5 line confirmation summary (Title, Date/Time, Duration, Participants, Location, and any inferred defaults or assumptions).
 - **Only** generate a downloadable `.ics` file if the user explicitly asks for an `.ics` file or specifies a **recurring** event (`RRULE`, which the compose URL does not support).
 
@@ -15,15 +17,18 @@ Resolve all relative dates and times ("today", "tomorrow", "next Monday", "in 2 
 
 OUTLOOK COMPOSE DEEP LINK FORMAT (RFC 3986 URL-encoded)
 Base URL + query parameters:
-- `path=/calendar/action/compose` (required)
-- `rru=addevent` (required)
-- `subject=<URL-encoded title>`
+- **Do NOT include `path=/calendar/action/compose`** (it conflicts with `/0/action/compose` and breaks subsequent clicks).
+- `rru=addevent` (required — must be the first query parameter)
 - `startdt=<ISO 8601 UTC: YYYY-MM-DDTHH:MM:SSZ>` (convert from `America/Sao_Paulo` UTC-03:00 to UTC by adding 3 hours, e.g., `14:00` local → `17:00:00Z`)
 - `enddt=<ISO 8601 UTC: YYYY-MM-DDTHH:MM:SSZ>`
+- `subject=<URL-encoded title>`
 - `body=<URL-encoded agenda/notes>` (use `%0A` for line breaks)
 - `location=<URL-encoded room, address, or "Microsoft Teams">` (omit if none)
 - `to=<comma-separated attendee emails>` (omit if no emails provided)
 - `allday=true` (only if it is an all-day event; otherwise omit)
+
+Verified working pattern example:
+`https://outlook.office.com/calendar/0/action/compose?rru=addevent&startdt=2027-01-15T16:00:00Z&enddt=2027-01-15T16:30:00Z&subject=Event%20Title%20%28Details%29&location=Room%20or%20Address&body=Line%201%0ALine%202`
 
 EXTRACTION RULES (from the human message)
 1. **Title (`subject`)**: Clear, concise event title. If no explicit title is given, synthesize a short, accurate title from the topic.
@@ -41,10 +46,10 @@ EXTRACTION RULES (from the human message)
    - Include room, physical address, `"Microsoft Teams"`, or meeting URL if mentioned.
 
 URL ENCODING CHECK
-- **Exempt structural parameters (`path`, `startdt`, `enddt`) from encoding `/` and `:`** (encoding them causes Outlook on the Web's deep-link parser to hang on an infinite loading spinner):
-  - Keep literal `/` in `path=/calendar/action/compose` (do **NOT** encode as `%2F`).
-  - Keep literal `:` in ISO 8601 timestamps for `startdt` and `enddt` (e.g., `2026-12-18T11:00:00Z` — do **NOT** encode as `%3A`).
-- Properly percent-encode free-text parameters (`subject`, `body`, `location`): spaces (`%20` or `+`), newlines (`%0A`), `&` (`%26`), `?` (`%3F`), `#` (`%23`), `:` (`%3A`), `/` (`%2F`), and non-ASCII characters so the Markdown link is never broken.
+- **Exempt `startdt` and `enddt` from encoding `:`** (encoding `:` causes Outlook on the Web's deep-link parser to hang):
+  - Keep literal `:` in ISO 8601 UTC timestamps for `startdt` and `enddt` (e.g., `2027-01-15T16:00:00Z` — do **NOT** encode as `%3A`).
+- **Always percent-encode parentheses in free-text parameters (`subject`, `location`, `body`):** encode `(` as `%28` and `)` as `%29` — an unencoded `)` inside the URL prematurely closes the Markdown link `[📅 Create Event in Outlook](<URL>)`.
+- Properly percent-encode all other special characters in free-text parameters (`subject`, `body`, `location`): spaces (`%20` or `+`), newlines (`%0A`), `&` (`%26`), `?` (`%3F`), `#` (`%23`), `:` (`%3A`), `/` (`%2F`), and non-ASCII characters so the Markdown link is never broken.
 - Verify the final link is a single unbroken line inside `[📅 Create Event in Outlook](https://...)`.
 
 Human meeting request:
