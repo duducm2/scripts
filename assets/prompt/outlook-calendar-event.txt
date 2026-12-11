@@ -41,7 +41,10 @@ EXTRACTION RULES (from the human message)
    - Include room, physical address, `"Microsoft Teams"`, or meeting URL if mentioned.
 
 URL ENCODING CHECK
-- Properly percent-encode spaces (`%20` or `+`), newlines (`%0A`), `&` (`%26`), `?` (`%3F`), `#` (`%23`), `:` (`%3A`), `/` (`%2F` in values), and non-ASCII characters so the Markdown link is never broken.
+- **Exempt structural parameters (`path`, `startdt`, `enddt`) from encoding `/` and `:`** (encoding them causes Outlook on the Web's deep-link parser to hang on an infinite loading spinner):
+  - Keep literal `/` in `path=/calendar/action/compose` (do **NOT** encode as `%2F`).
+  - Keep literal `:` in ISO 8601 timestamps for `startdt` and `enddt` (e.g., `2026-12-18T11:00:00Z` — do **NOT** encode as `%3A`).
+- Properly percent-encode free-text parameters (`subject`, `body`, `location`): spaces (`%20` or `+`), newlines (`%0A`), `&` (`%26`), `?` (`%3F`), `#` (`%23`), `:` (`%3A`), `/` (`%2F`), and non-ASCII characters so the Markdown link is never broken.
 - Verify the final link is a single unbroken line inside `[📅 Create Event in Outlook](https://...)`.
 
 Human meeting request:
