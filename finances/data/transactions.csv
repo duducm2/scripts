@@ -445,3 +445,4 @@ TX452,2026-12-09,Groceries,"87,50",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP
 TX453,2026-12-10,transfer,"3300,00",transfer,,ACC_MERCADOP3,,ACC_MERCADOP,1,1,,0
 TX454,2026-11-12,Groceries,"333,07",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX455,2026-12-10,Invoice payment — Mercado Pago,"6733,51",transfer,,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX456,2026-12-10,Renting of scaffolding for house maintenance,"600,00",expense,CAT_SERVICO,ACC_MERCADOP,,,1,1,,0
