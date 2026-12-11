@@ -958,12 +958,12 @@ WhatsApp_ClearPendingJump(deleteTempFiles := true) {
 
 WhatsApp_RunCdpJumpNow(job) {
     tJump := A_TickCount
-    if (job.isSelf)
+    if (job.selfSend)
         StandardLoadingBar_Show("⏳ Opening '" . job.contact . "' & sending…", BANNER_ACCENT_INTERMEDIATE)
     else
         StandardLoadingBar_Show("⏳ WhatsApp: jumping to " . job.contact . "…", BANNER_ACCENT_INTERMEDIATE)
     res := { ok: false, error: "CDP failed" }
-    try res := ChatCDP_Jump("whatsapp", job.contact, job.clipText, job.filePaths, job.isSelf, !job.isSelf)
+    try res := ChatCDP_Jump("whatsapp", job.contact, job.clipText, job.filePaths, job.selfSend, !job.selfSend)
     finally {
         WhatsApp_CleanupTempFiles(job.tempFiles)
         StandardLoadingBar_Hide(0)
@@ -971,7 +971,7 @@ WhatsApp_RunCdpJumpNow(job) {
     WhatsApp_DebugLog("ChatCDP_Jump done ok=" . (res.ok ? "1" : "0") . " err=" . res.error .
     " elapsedMs=" . (A_TickCount - tJump) . " totalMs=" . (A_TickCount - job.startedAt))
     if (res.ok) {
-        if (job.isSelf)
+        if (job.selfSend)
             ShowCenteredOverlay_Utils("✅ Message sent in WhatsApp (CDP)", 1500, BANNER_ACCENT_SUCCESS)
     } else {
         ChatCDP_NotifyError("whatsapp", res.error)
@@ -983,13 +983,13 @@ WhatsApp_PendingBannerText(job, elapsedSec) {
     return "⏳ " . verb . " (" . elapsedSec . "s) — will jump to '" . job.contact . "'…"
 }
 
-WhatsApp_StartPendingJump(contact, isSelf, clipText, filePaths, tempFiles, initialStage := "") {
+WhatsApp_StartPendingJump(contact, selfSend, clipText, filePaths, tempFiles, initialStage := "") {
     global g_WhatsAppPendingJump, g_WhatsAppPendingJumpTimer
     WhatsApp_ClearPendingJump(true)
     tabOpen := (initialStage = "syncing" || initialStage = "loading") || ChatCDP_IsAppTabOpen("whatsapp")
     g_WhatsAppPendingJump := {
         contact: contact,
-        isSelf: isSelf,
+        selfSend: selfSend,
         clipText: clipText,
         filePaths: filePaths,
         tempFiles: tempFiles,
@@ -1067,32 +1067,31 @@ WhatsApp_ExecuteJump(contact) {
     WhatsApp_DebugLog("ExecuteJump start contact=" . contact . " useCdp=" . (useCdp ? "1" : "0"))
     if (useCdp) {
         isSelf := D2C_WhatsAppIsSelfContact(contact)
+        selfSend := false
         clipText := ""
         filePaths := []
         tempFiles := []
         if (isSelf) {
-            StandardLoadingBar_Show("⏳ [1/3] Checking clipboard…", BANNER_ACCENT_INTERMEDIATE)
-            if (!AiCompanion_GetClipboardPastePayload()) {
-                StandardLoadingBar_Hide(0)
-                WhatsApp_DebugLog("Aborted: clipboard empty before confirm")
-                ShowCenteredOverlay_Utils("⚠ Clipboard is empty — nothing to send.", 2200, BANNER_ACCENT_ERROR)
-                return
+            if (AiCompanion_GetClipboardPastePayload()) {
+                if (D2C_WhatsAppSelfPaste_Confirm()) {
+                    StandardLoadingBar_Show("⏳ [2/3] Staging clipboard for '" . contact . "'…", BANNER_ACCENT_INTERMEDIATE)
+                    staged := AiCompanion_StageClipboardForCdp(&clipText, &tempFiles)
+                    filePaths := (staged != false) ? staged : []
+                    if (staged = false || (clipText = "" && filePaths.Length = 0)) {
+                        WhatsApp_CleanupTempFiles(tempFiles)
+                        StandardLoadingBar_Hide(0)
+                        WhatsApp_DebugLog("Aborted: clipboard empty after stage")
+                        ShowCenteredOverlay_Utils("⚠ Clipboard is empty — nothing to send.", 2200, BANNER_ACCENT_ERROR)
+                        return
+                    }
+                    selfSend := true
+                    WhatsApp_DebugLog("Staged textLen=" . StrLen(clipText) . " files=" . filePaths.Length)
+                } else {
+                    WhatsApp_DebugLog("Self-paste skipped: jumping to chat without paste")
+                }
+            } else {
+                WhatsApp_DebugLog("Self-chat with empty clipboard: jumping to chat without paste")
             }
-            if (!D2C_WhatsAppSelfPaste_Confirm()) {
-                WhatsApp_DebugLog("Aborted: self-paste confirm cancelled/timed out")
-                return
-            }
-            StandardLoadingBar_Show("⏳ [2/3] Staging clipboard for '" . contact . "'…", BANNER_ACCENT_INTERMEDIATE)
-            staged := AiCompanion_StageClipboardForCdp(&clipText, &tempFiles)
-            filePaths := (staged != false) ? staged : []
-            if (staged = false || (clipText = "" && filePaths.Length = 0)) {
-                WhatsApp_CleanupTempFiles(tempFiles)
-                StandardLoadingBar_Hide(0)
-                WhatsApp_DebugLog("Aborted: clipboard empty after stage")
-                ShowCenteredOverlay_Utils("⚠ Clipboard is empty — nothing to send.", 2200, BANNER_ACCENT_ERROR)
-                return
-            }
-            WhatsApp_DebugLog("Staged textLen=" . StrLen(clipText) . " files=" . filePaths.Length)
         }
 
         readyState := ChatCDP_WhatsAppReady(2500)
@@ -1106,7 +1105,7 @@ WhatsApp_ExecuteJump(contact) {
         }
         job := {
             contact: contact,
-            isSelf: isSelf,
+            selfSend: selfSend,
             clipText: clipText,
             filePaths: filePaths,
             tempFiles: tempFiles,
@@ -1117,11 +1116,12 @@ WhatsApp_ExecuteJump(contact) {
             WhatsApp_RunCdpJumpNow(job)
             return
         }
-        WhatsApp_StartPendingJump(contact, isSelf, clipText, filePaths, tempFiles, readyState.stage)
+        WhatsApp_StartPendingJump(contact, selfSend, clipText, filePaths, tempFiles, readyState.stage)
         return
     }
     ; Full clipboard (text, image, or other formats) captured before search overwrites it.
     clipSaved := ClipboardAll()
+    hasClipPayload := AiCompanion_GetClipboardPastePayload()
     sentSelf := false
     try {
         if (!WhatsAppJumpToChat(contact))
@@ -1129,6 +1129,8 @@ WhatsApp_ExecuteJump(contact) {
         if (!D2C_WhatsAppIsSelfContact(contact))
             return
         WhatsAppJump_HideLoading()
+        if (!hasClipPayload)
+            return
         if (!D2C_WhatsAppSelfPaste_Confirm())
             return
         if (!D2C_WhatsAppPastePayload(clipSaved, true))
