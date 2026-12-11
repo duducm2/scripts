@@ -41,15 +41,21 @@ EXTRACTION RULES (from the human message)
    - If the user provides email addresses: include them in `to=email1@domain.com,email2@domain.com`.
    - If the user mentions participant names **without** email addresses: **do NOT invent or guess email addresses**. Prepend `Participants to invite: <names>` at the top of `body` and note it in the summary so the user can autocomplete them in Outlook.
 4. **Body / Agenda (`body`)**:
-   - Organize the dictated details cleanly (purpose/context, bullet points, action items, links, or prep notes). Keep it concise enough to fit cleanly in a URL (under ~1,500 chars).
+   - Organize the dictated details cleanly as plain text (purpose/context, bullet points, action items, or prep notes).
+   - **Do NOT embed `http://` or `https://` URLs inside `body`** (encoded URLs inside query parameters trigger corporate proxy / OWA deep-link hangs). Put any reference links in the chat summary below the compose link instead.
+   - Keep `body` ultra-concise (**300–400 raw characters max**) so the **entire encoded URL stays strictly under 850 characters** (accounting for `%25XX` expansion during Microsoft SSO redirects).
 5. **Location (`location`)**:
-   - Include room, physical address, `"Microsoft Teams"`, or meeting URL if mentioned.
+   - Include room name, sanitized street address, or the literal text `"Microsoft Teams"`. **Do NOT put `https://` URLs in `location`**, and replace any `/` in building/street numbers with `-` (e.g., `62/66` → `62-66`).
 
 URL ENCODING CHECK
+- **Pre-encoding sanitization (`subject`, `location`, `body`):**
+  - Strip any `http://` or `https://` URLs.
+  - Replace `/` with `-` in `location` (and in dates/numbers where practical, e.g., `62/66` → `62-66`, `18/12/2026` → `18-12-2026`) to avoid `%2F` proxy issues.
+  - Remove straight/curly apostrophes (`'`, `’`) rather than emitting `%27`.
 - **Exempt `startdt` and `enddt` from encoding `:`** (encoding `:` causes Outlook on the Web's deep-link parser to hang):
   - Keep literal `:` in ISO 8601 UTC timestamps for `startdt` and `enddt` (e.g., `2027-01-15T16:00:00Z` — do **NOT** encode as `%3A`).
 - **Always percent-encode parentheses in free-text parameters (`subject`, `location`, `body`):** encode `(` as `%28` and `)` as `%29` — an unencoded `)` inside the URL prematurely closes the Markdown link `[📅 Create Event in Outlook](<URL>)`.
 - Properly percent-encode all other special characters in free-text parameters (`subject`, `body`, `location`): spaces (`%20` or `+`), newlines (`%0A`), `&` (`%26`), `?` (`%3F`), `#` (`%23`), `:` (`%3A`), `/` (`%2F`), and non-ASCII characters so the Markdown link is never broken.
-- Verify the final link is a single unbroken line inside `[📅 Create Event in Outlook](https://...)`.
+- **Length check:** Verify the complete `https://outlook.office.com/...` (or `https://outlook.live.com/...`) URL is **under 850 characters total** and formatted as a single unbroken line inside `[📅 Create Event in Outlook](https://...)`.
 
 Human meeting request:
