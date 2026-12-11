@@ -80,6 +80,7 @@
 ⏳ 💊 Pharmacological regimen interactions
 ⏳ 💊 Medication Monitoring (Fluvoxamina)
 ⏳ 🩺 Vaccination Plan (Follow-up, from 2025 onward)
+⏳ 🩺 Notes from Your Records (Prior Vaccines)
 ### Daily
 
 🔲 🐕 Moka has to sunbath every day
