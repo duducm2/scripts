@@ -534,6 +534,9 @@ global g_ClipAngelExplicitTargetMon := 0
 global g_ClipAngelExplicitTargetTick := 0
 global g_ClipAngelVerifyDeadline := 0
 global g_ClipAngelWasFg := false
+global g_ClipAngelPendingOpenLetter := ""
+global g_ClipAngelPendingOpenMon := 0
+global g_ClipAngelPendingOpenRetries := 0
 ; Default false here (Utils hosts); Shift keys hotif_clipangel toggles it for the filter selector.
 global g_ClipAngelFilterSelectorActive := false
 
@@ -644,10 +647,23 @@ ClipAngel_ResolveTargetMonitorFromNonCaHwnd(hwnd) {
 
 ; Synchronous pre-capture + native WM_HOTKEY dispatch (<0.2 ms, zero UIA/polling/post-processing).
 ; Guarantees GetForegroundWindow() is read BEFORE Clip Angel activates, eliminating the ~ passthrough race.
+ClipAngel_CancelPendingNativeOpen() {
+    global g_ClipAngelPendingOpenLetter, g_ClipAngelPendingOpenMon, g_ClipAngelPendingOpenRetries
+    g_ClipAngelPendingOpenLetter := ""
+    g_ClipAngelPendingOpenMon := 0
+    g_ClipAngelPendingOpenRetries := 0
+    SetTimer(ClipAngel_EnsureNativeOpenedTick, 0)
+}
+
 ClipAngel_TriggerNativeOnActiveMonitor(letter) {
     global g_ClipAngelLastNonCaHwnd, g_ClipAngelLastNonCaMon
     global g_ClipAngelPendingLayoutMon, g_ClipAngelExplicitTargetMon, g_ClipAngelExplicitTargetTick
     global g_ClipAngelVerifyDeadline
+    global g_ClipAngelPendingOpenLetter, g_ClipAngelPendingOpenMon, g_ClipAngelPendingOpenRetries
+    global g_ClipAngelAutomationBusy, g_ClipAngelFavoriteSuppressActive
+    ca := ClipAngel_MainHwnd()
+    wasShown := (ca && ClipAngel_IsWindowShown(ca))
+    targetMon := 0
     fg := 0
     try fg := DllCall("user32\GetForegroundWindow", "ptr")
     catch
@@ -655,6 +671,7 @@ ClipAngel_TriggerNativeOnActiveMonitor(letter) {
     if (!fg || !ClipAngel_FgIsClipAngelExe(fg)) {
         mon := fg ? ClipAngel_ResolveTargetMonitorFromNonCaHwnd(fg) : ClipAngel_GetMonitorIndexFromCursor()
         if (mon >= 1) {
+            targetMon := mon
             if (fg)
                 g_ClipAngelLastNonCaHwnd := fg
             g_ClipAngelLastNonCaMon := mon
@@ -665,7 +682,58 @@ ClipAngel_TriggerNativeOnActiveMonitor(letter) {
             SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, -CLIPANGEL_NATIVE_MAXIMIZE_VERIFY_MS)
         }
     }
+    if (!wasShown && !g_ClipAngelAutomationBusy) {
+        if (g_ClipAngelFavoriteSuppressActive)
+            g_ClipAngelFavoriteSuppressActive := false
+        if (ca) {
+            prevDetect := A_DetectHiddenWindows
+            DetectHiddenWindows true
+            try {
+                try WinSetExStyle("-0x08000000", "ahk_id " ca)
+                catch {
+                }
+                try WinSetTransparent("Off", "ahk_id " ca)
+                catch {
+                }
+            } finally {
+                DetectHiddenWindows prevDetect
+            }
+        }
+        g_ClipAngelPendingOpenLetter := letter
+        g_ClipAngelPendingOpenMon := targetMon
+        g_ClipAngelPendingOpenRetries := 1
+        SetTimer(ClipAngel_EnsureNativeOpenedTick, -120)
+    } else {
+        ClipAngel_CancelPendingNativeOpen()
+    }
     ClipAngel_PostHotkey(letter, "a")
+}
+
+; Guards against FastWindowOpen / WinMinimize toggle desync where the first WM_HOTKEY
+; toggles Clip Angel to "close" instead of opening. Retries WM_HOTKEY once, then falls back.
+ClipAngel_EnsureNativeOpenedTick(*) {
+    global g_ClipAngelPendingOpenLetter, g_ClipAngelPendingOpenMon, g_ClipAngelPendingOpenRetries
+    global g_ClipAngelAutomationBusy, g_ClipAngelVerifyDeadline
+    letter := g_ClipAngelPendingOpenLetter
+    if (letter = "" || g_ClipAngelAutomationBusy) {
+        ClipAngel_CancelPendingNativeOpen()
+        return
+    }
+    ca := ClipAngel_MainHwnd()
+    if (ca && ClipAngel_IsWindowShown(ca)) {
+        ClipAngel_CancelPendingNativeOpen()
+        return
+    }
+    if (g_ClipAngelPendingOpenRetries > 0) {
+        g_ClipAngelPendingOpenRetries -= 1
+        g_ClipAngelVerifyDeadline := A_TickCount + CLIPANGEL_NATIVE_MAXIMIZE_WINDOW_MS
+        SetTimer(ClipAngel_VerifyMaximizedOnMonitorTick, -CLIPANGEL_NATIVE_MAXIMIZE_VERIFY_MS)
+        ClipAngel_PostHotkey(letter, "a")
+        SetTimer(ClipAngel_EnsureNativeOpenedTick, -150)
+        return
+    }
+    ClipAngel_CancelPendingNativeOpen()
+    ClipAngel_OpenWithMarkFilter((letter = "b") ? "favorites" : "all")
 }
 
 ClipAngel_MaximizeOnMonitorFast(hwnd, targetMon := 0) {
@@ -830,6 +898,7 @@ ClipAngel_AutoMinimizeTick(*) {
 ; Cleanup lives in Shift keys\hotif_clipangel.ahk — call by name so Utils hosts do not #Warn.
 ClipAngel_EscapeMinimize() {
     global g_ClipAngelFilterSelectorActive, g_ClipAngelWasFg
+    ClipAngel_CancelPendingNativeOpen()
     try {
         fnName := "ClipAngel_ConstantPaste_IsDelimiterPromptActive"
         if %fnName%()
