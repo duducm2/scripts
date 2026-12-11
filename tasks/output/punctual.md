@@ -45,6 +45,16 @@ NOVA ODESSA - 292 ZE — Rua VALDEMAR IGNOWSKI, 62/66 - BOSQUE DOS CEDROS.
 ℹ️ Attendance & Pre-Visit Checks
 Missing the scheduled date/time cancels the appointment automatically. If you booked a separate slot instead of modifying the old one, cancel the 15/01/2027 slot in AgendaBio. Check polling places and any pending electoral fines on the TRE-SP website beforehand.
 
+🩺 Follow up on adult vaccines (Influenza, Hepatitis B check, optional Tdap/COVID-19)
+ℹ️ Influenza (Overdue)
+Last SUS dose was 04/12/2024 (missed 2025 & 2026). Check current UBS/private availability or schedule for the Apr–Jun 2027 seasonal campaign.
+ℹ️ Hepatitis B (Verify)
+Not listed in Meu SUS Digital PDF (11/12/2026). Check physical childhood card (caderneta física) for 3 documented doses or request Anti-HBs serology at next check-up (free 3-dose catch-up at UBS if undocumented).
+ℹ️ Tdap / dTpa (Optional)
+Standard SUS dT booster (04/04/2022) is valid until April 2032. Decide if you still want the one-time private Tdap (pertussis) adult catch-up.
+ℹ️ COVID-19 (Optional)
+5 doses recorded through 16/02/2024 (meets baseline SUS PNI for healthy adults); take an updated booster if keeping an annual cadence.
+
 ## Job Search
 
 ⏳ Check Job openings
