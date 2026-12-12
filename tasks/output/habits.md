@@ -2,12 +2,12 @@
 
 ## Daily
 
-⏳ 🥗 Balanced diet; avoid milk and added sugar; maintain hydration and consistent salt intake
-⏳ 🏋️ Physical activity: at least 30 minutes moderate movement
 ⏳ 💊 Medications (daily adherence):
 ⏳ 😴 Sleep: target 7–9 hours; fixed wake time
 ⏳ 🧠 Mental health hygiene: brief check-in (mood, anxiety, BDD triggers, coping plan for the day)
+⏳ 🥗 Balanced diet; avoid milk and added sugar; maintain hydration and consistent salt intake
 ⏳ 🥗 Track daily nutrition targets (2,500 kcal, 165g P, 80g F, 280g C)
+⏳ 🏋️ Physical activity: at least 30 minutes moderate movement
 🔲 🐕 Brush Moka's fur (Wood Brush)
 🔲 🐕 Give Condroplex 1000 to puppy
 
@@ -24,25 +24,25 @@
 ⏳ 💊 Medication logistics: refill meds; adherence check; pillbox setup
 ⏳ 🩺 Weight/BP log; note any fluvoxamina changes
 ⏳ 🩺 Health check-up (self-check; schedule visit if concerns)
+🔲 🥗 Buy monthly frozen meals (marmitas)
 🔲 🐕 Apply tick and flea prevention to German Shepherd
 🔲 🐈 Apply tick and flea prevention to cats
-🔲 🥗 Buy monthly frozen meals (marmitas)
 
 ## Quarterly
 
 🔲 🧹 We need to eventually clean our coffee machine.
 🔲 🧹 Clean your keyboard.
-⏳ 💼 Update your lattes curriculum
 🔲 💰 Transfer R$ 1,000 to US Broker
+⏳ 💼 Update your lattes curriculum
 
 ## Bi-yearly (Every 6 months)
 
 🩺 Dental check-up and cleaning (suggest Jan and Jul each year)
 🩺 Consulta com tricologista (hair health)
-🔲 💼 Levar projetos importantes ao LinkedIn
-🔲 🧠 Ativar Ciclos de Repensamento: quando e como suas aspirações mudaram; avaliar necessidade de mudança
-🔲 💻 Azure: revisar status da assinatura; trial iniciado em Out/2024 cancela após 12 meses — confirmar até Out/2025
 🔲 💰 Transfer and invest US Treasury allocation
+🔲 💼 Levar projetos importantes ao LinkedIn
+🔲 💻 Azure: revisar status da assinatura; trial iniciado em Out/2024 cancela após 12 meses — confirmar até Out/2025
+🔲 🧠 Ativar Ciclos de Repensamento: quando e como suas aspirações mudaram; avaliar necessidade de mudança
 🔲 📚 Reler as anotações dos seus livros pertinentes
 
 ## Yearly
@@ -50,11 +50,11 @@
 🩺 Vaccines: Influenza (seasonal, typically Apr–Jun availability) and COVID-19 booster (seasonal availability)
 🩺 Dermatology full-body skin exam
 🩺 Comprehensive physical exam (primary care) (september)
-🔲 📄 Checar validade dos documentos (RG, passaporte, CNH, vistos)
 🔲 💰 Imposto de Renda (IRPF)
 🔲 💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas)
-🔲 📷 Imprimir as fotos do último ano
+🔲 📄 Checar validade dos documentos (RG, passaporte, CNH, vistos)
 🔲 💼 Se buscar novas vagas: revisar remetentes bloqueados/filtros no Gmail
+🔲 📷 Imprimir as fotos do último ano
 
 ## Every 2 years
 
@@ -76,19 +76,19 @@
 
 ### General
 
-⏳ 🐾 Prevent heartworm when traveling to coast with pets
 ⏳ 💊 Pharmacological regimen interactions
 ⏳ 💊 Medication Monitoring (Fluvoxamina)
 ⏳ 🩺 Vaccination Plan (Follow-up, from 2025 onward)
 ⏳ 🩺 Notes from Your Records (Prior Vaccines)
+⏳ 🐾 Prevent heartworm when traveling to coast with pets
+⏳ 💰 Portfolio Allocation Strategy
 ### Daily
 
 🔲 🐕 Moka has to sunbath every day
 ### Monthly
 
-🔲 💻 You need to check if you made something good to add to your my personal repo just for historical purposes
 🔲 💰 Add R$350 to your private pension plan and R$50 for any emergency
-🔲 💰 Portfolio Allocation Strategy
+🔲 💻 You need to check if you made something good to add to your my personal repo just for historical purposes
 ### Quarterly
 
 ⚡ The next time I go to the dramatologist, ask for the version of your sunscreen that has color in it
@@ -100,15 +100,15 @@
 ### Yearly
 
 🔲 🐕 Early rabies vaccine for my dog
-🔲 🐕 Early gripe canina vaccine for my dog
 🔲 🐕 Early V10 vaccine for my dog
+🔲 🐕 Early gripe canina vaccine for my dog
 🔲 🐕 Other non core vaccines
 🔲 🐈 Polivalente Felina (V4 or V5): This core vaccine must be administered annually. It protects against feline viral rhinotracheitis, calicivirus, panleukopenia, and chlamydia. The V5 includes protection against Feline Leukemia (FeLV) and is highly recommended if Baby and the orange cat have outdoor access, though a negative test is required before their first dose.
 🔲 🐈 Raiva (Rabies): This is required annually in Brazil to maintain immunity and comply with local laws.
 ### Notes
 
-🔲 Smoothie Fruit Buying & Freezing Guide
 🔲 Birth date & age Birth date: July 19, 2026 Age: 3 months
+🔲 Smoothie Fruit Buying & Freezing Guide
 
 ℹ️ Fluvoxamina (Revoc brand) (watch for GI/activation; review interactions when add
 Fluvoxamina (Revoc brand) (watch for GI/activation; review interactions when adding new meds)

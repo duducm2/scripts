@@ -177,7 +177,7 @@ Finance_OpenDashboard() {
 
 Finance_DataStamp() {
     stamp := ""
-    for name in ["transactions.csv", "accounts.csv", "credit_cards.csv", "budgets.csv", "categories.csv", "goals.csv", "recurring_bills.csv"] {
+    for name in ["transactions.csv", "accounts.csv", "credit_cards.csv", "budgets.csv", "categories.csv", "goals.csv", "recurring_bills.csv", "portfolio_allocation.json"] {
         p := Finance_DataDir() . "\" . name
         stamp .= name . ":" . (FileExist(p) ? FileGetTime(p, "M") : "0") . ";"
     }
@@ -287,6 +287,7 @@ Finance_ShowSettings() {
         ["ShowGoals", "Goals overview"],
         ["ShowBudgets", "Budgets overview"],
         ["ShowRecurring", "Recurring bills"],
+        ["ShowPortfolio", "Portfolio allocation"],
         ["ShowNotifications", "Notification banners"]
     ]
     ctrls := Map()

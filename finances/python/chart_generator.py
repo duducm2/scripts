@@ -20,6 +20,7 @@ from data_aggregator import (  # noqa: E402
     cat_label,
 )
 from seed_from_ini import seed  # noqa: E402
+from dashboard_server import load_portfolio  # noqa: E402
 import data_aggregator as _agg  # noqa: E402
 
 
@@ -462,6 +463,26 @@ def build_html(data: dict) -> str:
     {''.join(split_parts)}
   </div>"""
 
+    portfolio_html = ""
+    if widget_on(s, "ShowPortfolio"):
+        portfolio_html = """
+        <div class="panel portfolio-panel" id="portfolioPanel">
+          <div class="panel-head-row portfolio-head">
+            <h2>Portfolio allocation</h2>
+            <div class="portfolio-actions">
+              <div class="stat-chip"><span class="lbl">Total</span><span class="val" id="portfolioTotalVal">R$ 0,00</span></div>
+              <span id="portfolioSaveStatus" class="budget-save-status" aria-live="polite"></span>
+              <button type="button" class="portfolio-edit-btn" id="portfolioEditBtn">Edit</button>
+            </div>
+          </div>
+          <div class="portfolio-grid">
+            <div class="portfolio-chart-wrap">
+              <div id="piePortfolio" class="chart chart-pie portfolio-pie"></div>
+            </div>
+            <div class="portfolio-breakdown" id="portfolioBreakdown"></div>
+          </div>
+        </div>"""
+
     general_notes_text = load_general_notes()
     notes_html = f"""
         <div class="panel general-notes-panel" id="generalNotesPanel">
@@ -499,6 +520,7 @@ def build_html(data: dict) -> str:
         "annual": data["annual"],
         "cardInstallmentRemaining": data.get("cardInstallmentRemaining")
         or {"months": [], "series": []},
+        "portfolio": load_portfolio(),
     }
     payload_json = json.dumps(payload, ensure_ascii=False)
     raw_json = json.dumps(raw, ensure_ascii=False)
@@ -1061,6 +1083,106 @@ def build_html(data: dict) -> str:
       font-family:Segoe UI, sans-serif; font-size:13px; line-height:1.45;
     }}
     .general-notes-area:focus {{ outline:none; border-color:var(--heading); }}
+    .portfolio-panel {{ margin-top:10px; }}
+    .portfolio-head {{ margin-bottom:8px; }}
+    .portfolio-actions {{
+      display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    }}
+    .portfolio-edit-btn {{
+      background:var(--toggle-bg); color:var(--toggle-fg); border:1px solid var(--border);
+      border-radius:6px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer;
+    }}
+    .portfolio-edit-btn:hover {{ filter:brightness(1.1); border-color:var(--heading); }}
+    .portfolio-grid {{
+      display:grid; grid-template-columns:minmax(260px, 1fr) minmax(260px, 1.15fr);
+      gap:12px; align-items:center;
+    }}
+    .portfolio-chart-wrap {{ min-width:0; min-height:240px; }}
+    .portfolio-pie {{ height:260px; min-height:240px; }}
+    .portfolio-breakdown {{
+      display:flex; flex-direction:column; gap:8px; min-width:0;
+    }}
+    .portfolio-cat-card {{
+      padding:8px 10px; border:1px solid var(--border); border-radius:6px;
+      background:var(--bg);
+    }}
+    .portfolio-cat-top {{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      font-size:12px; font-weight:600; margin-bottom:3px;
+    }}
+    .portfolio-cat-name {{
+      display:inline-flex; align-items:center; gap:6px; min-width:0;
+    }}
+    .portfolio-cat-dot {{
+      width:9px; height:9px; border-radius:2px; flex-shrink:0;
+    }}
+    .portfolio-cat-amt {{
+      font-variant-numeric:tabular-nums; color:var(--text); flex-shrink:0;
+    }}
+    .portfolio-cat-meta {{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      font-size:11px; color:var(--muted); margin-bottom:5px;
+      font-variant-numeric:tabular-nums;
+    }}
+    .portfolio-cat-hint {{ color:var(--muted2); font-size:10px; }}
+    .portfolio-bar-track {{
+      position:relative; height:6px; background:var(--track);
+      border-radius:4px; overflow:visible;
+    }}
+    .portfolio-bar-fill {{
+      height:100%; border-radius:4px; transition:width .15s ease;
+    }}
+    .portfolio-bar-target {{
+      position:absolute; top:-2px; bottom:-2px; width:2px;
+      background:var(--text); opacity:.65; border-radius:1px;
+    }}
+    .portfolio-modal-backdrop {{
+      position:fixed; inset:0; z-index:80; display:none;
+      align-items:center; justify-content:center; padding:16px;
+      background:rgba(0,0,0,.58);
+    }}
+    .portfolio-modal-backdrop.open {{ display:flex; }}
+    .portfolio-modal {{
+      width:100%; max-width:420px; background:var(--panel); color:var(--text);
+      border:1px solid var(--border); border-radius:8px; padding:14px 16px;
+      box-shadow:0 12px 32px rgba(0,0,0,.45);
+    }}
+    .portfolio-modal h3 {{
+      margin:0 0 4px; font-size:15px; font-weight:600; color:var(--text);
+    }}
+    .portfolio-modal-sub {{
+      margin:0 0 12px; font-size:12px; color:var(--muted);
+    }}
+    .portfolio-field {{ margin-bottom:10px; }}
+    .portfolio-field label {{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      font-size:12px; font-weight:600; margin-bottom:4px;
+    }}
+    .portfolio-field .field-target {{
+      font-size:11px; font-weight:400; color:var(--muted);
+    }}
+    .portfolio-field input {{
+      width:100%; box-sizing:border-box; padding:6px 10px;
+      background:var(--ctrl-bg); color:var(--ctrl-fg);
+      border:1px solid var(--border); border-radius:6px;
+      font-size:13px; font-variant-numeric:tabular-nums;
+    }}
+    .portfolio-field input:focus {{ outline:none; border-color:var(--heading); }}
+    .portfolio-modal-err {{
+      min-height:1.2em; font-size:11px; color:#e74c3c; margin:4px 0 8px;
+    }}
+    .portfolio-modal-btns {{
+      display:flex; justify-content:flex-end; gap:8px;
+    }}
+    .portfolio-modal-btns button {{
+      background:var(--toggle-bg); color:var(--toggle-fg);
+      border:1px solid var(--border); border-radius:6px;
+      padding:6px 14px; font-size:12px; cursor:pointer;
+    }}
+    .portfolio-modal-btns button.primary {{
+      background:#3498db; color:#fff; border-color:#3498db; font-weight:600;
+    }}
+    .portfolio-modal-btns button:hover {{ filter:brightness(1.08); }}
     #categoryView {{ display:none; }}
     #categoryView.active {{ display:block; }}
     #cockpitView.hidden {{ display:none; }}
@@ -1089,7 +1211,7 @@ def build_html(data: dict) -> str:
     table.tx-table td.amt {{ text-align:right; font-variant-numeric:tabular-nums; }}
     table.tx-table tr:last-child td {{ border-bottom:none; }}
     @media (max-width:900px) {{
-      .charts-top, .inc-rec-row, .charts-reports {{ grid-template-columns:1fr; }}
+      .charts-top, .inc-rec-row, .charts-reports, .portfolio-grid {{ grid-template-columns:1fr; }}
       .split {{ flex-direction:column; }}
       .split > .panel,
       .split > .perf-notif-stack {{ flex:1 1 auto; }}
@@ -1112,7 +1234,20 @@ def build_html(data: dict) -> str:
     {charts_body}
   </div>
   {split_html}
+  {portfolio_html}
   {notes_html}
+  </div>
+  <div class="portfolio-modal-backdrop" id="portfolioModalBackdrop" aria-hidden="true">
+    <form class="portfolio-modal" id="portfolioForm" role="dialog" aria-modal="true" aria-labelledby="portfolioModalTitle">
+      <h3 id="portfolioModalTitle">Edit portfolio allocation</h3>
+      <p class="portfolio-modal-sub">Enter the current allocated amount (R$) for each category.</p>
+      <div id="portfolioModalFields"></div>
+      <div class="portfolio-modal-err" id="portfolioModalErr"></div>
+      <div class="portfolio-modal-btns">
+        <button type="button" id="portfolioCancelBtn">Cancel</button>
+        <button type="submit" class="primary" id="portfolioOkBtn">OK</button>
+      </div>
+    </form>
   </div>
   <div id="categoryView">
     <div class="panel">
@@ -1158,12 +1293,15 @@ const DATA = {payload_json};
 const RAW = {raw_json};
 const THEME_KEY = 'finance-cockpit-theme';
 const NOTES_LS_KEY = 'finance-cockpit-notes-fallback';
+const PORTFOLIO_LS_KEY = 'finance-cockpit-portfolio-fallback';
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let activeCategory = null; // {{ id, kind }} when detail view is open
 let notesSaveTimer = null;
 let notesClearTimer = null;
 let notesLastSaved = null;
 let notesApiOk = null;
+let portfolioClearTimer = null;
+let portfolioApiOk = null;
 
 function parseDecimal(value) {{
   if (value == null) return 0;
@@ -2243,6 +2381,226 @@ function drawPies() {{
   pie('pieExp', DATA.expensePie, 'expense');
   pie('pieInc', DATA.incomePie, 'income');
 }}
+function setPortfolioStatus(msg, cls) {{
+  const el = document.getElementById('portfolioSaveStatus');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'budget-save-status' + (cls ? ' ' + cls : '');
+  if (portfolioClearTimer) clearTimeout(portfolioClearTimer);
+  if (cls === 'saved') {{
+    portfolioClearTimer = setTimeout(() => {{
+      if (el.textContent === msg) {{
+        el.textContent = '';
+        el.className = 'budget-save-status';
+      }}
+    }}, 2000);
+  }}
+}}
+function portfolioCategories() {{
+  const p = DATA.portfolio && Array.isArray(DATA.portfolio.categories) ? DATA.portfolio.categories : [];
+  return p;
+}}
+function drawPortfolioChart() {{
+  const panel = document.getElementById('portfolioPanel');
+  const host = document.getElementById('piePortfolio');
+  const breakdown = document.getElementById('portfolioBreakdown');
+  const totalEl = document.getElementById('portfolioTotalVal');
+  if (!panel || !host || !breakdown) return;
+  const cats = portfolioCategories();
+  const total = cats.reduce((s, c) => s + Math.max(0, Number(c.amount) || 0), 0);
+  if (totalEl) totalEl.textContent = formatBrl(total);
+
+  breakdown.innerHTML = cats.map(c => {{
+    const amt = Math.max(0, Number(c.amount) || 0);
+    const targetPct = Number(c.target_pct) || 0;
+    const actualPct = total > 0 ? (amt / total * 100) : 0;
+    const targetAmt = total * (targetPct / 100);
+    const diffAmt = amt - targetAmt;
+    let deltaText = 'Target ' + targetPct + '%';
+    if (total > 0) {{
+      if (Math.abs(diffAmt) < 0.01) deltaText = 'On target (' + targetPct + '%)';
+      else if (diffAmt > 0) deltaText = 'Over by ' + formatBrl(diffAmt);
+      else deltaText = 'Need ' + formatBrl(-diffAmt);
+    }}
+    const fillW = Math.min(100, Math.max(0, actualPct));
+    return '<div class="portfolio-cat-card">'
+      + '<div class="portfolio-cat-top">'
+      + '<span class="portfolio-cat-name"><i class="portfolio-cat-dot" style="background:' + (c.color || '#888') + '"></i>'
+      + escapeHtml(c.name) + '</span>'
+      + '<span class="portfolio-cat-amt">' + formatBrl(amt) + '</span>'
+      + '</div>'
+      + '<div class="portfolio-cat-meta">'
+      + '<span>Actual ' + actualPct.toFixed(1) + '% · Target ' + targetPct + '%</span>'
+      + '<span>' + escapeHtml(deltaText) + '</span>'
+      + '</div>'
+      + '<div class="portfolio-bar-track">'
+      + '<div class="portfolio-bar-fill" style="width:' + fillW.toFixed(1) + '%;background:' + (c.color || '#888') + '"></div>'
+      + '<div class="portfolio-bar-target" style="left:' + Math.min(100, Math.max(0, targetPct)) + '%" title="Target ' + targetPct + '%"></div>'
+      + '</div>'
+      + (c.hint ? '<div class="portfolio-cat-hint" style="margin-top:4px">' + escapeHtml(c.hint) + '</div>' : '')
+      + '</div>';
+  }}).join('');
+
+  if (total <= 0) {{
+    host.innerHTML = '<p class="empty" style="padding:24px 8px;text-align:center">No portfolio amounts yet. Click <strong>Edit</strong> to enter your allocations.</p>';
+    host.style.height = 'auto';
+    host.style.display = 'flex';
+    host.style.alignItems = 'center';
+    host.style.justifyContent = 'center';
+    return;
+  }}
+
+  const nonZero = cats.filter(c => (Number(c.amount) || 0) > 0);
+  const L = baseLayout();
+  const height = 260;
+  let plotEl = host.querySelector('.pie-plot');
+  let legendEl = host.querySelector('.pie-legend');
+  if (!plotEl) {{
+    host.innerHTML = '';
+    plotEl = document.createElement('div');
+    plotEl.className = 'pie-plot';
+    plotEl.id = 'piePortfolioPlot';
+    legendEl = document.createElement('div');
+    legendEl.className = 'pie-legend';
+    host.appendChild(plotEl);
+    host.appendChild(legendEl);
+  }}
+  host.style.height = height + 'px';
+  host.style.maxHeight = height + 'px';
+  host.style.display = '';
+  legendEl.innerHTML = nonZero.map(c =>
+    '<span class="pie-legend-item"><i style="background:' + (c.color || '#888') + '"></i>' + escapeHtml(c.name) + '</span>'
+  ).join('');
+
+  plotEl.style.height = '0px';
+  const legendH = Math.max(32, Math.ceil(legendEl.getBoundingClientRect().height) || 36);
+  const plotH = Math.max(140, height - legendH);
+  plotEl.style.height = plotH + 'px';
+  plotEl.style.maxHeight = plotH + 'px';
+  plotEl.style.width = '100%';
+  const plotW = Math.max(200, Math.floor(host.clientWidth || plotEl.clientWidth || 300));
+
+  Plotly.newPlot(plotEl, [{{
+    type: 'pie',
+    labels: nonZero.map(c => c.name),
+    values: nonZero.map(c => Math.round((Number(c.amount) || 0) * 100) / 100),
+    marker: {{ colors: nonZero.map(c => c.color || '#888') }},
+    customdata: nonZero.map(c => [formatBrl(Number(c.amount) || 0), c.target_pct + '%']),
+    textfont: {{ size: 11 }},
+    domain: {{ x: [0.08, 0.92], y: [0.06, 0.94] }},
+    hovertemplate: '%{{label}}<br>%{{percent}} (Target %{{customdata[1]}})<br>%{{customdata[0]}}<extra></extra>'
+  }}], Object.assign({{}}, L, {{
+    showlegend: false,
+    autosize: false,
+    height: plotH,
+    width: plotW,
+    margin: {{ t: 4, b: 4, l: 4, r: 4 }},
+    legend: {{}}
+  }}), {{ responsive: false, displayModeBar: false }});
+}}
+async function loadPortfolioFromApi() {{
+  try {{
+    const r = await fetch('/api/portfolio', {{ cache: 'no-store' }});
+    const data = await r.json().catch(() => ({{}}));
+    if (r.ok && data.ok && data.portfolio && Array.isArray(data.portfolio.categories)) {{
+      portfolioApiOk = true;
+      DATA.portfolio = data.portfolio;
+      try {{ localStorage.setItem(PORTFOLIO_LS_KEY, JSON.stringify(data.portfolio)); }} catch (e) {{}}
+      drawPortfolioChart();
+      return;
+    }}
+    portfolioApiOk = false;
+  }} catch (e) {{
+    portfolioApiOk = false;
+  }}
+  try {{
+    const fb = localStorage.getItem(PORTFOLIO_LS_KEY);
+    if (fb) {{
+      const parsed = JSON.parse(fb);
+      if (parsed && Array.isArray(parsed.categories)) DATA.portfolio = parsed;
+    }}
+  }} catch (e) {{}}
+  drawPortfolioChart();
+}}
+function openPortfolioModal() {{
+  const backdrop = document.getElementById('portfolioModalBackdrop');
+  const fieldsEl = document.getElementById('portfolioModalFields');
+  const errEl = document.getElementById('portfolioModalErr');
+  if (!backdrop || !fieldsEl) return;
+  if (errEl) errEl.textContent = '';
+  const cats = portfolioCategories();
+  fieldsEl.innerHTML = cats.map((c, idx) =>
+    '<div class="portfolio-field">'
+    + '<label for="pfInput_' + escapeHtml(c.id) + '">'
+    + '<span>' + escapeHtml(c.name) + '</span>'
+    + '<span class="field-target">Target ' + c.target_pct + '%</span>'
+    + '</label>'
+    + '<input type="text" inputmode="decimal" id="pfInput_' + escapeHtml(c.id) + '" data-cat-id="' + escapeHtml(c.id) + '" value="' + (Number(c.amount) || 0).toFixed(2).replace('.', ',') + '"' + (idx === 0 ? ' autofocus' : '') + '/>'
+    + '</div>'
+  ).join('');
+  backdrop.classList.add('open');
+  backdrop.setAttribute('aria-hidden', 'false');
+  const first = fieldsEl.querySelector('input');
+  if (first) {{ first.focus(); first.select(); }}
+}}
+function closePortfolioModal() {{
+  const backdrop = document.getElementById('portfolioModalBackdrop');
+  if (!backdrop) return;
+  backdrop.classList.remove('open');
+  backdrop.setAttribute('aria-hidden', 'true');
+}}
+async function savePortfolioEdits(e) {{
+  if (e) e.preventDefault();
+  const fieldsEl = document.getElementById('portfolioModalFields');
+  const errEl = document.getElementById('portfolioModalErr');
+  const okBtn = document.getElementById('portfolioOkBtn');
+  if (!fieldsEl) return;
+  const amounts = {{}};
+  for (const inp of fieldsEl.querySelectorAll('input[data-cat-id]')) {{
+    const cid = inp.getAttribute('data-cat-id');
+    const val = parseDecimal(inp.value);
+    if (val < 0 || !Number.isFinite(val)) {{
+      if (errEl) errEl.textContent = 'Amounts must be >= 0.';
+      inp.focus();
+      return;
+    }}
+    amounts[cid] = Math.round(val * 100) / 100;
+  }}
+  if (errEl) errEl.textContent = '';
+  if (okBtn) okBtn.disabled = true;
+  setPortfolioStatus('Saving…', 'saving');
+  try {{
+    const r = await fetch('/api/portfolio', {{
+      method: 'PUT',
+      headers: {{ 'Content-Type': 'application/json' }},
+      body: JSON.stringify({{ amounts }})
+    }});
+    const data = await r.json().catch(() => ({{}}));
+    if (r.ok && data.ok && data.portfolio) {{
+      portfolioApiOk = true;
+      DATA.portfolio = data.portfolio;
+      try {{ localStorage.setItem(PORTFOLIO_LS_KEY, JSON.stringify(data.portfolio)); }} catch (err) {{}}
+      closePortfolioModal();
+      drawPortfolioChart();
+      setPortfolioStatus('Saved', 'saved');
+      if (okBtn) okBtn.disabled = false;
+      return;
+    }}
+    if (errEl) errEl.textContent = data.error || ('Save failed (' + r.status + ')');
+    setPortfolioStatus('Save failed', 'error');
+  }} catch (err) {{
+    // Fallback to local update if opened directly as file:// without server.
+    portfolioApiOk = false;
+    const cats = portfolioCategories().map(c => Object.assign({{}}, c, {{ amount: amounts[c.id] ?? 0 }}));
+    DATA.portfolio = {{ categories: cats }};
+    try {{ localStorage.setItem(PORTFOLIO_LS_KEY, JSON.stringify(DATA.portfolio)); }} catch (e2) {{}}
+    closePortfolioModal();
+    drawPortfolioChart();
+    setPortfolioStatus('Saved locally only', 'saved');
+  }} finally {{
+    if (okBtn) okBtn.disabled = false;
+  }}
+}}
 function equalizeSplitRowHeights() {{
   const row = document.querySelector('#cockpitView > .split');
   if (!row) return;
@@ -2315,6 +2673,7 @@ function drawAll() {{
   }}
   drawIncomeInvestTreemap();
   drawRecurringTreemap();
+  drawPortfolioChart();
   refreshCardsFromApi().then(() => drawCardInstallmentChart());
   equalizeSplitRowHeights();
 }}
@@ -2954,6 +3313,24 @@ function applyTheme(theme) {{
     notesTa.addEventListener('input', scheduleNotesSave);
     notesTa.addEventListener('blur', () => saveGeneralNotes());
   }}
+  const pfEditBtn = document.getElementById('portfolioEditBtn');
+  const pfCancelBtn = document.getElementById('portfolioCancelBtn');
+  const pfForm = document.getElementById('portfolioForm');
+  const pfBackdrop = document.getElementById('portfolioModalBackdrop');
+  if (pfEditBtn) pfEditBtn.addEventListener('click', openPortfolioModal);
+  if (pfCancelBtn) pfCancelBtn.addEventListener('click', closePortfolioModal);
+  if (pfForm) pfForm.addEventListener('submit', savePortfolioEdits);
+  if (pfBackdrop) {{
+    pfBackdrop.addEventListener('click', (e) => {{
+      if (e.target === pfBackdrop) closePortfolioModal();
+    }});
+  }}
+  document.addEventListener('keydown', (e) => {{
+    if (e.key === 'Escape') {{
+      const bd = document.getElementById('portfolioModalBackdrop');
+      if (bd && bd.classList.contains('open')) closePortfolioModal();
+    }}
+  }});
   const applyBtn = document.getElementById('periodApply');
   if (applyBtn) applyBtn.addEventListener('click', applyPeriod);
   const backBtn = document.getElementById('catViewBack');
@@ -3011,6 +3388,7 @@ function applyTheme(theme) {{
       if (!activeCategory) {{
         drawPies();
         drawRecurringTreemap();
+        drawPortfolioChart();
         equalizeSplitRowHeights();
       }}
     }}, 120);
@@ -3022,7 +3400,7 @@ function applyTheme(theme) {{
     if (budgetApiOk === false) {{
       setBudgetSaveStatus('Save unavailable (open via Finance dashboard)', 'error');
     }}
-  }}).then(() => loadGeneralNotes());
+  }}).then(() => loadGeneralNotes()).then(() => loadPortfolioFromApi());
 }})();
 </script>
 </body></html>"""

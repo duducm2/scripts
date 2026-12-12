@@ -20,6 +20,30 @@ BUDGET_HEADERS = ["year_month", "category_id", "planned_amount", "spent_amount"]
 YEAR_MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
 NOTES_FILENAME = "general_notes.txt"
 NOTES_MAX_BYTES = 200_000
+PORTFOLIO_FILENAME = "portfolio_allocation.json"
+PORTFOLIO_CATEGORIES = [
+    {
+        "id": "brl_sovereign_bank",
+        "name": "BRL Sovereign & Bank Debt",
+        "target_pct": 70,
+        "color": "#3498db",
+        "hint": "Tesouro Selic/IPCA+, CDBs (FGC)",
+    },
+    {
+        "id": "usd_conservative",
+        "name": "USD Conservative Assets",
+        "target_pct": 20,
+        "color": "#2ecc71",
+        "hint": "T-Bills, SGOV ETF (BRL eq.)",
+    },
+    {
+        "id": "brl_corporate",
+        "name": "BRL Corporate Debt",
+        "target_pct": 10,
+        "color": "#f39c12",
+        "hint": "Debêntures",
+    },
+]
 
 
 def format_csv_decimal(num: float) -> str:
@@ -133,6 +157,76 @@ def save_notes(text) -> dict:
     return {"ok": True, "status": 200}
 
 
+def portfolio_path() -> Path:
+    return _agg.DATA / PORTFOLIO_FILENAME
+
+
+def _build_portfolio_payload(raw_amounts: dict | None = None) -> dict:
+    amounts = raw_amounts if isinstance(raw_amounts, dict) else {}
+    categories = []
+    for cat in PORTFOLIO_CATEGORIES:
+        cid = cat["id"]
+        val = parse_decimal(amounts.get(cid, 0))
+        if val < 0:
+            val = 0.0
+        categories.append(
+            {
+                "id": cid,
+                "name": cat["name"],
+                "target_pct": cat["target_pct"],
+                "color": cat["color"],
+                "hint": cat["hint"],
+                "amount": round(val, 2),
+            }
+        )
+    return {"categories": categories}
+
+
+def load_portfolio() -> dict:
+    path = portfolio_path()
+    if not path.exists():
+        return _build_portfolio_payload({})
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return _build_portfolio_payload({})
+    if isinstance(data, dict) and isinstance(data.get("amounts"), dict):
+        return _build_portfolio_payload(data["amounts"])
+    if isinstance(data, dict) and isinstance(data.get("categories"), list):
+        mapped = {
+            c.get("id"): c.get("amount", 0)
+            for c in data["categories"]
+            if isinstance(c, dict) and c.get("id")
+        }
+        return _build_portfolio_payload(mapped)
+    return _build_portfolio_payload({})
+
+
+def save_portfolio(raw_amounts) -> dict:
+    if not isinstance(raw_amounts, dict):
+        return {"ok": False, "error": "amounts object required", "status": 400}
+    cleaned: dict[str, float] = {}
+    for cat in PORTFOLIO_CATEGORIES:
+        cid = cat["id"]
+        raw_val = raw_amounts.get(cid, 0)
+        val = parse_decimal(raw_val)
+        if val < 0:
+            return {
+                "ok": False,
+                "error": f"{cat['name']} amount must be >= 0",
+                "status": 400,
+            }
+        cleaned[cid] = round(val, 2)
+    path = portfolio_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"amounts": cleaned}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return {"ok": True, "portfolio": _build_portfolio_payload(cleaned), "status": 200}
+
+
 class DashboardHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, directory: str | None = None, **kwargs):
         super().__init__(*args, directory=directory, **kwargs)
@@ -157,6 +251,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/notes":
             self._json(200, {"ok": True, "text": load_notes()})
             return
+        if parsed.path == "/api/portfolio":
+            self._json(200, {"ok": True, "portfolio": load_portfolio()})
+            return
         super().do_GET()
 
     def do_OPTIONS(self):
@@ -168,7 +265,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         parsed = urlparse(self.path)
-        if parsed.path != "/api/notes":
+        if parsed.path not in ("/api/notes", "/api/portfolio"):
             self._json(404, {"ok": False, "error": "Not found"})
             return
         length = int(self.headers.get("Content-Length") or 0)
@@ -178,7 +275,10 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         except json.JSONDecodeError:
             self._json(400, {"ok": False, "error": "Invalid JSON"})
             return
-        result = save_notes(body.get("text", ""))
+        if parsed.path == "/api/portfolio":
+            result = save_portfolio(body.get("amounts"))
+        else:
+            result = save_notes(body.get("text", ""))
         status = int(result.pop("status", 200))
         self._json(status, result)
 
