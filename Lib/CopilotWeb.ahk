@@ -636,14 +636,12 @@ CopilotWeb_OpenOrFocus() {
             ShowCenteredOverlay_Utils("❌ Error: Could not attach to Copilot window.", 2000, BANNER_ACCENT_ERROR)
             return false
         }
-        if (!alreadyActive && WinActive("ahk_id " hwnd))
-            CopilotWeb_WaitForComposerDiscoverable(root, 1500)
         if (WinActive("ahk_id " hwnd)) {
             focusedEl := CopilotWeb_FocusComposer(root, true)
             if (!focusedEl) {
                 deadline := A_TickCount + 2000
                 while (A_TickCount < deadline) {
-                    Sleep 50
+                    Sleep 35
                     if (focusedEl := CopilotWeb_FocusComposer(root, true))
                         break
                 }

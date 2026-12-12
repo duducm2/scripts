@@ -80,22 +80,43 @@ InitializeGeminiFirstTime() {
 global g_GeminiOpen_DoubleTapArmed := false
 global g_GeminiOpen_LastPressTick := 0
 global g_GeminiOpen_DoubleTapTimer := 0
+global g_GeminiOpen_SingleTapHandled := false
+
+GeminiOpen_EnsureTapState() {
+    global g_GeminiOpen_DoubleTapArmed, g_GeminiOpen_LastPressTick
+    global g_GeminiOpen_DoubleTapTimer, g_GeminiOpen_SingleTapHandled
+    if !IsSet(g_GeminiOpen_DoubleTapArmed)
+        g_GeminiOpen_DoubleTapArmed := false
+    if !IsSet(g_GeminiOpen_LastPressTick)
+        g_GeminiOpen_LastPressTick := 0
+    if !IsSet(g_GeminiOpen_DoubleTapTimer)
+        g_GeminiOpen_DoubleTapTimer := 0
+    if !IsSet(g_GeminiOpen_SingleTapHandled)
+        g_GeminiOpen_SingleTapHandled := false
+}
 
 class GeminiOpen_DoubleTapTimerObj {
     static OnSingleTapTimeout() {
-        global g_GeminiOpen_DoubleTapArmed, g_GeminiOpen_DoubleTapTimer
+        global g_GeminiOpen_DoubleTapArmed, g_GeminiOpen_DoubleTapTimer, g_GeminiOpen_SingleTapHandled
+        GeminiOpen_EnsureTapState()
         if (!g_GeminiOpen_DoubleTapArmed)
             return
+        alreadyHandled := g_GeminiOpen_SingleTapHandled
         g_GeminiOpen_DoubleTapArmed := false
         g_GeminiOpen_DoubleTapTimer := 0
-        GeminiOpen_OpenOrFocus()
+        g_GeminiOpen_SingleTapHandled := false
+        if (!alreadyHandled)
+            GeminiOpen_OpenOrFocus()
     }
 }
 
 GeminiOpen_DisarmDoubleTap() {
-    global g_GeminiOpen_DoubleTapArmed, g_GeminiOpen_DoubleTapTimer, g_GeminiOpen_LastPressTick
+    global g_GeminiOpen_DoubleTapArmed, g_GeminiOpen_DoubleTapTimer
+    global g_GeminiOpen_LastPressTick, g_GeminiOpen_SingleTapHandled
+    GeminiOpen_EnsureTapState()
     g_GeminiOpen_DoubleTapArmed := false
     g_GeminiOpen_LastPressTick := 0
+    g_GeminiOpen_SingleTapHandled := false
     if (g_GeminiOpen_DoubleTapTimer) {
         SetTimer(g_GeminiOpen_DoubleTapTimer, 0)
         g_GeminiOpen_DoubleTapTimer := 0
@@ -363,9 +384,41 @@ GeminiOpen_FocusFreshPage(hwnd, companion, host, playChime := true) {
     return false
 }
 
+GeminiOpen_ResolveCompanionFast() {
+    try return ResolveGlobalAICompanionFast()
+    catch {
+        return ResolveGlobalAICompanion()
+    }
+}
+
+GeminiOpen_ProbeWarmState(&companionOut := "", &warmHwndOut := 0, &bridgeReadyOut := false) {
+    global AI_COMPANION_CDP_PORT, g_CopilotWebCachedHwnd
+    companionOut := GeminiOpen_ResolveCompanionFast()
+    warmHwndOut := 0
+    bridgeReadyOut := false
+
+    if (companionOut = "copilot") {
+        try {
+            if (IsSet(g_CopilotWebCachedHwnd) && g_CopilotWebCachedHwnd && WinExist("ahk_id " g_CopilotWebCachedHwnd))
+                warmHwndOut := g_CopilotWebCachedHwnd
+        } catch {
+        }
+        bridgeReadyOut := (warmHwndOut > 0)
+        return warmHwndOut > 0
+    }
+
+    warmHwndOut := AiCompanionCDP_FindWindowHwnd(0, companionOut, true)
+    if (warmHwndOut > 0) {
+        cdpUp := false
+        port := IsSet(AI_COMPANION_CDP_PORT) ? AI_COMPANION_CDP_PORT : 8768
+        bridgeReadyOut := AiCompanionCDP_FastReadyCheck(&cdpUp) || (AiCompanionCDP_QueryPortPid(port) > 0)
+    }
+    return warmHwndOut > 0
+}
+
 ; New tab in the main companion window, loaded with a fresh companion page and a new chat.
 GeminiOpen_NewCompanionTab() {
-    companion := ResolveGlobalAICompanion()
+    companion := GeminiOpen_ResolveCompanionFast()
     res := AiCompanionCDP_Ensure(companion, true, true)
     if (!res.ok)
         AiCompanionCDP_NotifyError("Open new tab", res.error, companion)
@@ -378,17 +431,29 @@ GeminiOpen_NewCompanionTab() {
     return res.ok
 }
 
-GeminiOpen_OpenOrFocus() {
-    companion := ResolveGlobalAICompanion()
+GeminiOpen_OpenOrFocus(companion := "") {
+    if (companion = "")
+        companion := GeminiOpen_ResolveCompanionFast()
     if (companion = "copilot")
         return CopilotWeb_OpenOrFocus()
     compLabel := (companion = "enterprise" ? "Enterprise" : "Gemini")
-    try StandardLoadingBar_Show("🌐 Opening " . compLabel . " (CDP)…", BANNER_ACCENT_INTERMEDIATE)
-    catch {
+
+    ; Skip creating/destroying an intermediate loading bar when the CDP window is already warm.
+    warmHwnd := AiCompanionCDP_FindWindowHwnd(0, companion, true)
+    showedLoading := false
+    if (!warmHwnd) {
+        try {
+            StandardLoadingBar_Show("🌐 Opening " . compLabel . " (CDP)…", BANNER_ACCENT_INTERMEDIATE)
+            showedLoading := true
+        } catch {
+        }
     }
+
     res := AiCompanionCDP_Ensure(companion, true, false)
-    try StandardLoadingBar_Hide(0) 
-    catch {
+    if (showedLoading) {
+        try StandardLoadingBar_Hide(0)
+        catch {
+        }
     }
     if (!res.ok)
         AiCompanionCDP_NotifyError("Open companion", res.error, companion)
@@ -402,10 +467,12 @@ GeminiOpen_OpenOrFocus() {
 }
 
 #!+i:: {
-    global g_GeminiOpen_DoubleTapArmed, g_GeminiOpen_LastPressTick, g_GeminiOpen_DoubleTapTimer
+    global g_GeminiOpen_DoubleTapArmed, g_GeminiOpen_LastPressTick
+    global g_GeminiOpen_DoubleTapTimer, g_GeminiOpen_SingleTapHandled
+    GeminiOpen_EnsureTapState()
 
-    ; Programmatic / synthetic trigger (SendInput or Send): open/focus companion directly
-    if !GetKeyState("i", "P") {
+    ; Programmatic / synthetic trigger (SendInput or Send) when not mid-double-tap: open/focus directly.
+    if (!GetKeyState("i", "P") && !g_GeminiOpen_DoubleTapArmed) {
         GeminiOpen_OpenOrFocus()
         return
     }
@@ -420,18 +487,58 @@ GeminiOpen_OpenOrFocus() {
     elapsed := (g_GeminiOpen_LastPressTick > 0) ? (pressTime - g_GeminiOpen_LastPressTick) : 9999
     isSecondTap := g_GeminiOpen_DoubleTapArmed && elapsed >= 0 && elapsed < thresholdMs
 
-    KeyWait "i"
-
     if (isSecondTap) {
         GeminiOpen_DisarmDoubleTap()
-        GeminiOpen_NewCompanionTab()
+        SetTimer((*) => GeminiOpen_NewCompanionTab(), -1)
+        if GetKeyState("i", "P")
+            KeyWait "i"
         return
     }
+
+    companion := ""
+    warmHwnd := 0
+    bridgeReady := false
+    isWarm := GeminiOpen_ProbeWarmState(&companion, &warmHwnd, &bridgeReady)
+
+    if (isWarm) {
+        ; Optimistic warm focus on key-down (0 ms tap-dance wait): both 1× and 2× want this window active.
+        if (g_GeminiOpen_DoubleTapTimer) {
+            SetTimer(g_GeminiOpen_DoubleTapTimer, 0)
+            g_GeminiOpen_DoubleTapTimer := 0
+        }
+        g_GeminiOpen_SingleTapHandled := true
+        g_GeminiOpen_LastPressTick := pressTime
+        g_GeminiOpen_DoubleTapArmed := true
+        g_GeminiOpen_DoubleTapTimer := ObjBindMethod(GeminiOpen_DoubleTapTimerObj, "OnSingleTapTimeout")
+        SetTimer(g_GeminiOpen_DoubleTapTimer, -thresholdMs)
+
+        if (companion != "copilot" && warmHwnd > 0)
+            AiCompanionCDP_ActivateWindow(warmHwnd, companion)
+
+        if (bridgeReady)
+            GeminiOpen_OpenOrFocus(companion)
+        else
+            SetTimer((*) => GeminiOpen_OpenOrFocus(companion), -1)
+
+        if GetKeyState("i", "P") {
+            KeyWait "i"
+            if (g_GeminiOpen_DoubleTapArmed) {
+                g_GeminiOpen_LastPressTick := A_TickCount
+                SetTimer(g_GeminiOpen_DoubleTapTimer, -thresholdMs)
+            }
+        }
+        return
+    }
+
+    ; Cold start (companion Chrome closed): wait for quick release + double-tap window so 2× opens 1 tab, not 2.
+    if GetKeyState("i", "P")
+        KeyWait "i"
 
     if (g_GeminiOpen_DoubleTapTimer) {
         SetTimer(g_GeminiOpen_DoubleTapTimer, 0)
         g_GeminiOpen_DoubleTapTimer := 0
     }
+    g_GeminiOpen_SingleTapHandled := false
     g_GeminiOpen_LastPressTick := A_TickCount
     g_GeminiOpen_DoubleTapArmed := true
     g_GeminiOpen_DoubleTapTimer := ObjBindMethod(GeminiOpen_DoubleTapTimerObj, "OnSingleTapTimeout")

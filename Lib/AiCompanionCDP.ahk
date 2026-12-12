@@ -347,10 +347,94 @@ AiCompanionCDP_KillStaleServer() {
 }
 
 global g_AiCompanionCDP_LastRefreshTick := 0
+global g_AiCompanionCDP_VerifiedServerPid := 0
+global g_AiCompanionCDP_VerifiedServerMtime := ""
+global g_AiCompanionCDP_LastMtimeCheckTick := 0
+global g_AiCompanionCDP_CachedHwnd := 0
+global g_AiCompanionCDP_CachedPid := 0
+
+; Sub-millisecond (<0.1ms) Win32 TCP listener PID lookup for 127.0.0.1:<port> (no subprocess / no WMI).
+AiCompanionCDP_QueryPortPid(port := 9222) {
+    try {
+        size := 0
+        ; AF_INET = 2, TCP_TABLE_OWNER_PID_LISTENER = 3
+        DllCall("iphlpapi\GetExtendedTcpTable", "Ptr", 0, "UInt*", &size, "Int", 0, "UInt", 2, "Int", 3, "UInt", 0, "UInt")
+        if (size <= 0)
+            return 0
+        buf := Buffer(size, 0)
+        res := DllCall("iphlpapi\GetExtendedTcpTable", "Ptr", buf, "UInt*", &size, "Int", 0, "UInt", 2, "Int", 3, "UInt", 0, "UInt")
+        if (res != 0)
+            return 0
+        numEntries := NumGet(buf, 0, "UInt")
+        loop numEntries {
+            offset := 4 + (A_Index - 1) * 24
+            if (offset + 24 > size)
+                break
+            rawPort := NumGet(buf, offset + 8, "UInt")
+            localPort := ((rawPort & 0xFF) << 8) | ((rawPort >> 8) & 0xFF)
+            if (localPort = port) {
+                owningPid := NumGet(buf, offset + 20, "UInt")
+                if (owningPid > 0)
+                    return owningPid
+            }
+        }
+    } catch {
+    }
+    return 0
+}
+
+AiCompanionCDP_FastReadyCheck(&cdpUp := false) {
+    global AI_COMPANION_CDP_PORT, AI_COMPANION_CDP_CHROME_PORT
+    global g_AiCompanionCDP_VerifiedServerPid, g_AiCompanionCDP_VerifiedServerMtime, g_AiCompanionCDP_LastMtimeCheckTick
+
+    if (!IsSet(g_AiCompanionCDP_VerifiedServerPid) || !g_AiCompanionCDP_VerifiedServerPid)
+        return false
+
+    bridgePid := AiCompanionCDP_QueryPortPid(AI_COMPANION_CDP_PORT)
+    if (!bridgePid || bridgePid != g_AiCompanionCDP_VerifiedServerPid)
+        return false
+
+    now := A_TickCount
+    if (!IsSet(g_AiCompanionCDP_LastMtimeCheckTick) || (now - g_AiCompanionCDP_LastMtimeCheckTick) > 3000) {
+        g_AiCompanionCDP_LastMtimeCheckTick := now
+        py := _AiCDP_RepoRoot() . "\infra\cdp\ai_companion_cdp_server.py"
+        curMtime := ""
+        try curMtime := FileGetTime(py, "M")
+        catch {
+            return false
+        }
+        if (curMtime = "" || curMtime != g_AiCompanionCDP_VerifiedServerMtime) {
+            g_AiCompanionCDP_VerifiedServerPid := 0
+            return false
+        }
+    }
+
+    cdpUp := (AiCompanionCDP_QueryPortPid(AI_COMPANION_CDP_CHROME_PORT) > 0)
+    return true
+}
+
+AiCompanionCDP_RecordVerifiedServer() {
+    global AI_COMPANION_CDP_PORT
+    global g_AiCompanionCDP_VerifiedServerPid, g_AiCompanionCDP_VerifiedServerMtime, g_AiCompanionCDP_LastMtimeCheckTick
+    bridgePid := AiCompanionCDP_QueryPortPid(AI_COMPANION_CDP_PORT)
+    if (bridgePid > 0) {
+        py := _AiCDP_RepoRoot() . "\infra\cdp\ai_companion_cdp_server.py"
+        try {
+            g_AiCompanionCDP_VerifiedServerMtime := FileGetTime(py, "M")
+            g_AiCompanionCDP_VerifiedServerPid := bridgePid
+            g_AiCompanionCDP_LastMtimeCheckTick := A_TickCount
+        } catch {
+        }
+    }
+}
 
 AiCompanionCDP_EnsureServer(&cdpUp := false) {
-    if AiCompanionCDP_HealthOk(&cdpUp)
+    if AiCompanionCDP_FastReadyCheck(&cdpUp)
         return true
+    if AiCompanionCDP_HealthOk(&cdpUp) {
+        AiCompanionCDP_RecordVerifiedServer()
+        return true
+    }
     repoRoot := _AiCDP_RepoRoot()
     py := repoRoot . "\infra\cdp\ai_companion_cdp_server.py"
     if !FileExist(py)
@@ -367,18 +451,21 @@ AiCompanionCDP_EnsureServer(&cdpUp := false) {
         }
         deadline := A_TickCount + 8000
         while (A_TickCount < deadline) {
-            if AiCompanionCDP_HealthOk(&cdpUp)
+            if AiCompanionCDP_HealthOk(&cdpUp) {
+                AiCompanionCDP_RecordVerifiedServer()
                 return true
-            Sleep 150
+            }
+            Sleep 100
         }
     }
     return false
 }
 
 QuickUpdate_RefreshCdpServer(&cdpUp := false) {
-    global g_AiCompanionCDP_LastRefreshTick
+    global g_AiCompanionCDP_LastRefreshTick, g_AiCompanionCDP_VerifiedServerPid
     try {
         g_AiCompanionCDP_LastRefreshTick := A_TickCount
+        g_AiCompanionCDP_VerifiedServerPid := 0
         AiCompanionCDP_KillStaleServer()
         Sleep 120
         return AiCompanionCDP_EnsureServer(&cdpUp)
@@ -388,7 +475,8 @@ QuickUpdate_RefreshCdpServer(&cdpUp := false) {
 }
 
 AiCompanionCDP_TrySelfHealServer(&cdpUp := false, minIntervalMs := 2500) {
-    global g_AiCompanionCDP_LastRefreshTick
+    global g_AiCompanionCDP_LastRefreshTick, g_AiCompanionCDP_VerifiedServerPid
+    g_AiCompanionCDP_VerifiedServerPid := 0
     now := A_TickCount
     if (g_AiCompanionCDP_LastRefreshTick > 0 && (now - g_AiCompanionCDP_LastRefreshTick) < minIntervalMs) {
         return AiCompanionCDP_EnsureServer(&cdpUp)
@@ -736,8 +824,16 @@ AiCompanionCDP_DirectLaunchChrome(targetUrl, minimized := true, waitMs := 15000,
 
 ; --- High-level Companion Operations -----------------------------------------
 
-AiCompanionCDP_GetProcessPids() {
+AiCompanionCDP_GetProcessPids(allowWmiFallback := true) {
+    global AI_COMPANION_CDP_CHROME_PORT
     pids := Map()
+    portPid := AiCompanionCDP_QueryPortPid(IsSet(AI_COMPANION_CDP_CHROME_PORT) ? AI_COMPANION_CDP_CHROME_PORT : 9222)
+    if (portPid > 0) {
+        pids[portPid] := true
+        return pids
+    }
+    if (!allowWmiFallback)
+        return pids
     try {
         wmi := ComObjGet("winmgmts:")
         procs := wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name='chrome.exe' AND (CommandLine LIKE '%GeminiCDP%' OR CommandLine LIKE '%remote-debugging-port=9222%')")
@@ -753,16 +849,63 @@ AiCompanionCDP_GetProcessPids() {
     return pids
 }
 
-AiCompanionCDP_FindWindowHwnd(preferredHwnd := 0, companionId := "") {
-    cdpPids := AiCompanionCDP_GetProcessPids()
+_AiCDP_IsValidChromeWindow(hwnd, expectedPid := 0) {
+    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd, "int") || !DllCall("IsWindowVisible", "ptr", hwnd, "int"))
+        return false
+    if (expectedPid > 0) {
+        winPid := 0
+        DllCall("GetWindowThreadProcessId", "ptr", hwnd, "uint*", &winPid)
+        if (winPid != expectedPid)
+            return false
+    }
+    clsBuf := Buffer(128, 0)
+    DllCall("GetClassNameW", "ptr", hwnd, "ptr", clsBuf, "int", 64)
+    if (StrGet(clsBuf, "UTF-16") != "Chrome_WidgetWin_1")
+        return false
+    return (DllCall("GetWindowTextLengthW", "ptr", hwnd, "int") > 0)
+}
+
+AiCompanionCDP_FindWindowHwnd(preferredHwnd := 0, companionId := "", fastOnly := false) {
+    global AI_COMPANION_CDP_CHROME_PORT, g_AiCompanionCDP_CachedHwnd, g_AiCompanionCDP_CachedPid
+
+    portPid := AiCompanionCDP_QueryPortPid(IsSet(AI_COMPANION_CDP_CHROME_PORT) ? AI_COMPANION_CDP_CHROME_PORT : 9222)
+    if (portPid > 0) {
+        if (preferredHwnd && _AiCDP_IsValidChromeWindow(preferredHwnd, portPid)) {
+            g_AiCompanionCDP_CachedHwnd := preferredHwnd
+            g_AiCompanionCDP_CachedPid := portPid
+            return preferredHwnd
+        }
+        if (IsSet(g_AiCompanionCDP_CachedHwnd) && g_AiCompanionCDP_CachedHwnd && _AiCDP_IsValidChromeWindow(g_AiCompanionCDP_CachedHwnd, portPid)) {
+            return g_AiCompanionCDP_CachedHwnd
+        }
+        try {
+            for hwnd in WinGetList("ahk_pid " portPid " ahk_class Chrome_WidgetWin_1") {
+                if (_AiCDP_IsValidChromeWindow(hwnd, portPid)) {
+                    g_AiCompanionCDP_CachedHwnd := hwnd
+                    g_AiCompanionCDP_CachedPid := portPid
+                    return hwnd
+                }
+            }
+        } catch {
+        }
+        return 0
+    }
+
+    if (fastOnly)
+        return 0
+
+    cdpPids := AiCompanionCDP_GetProcessPids(true)
 
     if (preferredHwnd && WinExist("ahk_id " preferredHwnd)) {
         if (cdpPids.Count = 0)
             return preferredHwnd
         try {
             winPid := WinGetPID("ahk_id " preferredHwnd)
-            if cdpPids.Has(winPid)
+            if cdpPids.Has(winPid) {
+                g_AiCompanionCDP_CachedHwnd := preferredHwnd
+                g_AiCompanionCDP_CachedPid := winPid
                 return preferredHwnd
+            }
         } catch {
         }
     }
@@ -773,8 +916,11 @@ AiCompanionCDP_FindWindowHwnd(preferredHwnd := 0, companionId := "") {
             for hwnd in WinGetList("ahk_pid " pid " ahk_class Chrome_WidgetWin_1") {
                 title := ""
                 try title := WinGetTitle("ahk_id " hwnd)
-                if (title != "")
+                if (title != "") {
+                    g_AiCompanionCDP_CachedHwnd := hwnd
+                    g_AiCompanionCDP_CachedPid := pid
                     return hwnd
+                }
             }
         } catch {
         }
@@ -806,34 +952,60 @@ AiCompanionCDP_FindWindowHwnd(preferredHwnd := 0, companionId := "") {
     return 0
 }
 
+_AiCDP_ForceForegroundWindow(hwnd) {
+    if (!hwnd)
+        return false
+    fg := DllCall("User32\GetForegroundWindow", "Ptr")
+    if (fg = hwnd)
+        return true
+    curTid := DllCall("Kernel32\GetCurrentThreadId", "UInt")
+    fgTid := fg ? DllCall("User32\GetWindowThreadProcessId", "Ptr", fg, "Ptr", 0, "UInt") : 0
+    tgtTid := DllCall("User32\GetWindowThreadProcessId", "Ptr", hwnd, "Ptr", 0, "UInt")
+    attachedFg := false
+    attachedTgt := false
+    try {
+        if (fgTid && fgTid != curTid) {
+            DllCall("User32\AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 1)
+            attachedFg := true
+        }
+        if (tgtTid && tgtTid != curTid && tgtTid != fgTid) {
+            DllCall("User32\AttachThreadInput", "UInt", curTid, "UInt", tgtTid, "Int", 1)
+            attachedTgt := true
+        }
+        DllCall("User32\BringWindowToTop", "Ptr", hwnd)
+        DllCall("User32\SetForegroundWindow", "Ptr", hwnd)
+    } finally {
+        if (attachedTgt)
+            DllCall("User32\AttachThreadInput", "UInt", curTid, "UInt", tgtTid, "Int", 0)
+        if (attachedFg)
+            DllCall("User32\AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 0)
+    }
+    return (DllCall("User32\GetForegroundWindow", "Ptr") = hwnd)
+}
+
 AiCompanionCDP_ActivateWindow(preferredHwnd := 0, companionId := "") {
     hwnd := 0
     loop 3 {
         hwnd := AiCompanionCDP_FindWindowHwnd(A_Index = 1 ? preferredHwnd : 0, companionId)
-        if (!hwnd || !WinExist("ahk_id " hwnd)) {
-            Sleep 150
+        if (!hwnd || !DllCall("IsWindow", "ptr", hwnd, "int")) {
+            Sleep 60
             continue
         }
         try {
-            if (WinGetMinMax("ahk_id " hwnd) = -1) {
-                WinRestore("ahk_id " hwnd)
-                Sleep 60
-            }
-            if !WinActive("ahk_id " hwnd) {
-                WinActivate("ahk_id " hwnd)
-                WinWaitActive("ahk_id " hwnd, , 1.0)
-            }
-            if !WinActive("ahk_id " hwnd) {
-                DllCall("User32\ShowWindow", "Ptr", hwnd, "Int", 9)
-                DllCall("User32\SetForegroundWindow", "Ptr", hwnd)
-                WinActivate("ahk_id " hwnd)
-                WinWaitActive("ahk_id " hwnd, , 0.8)
-            }
-            if WinActive("ahk_id " hwnd)
+            if DllCall("User32\IsIconic", "Ptr", hwnd, "Int")
+                DllCall("User32\ShowWindow", "Ptr", hwnd, "Int", 9) ; SW_RESTORE
+            if (DllCall("User32\GetForegroundWindow", "Ptr") = hwnd)
+                return hwnd
+            try WinActivate("ahk_id " hwnd)
+            if (DllCall("User32\GetForegroundWindow", "Ptr") = hwnd || WinWaitActive("ahk_id " hwnd, , 0.08))
+                return hwnd
+            if _AiCDP_ForceForegroundWindow(hwnd)
+                return hwnd
+            if WinWaitActive("ahk_id " hwnd, , 0.15)
                 return hwnd
         } catch {
         }
-        Sleep 150
+        Sleep 50
     }
     return hwnd
 }
@@ -882,18 +1054,37 @@ AiCompanionCDP_Ensure(companionId := "", activate := false, newTab := false, act
     comp := AiCompanionCDP_NormalizeCompanion(companionId)
     if (comp = "")
         return { ok: false, hwnd: 0, targetId: "", error: "Unsupported companion" }
+
+    resolvedTitle := Trim(activeTitle)
+    if (resolvedTitle = "")
+        resolvedTitle := _AiCDP_GetActiveWindowTitle(comp)
+
+    preActivated := false
+    warmHwnd := 0
+    if (activate && !newTab) {
+        warmHwnd := AiCompanionCDP_FindWindowHwnd(0, comp, true)
+        if (warmHwnd > 0) {
+            warmHwnd := AiCompanionCDP_ActivateWindow(warmHwnd, comp)
+            preActivated := (warmHwnd > 0 && DllCall("User32\GetForegroundWindow", "Ptr") = warmHwnd)
+        }
+    }
+
     payload := Map(
         "companion", comp,
         "activate", activate ? true : false,
         "new_tab", newTab ? true : false,
         "launch_if_down", true
     )
-    if (Trim(activeTitle) != "")
-        payload["active_title"] := Trim(activeTitle)
+    if (preActivated)
+        payload["skip_os_activate"] := true
+    if (resolvedTitle != "")
+        payload["active_title"] := resolvedTitle
     if (Trim(targetId) != "")
         payload["target_id"] := Trim(targetId)
     res := AiCompanionCDP_Post("/ensure", payload, 25000, true)
     hwnd := _AiCDP_JsonGetInt(res.raw, "hwnd", 0)
+    if (!hwnd && warmHwnd)
+        hwnd := warmHwnd
     if (res.ok && activate)
         hwnd := AiCompanionCDP_ActivateWindow(hwnd, comp)
     return {
