@@ -23,6 +23,8 @@ global Mousemaster_TimeoutSec := 3        ; Expiration timeout in seconds
 global Mousemaster_CascadeDelayMs := 1000 ; Delay before re-triggering after click
 global MM_CascadePending := false
 global MM_CancelRequested := false
+global MM_EscapeBound := false
+global MM_EscPollPrev := false
 
 ; ==============================================================================
 ; Phase 0.5: Double-Tap State (Ctrl+Alt+Win+C)
@@ -101,6 +103,7 @@ Mousemaster_Activate(WinID) {
 
     MM_CancelRequested := false
     MousemasterActive := true
+    MM_BindEscape()
     MousemasterElements := []
     UserInputBuffer := ""
 
@@ -121,8 +124,8 @@ Mousemaster_Activate(WinID) {
 
         allElements := RootElement.FindElements({ IsOffscreen: false, IsEnabled: true })
 
-        if (MM_CancelRequested || !MousemasterActive) {
-            Mousemaster_Deactivate()
+        if (MM_CancelRequested || !MousemasterActive || (DllCall("user32\GetAsyncKeyState", "int", 0x1B) & 0x8001)) {
+            Mousemaster_CancelSession()
             return
         }
 
@@ -276,13 +279,16 @@ Mousemaster_OnEnd(hook) {
     Mousemaster_Deactivate()
 }
 
-Mousemaster_Deactivate() {
+Mousemaster_Deactivate(keepCascade := false) {
     global MousemasterActive, MousemasterOverlayGui, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
         MM_CascadePending
 
-    if (MM_CascadePending) {
-        SetTimer(Mousemaster_CascadeRetrigger, 0)
-        MM_CascadePending := false
+    if (!keepCascade) {
+        if (MM_CascadePending) {
+            SetTimer(Mousemaster_CascadeRetrigger, 0)
+            MM_CascadePending := false
+        }
+        MM_UnbindEscape()
     }
 
     if (!MousemasterActive && !MM_DoubleTapArmed)
@@ -547,17 +553,28 @@ Mousemaster_ExecuteDoubleTapSearch() {
     }
 }
 Mousemaster_PerformAction(elementObject, doClick := true) {
-    global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs
+    global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs, MM_CancelRequested
 
-    ; 0. Destrói a interface gráfica para limpar o caminho
-    Mousemaster_Deactivate()
+    ; Mantém Escape monitorado continuamente durante o clique e o intervalo de cascata
+    MM_CascadePending := true
+    MM_CancelRequested := false
+    MM_BindEscape()
+
+    ; 0. Destrói a interface gráfica para limpar o caminho (preservando MM_CascadePending)
+    Mousemaster_Deactivate(true)
     Sleep(80)
+
+    if (MM_CancelRequested || !MM_CascadePending)
+        return
 
     ; 1. Garante que a janela correta está ativa e recebendo comandos
     if (ActiveWinID) {
         try WinActivate("ahk_id " ActiveWinID)
         Sleep(40)
     }
+
+    if (MM_CancelRequested || !MM_CascadePending)
+        return
 
     cx := elementObject.cx
     cy := elementObject.cy
@@ -569,7 +586,7 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
     ; Pequena pausa para os listeners Javascript ('hover') da página web ou app detectarem o cursor
     Sleep(40)
 
-    ; 3. API Nativa do Windows: Envia o evento de clique físico (apenas se Shift não estiver pressionado).
+    ; 3. API Nativa do Windows: Envia o evento de clique físico (apenas se Alt+Shift não estiver pressionado).
     if (doClick) {
         ; 0x0002 = MOUSEEVENTF_LEFTDOWN
         ; 0x0004 = MOUSEEVENTF_LEFTUP
@@ -583,7 +600,9 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
     }
     SetTimer(() => ToolTip(), -2000)
 
-    MM_CascadePending := true
+    if (MM_CancelRequested || !MM_CascadePending)
+        return
+
     SetTimer(Mousemaster_CascadeRetrigger, -Mousemaster_CascadeDelayMs)
 }
 
@@ -607,15 +626,64 @@ Mousemaster_CascadeRetrigger() {
     Mousemaster_Activate(ActiveWinID)
 }
 
-#HotIf MM_CascadePending || (MousemasterActive && (!MM_InputHook || !MM_InputHook.InProgress))
-*Escape:: {
-    global MM_CancelRequested
+Mousemaster_CancelSession(*) {
+    global MM_CancelRequested, MousemasterActive, MM_CascadePending
+    if (!MousemasterActive && !MM_CascadePending) {
+        MM_UnbindEscape()
+        return
+    }
     MM_CancelRequested := true
-    Mousemaster_Deactivate()
+    Mousemaster_Deactivate(false)
     ToolTip("❌ Mousemaster Cancelado", 200, 200)
     SetTimer(() => ToolTip(), -2000)
 }
-#HotIf
+
+MM_BindEscape() {
+    global MM_EscapeBound, MM_EscPollPrev
+    if (MM_EscapeBound)
+        return
+    ; Flush any stale 0x0001 async transition bit from before Mousemaster started
+    local state := DllCall("user32\GetAsyncKeyState", "int", 0x1B, "short")
+    MM_EscPollPrev := !!(GetKeyState("Escape", "P") || (state & 0x8000))
+    MM_EscapeBound := true
+    try {
+        HotIf()
+        Hotkey("*Escape", Mousemaster_CancelSession, "I10 On")
+    } catch {
+    }
+    SetTimer(MM_EscapePoll, 25)
+}
+
+MM_UnbindEscape() {
+    global MM_EscapeBound, MM_EscPollPrev
+    if (!MM_EscapeBound)
+        return
+    MM_EscapeBound := false
+    MM_EscPollPrev := false
+    try SetTimer(MM_EscapePoll, 0)
+    try {
+        HotIf()
+        Hotkey("*Escape", Mousemaster_CancelSession, "Off")
+    } catch {
+    }
+}
+
+MM_EscapePoll() {
+    global MousemasterActive, MM_CascadePending, MM_EscPollPrev
+    if (!MousemasterActive && !MM_CascadePending) {
+        MM_UnbindEscape()
+        return
+    }
+    local asyncState := DllCall("user32\GetAsyncKeyState", "int", 0x1B, "short")
+    local escDown := !!(GetKeyState("Escape", "P") || (asyncState & 0x8000))
+    local escTapped := !MM_EscPollPrev && !!(asyncState & 0x0001)
+    if ((escDown && !MM_EscPollPrev) || escTapped) {
+        MM_EscPollPrev := true
+        Mousemaster_CancelSession()
+    } else if (!escDown) {
+        MM_EscPollPrev := false
+    }
+}
 
 ; ==============================================================================
 ; Helper Functions
