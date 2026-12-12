@@ -117,8 +117,40 @@ Utils_TryCloseViaSentinel(sentinelPath, closeReqPath) {
     return false
 }
 
+; Cross-process Mousemaster IPC: consume Escape whenever a live Mousemaster process owns an active/cascade session.
+Utils_TryCloseMousemasterSentinel() {
+    sentinelPath := A_ScriptDir "\.cursor\mm_session_open"
+    closeReqPath := A_ScriptDir "\.cursor\mm_session_close_request"
+    if (!FileExist(sentinelPath))
+        return false
+    pid := 0
+    try pid := Integer(Trim(FileRead(sentinelPath)))
+    catch {
+        pid := 0
+    }
+    if (pid > 0 && ProcessExist(pid)) {
+        try FileAppend("", closeReqPath)
+        catch {
+        }
+        return true
+    }
+    try FileDelete(sentinelPath)
+    catch {
+    }
+    try FileDelete(closeReqPath)
+    catch {
+    }
+    return false
+}
+
 Utils_GlobalEscapeHandler(*) {
     global g_OnEscapePressed
+
+    try {
+        if (Utils_TryCloseMousemasterSentinel())
+            return
+    } catch {
+    }
 
     if (g_OnEscapePressed) {
         handled := false

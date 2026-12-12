@@ -25,6 +25,11 @@ global MM_CascadePending := false
 global MM_CancelRequested := false
 global MM_EscapeBound := false
 global MM_EscPollPrev := false
+global MM_SentinelOpenFile := A_ScriptDir "\.cursor\mm_session_open"
+global MM_SentinelCloseReqFile := A_ScriptDir "\.cursor\mm_session_close_request"
+
+MM_ClearEscapeSentinels()
+OnExit((*) => MM_ClearEscapeSentinels())
 
 ; ==============================================================================
 ; Phase 0.5: Double-Tap State (Ctrl+Alt+Win+C)
@@ -71,13 +76,15 @@ $^!#c:: {
             MM_DoubleTapTimer := 0
         }
         MM_DoubleTap_HideOverlay()
+        MM_UnbindEscape()
         Mousemaster_ExecuteDoubleTapSearch()
         return
     }
 
-    ; FIRST PRESS → arm for double-tap, show overlay
+    ; FIRST PRESS → arm for double-tap, show overlay, and block Escape for the entire workflow
     MM_LastPressTick := now
     MM_DoubleTapArmed := true
+    MM_BindEscape()
     MM_DoubleTap_ShowOverlay()
 
     ; Auto-disarm after threshold — fires Mousemaster_Activate if no second press
@@ -99,10 +106,11 @@ class MM_DoubleTapTimerObj {
 
 Mousemaster_Activate(WinID) {
     global MousemasterActive, MousemasterOverlayGui, MousemasterElements, UserInputBuffer, MM_InputHook, ActiveWinX,
-        ActiveWinY, MM_CancelRequested
+        ActiveWinY, MM_CancelRequested, MM_CascadePending, MM_SentinelCloseReqFile
 
     MM_CancelRequested := false
     MousemasterActive := true
+    MM_CascadePending := false
     MM_BindEscape()
     MousemasterElements := []
     UserInputBuffer := ""
@@ -124,7 +132,8 @@ Mousemaster_Activate(WinID) {
 
         allElements := RootElement.FindElements({ IsOffscreen: false, IsEnabled: true })
 
-        if (MM_CancelRequested || !MousemasterActive || (DllCall("user32\GetAsyncKeyState", "int", 0x1B) & 0x8001)) {
+        if (MM_CancelRequested || !MousemasterActive || FileExist(MM_SentinelCloseReqFile)
+            || (DllCall("user32\GetAsyncKeyState", "int", 0x1B, "short") & 0x8001)) {
             Mousemaster_CancelSession()
             return
         }
@@ -209,7 +218,7 @@ Mousemaster_Activate(WinID) {
     ; Phase 4: Input Interception using InputHook
     ; ==============================================================================
     MM_InputHook := InputHook("T" Mousemaster_TimeoutSec)
-    MM_InputHook.KeyOpt("{Escape}", "E")
+    MM_InputHook.KeyOpt("{Escape}", "ES")
     MM_InputHook.KeyOpt("abcdefghijklmnopqrstuvwxyz", "NS")
     MM_InputHook.OnKeyDown := Mousemaster_OnKeyDown
     MM_InputHook.OnEnd := Mousemaster_OnEnd
@@ -281,7 +290,7 @@ Mousemaster_OnEnd(hook) {
 
 Mousemaster_Deactivate(keepCascade := false) {
     global MousemasterActive, MousemasterOverlayGui, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
-        MM_CascadePending
+        MM_CascadePending, MM_DoubleTapTimer
 
     if (!keepCascade) {
         if (MM_CascadePending) {
@@ -297,6 +306,10 @@ Mousemaster_Deactivate(keepCascade := false) {
     if (!MousemasterActive) {
         ; Only double-tap overlay cleanup needed
         MM_DoubleTapArmed := false
+        if (MM_DoubleTapTimer) {
+            SetTimer(MM_DoubleTapTimer, 0)
+            MM_DoubleTapTimer := 0
+        }
         MM_DoubleTap_HideOverlay()
         return
     }
@@ -609,17 +622,22 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
 Mousemaster_CascadeRetrigger() {
     global MousemasterActive, MM_DoubleTapArmed, MM_CascadePending, ActiveWinID
 
-    MM_CascadePending := false
-
-    if (MousemasterActive || MM_DoubleTapArmed)
+    if (MousemasterActive || MM_DoubleTapArmed) {
+        MM_CascadePending := false
         return
+    }
 
     try {
         local currentWinID := WinGetID("A")
-        if (!currentWinID)
+        if (!currentWinID) {
+            MM_CascadePending := false
+            MM_UnbindEscape()
             return
+        }
         ActiveWinID := currentWinID
     } catch {
+        MM_CascadePending := false
+        MM_UnbindEscape()
         return
     }
 
@@ -627,8 +645,8 @@ Mousemaster_CascadeRetrigger() {
 }
 
 Mousemaster_CancelSession(*) {
-    global MM_CancelRequested, MousemasterActive, MM_CascadePending
-    if (!MousemasterActive && !MM_CascadePending) {
+    global MM_CancelRequested, MousemasterActive, MM_CascadePending, MM_DoubleTapArmed
+    if (!MousemasterActive && !MM_CascadePending && !MM_DoubleTapArmed) {
         MM_UnbindEscape()
         return
     }
@@ -638,8 +656,14 @@ Mousemaster_CancelSession(*) {
     SetTimer(() => ToolTip(), -2000)
 }
 
+MM_ClearEscapeSentinels() {
+    global MM_SentinelOpenFile, MM_SentinelCloseReqFile
+    try FileDelete(MM_SentinelOpenFile)
+    try FileDelete(MM_SentinelCloseReqFile)
+}
+
 MM_BindEscape() {
-    global MM_EscapeBound, MM_EscPollPrev
+    global MM_EscapeBound, MM_EscPollPrev, MM_InputHook, MM_SentinelOpenFile, MM_SentinelCloseReqFile
     if (MM_EscapeBound)
         return
     ; Flush any stale 0x0001 async transition bit from before Mousemaster started
@@ -647,8 +671,20 @@ MM_BindEscape() {
     MM_EscPollPrev := !!(GetKeyState("Escape", "P") || (state & 0x8000))
     MM_EscapeBound := true
     try {
+        DirCreate(A_ScriptDir "\.cursor")
+        try FileDelete(MM_SentinelCloseReqFile)
+        try FileDelete(MM_SentinelOpenFile)
+        FileAppend(String(DllCall("GetCurrentProcessId", "uint")), MM_SentinelOpenFile)
+    } catch {
+    }
+    try {
         HotIf()
         Hotkey("*Escape", Mousemaster_CancelSession, "I10 On")
+        ; Refresh mousemaster's WH_KEYBOARD_LL hook to the top of the OS hook chain so *Escape is suppressed first
+        if (!MM_InputHook || !MM_InputHook.InProgress) {
+            Suspend(true)
+            Suspend(false)
+        }
     } catch {
     }
     SetTimer(MM_EscapePoll, 25)
@@ -656,8 +692,10 @@ MM_BindEscape() {
 
 MM_UnbindEscape() {
     global MM_EscapeBound, MM_EscPollPrev
-    if (!MM_EscapeBound)
+    if (!MM_EscapeBound) {
+        MM_ClearEscapeSentinels()
         return
+    }
     MM_EscapeBound := false
     MM_EscPollPrev := false
     try SetTimer(MM_EscapePoll, 0)
@@ -666,12 +704,18 @@ MM_UnbindEscape() {
         Hotkey("*Escape", Mousemaster_CancelSession, "Off")
     } catch {
     }
+    MM_ClearEscapeSentinels()
 }
 
 MM_EscapePoll() {
-    global MousemasterActive, MM_CascadePending, MM_EscPollPrev
-    if (!MousemasterActive && !MM_CascadePending) {
+    global MousemasterActive, MM_CascadePending, MM_DoubleTapArmed, MM_EscPollPrev, MM_SentinelCloseReqFile
+    if (!MousemasterActive && !MM_CascadePending && !MM_DoubleTapArmed) {
         MM_UnbindEscape()
+        return
+    }
+    if (FileExist(MM_SentinelCloseReqFile)) {
+        MM_EscPollPrev := true
+        Mousemaster_CancelSession()
         return
     }
     local asyncState := DllCall("user32\GetAsyncKeyState", "int", 0x1B, "short")
