@@ -18,7 +18,7 @@ TASK_0068,PROJ_0046,SEC_0220,🩺 Health check-up (self-check; schedule visit if
 TASK_0072,PROJ_0047,SEC_0226,🧹 We need to eventually clean our coffee machine.,🔲,habitual,quarterly,,,Home & Maintenance,habits,10,,2026-08-29 15:48:39,1,
 TASK_0073,PROJ_0047,SEC_0226,🧹 Clean your keyboard.,🔲,habitual,quarterly,,,Home & Maintenance,habits,20,,2026-08-29 15:48:39,1,
 TASK_0074,PROJ_0047,SEC_0228,💼 Update your lattes curriculum,⏳,habitual,quarterly,,,Career & Tech,habits,10,,2026-08-29 15:48:39,1,
-TASK_0076,PROJ_0048,SEC_0229,Dental check-up and cleaning (suggest Jan and Jul each year),🩺,habitual,biannual,,,Health & Medical,habits,10,,2026-08-29 15:48:39,1,
+TASK_0076,PROJ_0048,SEC_0229,Dental check-up and cleaning (suggest Jan and Jul each year),🩺,habitual,biannual,2027-07-01,2027-07-01,Health & Medical,habits,10,,2026-08-29 15:48:39,1,
 TASK_0077,PROJ_0048,SEC_0229,Consulta com tricologista (hair health),🩺,habitual,biannual,,,Health & Medical,habits,20,,2026-08-29 15:48:39,1,
 TASK_0078,PROJ_0048,SEC_0232,💼 Levar projetos importantes ao LinkedIn,🔲,habitual,biannual,,,Career & Tech,habits,10,,2026-08-29 15:48:39,1,
 TASK_0079,PROJ_0049,SEC_0239,📚 Reler as anotações dos seus livros pertinentes,🔲,habitual,biannual,,2026-12-07,Personal & Learning,habits,10,,2026-08-29 15:48:39,1,
@@ -163,3 +163,4 @@ TASK_0966,PROJ_0059,SEC_0209,Info,⏳,punctual,,,,"Quarterly Transfers (R$ 4,000
 TASK_0967,PROJ_0034,SEC_0149,"💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas) (R$2,625.73)",⚡,punctual,,,,,personal,11310,,2026-12-11 23:21:25,1,
 TASK_0968,PROJ_0034,SEC_0149,📷 Imprimir as fotos do último ano,⏳,punctual,,,,,personal,11320,,2026-12-11 23:21:38,1,
 TASK_0969,PROJ_0048,SEC_0230,🐕 Buy Moka a flea and tick collar.,🔲,habitual,,2027-06-12,2027-06-12,Pets,habits,11330,,2026-12-12 18:28:44,1,
+TASK_0970,PROJ_0034,SEC_0149,Dental check-up and cleaning (suggest Jan and Jul each year),🔲,punctual,,,,,personal,11340,,2026-12-12 18:46:13,1,

@@ -3,6 +3,10 @@
 #Requires AutoHotkey v2.0
 #Warn
 
+ListLines(false)
+SetWinDelay(-1)
+SetControlDelay(-1)
+
 ; Incluindo a biblioteca UIA-v2 que você já possui instalada
 #Include %A_ScriptDir%\vendor\UIA-v2\Lib\UIA.ahk
 #Include %A_ScriptDir%\vendor\UIA-v2\Lib\UIA_Browser.ahk
@@ -28,8 +32,18 @@ global MM_EscPollPrev := false
 global MM_SentinelOpenFile := A_ScriptDir "\.cursor\mm_session_open"
 global MM_SentinelCloseReqFile := A_ScriptDir "\.cursor\mm_session_close_request"
 
+; Pre-warmed UIA condition/cache and pre-allocated overlay pool for instant first-trigger response
+global MM_UIA_Condition := ""
+global MM_UIA_CacheRequest := ""
+global MM_HintTable := []
+global MM_HintCtrlHwnds := []
+global MM_VisibleHintCount := 0
+global MM_ActivateTimerFn := 0
+
 MM_ClearEscapeSentinels()
 OnExit((*) => MM_ClearEscapeSentinels())
+MM_InitUIA()
+MM_InitOverlay()
 
 ; ==============================================================================
 ; Phase 0.5: Double-Tap State (Ctrl+Alt+Win+C)
@@ -40,12 +54,35 @@ global MM_DoubleTapThresholdMs := 330
 global MM_DoubleTapTimer := 0
 global MM_DoubleTapOverlayGui := ""
 
+#MaxThreadsPerHotkey 2
 $^!#c:: {
     global MousemasterActive, ActiveWinID, MM_DoubleTapArmed, MM_LastPressTick, MM_DoubleTapThresholdMs,
-        MM_DoubleTapTimer, MM_CascadePending
+        MM_DoubleTapTimer, MM_CascadePending, MM_CancelRequested, MM_ActivateTimerFn
+
+    local now := A_TickCount
+    local elapsed := (MM_LastPressTick > 0) ? (now - MM_LastPressTick) : 9999
+
+    ; === Double-tap detection FIRST (second press within 330ms switches immediately to text search) ===
+    if (MM_DoubleTapArmed && elapsed >= 0 && elapsed < MM_DoubleTapThresholdMs) {
+        MM_DoubleTapArmed := false
+        MM_LastPressTick := 0
+        MM_CancelRequested := true
+        if (MM_DoubleTapTimer) {
+            SetTimer(MM_DoubleTapTimer, 0)
+            MM_DoubleTapTimer := 0
+        }
+        if (MM_ActivateTimerFn) {
+            SetTimer(MM_ActivateTimerFn, 0)
+            MM_ActivateTimerFn := 0
+        }
+        MM_DoubleTap_HideOverlay()
+        Mousemaster_Deactivate(false)
+        Mousemaster_ExecuteDoubleTapSearch()
+        return
+    }
 
     if (MousemasterActive || MM_CascadePending) {
-        Mousemaster_Deactivate()
+        Mousemaster_Deactivate(false)
         ToolTip("🔄 Mousemaster Reiniciado", 200, 200)
         SetTimer(() => ToolTip(), -1500)
     }
@@ -63,66 +100,100 @@ $^!#c:: {
         return
     }
 
-    ; === Double-tap detection ===
-    local now := A_TickCount
-    local elapsed := (MM_LastPressTick > 0) ? (now - MM_LastPressTick) : 9999
-
-    if (MM_DoubleTapArmed && elapsed >= 0 && elapsed < MM_DoubleTapThresholdMs) {
-        ; SECOND PRESS within threshold → execute text selection macro
-        MM_DoubleTapArmed := false
-        MM_LastPressTick := 0
-        if (MM_DoubleTapTimer) {
-            SetTimer(MM_DoubleTapTimer, 0)
-            MM_DoubleTapTimer := 0
-        }
-        MM_DoubleTap_HideOverlay()
-        MM_UnbindEscape()
-        Mousemaster_ExecuteDoubleTapSearch()
-        return
-    }
-
-    ; FIRST PRESS → arm for double-tap, show overlay, and block Escape for the entire workflow
+    ; Arm double-tap window in background WITHOUT delaying hint activation (saves 330ms!)
+    MM_CancelRequested := false
     MM_LastPressTick := now
     MM_DoubleTapArmed := true
-    MM_BindEscape()
-    MM_DoubleTap_ShowOverlay()
-
-    ; Auto-disarm after threshold — fires Mousemaster_Activate if no second press
+    if (MM_DoubleTapTimer)
+        SetTimer(MM_DoubleTapTimer, 0)
     MM_DoubleTapTimer := ObjBindMethod(MM_DoubleTapTimerObj, "OnSingleTapTimeout")
     SetTimer(MM_DoubleTapTimer, -MM_DoubleTapThresholdMs)
+
+    MM_BindEscape()
+    if (MM_ActivateTimerFn)
+        SetTimer(MM_ActivateTimerFn, 0)
+    local targetWin := ActiveWinID
+    MM_ActivateTimerFn := () => (MM_ActivateTimerFn := 0, Mousemaster_Activate(targetWin))
+    SetTimer(MM_ActivateTimerFn, -1)
 }
+#MaxThreadsPerHotkey 1
 
 class MM_DoubleTapTimerObj {
     static OnSingleTapTimeout() {
-        global MM_DoubleTapArmed, ActiveWinID, MM_DoubleTapTimer
-        if (!MM_DoubleTapArmed)
-            return
+        global MM_DoubleTapArmed, MM_DoubleTapTimer
         MM_DoubleTapArmed := false
         MM_DoubleTapTimer := 0
-        MM_DoubleTap_HideOverlay()
-        Mousemaster_Activate(ActiveWinID)
+    }
+}
+
+MM_InitUIA() {
+    global MM_UIA_Condition, MM_UIA_CacheRequest
+    ; Pre-warm CUIAutomation COM and compile native C++ filter + lightweight cache request once at startup
+    ; 50000=Button, 50002=CheckBox, 50003=RadioButton, 50004=Edit, 50005=Hyperlink, 50009=MenuItem
+    local typeCond := UIA.CreatePropertyCondition(30003, 50000)
+    for cType in [50002, 50003, 50004, 50005, 50009]
+        typeCond := UIA.CreateOrCondition(typeCond, UIA.CreatePropertyCondition(30003, cType))
+
+    ; 30022=IsOffscreen, 30010=IsEnabled
+    MM_UIA_Condition := UIA.CreateAndCondition(
+        UIA.CreateAndCondition(
+            UIA.CreatePropertyCondition(30022, false),
+            UIA.CreatePropertyCondition(30010, true)
+        ),
+        typeCond
+    )
+    ; Cache only BoundingRectangle with AutomationElementMode.None (0) — zero live cross-process COM element marshaling
+    MM_UIA_CacheRequest := UIA.CreateCacheRequest(
+        ["BoundingRectangle"], , UIA.TreeScope.Element, UIA.AutomationElementMode.None
+    )
+}
+
+MM_InitOverlay() {
+    global MousemasterOverlayGui, Mousemaster_MaxHints, MM_HintTable, MM_HintCtrlHwnds, MM_VisibleHintCount
+    MM_HintTable := []
+    MM_HintCtrlHwnds := []
+    MM_VisibleHintCount := 0
+
+    MousemasterOverlayGui := Gui("+ToolWindow +AlwaysOnTop -Caption +E0x20 -DPIScale", "MousemasterOverlay")
+    MousemasterOverlayGui.BackColor := "00FF00"
+    WinSetTransColor("00FF00", MousemasterOverlayGui.Hwnd)
+    MousemasterOverlayGui.SetFont("s12 w700 cBlack", "Arial")
+
+    loop Mousemaster_MaxHints {
+        local hText := Mousemaster_GenerateHint(A_Index)
+        MM_HintTable.Push(hText)
+        local hW := (StrLen(hText) > 1) ? 40 : 25
+        local ctrl := MousemasterOverlayGui.Add("Text",
+            "x0 y0 w" hW " h20 0x200 Border Background0xFFFFFF Center Hidden", hText)
+        MM_HintCtrlHwnds.Push(ctrl.Hwnd)
     }
 }
 
 Mousemaster_Activate(WinID) {
-    global MousemasterActive, MousemasterOverlayGui, MousemasterElements, UserInputBuffer, MM_InputHook, ActiveWinX,
-        ActiveWinY, MM_CancelRequested, MM_CascadePending, MM_SentinelCloseReqFile
+    global MousemasterActive, MousemasterOverlayGui, MousemasterElements, UserInputBuffer, MM_InputHook,
+        MM_CancelRequested, MM_CascadePending, MM_SentinelCloseReqFile, Mousemaster_MaxHints,
+        MM_UIA_Condition, MM_UIA_CacheRequest, MM_HintTable, MM_HintCtrlHwnds, MM_VisibleHintCount,
+        Mousemaster_TimeoutSec
 
-    MM_CancelRequested := false
+    if (MM_CancelRequested)
+        return
+
     MousemasterActive := true
     MM_CascadePending := false
     MM_BindEscape()
     MousemasterElements := []
     UserInputBuffer := ""
 
+    local ActiveWinX := 0, ActiveWinY := 0, ActiveWinW := 0, ActiveWinH := 0
     WinGetPos(&ActiveWinX, &ActiveWinY, &ActiveWinW, &ActiveWinH, "ahk_id " WinID)
 
     ; ==============================================================================
-    ; Phase 2: UI Scanning and Element Detection (UIA-v2 Implementation)
+    ; Phase 2: Single-Pass Native UIA FindAllBuildCache (Zero per-element IPC)
     ; ==============================================================================
+    static rectBuf := Buffer(16, 0)
+    local foundPtr := 0
     try {
-        RootElement := UIA.ElementFromHandle(WinID)
-
+        local RootElement := UIA.ElementFromHandle(WinID)
         if (!RootElement) {
             ToolTip("❌ UIA: Não foi possível obter o RootElement da janela.", 200, 200)
             SetTimer(() => ToolTip(), -2000)
@@ -130,49 +201,64 @@ Mousemaster_Activate(WinID) {
             return
         }
 
-        allElements := RootElement.FindElements({ IsOffscreen: false, IsEnabled: true })
+        ; ComCall 8 = IUIAutomationElement::FindAllBuildCache (TreeScope_Descendants = 4)
+        ComCall(8, RootElement, "int", 4, "ptr", MM_UIA_Condition, "ptr", MM_UIA_CacheRequest, "ptr*", &foundPtr := 0)
 
-        if (MM_CancelRequested || !MousemasterActive || FileExist(MM_SentinelCloseReqFile)
+        if (FileExist(MM_SentinelCloseReqFile)
             || (DllCall("user32\GetAsyncKeyState", "int", 0x1B, "short") & 0x8001)) {
             Mousemaster_CancelSession()
             return
         }
+        if (MM_CancelRequested || !MousemasterActive) {
+            Mousemaster_Deactivate()
+            return
+        }
 
-        if (allElements.Length = 0) {
+        local arrLen := 0
+        if (foundPtr)
+            ComCall(3, foundPtr, "int*", &arrLen := 0) ; IUIAutomationElementArray::get_Length
+
+        if (arrLen = 0) {
             ToolTip("❌ UIA: Nenhum elemento interativo encontrado.", 200, 200)
             SetTimer(() => ToolTip(), -2000)
             Mousemaster_Deactivate()
             return
         }
 
-        for uiaEl in allElements {
-            try {
-                cType := uiaEl.ControlType
-
-                ; 50000=Button, 50004=Edit, 50005=Hyperlink, 50009=MenuItem, 50002=CheckBox, 50003=RadioButton
-                if (cType == 50000 || cType == 50004 || cType == 50005 || cType == 50009 || cType == 50002 || cType ==
-                    50003) {
-
-                    loc := uiaEl.Location
-
-                    if (loc.w > 5 && loc.h > 5) {
-                        hint := Mousemaster_GenerateHint(MousemasterElements.Length + 1)
-
-                        centerX := loc.x + (loc.w // 2)
-                        centerY := loc.y + (loc.h // 2)
-
-                        MousemasterElements.Push({ hint: hint, uiaElement: uiaEl, x: loc.x, y: loc.y, w: loc.w, h: loc.h,
-                            cx: centerX, cy: centerY })
-                        if (MousemasterElements.Length >= Mousemaster_MaxHints)
-                            break
-                    }
-                }
-            } catch {
+        local count := 0
+        local i := 0
+        while (i < arrLen) {
+            local elPtr := 0
+            ComCall(4, foundPtr, "int", i, "ptr*", &elPtr := 0) ; GetElement(i)
+            i++
+            if (!elPtr)
                 continue
+            ; ComCall 75 = IUIAutomationElement::get_CachedBoundingRectangle (local memory read)
+            local hr := ComCall(75, elPtr, "ptr", rectBuf, "int")
+            ObjRelease(elPtr)
+            if (hr < 0)
+                continue
+
+            local l := NumGet(rectBuf, 0, "int")
+            local t := NumGet(rectBuf, 4, "int")
+            local w := NumGet(rectBuf, 8, "int") - l
+            local h := NumGet(rectBuf, 12, "int") - t
+
+            if (w > 5 && h > 5) {
+                count++
+                MousemasterElements.Push({
+                    hint: MM_HintTable[count],
+                    x: l,
+                    y: t,
+                    cx: l + (w // 2),
+                    cy: t + (h // 2)
+                })
+                if (count >= Mousemaster_MaxHints)
+                    break
             }
         }
 
-        if (MousemasterElements.Length = 0) {
+        if (count = 0) {
             ToolTip("❌ UIA: Nenhum elemento válido/clicável encontrado.", 200, 200)
             SetTimer(() => ToolTip(), -2000)
             Mousemaster_Deactivate()
@@ -184,35 +270,51 @@ Mousemaster_Activate(WinID) {
         SetTimer(() => ToolTip(), -2000)
         Mousemaster_Deactivate()
         return
+    } finally {
+        if (foundPtr)
+            ObjRelease(foundPtr)
     }
 
     ; ==============================================================================
-    ; Phase 3: Visual Overlay Generation
+    ; Phase 3: Batch Visual Overlay Update (Pre-allocated pool + DeferWindowPos)
     ; ==============================================================================
-    if (MousemasterOverlayGui) {
-        MousemasterOverlayGui.Destroy()
-        MousemasterOverlayGui := ""
+    local newCount := MousemasterElements.Length
+    local updateCount := (newCount > MM_VisibleHintCount) ? newCount : MM_VisibleHintCount
+    local overlayHwnd := MousemasterOverlayGui.Hwnd
+
+    ; Freeze child redraws during batch move/show/hide
+    DllCall("SendMessage", "ptr", overlayHwnd, "uint", 0x000B, "ptr", 0, "ptr", 0)
+    local hdwp := DllCall("BeginDeferWindowPos", "int", updateCount, "ptr")
+
+    loop newCount {
+        local el := MousemasterElements[A_Index]
+        local hx := el.x - ActiveWinX + 2
+        local hy := el.y - ActiveWinY + 2
+        ; 0x0055 = SWP_NOSIZE (0x1) | SWP_NOZORDER (0x4) | SWP_NOACTIVATE (0x10) | SWP_SHOWWINDOW (0x40)
+        if (hdwp)
+            hdwp := DllCall("DeferWindowPos", "ptr", hdwp, "ptr", MM_HintCtrlHwnds[A_Index], "ptr", 0,
+                "int", hx, "int", hy, "int", 0, "int", 0, "uint", 0x0055, "ptr")
     }
 
-    MousemasterOverlayGui := Gui("+ToolWindow +AlwaysOnTop -Caption +E0x20 -DPIScale", "MousemasterOverlay")
-    MousemasterOverlayGui.BackColor := "00FF00"
-    WinSetTransColor("00FF00", MousemasterOverlayGui.Hwnd)
-    MousemasterOverlayGui.SetFont("s12 w700 cBlack", "Arial")
-
-    for index, element in MousemasterElements {
-        local hintX := element.x - ActiveWinX + 2
-        local hintY := element.y - ActiveWinY + 2
-        local hintW := 25
-        local hintH := 20
-
-        if (StrLen(element.hint) > 1)
-            hintW := 40
-
-        MousemasterOverlayGui.Add("Text", "x" hintX " y" hintY " w" hintW " h" hintH " 0x200 Border Background0xFFFFFF Center",
-            element.hint)
+    if (MM_VisibleHintCount > newCount) {
+        local hideIdx := newCount + 1
+        while (hideIdx <= MM_VisibleHintCount) {
+            ; 0x0097 = SWP_NOSIZE (0x1) | SWP_NOMOVE (0x2) | SWP_NOZORDER (0x4) | SWP_NOACTIVATE (0x10) | SWP_HIDEWINDOW (0x80)
+            if (hdwp)
+                hdwp := DllCall("DeferWindowPos", "ptr", hdwp, "ptr", MM_HintCtrlHwnds[hideIdx], "ptr", 0,
+                    "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0097, "ptr")
+            hideIdx++
+        }
     }
 
+    if (hdwp)
+        DllCall("EndDeferWindowPos", "ptr", hdwp)
+    MM_VisibleHintCount := newCount
+
+    DllCall("SendMessage", "ptr", overlayHwnd, "uint", 0x000B, "ptr", 1, "ptr", 0)
     MousemasterOverlayGui.Show("NoActivate x" ActiveWinX " y" ActiveWinY " w" ActiveWinW " h" ActiveWinH)
+    ; Force immediate synchronous repaint of all hint badges in a single frame
+    DllCall("RedrawWindow", "ptr", overlayHwnd, "ptr", 0, "ptr", 0, "uint", 0x0585)
 
     ; ==============================================================================
     ; Phase 4: Input Interception using InputHook
@@ -290,7 +392,21 @@ Mousemaster_OnEnd(hook) {
 
 Mousemaster_Deactivate(keepCascade := false) {
     global MousemasterActive, MousemasterOverlayGui, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
-        MM_CascadePending, MM_DoubleTapTimer
+        MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn
+
+    if (MM_ActivateTimerFn) {
+        SetTimer(MM_ActivateTimerFn, 0)
+        MM_ActivateTimerFn := 0
+    }
+
+    if (MM_DoubleTapArmed) {
+        MM_DoubleTapArmed := false
+        if (MM_DoubleTapTimer) {
+            SetTimer(MM_DoubleTapTimer, 0)
+            MM_DoubleTapTimer := 0
+        }
+        MM_DoubleTap_HideOverlay()
+    }
 
     if (!keepCascade) {
         if (MM_CascadePending) {
@@ -300,19 +416,8 @@ Mousemaster_Deactivate(keepCascade := false) {
         MM_UnbindEscape()
     }
 
-    if (!MousemasterActive && !MM_DoubleTapArmed)
+    if (!MousemasterActive)
         return
-
-    if (!MousemasterActive) {
-        ; Only double-tap overlay cleanup needed
-        MM_DoubleTapArmed := false
-        if (MM_DoubleTapTimer) {
-            SetTimer(MM_DoubleTapTimer, 0)
-            MM_DoubleTapTimer := 0
-        }
-        MM_DoubleTap_HideOverlay()
-        return
-    }
 
     MousemasterActive := false
     UserInputBuffer := ""
@@ -322,10 +427,8 @@ Mousemaster_Deactivate(keepCascade := false) {
         MM_InputHook := ""
     }
 
-    if (MousemasterOverlayGui) {
-        MousemasterOverlayGui.Destroy()
-        MousemasterOverlayGui := ""
-    }
+    if (MousemasterOverlayGui)
+        MousemasterOverlayGui.Hide()
 }
 
 ; ==============================================================================
@@ -620,7 +723,13 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
 }
 
 Mousemaster_CascadeRetrigger() {
-    global MousemasterActive, MM_DoubleTapArmed, MM_CascadePending, ActiveWinID
+    global MousemasterActive, MM_DoubleTapArmed, MM_CascadePending, ActiveWinID, MM_CancelRequested
+
+    if (MM_CancelRequested) {
+        MM_CascadePending := false
+        MM_UnbindEscape()
+        return
+    }
 
     if (MousemasterActive || MM_DoubleTapArmed) {
         MM_CascadePending := false
