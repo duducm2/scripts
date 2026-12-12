@@ -20,6 +20,7 @@ class GeminiDelayedSubmitMonitor {
         this.CopyBannerGui := ""
         this.CopyTimeoutTimer := ""
         this.HasCopiedForThisResponse := false
+        this.AutoCopiedClipSeq := 0
         this.CopyBannerShownForThisResponse := false
     }
 
@@ -31,6 +32,7 @@ class GeminiDelayedSubmitMonitor {
         this.RetryCount := 0
         this.ButtonEverFound := false
         this.HasCopiedForThisResponse := false
+        this.AutoCopiedClipSeq := 0
         this.CopyBannerShownForThisResponse := false
         GeminiBackgroundSetTimer(this, this.CheckCompletion.Bind(this), GEMINI_ASYNC_POLL_MS)
     }
@@ -47,15 +49,21 @@ class GeminiDelayedSubmitMonitor {
     }
 
     OnStreamingCompleted() {
-        try {
-            ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-completion.wav")
-        } catch {
-            PlayCopyCompletedChime()
+        autoCopied := false
+        try autoCopied := this.DoCopyCore(false, false, false)
+        catch
+            autoCopied := false
+        if (!autoCopied) {
+            try {
+                ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-completion.wav")
+            } catch {
+                PlayCopyCompletedChime()
+            }
         }
-        this.ShowCopyDecisionBanner()
+        this.ShowCopyDecisionBanner(autoCopied)
     }
 
-    ShowCopyDecisionBanner() {
+    ShowCopyDecisionBanner(autoCopied := false) {
         if (this.CopyBannerShownForThisResponse)
             return
         this.CopyBannerShownForThisResponse := true
@@ -63,15 +71,17 @@ class GeminiDelayedSubmitMonitor {
         this.CopyTimeoutTimer := ""
         copyKeyCallbacks := Map("N", this.CancelCopy.Bind(this), "Y", this.DoCopyOnly.Bind(this), "I", this.CopyAndImport
         .Bind(this), "R", this.CopyAndReadAloud.Bind(this), "F", this.CopyAndFavorite.Bind(this))
-        StandardLoadingBar_ShowWithKeys("❓ Copy response?", copyKeyCallbacks, 5000, 0, this.DoCopyOnTimeout
+        bannerPrompt := autoCopied ? "✅ Copy response? (copied)" : "❓ Copy response?"
+        StandardLoadingBar_ShowWithKeys(bannerPrompt, copyKeyCallbacks, 5000, 0, this.DoCopyOnTimeout
             .Bind(this), BANNER_ACCENT_INTERMEDIATE, 760, 17, "", false,
             "[Y] Copy  [N] No  [I] Import  [R] Copy+Read  [F] Copy+Favorite",
             true)
     }
 
-    ; Y key: copy latest response only (same as timeout default), then close banner and restore focus.
+    ; Y key: force a fresh copy of the latest response, then close banner and restore focus.
     DoCopyOnly(*) {
-        this.DoCopyOnTimeout()
+        this.CleanupCopyBanner()
+        this.DoCopyCore(false, false, true)
     }
 
     ; Shared cleanup: clear Gemini-side state only. Key/timer unregister and overlay hide are handled by Utils.
@@ -91,10 +101,35 @@ class GeminiDelayedSubmitMonitor {
         this.CleanupCopyBanner()
     }
 
-    DoCopyCore(readAloud := false, skipRestoreFocus := false) {
-        if (this.HasCopiedForThisResponse)
-            return false
-        this.HasCopiedForThisResponse := true
+    DoCopyCore(readAloud := false, skipRestoreFocus := false, forceCopy := false) {
+        alreadyCopiedValid := !forceCopy && this.HasCopiedForThisResponse
+            && (this.AutoCopiedClipSeq > 0 && Clipboard_GetSequenceNumber() = this.AutoCopiedClipSeq)
+            && StrLen(Trim(A_Clipboard)) >= 10
+        if (alreadyCopiedValid) {
+            if (!readAloud)
+                return true
+            if !WinExist("ahk_id " this.GeminiHwnd) {
+                if (WinExist("ahk_id " this.OriginalHwnd))
+                    WinActivate("ahk_id " this.OriginalHwnd)
+                return false
+            }
+            if !WinActive("ahk_id " this.GeminiHwnd) {
+                try WinActivate("ahk_id " this.GeminiHwnd)
+                catch {
+                    if (WinExist("ahk_id " this.OriginalHwnd))
+                        WinActivate("ahk_id " this.OriginalHwnd)
+                    return false
+                }
+                if !WinWaitActive("ahk_exe chrome.exe", , 0.5) {
+                    if (WinExist("ahk_id " this.OriginalHwnd))
+                        WinActivate("ahk_id " this.OriginalHwnd)
+                    return false
+                }
+            }
+            GeminiTriggerReadAloud(false, false, { originalHwnd: this.OriginalHwnd, geminiHwnd: this.GeminiHwnd,
+                alreadyActive: true, verifyMaxRetries: GEMINI_DICTATION_READ_ALOUD_MAX_RETRIES })
+            return true
+        }
         GeminiState.Invalidate()
         if !WinExist("ahk_id " this.GeminiHwnd) {
             if (WinExist("ahk_id " this.OriginalHwnd))
@@ -119,6 +154,8 @@ class GeminiDelayedSubmitMonitor {
         copyOpt := { restoreWindow: false, playChimeAndNotify: false, alreadyActive: true }
         copied := false
         if CopyLastGeminiMessageWithRetry(copyOpt, this.GeminiHwnd) {
+            this.HasCopiedForThisResponse := true
+            this.AutoCopiedClipSeq := Clipboard_GetSequenceNumber()
             PlayCopyCompletedChime()
             copied := true
         }
@@ -137,7 +174,8 @@ class GeminiDelayedSubmitMonitor {
 
     DoCopyOnTimeout(*) {
         this.CleanupCopyBanner()
-        this.DoCopyCore(false)
+        if (!this.HasCopiedForThisResponse)
+            this.DoCopyCore(false)
     }
 
     ; R key: copy last message and read it aloud, then restore focus (same tab as delayed submit).

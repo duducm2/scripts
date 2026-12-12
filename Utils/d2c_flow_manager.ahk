@@ -363,6 +363,7 @@ class D2C_FlowManager {
         this.MonitorButtonEverFound := false
         this.MonitorLastCheckTick := 0
         this.HasCopiedForThisResponse := false
+        this.AutoCopiedClipSeq := 0
         this.ShowReplyHereAfterSend := false
         this.MonitorInitialTitle := ""
         this.CdpReplyCountBefore := -1
@@ -1483,10 +1484,10 @@ class D2C_FlowManager {
                 }
             }
             if (isTrulyDone) {
-                try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-completion.wav")
-                catch {
-                }
                 if (this.ShowReplyHereAfterSend) {
+                    try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-completion.wav")
+                    catch {
+                    }
                     this.CurrentPhase := "PromptingAction"
                     this.OnActionH()
                 } else
@@ -1525,11 +1526,11 @@ class D2C_FlowManager {
                     return
                 }
                 ; Timer is already stopped, proceed to next phase
-                try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-completion.wav")
-                catch {
-                    ; Ignore chime failures
-                }
                 if (this.ShowReplyHereAfterSend) {
+                    try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-completion.wav")
+                    catch {
+                        ; Ignore chime failures
+                    }
                     ; Reuse [H] Here on the response menu: copy, restore origin, show banner.
                     this.CurrentPhase := "PromptingAction"
                     this.OnActionH()
@@ -1555,6 +1556,17 @@ class D2C_FlowManager {
             return
         }
         this.CurrentPhase := "PromptingAction"
+        ; Auto-copy as a shortcut (same copy core & copy.wav sound as [P]), while still
+        ; showing the Response Ready banner so all actions—including [P] Copy again—remain available.
+        autoCopied := false
+        try autoCopied := this.DoCopyCore(false, false, false, true)
+        catch
+            autoCopied := false
+        if (!autoCopied) {
+            try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-completion.wav")
+            catch {
+            }
+        }
         ; Same destinations as #!+p. [D] Display shows the reply (same reader as #!+p [D]).
         ; [H] Here stays: Send dictation's [D] and [H] skip this menu and land on the same reader.
         ; Send dictation now uses [I] for Finance daily.
@@ -1583,8 +1595,11 @@ class D2C_FlowManager {
         else
             pk :=
                 "[P] Copy  [D] Display  [H] Here  [Y] Desktop  [F] Favorite  [I] Import  [R] Read  [W] Paste window  [O] Clip Angel  [N] No"
+        bannerPrompt := autoCopied
+            ? "✅ Response ready (copied) — what next? (5s)"
+            : "❓ Response ready — what next? (5s)"
         StandardLoadingBar_ShowWithKeys(
-            "❓ Response ready — what next? (5s)",
+            bannerPrompt,
             keyCallbacks,
             D2C_SUBMIT_MENU_TIMEOUT_MS,
             0,
@@ -1628,13 +1643,13 @@ class D2C_FlowManager {
         this.ExecuteAction(true, false)
     }
 
-    ; [P] Copy reply to clipboard only (same as #!+p [P]).
+    ; [P] Copy reply to clipboard only (same as #!+p [P]). Forces a fresh copy even if auto-copy already ran.
     OnActionP(*) {
         if (this.CurrentPhase != "PromptingAction")
             return
         this.CleanupActionPrompt()
         try {
-            if (!this.DoCopyCore(false, false)) {
+            if (!this.DoCopyCore(false, false, true, false)) {
                 if (this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd))
                     WinActivate("ahk_id " this.OriginHwnd)
                 return
@@ -1848,13 +1863,18 @@ class D2C_FlowManager {
 
     ; Returns true only when copy passed all quality gates (clipboard change + min length +
     ; gemini_copy_result.txt = "1" for Gemini/Copilot IPC — same guarantee as #!+p / Bridge_CopyGemini).
-    DoCopyCore(readAloud := false, skipRestoreFocus := false) {
-        if (this.HasCopiedForThisResponse) {
-            return true
-        }
-
+    DoCopyCore(readAloud := false, skipRestoreFocus := false, forceCopy := false, silentFail := false) {
         aiLabel := GetGlobalAIProviderLabel()
         companion := this.CompanionId != "" ? this.CompanionId : ResolveGlobalAICompanion()
+
+        alreadyCopiedValid := !forceCopy && this.HasCopiedForThisResponse
+            && (this.AutoCopiedClipSeq > 0 && Clipboard_GetSequenceNumber() = this.AutoCopiedClipSeq)
+            && StrLen(Trim(A_Clipboard)) >= 10
+        if (alreadyCopiedValid) {
+            if (!readAloud)
+                return true
+            return this._TriggerReadAloudOnly(companion, skipRestoreFocus)
+        }
 
         if (AiCompanionMode_IsCDP(companion)) {
             tid := this.HasProp("CdpTargetId") ? this.CdpTargetId : ""
@@ -1865,21 +1885,31 @@ class D2C_FlowManager {
             }
             if (clipOk) {
                 this.HasCopiedForThisResponse := true
+                this.AutoCopiedClipSeq := Clipboard_GetSequenceNumber()
                 if (readAloud) {
                     if (!AiCompanionCDP_ReadAloud(companion, "", tid))
                         AiCompanionCDP_NotifyError("Read aloud", AiCompanionCDP_GetLastError(), companion)
                 } else {
                     try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\copy.wav")
                 }
-            } else {
+            } else if (!silentFail) {
                 AiCompanionCDP_NotifyError("Copy reply", AiCompanionCDP_GetLastError(), companion)
             }
             return clipOk
         }
 
+        restoreHwnd := this.OriginHwnd
+        if (!restoreHwnd || !WinExist("ahk_id " restoreHwnd)) {
+            activeBeforeCopy := WinExist("A")
+            if (activeBeforeCopy && activeBeforeCopy != this.GeminiHwnd)
+                restoreHwnd := activeBeforeCopy
+            else
+                restoreHwnd := 0
+        }
+
         if (!WinExist("ahk_id " this.GeminiHwnd)) {
-            if (this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd))
-                WinActivate("ahk_id " this.OriginHwnd)
+            if (restoreHwnd && WinExist("ahk_id " restoreHwnd))
+                WinActivate("ahk_id " restoreHwnd)
             return false
         }
 
@@ -1887,13 +1917,13 @@ class D2C_FlowManager {
         if (!WinActive("ahk_id " this.GeminiHwnd)) {
             try WinActivate("ahk_id " this.GeminiHwnd)
             catch {
-                if (this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd))
-                    WinActivate("ahk_id " this.OriginHwnd)
+                if (restoreHwnd && WinExist("ahk_id " restoreHwnd))
+                    WinActivate("ahk_id " restoreHwnd)
                 return false
             }
             if (!WinWaitActive("ahk_exe chrome.exe", , 0.5)) {
-                if (this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd))
-                    WinActivate("ahk_id " this.OriginHwnd)
+                if (restoreHwnd && WinExist("ahk_id " restoreHwnd))
+                    WinActivate("ahk_id " restoreHwnd)
                 return false
             }
         }
@@ -1906,6 +1936,7 @@ class D2C_FlowManager {
                 clipOk := false
             if (clipOk) {
                 this.HasCopiedForThisResponse := true
+                this.AutoCopiedClipSeq := Clipboard_GetSequenceNumber()
                 if (readAloud) {
                     try ChatGPT_TriggerReadAloud(this.GeminiHwnd)
                     catch
@@ -1913,14 +1944,13 @@ class D2C_FlowManager {
                 } else {
                     try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\copy.wav")
                 }
-            } else {
+            } else if (!silentFail) {
                 ShowCenteredOverlay_Utils("❌ Copy failed or empty - try again", 3000, BANNER_ACCENT_ERROR)
             }
-            if (!skipRestoreFocus && this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd) && !WinActive("ahk_id " this
-                .OriginHwnd)) {
-                WinActivate("ahk_id " this.OriginHwnd)
-                if (!WinActive("ahk_id " this.OriginHwnd))
-                    WinWaitActive("ahk_id " this.OriginHwnd, , 0.5)
+            if (!skipRestoreFocus && restoreHwnd && WinExist("ahk_id " restoreHwnd) && !WinActive("ahk_id " restoreHwnd)) {
+                WinActivate("ahk_id " restoreHwnd)
+                if (!WinActive("ahk_id " restoreHwnd))
+                    WinWaitActive("ahk_id " restoreHwnd, , 0.5)
             }
             return clipOk
         }
@@ -1939,9 +1969,11 @@ class D2C_FlowManager {
                 clipOk := (clip != "" && StrLen(clip) >= 10)
             }
             if (!clipOk) {
-                ShowCenteredOverlay_Utils("❌ Copy failed or empty - try again", 3000, BANNER_ACCENT_ERROR)
+                if (!silentFail)
+                    ShowCenteredOverlay_Utils("❌ Copy failed or empty - try again", 3000, BANNER_ACCENT_ERROR)
             } else {
                 this.HasCopiedForThisResponse := true
+                this.AutoCopiedClipSeq := Clipboard_GetSequenceNumber()
                 try {
                     root := GeminiEnterprise_ReadRootFromHwnd(this.GeminiHwnd)
                     if (IsObject(root))
@@ -1951,12 +1983,10 @@ class D2C_FlowManager {
                 if (!readAloud)
                     try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\copy.wav")
             }
-            if (!skipRestoreFocus && this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd) && !WinActive("ahk_id " this
-                .OriginHwnd
-            )) {
-                WinActivate("ahk_id " this.OriginHwnd)
-                if (!WinActive("ahk_id " this.OriginHwnd))
-                    WinWaitActive("ahk_id " this.OriginHwnd, , 0.5)
+            if (!skipRestoreFocus && restoreHwnd && WinExist("ahk_id " restoreHwnd) && !WinActive("ahk_id " restoreHwnd)) {
+                WinActivate("ahk_id " restoreHwnd)
+                if (!WinActive("ahk_id " restoreHwnd))
+                    WinWaitActive("ahk_id " restoreHwnd, , 0.5)
             }
             return clipOk
         }
@@ -2005,16 +2035,19 @@ class D2C_FlowManager {
             ; Quality gates: IPC ok + clipboard changed + non-empty min length + Gemini.ahk result file.
             clipOk := sendOk && changed && clipNow != clipBefore && clipTrim != "" && StrLen(clipTrim) >= 10 &&
             resultOk
-            if (!sendOk)
-                ShowCenteredOverlay_Utils("❌ " . aiLabel . " copy timed out or IPC failed", 3500, BANNER_ACCENT_ERROR)
-            else if (!clipOk)
-                ShowCenteredOverlay_Utils("❌ Copy failed or clipboard empty - try again", 3000, BANNER_ACCENT_ERROR)
-            else {
+            if (!sendOk) {
+                if (!silentFail)
+                    ShowCenteredOverlay_Utils("❌ " . aiLabel . " copy timed out or IPC failed", 3500, BANNER_ACCENT_ERROR)
+            } else if (!clipOk) {
+                if (!silentFail)
+                    ShowCenteredOverlay_Utils("❌ Copy failed or clipboard empty - try again", 3000, BANNER_ACCENT_ERROR)
+            } else {
                 this.HasCopiedForThisResponse := true
+                this.AutoCopiedClipSeq := Clipboard_GetSequenceNumber()
                 if (readAloud) {
                     DetectHiddenWindows true
                     try {
-                        SendMessage(wmRead, 1, this.OriginHwnd, , "ahk_id " targetHwnd, , , , 120000)
+                        SendMessage(wmRead, 1, restoreHwnd, , "ahk_id " targetHwnd, , , , 120000)
                     } catch {
                         ShowCenteredOverlay_Utils("❌ Read aloud failed or timed out", 4000, BANNER_ACCENT_ERROR)
                     } finally {
@@ -2023,15 +2056,86 @@ class D2C_FlowManager {
                 } else
                     try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\copy.wav")
             }
-        } else {
+        } else if (!silentFail) {
             ShowCenteredOverlay_Utils("❌ Gemini.ahk not running", 2000, BANNER_ACCENT_ERROR)
         }
 
         ; Gemini/Clipboard → Original: return transitions are immediate (no warning).
-        if (!skipRestoreFocus && this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd)) {
-            AICompanion_RestoreOriginWindow(this.OriginHwnd, , true, "D2C_ExecuteAction")
+        if (!skipRestoreFocus && restoreHwnd && WinExist("ahk_id " restoreHwnd)) {
+            AICompanion_RestoreOriginWindow(restoreHwnd, , true, "D2C_ExecuteAction")
         }
         return clipOk
+    }
+
+    ; Triggers Read Aloud when the response was already auto-copied to the clipboard.
+    _TriggerReadAloudOnly(companion, skipRestoreFocus := false) {
+        if (AiCompanionMode_IsCDP(companion)) {
+            tid := this.HasProp("CdpTargetId") ? this.CdpTargetId : ""
+            if (!AiCompanionCDP_ReadAloud(companion, "", tid))
+                AiCompanionCDP_NotifyError("Read aloud", AiCompanionCDP_GetLastError(), companion)
+            return true
+        }
+        if (companion = "enterprise")
+            return true
+
+        restoreHwnd := this.OriginHwnd
+        if (!restoreHwnd || !WinExist("ahk_id " restoreHwnd)) {
+            activeBefore := WinExist("A")
+            restoreHwnd := (activeBefore && activeBefore != this.GeminiHwnd) ? activeBefore : 0
+        }
+
+        if (!WinExist("ahk_id " this.GeminiHwnd)) {
+            if (!skipRestoreFocus && restoreHwnd && WinExist("ahk_id " restoreHwnd))
+                WinActivate("ahk_id " restoreHwnd)
+            return false
+        }
+        if (!WinActive("ahk_id " this.GeminiHwnd)) {
+            try WinActivate("ahk_id " this.GeminiHwnd)
+            catch {
+                if (!skipRestoreFocus && restoreHwnd && WinExist("ahk_id " restoreHwnd))
+                    WinActivate("ahk_id " restoreHwnd)
+                return false
+            }
+            if (!WinWaitActive("ahk_exe chrome.exe", , 0.5)) {
+                if (!skipRestoreFocus && restoreHwnd && WinExist("ahk_id " restoreHwnd))
+                    WinActivate("ahk_id " restoreHwnd)
+                return false
+            }
+        }
+
+        if (companion = "chatgpt") {
+            try ChatGPT_TriggerReadAloud(this.GeminiHwnd)
+            catch
+                ShowCenteredOverlay_Utils("❌ Read aloud failed", 3000, BANNER_ACCENT_ERROR)
+            if (!skipRestoreFocus && restoreHwnd && WinExist("ahk_id " restoreHwnd) && !WinActive("ahk_id " restoreHwnd)) {
+                WinActivate("ahk_id " restoreHwnd)
+                if (!WinActive("ahk_id " restoreHwnd))
+                    WinWaitActive("ahk_id " restoreHwnd, , 0.5)
+            }
+            return true
+        }
+
+        WM_TRIGGER_READ_ALOUD := 0x8004
+        WM_TRIGGER_COPILOT_READ_ALOUD := 0x8006
+        wmRead := (companion = "copilot") ? WM_TRIGGER_COPILOT_READ_ALOUD : WM_TRIGGER_READ_ALOUD
+        targetHwnd := GetGeminiScriptMsgTargetHwnd()
+        if (targetHwnd) {
+            prevDH := A_DetectHiddenWindows
+            DetectHiddenWindows true
+            try {
+                SendMessage(wmRead, 1, restoreHwnd, , "ahk_id " targetHwnd, , , , 120000)
+            } catch {
+                ShowCenteredOverlay_Utils("❌ Read aloud failed or timed out", 4000, BANNER_ACCENT_ERROR)
+            } finally {
+                DetectHiddenWindows prevDH
+            }
+        } else {
+            ShowCenteredOverlay_Utils("❌ Gemini.ahk not running", 2000, BANNER_ACCENT_ERROR)
+        }
+        if (!skipRestoreFocus && restoreHwnd && WinExist("ahk_id " restoreHwnd)) {
+            AICompanion_RestoreOriginWindow(restoreHwnd, , true, "D2C_ExecuteAction")
+        }
+        return true
     }
 
     ; --- Helpers ---

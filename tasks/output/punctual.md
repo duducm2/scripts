@@ -131,6 +131,7 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 🔲 Lend back these two cans of ink
 ℹ️ image.png
+ℹ️ image.png
 
 ## Investiments in the US
 
