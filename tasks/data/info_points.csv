@@ -405,3 +405,9 @@ INFO_0821,task,TASK_0962,Transfer & Conversion,"Pix R$ 1,000 from Mercado Pago t
 INFO_0822,task,TASK_0963,Transfer & Conversion,"Second quarterly installment (13 weeks after Q1, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.",ℹ️,,7200,2026-12-11 22:59:49,,
 INFO_0823,task,TASK_0964,Transfer & Conversion,"Third quarterly installment (13 weeks after Q2, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.",ℹ️,,7210,2026-12-11 22:59:49,,
 INFO_0824,task,TASK_0965,Transfer & Conversion,"Fourth and final quarterly installment completing the R$ 4,000 DCA plan (13 weeks after Q3, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.",ℹ️,,7220,2026-12-11 22:59:49,,
+INFO_0825,task,TASK_0966,"Action
+Transfer R$ 1,000 to an international broker (e.g., Avenue, Inter, Nomad) to buy US Treasury ETFs (like SGOV).
+Strategy (Dollar-Cost Averaging)
+This divides the initial R$ 4,000 (20% of your R$ 20k savings) into four smaller transfers across 2027 to avoid exchanging a large lump sum on a day with a poor BRL/USD rate.
+Why We Batch
+Sending R$ 1,000 at once minimizes brokerage spreads, allows buying whole ETF shares, and simplifies the IRPF tax tracking compared to tiny monthly remissions.",,ℹ️,,10,2026-12-11 23:19:16,,

@@ -178,6 +178,14 @@ No monthly Carne-Leao is required. Download the annual Informe de Rendimentos fr
 
 ### Quarterly Transfers (R$ 4,000 DCA)
 
+🔲 Info
+ℹ️ Action
+Transfer R$ 1,000 to an international broker (e.g., Avenue, Inter, Nomad) to buy US Treasury ETFs (like SGOV).
+Strategy (Dollar-Cost Averaging)
+This divides the initial R$ 4,000 (20% of your R$ 20k savings) into four smaller transfers across 2027 to avoid exchanging a large lump sum on a day with a poor BRL/USD rate.
+Why We Batch
+Sending R$ 1,000 at once minimizes brokerage spreads, allows buying whole ETF shares, and simplifies the IRPF tax tracking compared to tiny monthly remissions.
+
 🔲 1. Transfer R$ 1,000 to Inter and buy SGOV (Part 1/4) (2026-12-14)
 ℹ️ Transfer & Conversion
 Pix R$ 1,000 from Mercado Pago to Inter, convert BRL to USD into the Global Investment Account (0.38% IOF) during business hours (10:00-16:30 BRT), and buy SGOV during US market hours.
