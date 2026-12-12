@@ -64,8 +64,6 @@ Missing the scheduled date/time cancels the appointment automatically. If you bo
 
 ⏳ Castrar a Moka
 
-🔲 After Mocha finished all the vaccines you can place her anti-flea and tick collar (2026-12-26)
-
 ⏳ Comprar deslanador, rastelo de subpelo (ou rake), ou desembolador.
 
 ### Vaccination Timetable
@@ -104,7 +102,7 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ## Home
 
-🔲 perform a full audit before the bank engineer comes into the house.
+⏳ perform a full audit before the bank engineer comes into the house.
 
 🔲 Corte na parede, passagem de fios e troca de interruptores na casinha
 ℹ️ Prazo
@@ -114,7 +112,7 @@ Seu Rubens (pedreiro) precisa fazer um corte na parede da casinha (quarto/lavand
 ℹ️ Troca de 3 interruptores
 Substituir 3 interruptores simples: 1 interruptor duplo na sala e 2 interruptores com tomada (lavanderia e cozinha).
 
-🔲 Atualizar energia da casinha para 220V
+⏳ Atualizar energia da casinha para 220V
 ℹ️ Quando fazer
 Executar somente quando já estiver morando/dentro da casinha.
 ℹ️ Conta de luz e solicitação CBFL
@@ -129,3 +127,51 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 🔲 Lend back these two cans of ink
 ℹ️ image.png
+
+## Investiments in the US
+
+### 1. Account Setup
+
+🔲 1. Open Inter account and verify identity
+ℹ️ App & Registration
+Download the Banco Inter app, complete identity verification with RG or CNH, and confirm your Brazilian account is active.
+ℹ️ Why Inter
+$0 brokerage fee and approximately 1.0% FX spread, making it cost-effective for quarterly R$ 1,000 and bi-yearly R$ 420 transfers.
+
+🔲 2. Activate Inter Global Investment Account and sign W-8BEN
+ℹ️ Correct Account Type
+Activate the US Global Investment Account specifically (not just the Global Account for travel/checking).
+ℹ️ W-8BEN Tax Form
+Complete and sign the W-8BEN form generated automatically during onboarding so US tax withholding is properly configured for a non-resident alien.
+
+### 2. Funding & FX Conversion
+
+🔲 3. Transfer BRL from Mercado Pago to Inter via Pix
+ℹ️ Transfer Amounts
+Send R$ 1,000 for the quarterly DCA allocation (dividing the R$ 4,000 initial slice across 4 transfers) or R$ 420 for the bi-yearly accumulated allocation (R$ 70/month).
+ℹ️ Pix Destination
+Send the Pix from Mercado Pago to your own Brazilian Inter checking account first before initiating currency conversion.
+
+🔲 4. Convert BRL to USD into the Investment Account
+ℹ️ IOF Tax Savings (0.38%)
+Select Investment Account as the destination during BRL-to-USD conversion to pay 0.38% IOF instead of the 1.1% IOF charged on checking/travel accounts.
+ℹ️ Best Time to Convert
+Convert during Brazilian business hours (10:00 AM to 4:30 PM BRT) to get the lowest commercial FX spread.
+ℹ️ Settlement Time
+The converted USD balance typically appears in the investment account instantly or within 1 business day.
+
+### 3. Buying SGOV
+
+🔲 5. Search ticker SGOV and place buy order
+ℹ️ Asset Details
+Search for SGOV (iShares 0-3 Month Treasury Bond ETF), a conservative short-term US Treasury allocation.
+ℹ️ US Market Hours
+Place a Market Order or Limit Order while the US market is open (11:30 AM to 6:00 PM BRT in US winter; 10:30 AM to 5:00 PM BRT in US summer).
+ℹ️ Whole & Fractional Shares
+SGOV trades around $100 USD per share. Inter supports fractional shares at $0 fee, so R$ 1,000 buys 1+ share and R$ 420 buys ~0.7 shares without extra fees.
+
+### 4. Tax & Annual Reporting
+
+🔲 6. Download annual Informe de Rendimentos and declare in IRPF
+ℹ️ Annual IRPF Filing
+No monthly Carne-Leao is required. Download the annual Informe de Rendimentos from Inter in February or March and report your total USD balance and annual earnings in IRPF (flat 15% tax on realized gains and dividends).
