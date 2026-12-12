@@ -67,15 +67,17 @@ WM_ENSURE_FOREGROUND_TIMEOUT_MS := 500
 
 ; Single authority: bounded activation after move/snap mutations (efficiency-canon §2/§4).
 WM_EnsureForegroundHwnd(hwnd, timeoutMs := 0) {
-    if (!hwnd || !WinExist("ahk_id " hwnd))
+    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd, "int"))
         return false
-    if (timeoutMs <= 0)
-        timeoutMs := WM_ENSURE_FOREGROUND_TIMEOUT_MS
+    if (DllCall("GetForegroundWindow", "ptr") = hwnd)
+        return true
     try {
-        if (WinActive("ahk_id " hwnd))
-            return true
         WinActivate("ahk_id " hwnd)
-        WinWaitActive("ahk_id " hwnd, , 0.5)
+        if (DllCall("GetForegroundWindow", "ptr") = hwnd || WinWaitActive("ahk_id " hwnd, , 0.05))
+            return true
+        Cycle_ForceForeground(hwnd)
+        if (DllCall("GetForegroundWindow", "ptr") = hwnd || WinWaitActive("ahk_id " hwnd, , 0.08))
+            return true
         return !!WinActive("ahk_id " hwnd)
     } catch {
         return false
@@ -632,16 +634,14 @@ WM_FindStrictSnapCompanion(hwnd, monIdx) {
     return 0
 }
 
-; Count non-maximized visible windows still on monIdx (excluding excludeHwnd).
-WM_CountNonMaxVisibleOnMonitor(monIdx, excludeHwnd := 0) {
-    n := 0
+; Single-pass inspection of non-maximized visible windows remaining on monIdx.
+WM_CollectNonMaxVisibleOnMonitor(monIdx, excludeHwnd := 0, alsoExcludeHwnd := 0) {
+    candidates := []
     if (monIdx < 1 || monIdx > MonitorGetCount())
-        return 0
+        return candidates
     try {
         for win in GetVisibleWindowsOnMonitor(monIdx, true) {
-            if (win.hwnd = excludeHwnd)
-                continue
-            if (WM_IsExcludedIndicatorWindow(win.hwnd))
+            if (win.hwnd = excludeHwnd || (alsoExcludeHwnd && win.hwnd = alsoExcludeHwnd))
                 continue
             try {
                 if (WinGetMinMax("ahk_id " win.hwnd) = 1)
@@ -649,18 +649,22 @@ WM_CountNonMaxVisibleOnMonitor(monIdx, excludeHwnd := 0) {
             } catch {
                 continue
             }
-            n += 1
+            candidates.Push(win.hwnd)
         }
     } catch {
-        return 0
     }
-    return n
+    return candidates
+}
+
+; Count non-maximized visible windows still on monIdx (excluding excludeHwnd).
+WM_CountNonMaxVisibleOnMonitor(monIdx, excludeHwnd := 0) {
+    return WM_CollectNonMaxVisibleOnMonitor(monIdx, excludeHwnd).Length
 }
 
 WM_MaximizeAbandonedSnapCompanion(companionHwnd, sourceMonIdx) {
     if (!companionHwnd || sourceMonIdx < 1)
         return false
-    if (!WinExist("ahk_id " companionHwnd))
+    if (!DllCall("IsWindow", "ptr", companionHwnd, "int"))
         return false
     if (WM_GetHwndMonitorIndex(companionHwnd) != sourceMonIdx)
         return false
@@ -674,26 +678,7 @@ WM_MaximizeAbandonedSnapCompanion(companionHwnd, sourceMonIdx) {
 
 ; When pre-snap companion lookup missed, maximize the sole non-max visible window left on a monitor.
 WM_HealOrphanOnMonitor(monIdx, excludeHwnd := 0, alsoExcludeHwnd := 0) {
-    if (monIdx < 1 || monIdx > MonitorGetCount())
-        return false
-    candidates := []
-    try {
-        for win in GetVisibleWindowsOnMonitor(monIdx, true) {
-            if (win.hwnd = excludeHwnd || win.hwnd = alsoExcludeHwnd)
-                continue
-            if (WM_IsExcludedIndicatorWindow(win.hwnd))
-                continue
-            try {
-                if (WinGetMinMax("ahk_id " win.hwnd) = 1)
-                    continue
-            } catch {
-                continue
-            }
-            candidates.Push(win.hwnd)
-        }
-    } catch {
-        return false
-    }
+    candidates := WM_CollectNonMaxVisibleOnMonitor(monIdx, excludeHwnd, alsoExcludeHwnd)
     ; Two+ non-max leftovers (e.g. intact 50/50) — do not maximize either.
     if (candidates.Length != 1)
         return false
@@ -716,36 +701,41 @@ WM_AfterLeavingMonitor(movedHwnd, sourceMonIdx, companionHwnd, destMonIdx, snapP
     if (sourceMonIdx >= 1) {
         if (destMonIdx >= 1 && destMonIdx != sourceMonIdx)
             leftSource := true
-        curMon := WM_GetHwndMonitorIndex(movedHwnd)
-        if (curMon >= 1 && curMon != sourceMonIdx)
-            leftSource := true
+        else {
+            curMon := WM_GetHwndMonitorIndex(movedHwnd)
+            if (curMon >= 1 && curMon != sourceMonIdx)
+                leftSource := true
+        }
     }
     if (!swapQuiet) {
-        ; FG pair still present — never heal/maximize a half when a full window left.
-        sourceHasPair := (sourceMonIdx >= 1 && WM_CountNonMaxVisibleOnMonitor(sourceMonIdx, movedHwnd) >= 2)
-        shouldHeal := false
-        if (!sourceHasPair && companionHwnd) {
-            if (snapPartnerHwnd >= 0) {
-                if (snapPartnerHwnd != companionHwnd)
-                    shouldHeal := true
-            } else if (leftSource) {
-                shouldHeal := true
+        ; Single-pass scan on sourceMonIdx instead of separate Count + Heal enumerations.
+        if (sourceMonIdx >= 1 && (companionHwnd || leftSource || snapPartnerHwnd >= 0)) {
+            srcNonMax := WM_CollectNonMaxVisibleOnMonitor(sourceMonIdx, movedHwnd, snapPartnerHwnd >= 0 ? snapPartnerHwnd : 0)
+            sourceHasPair := (srcNonMax.Length >= 2)
+            if (!sourceHasPair) {
+                shouldHeal := false
+                if (companionHwnd) {
+                    if (snapPartnerHwnd >= 0) {
+                        if (snapPartnerHwnd != companionHwnd)
+                            shouldHeal := true
+                    } else if (leftSource) {
+                        shouldHeal := true
+                    }
+                }
+                if (shouldHeal) {
+                    WM_MaximizeAbandonedSnapCompanion(companionHwnd, sourceMonIdx)
+                } else if ((leftSource || (snapPartnerHwnd >= 0 && snapPartnerHwnd != companionHwnd)) && srcNonMax.Length = 1) {
+                    WM_MaximizeAbandonedSnapCompanion(srcNonMax[1], sourceMonIdx)
+                }
             }
         }
-        if (shouldHeal) {
-            WM_MaximizeAbandonedSnapCompanion(companionHwnd, sourceMonIdx)
-        } else if (!sourceHasPair && sourceMonIdx >= 1 && (leftSource || (snapPartnerHwnd >= 0 && snapPartnerHwnd !=
-            companionHwnd))) {
-            WM_HealOrphanOnMonitor(sourceMonIdx, movedHwnd, snapPartnerHwnd >= 0 ? snapPartnerHwnd : 0)
-        }
         if (partnerFormerMon >= 1 && partnerFormerMon != destMonIdx) {
-            formerHasPair := (WM_CountNonMaxVisibleOnMonitor(partnerFormerMon, snapPartnerHwnd >= 0 ? snapPartnerHwnd :
-                0) >= 2)
-            if (!formerHasPair) {
+            formerNonMax := WM_CollectNonMaxVisibleOnMonitor(partnerFormerMon, snapPartnerHwnd >= 0 ? snapPartnerHwnd : 0, movedHwnd)
+            if (formerNonMax.Length < 2) {
                 if (partnerFormerCompanion)
                     WM_MaximizeAbandonedSnapCompanion(partnerFormerCompanion, partnerFormerMon)
-                else
-                    WM_HealOrphanOnMonitor(partnerFormerMon, snapPartnerHwnd >= 0 ? snapPartnerHwnd : 0, movedHwnd)
+                else if (formerNonMax.Length = 1)
+                    WM_MaximizeAbandonedSnapCompanion(formerNonMax[1], partnerFormerMon)
             }
         }
     }
@@ -766,9 +756,6 @@ WM_SnapHalfPairActiveWindow() {
         ShowNotification_WM("Cannot snap this window (indicator / overlay).")
         return
     }
-
-    ClipAngel_WaitChordModifiersReleased()
-    ClipAngel_ReleaseChordModifiersForSend()
 
     sourceMon := WM_GetHwndMonitorIndex(targetHwnd)
     companionHwnd := sourceMon >= 1 ? WM_FindStrictSnapCompanion(targetHwnd, sourceMon) : 0
@@ -813,14 +800,8 @@ WM_SnapHalfPairActiveWindow() {
     if (!partnerHwnd) {
         WM_PrepareHwndForTile(targetHwnd)
         if (monIdx != sourceMon && sourceMon >= 1) {
-            MonitorGet monIdx, &left, &top, &right, &bottom
-            try {
-                if (WinGetMinMax("ahk_id " targetHwnd) != 0) {
-                    WinRestore "ahk_id " targetHwnd
-                    Sleep 80
-                }
-            } catch {
-            }
+            MonitorGetWorkArea monIdx, &left, &top, &right, &bottom
+            WM_FastRestoreHwnd(targetHwnd, 60)
             try WinMove(targetHwnd, left, top, right - left, bottom - top)
             catch
                 DllCall("MoveWindow", "ptr", targetHwnd, "int", left, "int", top, "int", right - left, "int",
@@ -926,17 +907,13 @@ WM_GetHwndMonitorIndex(hwnd) {
             wcx := (l + r) // 2
             wcy := (t + b) // 2
             wPoint := (wcy & 0xFFFFFFFF) << 32 | (wcx & 0xFFFFFFFF)
-            hMon := DllCall("MonitorFromPoint", "int64", wPoint, "uint", 2, "ptr")
-        } else
-            hMon := DllCall("MonitorFromWindow", "ptr", hwnd, "uint", 2, "ptr")
-        loop MonitorGetCount() {
-            MonitorGet A_Index, &ml, &mt, &mr, &mb
-            cx := (ml + mr) // 2
-            cy := (mt + mb) // 2
-            point64 := (cy & 0xFFFFFFFF) << 32 | (cx & 0xFFFFFFFF)
-            if (Integer(DllCall("MonitorFromPoint", "int64", point64, "uint", 2, "ptr")) = Integer(hMon))
-                return A_Index
+            hMon := Integer(DllCall("MonitorFromPoint", "int64", wPoint, "uint", 2, "ptr"))
+        } else {
+            hMon := Integer(DllCall("MonitorFromWindow", "ptr", hwnd, "uint", 2, "ptr"))
         }
+        topo := WM_GetMonitorTopology()
+        if (topo.hMonToIdx.Has(hMon))
+            return topo.hMonToIdx[hMon]
     } catch {
     }
     return 0
@@ -947,15 +924,10 @@ WM_GetMonitorIndexAtCursor() {
     MouseGetPos(&cx, &cy)
     point64 := (cy & 0xFFFFFFFF) << 32 | (cx & 0xFFFFFFFF)
     try {
-        hMon := DllCall("MonitorFromPoint", "int64", point64, "uint", 2, "ptr")
-        loop MonitorGetCount() {
-            MonitorGet A_Index, &ml, &mt, &mr, &mb
-            mcx := (ml + mr) // 2
-            mcy := (mt + mb) // 2
-            mpoint := (mcy & 0xFFFFFFFF) << 32 | (mcx & 0xFFFFFFFF)
-            if (Integer(DllCall("MonitorFromPoint", "int64", mpoint, "uint", 2, "ptr")) = Integer(hMon))
-                return A_Index
-        }
+        hMon := Integer(DllCall("MonitorFromPoint", "int64", point64, "uint", 2, "ptr"))
+        topo := WM_GetMonitorTopology()
+        if (topo.hMonToIdx.Has(hMon))
+            return topo.hMonToIdx[hMon]
     } catch {
     }
     return 0

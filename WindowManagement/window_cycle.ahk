@@ -72,22 +72,44 @@ CycleWindowsOnMonitor(order) {
     lastCycleTick := A_TickCount
     lastCycleNeedRetry := false
     target := windows[pos]
-    try WinActivate "ahk_id " target.hwnd
-    catch {
-        lastCycleNeedRetry := true
-        ShowNotification_WM("Error: Target window not found.")
-        return
+
+    if (DllCall("GetForegroundWindow", "ptr") != target.hwnd) {
+        try WinActivate "ahk_id " target.hwnd
+        catch {
+            lastCycleNeedRetry := true
+            ShowNotification_WM("Error: Target window not found.")
+            return
+        }
+        ; Cross-monitor switches (!activeIdx) frequently hit Windows foreground lock; nudge after 15ms
+        ; instead of stalling 50ms + 200ms before moving the cursor.
+        waitSec := activeIdx ? 0.03 : 0.015
+        if (DllCall("GetForegroundWindow", "ptr") != target.hwnd && !WinWaitActive("ahk_id " target.hwnd, , waitSec)) {
+            Cycle_ForceForeground(target.hwnd)
+            if (DllCall("GetForegroundWindow", "ptr") != target.hwnd && !WinWaitActive("ahk_id " target.hwnd, , 0.04))
+                lastCycleNeedRetry := true
+        }
     }
-    ; Short wait, then one foreground nudge if the target did not take focus
-    ; (common when the previous foreground is on another monitor).
-    if !WinWaitActive("ahk_id " target.hwnd, , 0.05)
-        Cycle_ForceForeground(target.hwnd)
-    if !WinWaitActive("ahk_id " target.hwnd, , 0.2)
-        lastCycleNeedRetry := true
-    ; Draw the square now. MoveMouseToCenter ignores a second call for this hwnd
+
+    ; Draw the square immediately. MoveMouseToCenter ignores a second call for this hwnd
     ; within 500ms, so the foreground timer does not flash again.
     MoveMouseToCenter(target.hwnd)
 
+    ; Check focus-mode sentinel off the hotkey thread (A_ScriptDir often sits on Google Drive).
+    Cycle_ScheduleFocusModeCheck(idx)
+}
+
+Cycle_ScheduleFocusModeCheck(monIdx) {
+    static pendingMon := 0, timerFn := 0
+    pendingMon := monIdx
+    if (!timerFn)
+        timerFn := () => Cycle_RunFocusModeCheck(&pendingMon)
+    SetTimer(timerFn, -1)
+}
+
+Cycle_RunFocusModeCheck(&pendingMon) {
+    idx := pendingMon
+    if (!idx)
+        return
     keepMon := Cycle_CachedKeepMonitor()
     if (keepMon && idx != keepMon)
         FocusMode_RequestDisableCrossProcess()
@@ -107,25 +129,35 @@ Cycle_CachedKeepMonitor() {
 ; WinActivate often fails while the foreground window is on another monitor.
 ; Attach this thread to that window's thread for one SetForegroundWindow call.
 Cycle_ForceForeground(hwnd) {
+    if (!hwnd)
+        return false
+    fg := DllCall("GetForegroundWindow", "ptr")
+    if (fg = hwnd)
+        return true
+    curTid := DllCall("GetCurrentThreadId", "UInt")
+    fgTid := fg ? DllCall("GetWindowThreadProcessId", "ptr", fg, "ptr", 0, "UInt") : 0
+    tgtTid := DllCall("GetWindowThreadProcessId", "ptr", hwnd, "ptr", 0, "UInt")
+    attFg := false
+    attTgt := false
     try {
-        fg := DllCall("GetForegroundWindow", "ptr")
-        if (!hwnd || fg = hwnd)
-            return
-        curTid := DllCall("GetCurrentThreadId", "UInt")
-        fgTid := DllCall("GetWindowThreadProcessId", "ptr", fg, "ptr", 0, "UInt")
-        tgtTid := DllCall("GetWindowThreadProcessId", "ptr", hwnd, "ptr", 0, "UInt")
-        if (fgTid && fgTid != curTid)
+        if (fgTid && fgTid != curTid) {
             DllCall("AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 1)
-        if (tgtTid && tgtTid != curTid)
+            attFg := true
+        }
+        if (tgtTid && tgtTid != curTid && tgtTid != fgTid) {
             DllCall("AttachThreadInput", "UInt", curTid, "UInt", tgtTid, "Int", 1)
-        DllCall("SetForegroundWindow", "ptr", hwnd)
+            attTgt := true
+        }
         DllCall("BringWindowToTop", "ptr", hwnd)
-        if (fgTid && fgTid != curTid)
-            DllCall("AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 0)
-        if (tgtTid && tgtTid != curTid)
-            DllCall("AttachThreadInput", "UInt", curTid, "UInt", tgtTid, "Int", 0)
+        DllCall("SetForegroundWindow", "ptr", hwnd)
     } catch {
+    } finally {
+        if (attTgt)
+            DllCall("AttachThreadInput", "UInt", curTid, "UInt", tgtTid, "Int", 0)
+        if (attFg)
+            DllCall("AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 0)
     }
+    return (DllCall("GetForegroundWindow", "ptr") = hwnd)
 }
 
 GetVisibleWindowsOnMonitor(mon, skipDaemon := false) {
@@ -188,19 +220,25 @@ GetVisibleWindowsOnMonitor(mon, skipDaemon := false) {
             daemonFallback := "daemon_exception"
         }
     }
-    ; Step-1: determine target monitor handle --------------------------------
-    MonitorGet mon, &ml, &mt, &mr, &mb
-    cx := (ml + mr) // 2
-    cy := (mt + mb) // 2
-    point64 := (cy & 0xFFFFFFFF) << 32 | (cx & 0xFFFFFFFF)
-    hTarget := DllCall("MonitorFromPoint", "int64", point64, "uint", 2, "ptr")
+    ; Step-1: determine target monitor handle (cached O(1) topology) ----------
+    topo := WM_GetMonitorTopology()
+    hTarget := topo.idxToHMon.Has(mon) ? topo.idxToHMon[mon] : 0
+    if (!hTarget) {
+        MonitorGet mon, &ml, &mt, &mr, &mb
+        cx := (ml + mr) // 2
+        cy := (mt + mb) // 2
+        point64 := (cy & 0xFFFFFFFF) << 32 | (cx & 0xFFFFFFFF)
+        hTarget := Integer(DllCall("MonitorFromPoint", "int64", point64, "uint", 2, "ptr"))
+    }
 
     ; Enumerate all windows – WinGetList() returns them in top-to-bottom z-order
     hwnds := WinGetList()
 
     GWL_EXSTYLE := -20
     WS_EX_TOOLWINDOW := 0x00000080
+    DWMWA_CLOAKED := 14
     TOL := 40  ; tolerance when deciding if two windows share a “row”
+    rect := Buffer(16, 0)
 
     visible := []      ; windows that remain at least PARTIALLY visible
 
@@ -208,39 +246,46 @@ GetVisibleWindowsOnMonitor(mon, skipDaemon := false) {
         zIdx := hwnds.Length - A_Index  ; 0 = topmost, grows toward bottom
 
         try {
-            ; --- basic eligibility checks (unchanged) ----------------------
-            if (WinGetMinMax(hwnd) = -1)
-                continue            ; minimised
-            if !DllCall("IsWindowVisible", "ptr", hwnd)
+            ; --- Cheapest Win32 gates first (rejects >90% of HWNDs in <1µs) ---
+            if (!DllCall("IsWindowVisible", "ptr", hwnd, "int") || DllCall("IsIconic", "ptr", hwnd, "int"))
                 continue
             exStyle := DllCall("GetWindowLongPtr", "ptr", hwnd, "int", GWL_EXSTYLE, "ptr")
             if (exStyle & WS_EX_TOOLWINDOW)
-                continue            ; skip tool windows (e.g., floating toolbars)
-            hMon := DllCall("MonitorFromWindow", "ptr", hwnd, "uint", 2, "ptr")
-            if (Integer(hMon) != Integer(hTarget))
-                continue            ; not on the requested monitor
-            class := WinGetClass(hwnd)
-            if (class = "Progman" || class = "WorkerW")
-                continue            ; desktop / worker windows
-            title := WinGetTitle(hwnd)
-            if (title = "")
-                continue            ; unnamed (often invisible) windows
-            if (WM_IsExcludedIndicatorWindow(hwnd))
                 continue
-
-            ; --- geometry --------------------------------------------------
-            rect := Buffer(16, 0)
             if !DllCall("GetWindowRect", "ptr", hwnd, "ptr", rect)
                 continue
-
             left := NumGet(rect, 0, "int")
             top := NumGet(rect, 4, "int")
             right := NumGet(rect, 8, "int")
             bottom := NumGet(rect, 12, "int")
+            if (right <= left || bottom <= top)
+                continue
+
+            ; Center-point monitor match: rejects all windows on other monitors BEFORE title/class/DWM/process queries,
+            ; and prevents maximized/half-pane border bleed from misattributing to an adjacent monitor.
+            wcx := (left + right) // 2
+            wcy := (top + bottom) // 2
+            wPoint := (wcy & 0xFFFFFFFF) << 32 | (wcx & 0xFFFFFFFF)
+            hMon := Integer(DllCall("MonitorFromPoint", "int64", wPoint, "uint", 2, "ptr"))
+            if (hMon != hTarget)
+                continue
+
+            cloaked := 0
+            if (DllCall("dwmapi\DwmGetWindowAttribute", "ptr", hwnd, "uint", DWMWA_CLOAKED, "int*", &cloaked, "uint", 4) = 0 && cloaked != 0)
+                continue
+            if (DllCall("GetWindowTextLengthW", "ptr", hwnd, "int") <= 0)
+                continue
+
+            class := WinGetClass(hwnd)
+            if (class = "Progman" || class = "WorkerW" || class = "Shell_TrayWnd" || class = "Shell_SecondaryTrayWnd")
+                continue
+            title := WinGetTitle(hwnd)
+            if (title = "")
+                continue
+            if (WM_IsExcludedIndicatorWindow(hwnd, class, title))
+                continue
 
             ; Skip only a window fully inside one already accepted (higher z-order).
-            ; A center-point test dropped windows that still stuck out, so they
-            ; never appeared in the cycle until z-order changed.
             covered := false
             for win in visible {
                 if (left >= win.left && right <= win.right
@@ -254,7 +299,7 @@ GetVisibleWindowsOnMonitor(mon, skipDaemon := false) {
 
             ; Otherwise, accept it as visible (cx/cy for center-based spatial sort)
             visible.Push({ hwnd: hwnd, left: left, top: top, right: right,
-                bottom: bottom, cx: (left + right) // 2, cy: (top + bottom) // 2, z: zIdx })
+                bottom: bottom, cx: wcx, cy: wcy, z: zIdx })
         } catch {
             continue                ; ignore windows that throw on inspection
         }
@@ -296,23 +341,26 @@ MinimizeWindowOnMonitor(order) {
         return
     }
 
-    ; Get the active window on the target monitor
     windows := GetVisibleWindowsOnMonitor(idx)
     if (windows.Length = 0) {
         ShowNotification_WM("No windows found on monitor " order)
         return
     }
 
-    ; Get the topmost window on the monitor (first in the list)
     targetWindow := windows[1]
+    th := targetWindow.hwnd
+    fgBefore := DllCall("GetForegroundWindow", "ptr")
 
     try {
-        ; Activate the window first
-        WinActivate "ahk_id " targetWindow.hwnd
-        ; Wait briefly for activation
-        Sleep 100
-        ; Then minimize it
-        WinMinimize "ahk_id " targetWindow.hwnd
+        if (th = fgBefore) {
+            WinMinimize "ahk_id " th
+        } else {
+            ; Minimize without stealing focus or jumping the cursor off the user's active monitor.
+            WMAutomation_SuppressCursorCentering("minimize_other_monitor", 400)
+            DllCall("User32\ShowWindowAsync", "Ptr", th, "Int", 6) ; SW_MINIMIZE
+            if (fgBefore && DllCall("GetForegroundWindow", "ptr") != fgBefore && DllCall("IsWindow", "ptr", fgBefore, "int"))
+                Cycle_ForceForeground(fgBefore)
+        }
     } catch Error as e {
         ShowNotification_WM("Failed to minimize window on monitor " order ": " e.Message)
     }
@@ -337,26 +385,32 @@ CloseWindowOnMonitor(order) {
         return
     }
 
-    ; Always close spatial [1] (Y then X sort). Foreground-based picking broke when a focused HWND on an
-    ; adjacent monitor (esp. M2 next to M1) still matched MonitorFromWindow to M1 or appeared in the list.
+    ; Always close spatial [1] (Y then X sort).
     targetWindow := windows[1]
 
     try {
         th := targetWindow.hwnd
-        ; Close without stealing focus first (works better when foreground is on another monitor); retry with
-        ; activate if the window ignores background WM_CLOSE.
-        WinClose "ahk_id " th
-        if !WinWaitClose("ahk_id " th, , 0.2) {
-            try WinShow "ahk_id " th
-            WinActivate "ahk_id " th
-            WinWaitActive "ahk_id " th, , 1.2
-            WinClose "ahk_id " th
-            if !WinWaitClose("ahk_id " th, , 0.35) {
-                PostMessage 0x0010, 0, 0, , "ahk_id " th  ; WM_CLOSE — some apps only honor async close
-                WinWaitClose "ahk_id " th, , 1.5
-            }
-        }
+        ; Non-blocking async WM_CLOSE first; escalate off the hotkey thread only if still open after 60ms.
+        PostMessage 0x0010, 0, 0, , "ahk_id " th
+        if !WinWaitClose("ahk_id " th, , 0.06)
+            SetTimer(() => _WM_CloseWindowEscalation(th), -1)
     } catch Error as e {
         ShowNotification_WM("Failed to close window on monitor " order ": " e.Message)
+    }
+}
+
+_WM_CloseWindowEscalation(th) {
+    if (!th || !DllCall("IsWindow", "ptr", th, "int"))
+        return
+    try {
+        WinClose "ahk_id " th
+        if !WinWaitClose("ahk_id " th, , 0.15) {
+            try WinShow "ahk_id " th
+            WinActivate "ahk_id " th
+            if !WinWaitActive("ahk_id " th, , 0.1)
+                Cycle_ForceForeground(th)
+            PostMessage 0x0010, 0, 0, , "ahk_id " th
+        }
+    } catch {
     }
 }

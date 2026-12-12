@@ -1235,7 +1235,8 @@ StandardLoadingBar_KeysTimeoutFired(timeoutCallback) {
 ; Visual only — does not block input. Separate from the single-monitor bar.
 ; =============================================================================
 global g_BusyAllMonitorsDepth := 0
-global g_BusyAllMonitorsOverlays := []   ; [{ overlay: Gui, border: Gui|0 }, ...]
+global g_BusyAllMonitorsOverlays := []   ; active visible [{ overlay: Gui, border: Gui|0 }, ...]
+global g_BusyAllMonitorsPool := []       ; pooled reusable [{ overlay, border, textCtrl, progCtrl, barWidth, gw, gh }, ...]
 global g_BusyAllMonitorsValue := 0
 global g_BusyAllMonitorsTickTimer := ""
 global g_BusyAllMonitorsForceTimerArmed := false
@@ -1243,6 +1244,108 @@ global STANDARD_BUSY_ALL_MONITORS_FORCE_MS := 5000
 ; Intended rearrange indicator (BusyAllMonitors). Keep false — do not disable for
 ; “speed”; Place latency is settled via eligibility retries, not by hiding banners.
 global STANDARD_BUSY_ALL_MONITORS_DISABLED := false
+
+StandardLoadingBar_BusyAllMonitors_AcquireSlot(slotIdx, barWidth, state, barColor, fontSize, alpha) {
+    global g_BusyAllMonitorsPool
+    if (!IsSet(g_BusyAllMonitorsPool) || !IsObject(g_BusyAllMonitorsPool))
+        g_BusyAllMonitorsPool := []
+
+    if (slotIdx <= g_BusyAllMonitorsPool.Length) {
+        slot := g_BusyAllMonitorsPool[slotIdx]
+        if (IsObject(slot) && slot.barWidth = barWidth && IsObject(slot.overlay) && IsObject(slot.border)) {
+            try {
+                if (slot.overlay.Hwnd && slot.border.Hwnd
+                    && DllCall("IsWindow", "ptr", slot.overlay.Hwnd, "int")
+                    && DllCall("IsWindow", "ptr", slot.border.Hwnd, "int")) {
+                    if (slot.lastState != state) {
+                        slot.textCtrl.Value := state
+                        slot.lastState := state
+                    }
+                    slot.progCtrl.Value := 0
+                    return slot
+                }
+            } catch {
+            }
+        }
+        try {
+            if (IsObject(slot) && IsObject(slot.overlay))
+                slot.overlay.Destroy()
+        } catch {
+        }
+        try {
+            if (IsObject(slot) && IsObject(slot.border))
+                slot.border.Destroy()
+        } catch {
+        }
+    }
+
+    overlayGui := Gui("+AlwaysOnTop -Caption +ToolWindow -DPIScale")
+    overlayGui.BackColor := "1E1E2E"
+    overlayGui.MarginX := 16
+    overlayGui.MarginY := 10
+    overlayGui.SetFont("s" . fontSize . " cFFFFFF", "Segoe UI")
+    textCtrl := overlayGui.Add("Text", "w" . barWidth . " Center", state)
+    progressOpts := "w" . barWidth . " h10 c" . barColor . " Background45475A Smooth vBusyProg"
+    progCtrl := overlayGui.Add("Progress", progressOpts, 0)
+    overlayGui.Show("AutoSize Hide")
+    overlayGui.GetPos(, , &gw, &gh)
+    try WinSetTransparent(alpha, overlayGui)
+    catch {
+    }
+
+    borderGui := Gui("+AlwaysOnTop -Caption +ToolWindow -DPIScale")
+    borderGui.BackColor := barColor
+
+    newSlot := {
+        overlay: overlayGui,
+        border: borderGui,
+        textCtrl: textCtrl,
+        progCtrl: progCtrl,
+        barWidth: barWidth,
+        gw: gw,
+        gh: gh,
+        lastState: state
+    }
+    while (g_BusyAllMonitorsPool.Length < slotIdx)
+        g_BusyAllMonitorsPool.Push(0)
+    g_BusyAllMonitorsPool[slotIdx] := newSlot
+    return newSlot
+}
+
+StandardLoadingBar_BusyAllMonitors_HideOverlays() {
+    global g_BusyAllMonitorsOverlays, g_BusyAllMonitorsPool
+    if (IsSet(g_BusyAllMonitorsOverlays) && IsObject(g_BusyAllMonitorsOverlays)) {
+        for item in g_BusyAllMonitorsOverlays {
+            try {
+                if (IsObject(item) && IsObject(item.overlay) && item.overlay.Hwnd)
+                    item.overlay.Hide()
+            } catch {
+            }
+            try {
+                if (IsObject(item) && IsObject(item.border) && item.border.Hwnd)
+                    item.border.Hide()
+            } catch {
+            }
+        }
+    }
+    if (IsSet(g_BusyAllMonitorsPool) && IsObject(g_BusyAllMonitorsPool)) {
+        for item in g_BusyAllMonitorsPool {
+            if (!IsObject(item))
+                continue
+            try {
+                if (IsObject(item.overlay) && item.overlay.Hwnd && DllCall("IsWindowVisible", "ptr", item.overlay.Hwnd, "int"))
+                    item.overlay.Hide()
+            } catch {
+            }
+            try {
+                if (IsObject(item.border) && item.border.Hwnd && DllCall("IsWindowVisible", "ptr", item.border.Hwnd, "int"))
+                    item.border.Hide()
+            } catch {
+            }
+        }
+    }
+    g_BusyAllMonitorsOverlays := []
+}
 
 StandardLoadingBar_BusyAllMonitors_Begin(state := "⏳ Arranging window...") {
     global g_BusyAllMonitorsDepth, g_BusyAllMonitorsOverlays, g_BusyAllMonitorsValue
@@ -1260,7 +1363,7 @@ StandardLoadingBar_BusyAllMonitors_Begin(state := "⏳ Arranging window...") {
     if (g_StandardLoadingBarIsKeysOverlay)
         return
 
-    StandardLoadingBar_BusyAllMonitors_DestroyOverlays()
+    StandardLoadingBar_BusyAllMonitors_HideOverlays()
     g_BusyAllMonitorsOverlays := []
     g_BusyAllMonitorsValue := 0
 
@@ -1272,6 +1375,7 @@ StandardLoadingBar_BusyAllMonitors_Begin(state := "⏳ Arranging window...") {
     try n := MonitorGetCount()
     catch
         n := 0
+    slotIdx := 0
     loop n {
         monIdx := A_Index
         try {
@@ -1279,18 +1383,12 @@ StandardLoadingBar_BusyAllMonitors_Begin(state := "⏳ Arranging window...") {
         } catch {
             continue
         }
+        slotIdx += 1
         monitorWidth := mr - ml
         barWidth := Min(900, Max(360, Floor(monitorWidth * 0.6)))
-        overlayGui := Gui("+AlwaysOnTop -Caption +ToolWindow -DPIScale")
-        overlayGui.BackColor := "1E1E2E"
-        overlayGui.MarginX := 16
-        overlayGui.MarginY := 10
-        overlayGui.SetFont("s" . fontSize . " cFFFFFF", "Segoe UI")
-        overlayGui.Add("Text", "w" . barWidth . " Center", state)
-        progressOpts := "w" . barWidth . " h10 c" . barColor . " Background45475A Smooth vBusyProg"
-        overlayGui.Add("Progress", progressOpts, 0)
-        overlayGui.Show("AutoSize Hide")
-        overlayGui.GetPos(, , &gw, &gh)
+        slot := StandardLoadingBar_BusyAllMonitors_AcquireSlot(slotIdx, barWidth, state, barColor, fontSize, alpha)
+        gw := slot.gw
+        gh := slot.gh
         guiX := Round(ml + (monitorWidth - gw) / 2)
         if (guiX < ml)
             guiX := ml
@@ -1298,19 +1396,15 @@ StandardLoadingBar_BusyAllMonitors_Begin(state := "⏳ Arranging window...") {
             guiX := mr - gw
         guiY := mt + 40
 
-        borderGui := Gui("+AlwaysOnTop -Caption +ToolWindow -DPIScale")
-        borderGui.BackColor := barColor
-        borderGui.Show("NA x" . (guiX - borderWidth) . " y" . (guiY - borderWidth) . " w" . (gw + 2 * borderWidth) .
+        slot.border.Show("NA x" . (guiX - borderWidth) . " y" . (guiY - borderWidth) . " w" . (gw + 2 * borderWidth) .
         " h" . (gh + 2 * borderWidth))
-        overlayGui.Show("x" . guiX . " y" . guiY . " NA")
-        try WinSetTransparent(alpha, overlayGui)
-        catch {
-        }
-        g_BusyAllMonitorsOverlays.Push({ overlay: overlayGui, border: borderGui })
+        slot.overlay.Show("x" . guiX . " y" . guiY . " NA")
+        g_BusyAllMonitorsOverlays.Push(slot)
     }
 
     if (g_BusyAllMonitorsOverlays.Length > 0) {
-        g_BusyAllMonitorsTickTimer := SetTimer(StandardLoadingBar_BusyAllMonitors_Tick, 40)
+        g_BusyAllMonitorsTickTimer := StandardLoadingBar_BusyAllMonitors_Tick
+        SetTimer(g_BusyAllMonitorsTickTimer, 40)
         if (!g_BusyAllMonitorsForceTimerArmed) {
             g_BusyAllMonitorsForceTimerArmed := true
             SetTimer(StandardLoadingBar_BusyAllMonitors_ForceClear, -STANDARD_BUSY_ALL_MONITORS_FORCE_MS)
@@ -1343,7 +1437,7 @@ StandardLoadingBar_BusyAllMonitors_Clear() {
     catch {
     }
     g_BusyAllMonitorsForceTimerArmed := false
-    StandardLoadingBar_BusyAllMonitors_DestroyOverlays()
+    StandardLoadingBar_BusyAllMonitors_HideOverlays()
 }
 
 StandardLoadingBar_BusyAllMonitors_ForceClear(*) {
@@ -1353,7 +1447,7 @@ StandardLoadingBar_BusyAllMonitors_ForceClear(*) {
 }
 
 StandardLoadingBar_BusyAllMonitors_DestroyOverlays() {
-    global g_BusyAllMonitorsOverlays
+    global g_BusyAllMonitorsOverlays, g_BusyAllMonitorsPool
     if (!IsObject(g_BusyAllMonitorsOverlays))
         g_BusyAllMonitorsOverlays := []
     for item in g_BusyAllMonitorsOverlays {
@@ -1368,7 +1462,22 @@ StandardLoadingBar_BusyAllMonitors_DestroyOverlays() {
         } catch {
         }
     }
+    if (IsSet(g_BusyAllMonitorsPool) && IsObject(g_BusyAllMonitorsPool)) {
+        for item in g_BusyAllMonitorsPool {
+            try {
+                if (IsObject(item) && IsObject(item.overlay))
+                    item.overlay.Destroy()
+            } catch {
+            }
+            try {
+                if (IsObject(item) && IsObject(item.border))
+                    item.border.Destroy()
+            } catch {
+            }
+        }
+    }
     g_BusyAllMonitorsOverlays := []
+    g_BusyAllMonitorsPool := []
 }
 
 StandardLoadingBar_BusyAllMonitors_Tick() {

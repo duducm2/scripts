@@ -2438,16 +2438,14 @@ AutoSlot_PartitionUncoveredOccupancy(monIdx, excludeHwnd := 0) {
 ; --- Geometry / move ---------------------------------------------------------
 
 AutoSlot_PrepareHwnd(hwnd) {
-    if (!hwnd || !WinExist("ahk_id " hwnd))
+    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd, "int"))
         return false
     if (AutoSlot_IsExcludedExeOrTitle(hwnd))
         return false
     try {
         state := WinGetMinMax("ahk_id " hwnd)
-        if (state = 1 || state = -1) {
-            WinRestore "ahk_id " hwnd
-            Sleep 80
-        }
+        if (state = 1 || state = -1)
+            WM_FastRestoreHwnd(hwnd, 60)
         WinShow "ahk_id " hwnd
     } catch {
         return false
@@ -2489,29 +2487,35 @@ AutoSlot_MaximizeHwnd(hwnd) {
 }
 
 AutoSlot_ActivateHwnd(hwnd) {
-    if (!hwnd || !WinExist("ahk_id " hwnd))
+    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd, "int"))
         return false
+    if (DllCall("GetForegroundWindow", "ptr") = hwnd)
+        return true
     try {
         WinActivate("ahk_id " hwnd)
-        if (!WinActive("ahk_id " hwnd))
-            WinWaitActive("ahk_id " hwnd, , 0.3)
+        if (DllCall("GetForegroundWindow", "ptr") = hwnd || WinWaitActive("ahk_id " hwnd, , 0.05))
+            return true
+        Cycle_ForceForeground(hwnd)
+        if (DllCall("GetForegroundWindow", "ptr") = hwnd || WinWaitActive("ahk_id " hwnd, , 0.08))
+            return true
         return !!WinActive("ahk_id " hwnd)
     } catch {
         return false
     }
 }
 
-AutoSlot_MaximizeOnMonitor(hwnd, monIdx, scheduleRearrange := true) {
+AutoSlot_MaximizeOnMonitor(hwnd, monIdx, scheduleRearrange := true, activate := true) {
     if (!hwnd || monIdx < 1 || monIdx > MonitorGetCount())
         return false
     if (!AutoSlot_PrepareHwnd(hwnd))
         return false
     StandardLoadingBar_BusyAllMonitors_Begin()
     try {
-        MonitorGet monIdx, &left, &top, &right, &bottom
+        MonitorGetWorkArea monIdx, &left, &top, &right, &bottom
         AutoSlot_MoveHwndToRect(hwnd, left, top, right, bottom)
         AutoSlot_MaximizeHwnd(hwnd)
-        AutoSlot_ActivateHwnd(hwnd)
+        if (activate)
+            AutoSlot_ActivateHwnd(hwnd)
         ; scheduleRearrange kept for call-site compat; auto background import is disabled.
         return true
     } finally {
@@ -2758,17 +2762,13 @@ AutoSlot_ApplyPairOnMonitor(a, b, aPane, bPane, monIdx, registerPair := true) {
         needRetry := false
     if (needRetry) {
         try {
-            if (WinGetMinMax("ahk_id " a) = 1) {
-                WinRestore "ahk_id " a
-                Sleep 60
-            }
+            if (WinGetMinMax("ahk_id " a) = 1)
+                WM_FastRestoreHwnd(a, 50)
         } catch {
         }
         try {
-            if (WinGetMinMax("ahk_id " b) = 1) {
-                WinRestore "ahk_id " b
-                Sleep 60
-            }
+            if (WinGetMinMax("ahk_id " b) = 1)
+                WM_FastRestoreHwnd(b, 50)
         } catch {
         }
         if (WM_PrepareHwndForTile(a) && WM_PrepareHwndForTile(b)) {
@@ -2806,17 +2806,13 @@ AutoSlot_ApplyPairCrude(a, b, aPane, bPane, monIdx) {
     aR := (aPane = "start") ? startR : endR
     bR := (bPane = "start") ? startR : endR
     try {
-        if (WinGetMinMax("ahk_id " a) != 0) {
-            WinRestore "ahk_id " a
-            Sleep 40
-        }
+        if (WinGetMinMax("ahk_id " a) != 0)
+            WM_FastRestoreHwnd(a, 40)
     } catch {
     }
     try {
-        if (WinGetMinMax("ahk_id " b) != 0) {
-            WinRestore "ahk_id " b
-            Sleep 40
-        }
+        if (WinGetMinMax("ahk_id " b) != 0)
+            WM_FastRestoreHwnd(b, 40)
     } catch {
     }
     okB := false
@@ -2878,7 +2874,6 @@ AutoSlot_ShowSwapModal(srcLabel, dstLabel, moverHwnd, displacedHwnds, toastMsg :
     try StandardLoadingBar_Hide(0)
     catch {
     }
-    AutoSlot_ActivateHwnd(moverHwnd)
     AutoSlot_Toast(toastMsg != "" ? toastMsg : ("ℹ️ Swapped M" srcLabel " ↔ M" dstLabel))
     AutoSlot_ActivateHwnd(moverHwnd)
 }
@@ -2933,7 +2928,7 @@ AutoSlot_SwapOneIntoSourceHalf(incomingHwnd, moverHwnd, companionHwnd, sourceMon
         AutoSlot_FinishSwappedPair(incomingHwnd, companionHwnd)
         return true
     }
-    if (AutoSlot_MaximizeOnMonitor(incomingHwnd, sourceMon, false))
+    if (AutoSlot_MaximizeOnMonitor(incomingHwnd, sourceMon, false, false))
         AutoSlot_RememberHwndMon(incomingHwnd)
     return false
 }
@@ -2973,7 +2968,7 @@ AutoSlot_FindPlaceExcludingMonitors(hwnd, excludeMon1, excludeMon2 := 0) {
         }
     }
     if (emptyMon) {
-        if (AutoSlot_MaximizeOnMonitor(hwnd, emptyMon, false)) {
+        if (AutoSlot_MaximizeOnMonitor(hwnd, emptyMon, false, false)) {
             AutoSlot_ClaimMonitor(emptyMon)
             AutoSlot_RememberHwndMon(hwnd)
             return { placed: true, order: emptyOrder, kind: "max" }
@@ -3056,11 +3051,11 @@ AutoSlot_TryForegroundSwap_Impl(hwnd, sourceMon, destMon, mover, dest, role, mod
             ; Displaced pair onto source FIRST; do not register snap pair until layout is stable.
             placedPair := AutoSlot_ApplyPairOnMonitor(dest.a, dest.b, dest.aPane, dest.bPane, sourceMon, false)
             if (!placedPair) {
-                ; Last resort: stack both maximized on source so exchange still happens.
-                AutoSlot_MaximizeOnMonitor(dest.a, sourceMon, false)
-                AutoSlot_MaximizeOnMonitor(dest.b, sourceMon, false)
+                ; Last resort: stack both maximized on source without stealing focus before placing hwnd.
+                AutoSlot_MaximizeOnMonitor(dest.a, sourceMon, false, false)
+                AutoSlot_MaximizeOnMonitor(dest.b, sourceMon, false, false)
             }
-            if (!AutoSlot_MaximizeOnMonitor(hwnd, destMon, false)) {
+            if (!AutoSlot_MaximizeOnMonitor(hwnd, destMon, false, true)) {
                 global g_AutoSlotSwapQuietUntil
                 g_AutoSlotSwapQuietUntil := 0
                 return false
@@ -3092,21 +3087,21 @@ AutoSlot_TryForegroundSwap_Impl(hwnd, sourceMon, destMon, mover, dest, role, mod
             AutoSlot_RememberHwndMon(hwnd)
             AutoSlot_RememberHwndMon(other)
             if (companion && companion != hwnd && companion != other) {
-                if (AutoSlot_MaximizeOnMonitor(companion, sourceMon, false))
+                if (AutoSlot_MaximizeOnMonitor(companion, sourceMon, false, false))
                     AutoSlot_RememberHwndMon(companion)
             } else {
                 AutoSlot_HealLoneCompanion(sourceMon)
             }
             customToast := "ℹ️ Snapped → M" dstLabel
         } else {
-            ; ^!#a/s/d/f: move entire active window to destMon (maximized) and swap other to sourceMon.
+            ; ^!#a/s/d/f: move entire active window to destMon (maximized) and swap other to sourceMon (without activating other).
             if (role = "half" && companion && companion != hwnd && companion != other) {
                 AutoSlot_SwapOneIntoSourceHalf(other, hwnd, companion, sourceMon)
             } else {
-                if (AutoSlot_MaximizeOnMonitor(other, sourceMon, false))
+                if (AutoSlot_MaximizeOnMonitor(other, sourceMon, false, false))
                     AutoSlot_RememberHwndMon(other)
             }
-            if (!AutoSlot_MaximizeOnMonitor(hwnd, destMon, false)) {
+            if (!AutoSlot_MaximizeOnMonitor(hwnd, destMon, false, true)) {
                 global g_AutoSlotSwapQuietUntil
                 g_AutoSlotSwapQuietUntil := 0
                 return false

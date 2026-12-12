@@ -25,28 +25,58 @@ TryActivateWindow_WM(winSpec, errorMessage := "❌ Error: Target window not foun
     }
 }
 
+; Fast cached PID -> lowercase exe basename lookup (avoids OpenProcess handle churn across WinGetList scans).
+WM_GetProcessNameCached(hwnd) {
+    static pidCache := Map(), lastPruneTick := 0
+    if (!hwnd)
+        return ""
+    pid := 0
+    DllCall("User32\GetWindowThreadProcessId", "Ptr", hwnd, "UInt*", &pid)
+    if (!pid)
+        return ""
+    now := A_TickCount
+    if (pidCache.Count > 256 || (lastPruneTick && (now - lastPruneTick) > 30000)) {
+        pidCache := Map()
+        lastPruneTick := now
+    } else if (!lastPruneTick) {
+        lastPruneTick := now
+    }
+    if pidCache.Has(pid)
+        return pidCache[pid]
+    exe := ""
+    try exe := StrLower(WinGetProcessName("ahk_id " hwnd))
+    catch {
+        return ""
+    }
+    if (exe != "")
+        pidCache[pid] := exe
+    return exe
+}
+
 ; Teams chrome hard-exclude: sharing control bar + meeting compact view only.
 ; Chat (teams-chat.md) and full meeting (teams-meeting.md) MUST stay eligible.
 ; Do NOT FindFirst into meeting trees on the hot path — that stalls Place and looks
 ; like the meeting is ignored. Compact without a title prefix is detected via
-; UIA root.Name only (dump Name still has "Meeting compact view | …").
-WM_IsTeamsChromeHwnd(hwnd) {
+; UIA root.Name only (dump Name still has "Meeting compact view | …"), cached per (hwnd, title).
+WM_IsTeamsChromeHwnd(hwnd, preExe := "", preClass := "", preTitle := "") {
+    static uiaCache := Map()
     if (!hwnd)
         return false
-    exe := ""
-    class := ""
-    title := ""
-    try exe := StrLower(WinGetProcessName("ahk_id " hwnd))
-    catch {
-    }
-    try class := WinGetClass("ahk_id " hwnd)
-    catch {
+    exe := (preExe != "") ? preExe : WM_GetProcessNameCached(hwnd)
+    class := preClass
+    if (class = "") {
+        try class := WinGetClass("ahk_id " hwnd)
+        catch {
+        }
     }
     isTeamsExe := (exe = "ms-teams.exe" || exe = "teams.exe" || exe = "msteams.exe")
     if (!isTeamsExe && class != "TeamsWebView")
         return false
-    try title := WinGetTitle("ahk_id " hwnd)
-    catch {
+    title := preTitle
+    if (title = "") {
+        try title := WinGetTitle("ahk_id " hwnd)
+        catch {
+        }
     }
     t := StrLower(title)
 
@@ -64,9 +94,19 @@ WM_IsTeamsChromeHwnd(hwnd) {
     if (InStr(t, "chat |") || InStr(t, "bate-papo |"))
         return false
 
+    now := A_TickCount
+    if (uiaCache.Count > 64)
+        uiaCache := Map()
+    if uiaCache.Has(hwnd) {
+        entry := uiaCache[hwnd]
+        if (entry.title = t && (now - entry.tick) < 5000)
+            return entry.result
+    }
+
     ; Meeting-like title: allow unless UIA *root Name* says compact/share (cheap).
     ; Never FindFirst here — full meeting trees are huge and block rearrange.
     if (InStr(t, "| microsoft teams") || t = "microsoft teams") {
+        res := false
         try {
             root := UIA.ElementFromHandle(hwnd)
             if (root) {
@@ -79,11 +119,12 @@ WM_IsTeamsChromeHwnd(hwnd) {
                 || InStr(uName, "modo de exibicao compacto da reuniao")
                 || InStr(uName, "sharing control bar")
                 || InStr(uName, "barra de controle de compartilhamento"))
-                    return true
+                    res := true
             }
         } catch {
         }
-        return false
+        uiaCache[hwnd] := { title: t, tick: now, result: res }
+        return res
     }
 
     ; Untitled / nonstandard Teams HWND only: short share strip or UIA Name chrome.
@@ -97,6 +138,7 @@ WM_IsTeamsChromeHwnd(hwnd) {
     }
     if (h > 0 && h <= 280)
         return true
+    res := false
     try {
         root := UIA.ElementFromHandle(hwnd)
         if (root) {
@@ -109,41 +151,42 @@ WM_IsTeamsChromeHwnd(hwnd) {
             || InStr(uName, "meeting compact view")
             || InStr(uName, "modo de exibição compacto da reunião")
             || InStr(uName, "modo de exibicao compacto da reuniao"))
-                return true
+                res := true
             ; Share bar button — only on untitled/short path (not on titled meetings).
-            if (h > 0 && h <= 400) {
+            else if (h > 0 && h <= 400) {
                 if (root.FindFirst({ Name: "You're sharing your screen" })
                 || root.FindFirst({ Name: "Você está compartilhando a tela" })
                 || root.FindFirst({ Name: "Voce esta compartilhando a tela" }))
-                    return true
+                    res := true
             }
         }
     } catch {
     }
-    return false
+    uiaCache[hwnd] := { title: t, tick: now, result: res }
+    return res
 }
 
 ; Handy, Clip Angel, Win+Shift+S clip UI, Teams chrome, and WindowManagement identity:
 ; skip for per-monitor cycling, move-to-monitor, tile, and auto-cursor.
-WM_IsExcludedIndicatorWindow(hwnd) {
+WM_IsExcludedIndicatorWindow(hwnd, preClass := "", preTitle := "") {
     if (!hwnd)
         return false
-    try {
-        exe := StrLower(WinGetProcessName("ahk_id " hwnd))
-    } catch {
+    exe := WM_GetProcessNameCached(hwnd)
+    if (exe = "")
         return false
-    }
     if (exe = "handy.exe" || exe = "clipangel.exe")
         return true
     if (exe = "screenclippinghost.exe" || exe = "snippingtool.exe" || exe = "screensketch.exe")
         return true
-    if (WM_IsTeamsChromeHwnd(hwnd))
-        return true
-    try {
-        title := WinGetTitle(hwnd)
-    } catch {
-        return false
+    title := preTitle
+    if (title = "") {
+        try title := WinGetTitle(hwnd)
+        catch {
+            return false
+        }
     }
+    if (WM_IsTeamsChromeHwnd(hwnd, exe, preClass, title))
+        return true
     if (InStr(StrLower(title), "windowmanagement.ahk"))
         return true
     return false

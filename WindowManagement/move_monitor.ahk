@@ -13,37 +13,94 @@ MoveWinToOrderedMonitor(order) {
         ShowNotification_WM("Monitor " order " not available (only " MonitorGetCount() " detected).")
 }
 
-GetMonitorIndexByOrder(order) {
-    count := MonitorGetCount()
-    if (order < 1 || order > count)
-        return 0
+; Cached monitor topology (ordered left-to-right, HMONITOR <-> AHK index map).
+WM_GetMonitorTopology() {
+    static cache := 0
+    count := 0
+    try count := MonitorGetCount()
+    catch
+        count := 0
+    now := A_TickCount
+    if (IsObject(cache) && cache.count = count && (now - cache.tick) < 2000)
+        return cache
 
     monitors := []
+    idxToHMon := Map()
+    hMonToIdx := Map()
     loop count {
         i := A_Index
         MonitorGet i, &l, &t, &r, &b
-        cx := (l + r) // 2  ; centre-X for ordering
-        cy := (t + b) // 2  ; centre-Y (tie-breaker)
+        cx := (l + r) // 2
+        cy := (t + b) // 2
+        point64 := (cy & 0xFFFFFFFF) << 32 | (cx & 0xFFFFFFFF)
+        hMon := Integer(DllCall("MonitorFromPoint", "int64", point64, "uint", 2, "ptr"))
+        idxToHMon[i] := hMon
+        if (hMon)
+            hMonToIdx[hMon] := i
         monitors.Push({ idx: i, cx: cx, cy: cy })
     }
 
-    ; Simple left-to-right ordering (with small vertical offset tolerance)
-    ; This is what the user expects for the MEH hotkeys.
     n := monitors.Length
-    loop n - 1 {
-        i := A_Index
-        loop n - i {
-            j := A_Index
-            a := monitors[j]
-            b := monitors[j + 1]
-            if (a.cx > b.cx || (a.cx == b.cx && a.cy > b.cy)) {
-                monitors[j] := b
-                monitors[j + 1] := a
+    if (n > 1) {
+        loop n - 1 {
+            i := A_Index
+            loop n - i {
+                j := A_Index
+                a := monitors[j]
+                b := monitors[j + 1]
+                if (a.cx > b.cx || (a.cx == b.cx && a.cy > b.cy)) {
+                    monitors[j] := b
+                    monitors[j + 1] := a
+                }
             }
         }
     }
 
-    return monitors[order].idx
+    ordered := []
+    for m in monitors
+        ordered.Push(m.idx)
+
+    cache := {
+        tick: now,
+        count: count,
+        ordered: ordered,
+        idxToHMon: idxToHMon,
+        hMonToIdx: hMonToIdx
+    }
+    return cache
+}
+
+GetMonitorIndexByOrder(order) {
+    topo := WM_GetMonitorTopology()
+    if (order < 1 || order > topo.ordered.Length)
+        return 0
+    return topo.ordered[order]
+}
+
+; Fast bounded unmaximize/unminimize without blind 80-100ms Sleep when user32 updates synchronously.
+WM_FastRestoreHwnd(hwnd, maxWaitMs := 60) {
+    if (!hwnd)
+        return false
+    state := 0
+    try state := WinGetMinMax("ahk_id " hwnd)
+    catch {
+        return false
+    }
+    if (state = 0)
+        return true
+    DllCall("User32\ShowWindow", "Ptr", hwnd, "Int", 9) ; SW_RESTORE
+    deadline := A_TickCount + maxWaitMs
+    while (A_TickCount < deadline) {
+        cur := 0
+        try cur := WinGetMinMax("ahk_id " hwnd)
+        catch {
+            break
+        }
+        if (cur = 0)
+            return true
+        Sleep 5
+    }
+    return true
 }
 
 ; =============================================================================
@@ -62,28 +119,22 @@ AltTab(count := 1) {
     if (count < 1)
         return
 
-    ; Temporarily release Ctrl/Shift so they don't interfere (Ctrl+Alt+Tab or Shift+Alt+Tab).
+    ; Temporarily release Ctrl/Shift atomically via SendInput so they don't trigger Ctrl+Alt+Tab / Shift+Alt+Tab,
+    ; avoiding SendEvent key delays and the trailing 250ms thread block.
     ctrlHeld := GetKeyState("Ctrl", "P")
     shiftHeld := GetKeyState("Shift", "P")
 
+    seq := ""
     if (ctrlHeld)
-        SendEvent "{Ctrl Up}"
+        seq .= "{Ctrl Up}"
     if (shiftHeld)
-        SendEvent "{Shift Up}"
-
-    ; Perform Alt+Tab sequence
-    SendEvent "{Alt Down}"
-    SendEvent Format("{Tab %d}", count)
-    SendEvent "{Alt Up}"
-
-    ; Restore original modifier state
+        seq .= "{Shift Up}"
+    seq .= "{Alt Down}" . Format("{Tab {:d}}", count) . "{Alt Up}"
     if (shiftHeld)
-        SendEvent "{Shift Down}"
+        seq .= "{Shift Down}"
     if (ctrlHeld)
-        SendEvent "{Ctrl Down}"
-
-    ; Wait briefly to allow the window to activate
-    Sleep 250
+        seq .= "{Ctrl Down}"
+    SendInput(seq)
 }
 
 ; ----------------------------------------------------------------------------
@@ -310,7 +361,19 @@ MoveWinToMonitor(mon) {
     }
 
     sourceMon := WM_GetHwndMonitorIndex(hwnd)
-    companionHwnd := sourceMon >= 1 ? WM_FindStrictSnapCompanion(hwnd, sourceMon) : 0
+    curMinMax := 0
+    try curMinMax := WinGetMinMax("ahk_id " hwnd)
+    catch
+        curMinMax := 0
+
+    ; Already maximized on the requested monitor: avoid unmaximize + 100ms sleep + remaximize flash.
+    if (sourceMon = mon && curMinMax = 1) {
+        WM_EnsureForegroundHwnd(hwnd)
+        WM_MaybeCenterMouse(hwnd, "already_on_target_monitor", true)
+        return
+    }
+
+    companionHwnd := (sourceMon >= 1 && curMinMax != 1) ? WM_FindStrictSnapCompanion(hwnd, sourceMon) : 0
 
     ; AutoSlot: exchange whole-monitor FG layouts (full↔pair / half↔full / full↔full).
     if (sourceMon >= 1 && sourceMon != mon) {
@@ -341,14 +404,11 @@ MoveWinToMonitor(mon) {
         }
 
         ; Obtain monitor work area
-        MonitorGet mon, &left, &top, &right, &bottom
+        MonitorGetWorkArea mon, &left, &top, &right, &bottom
 
-        ; Ensure window can be moved (restore if maximised/minimised)
-        state := WinGetMinMax(hwnd) ; 1=min,2=max,0=normal
-        if (state != 0) {
-            WinRestore hwnd
-            Sleep 100
-        }
+        ; Ensure window can be moved across monitors without a blind 100ms Sleep.
+        if (curMinMax != 0)
+            WM_FastRestoreHwnd(hwnd, 60)
 
         width := right - left
         height := bottom - top
