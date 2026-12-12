@@ -175,3 +175,21 @@ SGOV trades around $100 USD per share. Inter supports fractional shares at $0 fe
 🔲 6. Download annual Informe de Rendimentos and declare in IRPF
 ℹ️ Annual IRPF Filing
 No monthly Carne-Leao is required. Download the annual Informe de Rendimentos from Inter in February or March and report your total USD balance and annual earnings in IRPF (flat 15% tax on realized gains and dividends).
+
+### Quarterly Transfers (R$ 4,000 DCA)
+
+🔲 1. Transfer R$ 1,000 to Inter and buy SGOV (Part 1/4) (2026-12-14)
+ℹ️ Transfer & Conversion
+Pix R$ 1,000 from Mercado Pago to Inter, convert BRL to USD into the Global Investment Account (0.38% IOF) during business hours (10:00-16:30 BRT), and buy SGOV during US market hours.
+
+🔲 2. Transfer R$ 1,000 to Inter and buy SGOV (Part 2/4) (2027-03-15)
+ℹ️ Transfer & Conversion
+Second quarterly installment (13 weeks after Q1, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.
+
+🔲 3. Transfer R$ 1,000 to Inter and buy SGOV (Part 3/4) (2027-06-14)
+ℹ️ Transfer & Conversion
+Third quarterly installment (13 weeks after Q2, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.
+
+🔲 4. Transfer R$ 1,000 to Inter and buy SGOV (Part 4/4) (2027-09-13)
+ℹ️ Transfer & Conversion
+Fourth and final quarterly installment completing the R$ 4,000 DCA plan (13 weeks after Q3, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.
