@@ -162,5 +162,4 @@ TASK_0966,PROJ_0059,SEC_0209,Info,⏳,punctual,,,,"Quarterly Transfers (R$ 4,000
 TASK_0967,PROJ_0034,SEC_0149,"💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas) (R$2,625.73)",⚡,punctual,,,,,personal,11310,,2026-12-11 23:21:25,1,
 TASK_0968,PROJ_0034,SEC_0149,📷 Imprimir as fotos do último ano,⏳,punctual,,,,,personal,11320,,2026-12-11 23:21:38,1,
 TASK_0969,PROJ_0048,SEC_0230,🐕 Buy Moka a flea and tick collar.,🔲,habitual,,2027-06-12,2027-06-12,Pets,habits,11330,,2026-12-12 18:28:44,1,
-TASK_0970,PROJ_0034,SEC_0149,Dental check-up and cleaning (suggest Jan and Jul each year),🔲,punctual,,,,,personal,11340,,2026-12-12 18:46:13,1,
-TASK_0971,PROJ_0034,SEC_0149,"📄 Checar validade dos documentos (RG, passaporte, CNH, vistos)",🔲,punctual,,,,,personal,11350,,2026-12-12 19:07:04,1,
+TASK_0970,PROJ_0034,SEC_0149,Dental check-up and cleaning (suggest Jan and Jul each year),🔲,punctual,,2027-01-01,,,personal,11340,,2026-12-12 18:46:13,1,
