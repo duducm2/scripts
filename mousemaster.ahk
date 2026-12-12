@@ -19,7 +19,7 @@ global MM_InputHook := ""
 global ActiveWinID := ""
 ; Cap hints after UIA FindElements (trade-off: faster overlay build vs incomplete hint coverage on huge trees).
 global Mousemaster_MaxHints := 350
-global Mousemaster_TimeoutSec := 2        ; Expiration timeout in seconds
+global Mousemaster_TimeoutSec := 3        ; Expiration timeout in seconds
 global Mousemaster_CascadeDelayMs := 1000 ; Delay before re-triggering after click
 global MM_CascadePending := false
 
