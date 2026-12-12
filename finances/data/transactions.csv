@@ -451,3 +451,4 @@ TX458,2026-12-10,Transfer from Mercado Pago long-term to checking account,"3314,
 TX459,2026-12-10,Mason payment for new house,"612,50",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
 TX460,2026-12-10,Transfer from Mercado Pago long-term to checking account,"1225,00",transfer,,ACC_MERCADOP3,,ACC_MERCADOP,1,1,,0
 TX461,2026-12-11,transfer,"300,00",transfer,,ACC_MERCADOP3,,ACC_MERCADOP,1,1,,0
+TX462,2026-12-11,Transfer,"1000,00",transfer,,ACC_MERCADOP3,,ACC_INTER,1,1,,0

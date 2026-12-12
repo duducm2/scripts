@@ -136,7 +136,7 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ### 1. Account Setup
 
-🔲 2. Activate Inter Global Investment Account and sign W-8BEN
+⚡ 2. Activate Inter Global Investment Account and sign W-8BEN
 ℹ️ Correct Account Type
 Activate the US Global Investment Account specifically (not just the Global Account for travel/checking).
 ℹ️ W-8BEN Tax Form
@@ -168,12 +168,6 @@ Place a Market Order or Limit Order while the US market is open (11:30 AM to 6:0
 ℹ️ Whole & Fractional Shares
 SGOV trades around $100 USD per share. Inter supports fractional shares at $0 fee, so R$ 1,000 buys 1+ share and R$ 420 buys ~0.7 shares without extra fees.
 
-### 4. Tax & Annual Reporting
-
-🔲 6. Download annual Informe de Rendimentos and declare in IRPF
-ℹ️ Annual IRPF Filing
-No monthly Carne-Leao is required. Download the annual Informe de Rendimentos from Inter in February or March and report your total USD balance and annual earnings in IRPF (flat 15% tax on realized gains and dividends).
-
 ### Quarterly Transfers (R$ 4,000 DCA)
 
 ⏳ Info
@@ -184,7 +178,7 @@ This divides the initial R$ 4,000 (20% of your R$ 20k savings) into four smaller
 Why We Batch
 Sending R$ 1,000 at once minimizes brokerage spreads, allows buying whole ETF shares, and simplifies the IRPF tax tracking compared to tiny monthly remissions.
 
-🔲 1. Transfer R$ 1,000 to Inter and buy SGOV (Part 1/4) (2026-12-14)
+⚡ 1. Transfer R$ 1,000 to Inter and buy SGOV (Part 1/4) (2026-12-14)
 ℹ️ Transfer & Conversion
 Pix R$ 1,000 from Mercado Pago to Inter, convert BRL to USD into the Global Investment Account (0.38% IOF) during business hours (10:00-16:30 BRT), and buy SGOV during US market hours.
 
