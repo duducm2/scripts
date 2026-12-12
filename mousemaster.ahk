@@ -234,8 +234,9 @@ Mousemaster_OnChar(hook, char) {
     }
 
     if (foundExactMatch && potentialCount = 1) {
+        local doClick := !GetKeyState("Shift")
         hook.Stop()
-        Mousemaster_PerformAction(exactElement)
+        Mousemaster_PerformAction(exactElement, doClick)
     } else if (!foundPartialMatch) {
         ToolTip("❌ Não há correspondência para: " UserInputBuffer, 200, 200)
         SetTimer(() => ToolTip(), -2000)
@@ -530,7 +531,7 @@ Mousemaster_ExecuteDoubleTapSearch() {
         SetTimer(() => ToolTip(), -2000)
     }
 }
-Mousemaster_PerformAction(elementObject) {
+Mousemaster_PerformAction(elementObject, doClick := true) {
     global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs
 
     ; 0. Destrói a interface gráfica para limpar o caminho
@@ -553,14 +554,18 @@ Mousemaster_PerformAction(elementObject) {
     ; Pequena pausa para os listeners Javascript ('hover') da página web ou app detectarem o cursor
     Sleep(40)
 
-    ; 3. API Nativa do Windows: Envia o evento de clique físico.
-    ; 0x0002 = MOUSEEVENTF_LEFTDOWN
-    ; 0x0004 = MOUSEEVENTF_LEFTUP
-    DllCall("mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
-    Sleep(25) ; Duração realística da pressão de um dedo
-    DllCall("mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+    ; 3. API Nativa do Windows: Envia o evento de clique físico (apenas se Shift não estiver pressionado).
+    if (doClick) {
+        ; 0x0002 = MOUSEEVENTF_LEFTDOWN
+        ; 0x0004 = MOUSEEVENTF_LEFTUP
+        DllCall("mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(25) ; Duração realística da pressão de um dedo
+        DllCall("mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
 
-    ToolTip("✅ Clique hardware nativo via DllCall.", 200, 200)
+        ToolTip("✅ Clique hardware nativo via DllCall.", 200, 200)
+    } else {
+        ToolTip("🖱️ Cursor movido (sem clique).", 200, 200)
+    }
     SetTimer(() => ToolTip(), -2000)
 
     MM_CascadePending := true
