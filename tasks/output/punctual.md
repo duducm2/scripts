@@ -136,12 +136,6 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ### 1. Account Setup
 
-⏳ 1. Open Inter account and verify identity
-ℹ️ App & Registration
-Download the Banco Inter app, complete identity verification with RG or CNH, and confirm your Brazilian account is active.
-ℹ️ Why Inter
-$0 brokerage fee and approximately 1.0% FX spread, making it cost-effective for quarterly R$ 1,000 and bi-yearly R$ 420 transfers.
-
 🔲 2. Activate Inter Global Investment Account and sign W-8BEN
 ℹ️ Correct Account Type
 Activate the US Global Investment Account specifically (not just the Global Account for travel/checking).
