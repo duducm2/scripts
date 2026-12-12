@@ -29,10 +29,6 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⏳ Remover o dente do ciso.
 
-⚡ Tomar vermífugo
-
-🔲 💰 Transfer R$ 1,000 to US Broker
-
 ⏳ Cartório Eleitoral appointment - Nova Odessa (18 Dec - transfer & photo) (2026-12-18)
 ℹ️ Updated Appointment
 Date: 18/12/2026 at 13:00 (1:00 PM). Name: Eduardo Matos de Assis Figueiredo. Purpose: Transfer voting place to Nova Odessa and retake biometric photo. Verify and bring your updated confirmation protocol number (previous 15/01/2027 protocol was 430.011.122.622.213).
@@ -45,9 +41,9 @@ NOVA ODESSA - 292 ZE — Rua VALDEMAR IGNOWSKI, 62/66 - BOSQUE DOS CEDROS.
 ℹ️ Attendance & Pre-Visit Checks
 Missing the scheduled date/time cancels the appointment automatically. If you booked a separate slot instead of modifying the old one, cancel the 15/01/2027 slot in AgendaBio. Check polling places and any pending electoral fines on the TRE-SP website beforehand.
 
-🔲 💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas)
+⚡ 💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas)
 
-🔲 📷 Imprimir as fotos do último ano
+⏳ 📷 Imprimir as fotos do último ano
 
 ## Job Search
 
@@ -100,8 +96,6 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ## New Home
 
-⚡ Week 3: Transfer R$ 612,50 to the mason (2026-12-12)
-
 ⏳ Week 4: Transfer R$ 1225 to the mason (2026-12-19)
 
 ## Home
@@ -130,7 +124,7 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ### 1. Account Setup
 
-⚡ 2. Activate Inter Global Investment Account and sign W-8BEN
+🔲 2. Activate Inter Global Investment Account and sign W-8BEN
 ℹ️ Correct Account Type
 Activate the US Global Investment Account specifically (not just the Global Account for travel/checking).
 ℹ️ W-8BEN Tax Form
@@ -172,7 +166,7 @@ This divides the initial R$ 4,000 (20% of your R$ 20k savings) into four smaller
 Why We Batch
 Sending R$ 1,000 at once minimizes brokerage spreads, allows buying whole ETF shares, and simplifies the IRPF tax tracking compared to tiny monthly remissions.
 
-⚡ 1. Transfer R$ 1,000 to Inter and buy SGOV (Part 1/4) (2026-12-14)
+🔲 1. Transfer R$ 1,000 to Inter and buy SGOV (Part 1/4) (2026-12-14)
 ℹ️ Transfer & Conversion
 Pix R$ 1,000 from Mercado Pago to Inter, convert BRL to USD into the Global Investment Account (0.38% IOF) during business hours (10:00-16:30 BRT), and buy SGOV during US market hours.
 
