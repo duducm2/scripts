@@ -126,13 +126,6 @@ Comprar uma régua de aproximadamente R$ 50.
 ℹ️ Contato do eletricista
 Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualização para 220V.
 
-🔲 You need to buy two cans of paint again.
-ℹ️ image.png
-
-🔲 Lend back these two cans of ink
-ℹ️ image.png
-ℹ️ image.png
-
 ## Investiments in the US
 
 ### 1. Account Setup

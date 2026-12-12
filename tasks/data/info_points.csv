@@ -383,8 +383,6 @@ INFO_0804,project,PROJ_0035,"https://uxgs.app.bosch.com/am/reports/ideation-daf/
 https://uxgs.app.bosch.com/am/reports/overtime-research/",,ℹ️,,10,2026-12-11 14:17:00,,
 INFO_0805,task,TASK_0924,"https://uxgs.app.bosch.com/am/reports/ideation-daf/#forma
 https://uxgs.app.bosch.com/am/reports/overtime-research/",,ℹ️,,10,2026-12-11 14:17:15,,
-INFO_0806,task,TASK_0954,image.png,,ℹ️,,10,2026-12-11 20:33:32,,
-INFO_0807,task,TASK_0955,image.png,,ℹ️,,10,2026-12-11 20:33:56,,
 INFO_0810,task,TASK_0957,Correct Account Type,Activate the US Global Investment Account specifically (not just the Global Account for travel/checking).,ℹ️,,7080,2026-12-11 22:46:31,,
 INFO_0811,task,TASK_0957,W-8BEN Tax Form,Complete and sign the W-8BEN form generated automatically during onboarding so US tax withholding is properly configured for a non-resident alien.,ℹ️,,7090,2026-12-11 22:46:31,,
 INFO_0812,task,TASK_0958,Transfer Amounts,"Send R$ 1,000 for the quarterly DCA allocation (dividing the R$ 4,000 initial slice across 4 transfers) or R$ 420 for the bi-yearly accumulated allocation (R$ 70/month).",ℹ️,,7100,2026-12-11 22:46:31,,
@@ -407,4 +405,3 @@ Why We Batch
 Sending R$ 1,000 at once minimizes brokerage spreads, allows buying whole ETF shares, and simplifies the IRPF tax tracking compared to tiny monthly remissions.",,ℹ️,,10,2026-12-11 23:19:16,,
 INFO_0826,task,TASK_0088,Declare the money you have outside Brazil.,,ℹ️,,10,2026-12-11 23:52:25,,
 INFO_0827,task,TASK_0930,image.png,,ℹ️,,10,2026-12-12 00:06:09,,
-INFO_0828,task,TASK_0955,image.png,,ℹ️,,20,2026-12-12 13:38:34,,
