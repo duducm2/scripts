@@ -41,9 +41,13 @@ NOVA ODESSA - 292 ZE — Rua VALDEMAR IGNOWSKI, 62/66 - BOSQUE DOS CEDROS.
 ℹ️ Attendance & Pre-Visit Checks
 Missing the scheduled date/time cancels the appointment automatically. If you booked a separate slot instead of modifying the old one, cancel the 15/01/2027 slot in AgendaBio. Check polling places and any pending electoral fines on the TRE-SP website beforehand.
 
-⚡ 💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas)
+⚡ 💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas) (R$2,625.73)
 
 ⏳ 📷 Imprimir as fotos do último ano
+
+🔲 Dental check-up and cleaning (suggest Jan and Jul each year)
+
+🔲 📄 Checar validade dos documentos (RG, passaporte, CNH, vistos)
 
 ## Job Search
 

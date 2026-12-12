@@ -25,8 +25,7 @@
 ⏳ 🩺 Weight/BP log; note any fluvoxamina changes
 ⏳ 🩺 Health check-up (self-check; schedule visit if concerns)
 🔲 🥗 Buy monthly frozen meals (marmitas)
-🔲 🐕 Apply tick and flea prevention to German Shepherd
-🔲 🐈 Apply tick and flea prevention to cats
+⏳ 🐈 Apply tick and flea prevention to cats
 
 ## Quarterly
 
@@ -96,6 +95,7 @@
 🩺 Tomar vermífugo
 ⏳ 🐕 Dewormer (Vermífugo): Generally given every 3 to 6 months to prevent intestinal parasites (e.g., Drontal, Milbemax).
 ⏳ 🐈 Intestinal Deworming (Vermífugo): Administered every 3 to 6 months depending on their exposure to outdoor environments or prey.
+🔲 🐕 Buy Moka a flea and tick collar.
 ### Yearly
 
 🔲 🐕 Early rabies vaccine for my dog

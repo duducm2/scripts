@@ -21,6 +21,7 @@ import threading
 import time
 import unicodedata
 import urllib.request
+import weakref
 import winreg
 
 from playwright.sync_api import sync_playwright
@@ -60,6 +61,9 @@ TAB_TRACKER_INIT_JS = """
 """
 
 
+_PAGE_TARGET_IDS: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+
+
 class CDPBridge:
     def __init__(self) -> None:
         self._pw = None
@@ -71,6 +75,12 @@ class CDPBridge:
 
     def _is_cdp_up(self) -> bool:
         try:
+            if (
+                self._browser is not None
+                and self._browser.is_connected()
+                and self._query_cdp_port_pid(9222) > 0
+            ):
+                return True
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             with opener.open(f"{CDP_URL}/json/version", timeout=1.2) as resp:
                 return resp.status == 200
@@ -297,11 +307,23 @@ class CDPBridge:
 
     @staticmethod
     def _get_page_target_id(page) -> str:
+        try:
+            cached = _PAGE_TARGET_IDS.get(page, "")
+            if cached:
+                return cached
+        except TypeError:
+            pass
         cdp = None
         try:
             cdp = page.context.new_cdp_session(page)
             info = cdp.send("Target.getTargetInfo")
-            return str(info.get("targetInfo", {}).get("targetId", ""))
+            tid = str(info.get("targetInfo", {}).get("targetId", ""))
+            if tid:
+                try:
+                    _PAGE_TARGET_IDS[page] = tid
+                except TypeError:
+                    pass
+            return tid
         except Exception:
             return ""
         finally:
@@ -775,27 +797,103 @@ class CDPBridge:
             user32.ShowWindow(hwnd, SW_RESTORE)
         user32.SetForegroundWindow(hwnd)
 
-    def _focus_cdp_window(self, page) -> int:
+    def _focus_cdp_window(self, page, skip_os_activate: bool = False) -> int:
         user32 = ctypes.windll.user32
-        hwnd = 0
-        for _ in range(3):
+        page_title = ""
+        try:
+            page_title = page.title() or ""
+        except Exception:
+            pass
+        hwnd = self._find_cdp_chrome_hwnd(page_title)
+        if not hwnd or user32.IsIconic(hwnd):
             self._restore_window_via_cdp(page)
-            try:
-                page.bring_to_front()
-            except Exception:
-                pass
-            page_title = ""
-            try:
-                page_title = page.title() or ""
-            except Exception:
-                pass
+        try:
+            page.bring_to_front()
+        except Exception:
+            pass
+        if not hwnd:
             hwnd = self._find_cdp_chrome_hwnd(page_title)
-            if hwnd:
-                self._activate_hwnd(hwnd)
-                if not user32.IsIconic(hwnd) and user32.GetForegroundWindow() == hwnd:
-                    return hwnd
-            time.sleep(0.15)
+        if hwnd and not skip_os_activate:
+            self._activate_hwnd(hwnd)
         return hwnd
+
+    @staticmethod
+    def _try_focus_composer_js(page) -> bool:
+        try:
+            return bool(
+                page.evaluate(
+                    """(sel) => {
+                        function isVisible(el) {
+                            const r = el.getBoundingClientRect();
+                            if (r.width <= 0 || r.height <= 0) return false;
+                            const cs = getComputedStyle(el);
+                            return cs.display !== 'none' && cs.visibility !== 'hidden';
+                        }
+                        function findComposer(root) {
+                            if (!root) return null;
+                            for (const el of root.querySelectorAll(sel)) {
+                                if (isVisible(el)) return el;
+                            }
+                            for (const host of root.querySelectorAll('*')) {
+                                if (host.shadowRoot) {
+                                    const found = findComposer(host.shadowRoot);
+                                    if (found) return found;
+                                }
+                            }
+                            return null;
+                        }
+                        let el = findComposer(document);
+                        if (!el) return false;
+                        if (!el.isContentEditable && el.shadowRoot) {
+                            const inner = el.shadowRoot.querySelector('.ProseMirror, [contenteditable="true"], textarea, input');
+                            if (inner) el = inner;
+                        }
+                        const rootNode = el.getRootNode ? el.getRootNode() : document;
+                        const alreadyActive = (document.activeElement === el) || (rootNode && rootNode.activeElement === el);
+                        el.focus();
+                        if (!alreadyActive) {
+                            try {
+                                if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+                                    const len = (el.value || '').length;
+                                    el.setSelectionRange(len, len);
+                                } else if (el.isContentEditable) {
+                                    const selObj = window.getSelection();
+                                    if (selObj && selObj.rangeCount === 0) {
+                                        const range = document.createRange();
+                                        range.selectNodeContents(el);
+                                        range.collapse(false);
+                                        selObj.removeAllRanges();
+                                        selObj.addRange(range);
+                                    }
+                                }
+                            } catch (_) {}
+                        }
+                        return (document.activeElement === el) || (rootNode && rootNode.activeElement === el);
+                    }""",
+                    COMPOSER_SEL,
+                )
+            )
+        except Exception:
+            return False
+
+    def _focus_composer_fast(self, page, timeout_s: float = 6.0) -> bool:
+        if self._try_focus_composer_js(page):
+            return True
+        composer = self._find_composer(page, timeout_s=timeout_s)
+        if not composer:
+            return False
+        if self._try_focus_composer_js(page):
+            return True
+        try:
+            composer.focus(timeout=1000)
+            return True
+        except Exception:
+            pass
+        try:
+            composer.click()
+            return True
+        except Exception:
+            return False
 
     @staticmethod
     def _has_stop_button(page) -> bool:
@@ -911,24 +1009,24 @@ class CDPBridge:
     def ensure(self, data: dict) -> dict:
         print(f"DEBUG: CDP action started: ensure, data: {data}")
         start_time = time.time()
-        
+
         companion = data.get("companion", "gemini")
         activate = bool(data.get("activate", False))
         new_tab = bool(data.get("new_tab", False))
+        skip_os_activate = bool(data.get("skip_os_activate", False))
         active_title = (data.get("active_title") or "").strip()
         target_id = (data.get("target_id") or "").strip()
         page = self._find_or_open_page(companion, launch_if_down=bool(data.get("launch_if_down", False)), new_tab=new_tab, minimized=not activate, active_title=active_title, target_id=target_id)
+        page_title = ""
         if activate:
-            hwnd = self._focus_cdp_window(page)
+            hwnd = self._focus_cdp_window(page, skip_os_activate=skip_os_activate)
             if companion.strip().lower() not in ("whatsapp", "wa", "teams", "msteams"):
-                composer = self._find_composer(page, timeout_s=6.0)
-                if composer:
-                    try:
-                        composer.click()
-                    except Exception:
-                        pass
+                self._focus_composer_fast(page, timeout_s=6.0)
+            try:
+                page_title = page.title() or ""
+            except Exception:
+                pass
         else:
-            page_title = ""
             try:
                 page_title = page.title() or ""
             except Exception:
@@ -936,7 +1034,7 @@ class CDPBridge:
             hwnd = self._find_cdp_chrome_hwnd(page_title)
 
         print(f"DEBUG: CDP action completed: ensure, took: {time.time() - start_time:.2f}s")
-        return {"ok": True, "url": page.url, "title": page.title(), "hwnd": hwnd, "target_id": self._get_page_target_id(page)}
+        return {"ok": True, "url": page.url, "title": page_title, "hwnd": hwnd, "target_id": self._get_page_target_id(page)}
 
     def _toggle_image_gen(self, page, enterprise: bool) -> bool:
         for engaged_sel in [
