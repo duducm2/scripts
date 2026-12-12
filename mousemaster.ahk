@@ -19,6 +19,9 @@ global MM_InputHook := ""
 global ActiveWinID := ""
 ; Cap hints after UIA FindElements (trade-off: faster overlay build vs incomplete hint coverage on huge trees).
 global Mousemaster_MaxHints := 350
+global Mousemaster_TimeoutSec := 8        ; Reduced by 2s from 10s
+global Mousemaster_CascadeDelayMs := 1000 ; Delay before re-triggering after click
+global MM_CascadePending := false
 
 ; ==============================================================================
 ; Phase 0.5: Double-Tap State (Ctrl+Alt+Win+C)
@@ -29,13 +32,14 @@ global MM_DoubleTapThresholdMs := 330
 global MM_DoubleTapTimer := 0
 global MM_DoubleTapOverlayGui := ""
 
-^!#c:: {
+$^!#c:: {
     global MousemasterActive, ActiveWinID, MM_DoubleTapArmed, MM_LastPressTick, MM_DoubleTapThresholdMs,
-        MM_DoubleTapTimer
+        MM_DoubleTapTimer, MM_CascadePending
 
-    if (MousemasterActive) {
+    if (MousemasterActive || MM_CascadePending) {
         Mousemaster_Deactivate()
-        return
+        ToolTip("🔄 Mousemaster Reiniciado", 200, 200)
+        SetTimer(() => ToolTip(), -1500)
     }
 
     try {
@@ -194,7 +198,7 @@ Mousemaster_Activate(WinID) {
     ; ==============================================================================
     ; Phase 4: Input Interception using InputHook
     ; ==============================================================================
-    MM_InputHook := InputHook("T10")
+    MM_InputHook := InputHook("T" Mousemaster_TimeoutSec)
     MM_InputHook.KeyOpt("{Escape}", "E")
     MM_InputHook.OnChar := Mousemaster_OnChar
     MM_InputHook.OnEnd := Mousemaster_OnEnd
@@ -203,6 +207,12 @@ Mousemaster_Activate(WinID) {
 
 Mousemaster_OnChar(hook, char) {
     global MousemasterElements, UserInputBuffer
+
+    ; Ignore modified keystrokes (e.g. Ctrl+Alt+C -> ₢) and non-hint characters
+    if (GetKeyState("Ctrl") || GetKeyState("Alt") || GetKeyState("LWin") || GetKeyState("RWin"))
+        return
+    if !(char ~= "^[a-zA-Z]$")
+        return
 
     UserInputBuffer .= StrUpper(char)
     OutputDebug("Mousemaster_OnChar: Received '" char "', Buffer: '" UserInputBuffer "'")
@@ -238,6 +248,8 @@ Mousemaster_OnChar(hook, char) {
 }
 
 Mousemaster_OnEnd(hook) {
+    if (hook.EndReason = "Stopped")
+        return
     if (hook.EndReason = "EndKey" && hook.EndKey = "Escape") {
         ToolTip("❌ Mousemaster Cancelado", 200, 200)
         SetTimer(() => ToolTip(), -2000)
@@ -249,7 +261,13 @@ Mousemaster_OnEnd(hook) {
 }
 
 Mousemaster_Deactivate() {
-    global MousemasterActive, MousemasterOverlayGui, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed
+    global MousemasterActive, MousemasterOverlayGui, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
+        MM_CascadePending
+
+    if (MM_CascadePending) {
+        SetTimer(Mousemaster_CascadeRetrigger, 0)
+        MM_CascadePending := false
+    }
 
     if (!MousemasterActive && !MM_DoubleTapArmed)
         return
@@ -513,7 +531,7 @@ Mousemaster_ExecuteDoubleTapSearch() {
     }
 }
 Mousemaster_PerformAction(elementObject) {
-    global ActiveWinID
+    global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs
 
     ; 0. Destrói a interface gráfica para limpar o caminho
     Mousemaster_Deactivate()
@@ -544,6 +562,29 @@ Mousemaster_PerformAction(elementObject) {
 
     ToolTip("✅ Clique hardware nativo via DllCall.", 200, 200)
     SetTimer(() => ToolTip(), -2000)
+
+    MM_CascadePending := true
+    SetTimer(Mousemaster_CascadeRetrigger, -Mousemaster_CascadeDelayMs)
+}
+
+Mousemaster_CascadeRetrigger() {
+    global MousemasterActive, MM_DoubleTapArmed, MM_CascadePending, ActiveWinID
+
+    MM_CascadePending := false
+
+    if (MousemasterActive || MM_DoubleTapArmed)
+        return
+
+    try {
+        local currentWinID := WinGetID("A")
+        if (!currentWinID)
+            return
+        ActiveWinID := currentWinID
+    } catch {
+        return
+    }
+
+    Mousemaster_Activate(ActiveWinID)
 }
 
 ; ==============================================================================

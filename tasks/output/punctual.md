@@ -76,8 +76,6 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ### Dewormer
 
-🔲 Give dewormer - December 2026 (2026-12-10)
-
 ⏳ Give dewormer - January 2027 (2027-01-10)
 
 ⏳ Give dewormer - February 2027 (2027-02-10)
@@ -125,3 +123,9 @@ A conta de luz precisa estar no meu nome para solicitar à CBFL a troca do reló
 Comprar uma régua de aproximadamente R$ 50.
 ℹ️ Contato do eletricista
 Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualização para 220V.
+
+🔲 You need to buy two cans of paint again.
+ℹ️ image.png
+
+🔲 Lend back these two cans of ink
+ℹ️ image.png
