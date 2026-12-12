@@ -22,6 +22,7 @@ global Mousemaster_MaxHints := 350
 global Mousemaster_TimeoutSec := 3        ; Expiration timeout in seconds
 global Mousemaster_CascadeDelayMs := 1000 ; Delay before re-triggering after click
 global MM_CascadePending := false
+global MM_CancelRequested := false
 
 ; ==============================================================================
 ; Phase 0.5: Double-Tap State (Ctrl+Alt+Win+C)
@@ -96,8 +97,9 @@ class MM_DoubleTapTimerObj {
 
 Mousemaster_Activate(WinID) {
     global MousemasterActive, MousemasterOverlayGui, MousemasterElements, UserInputBuffer, MM_InputHook, ActiveWinX,
-        ActiveWinY
+        ActiveWinY, MM_CancelRequested
 
+    MM_CancelRequested := false
     MousemasterActive := true
     MousemasterElements := []
     UserInputBuffer := ""
@@ -118,6 +120,11 @@ Mousemaster_Activate(WinID) {
         }
 
         allElements := RootElement.FindElements({ IsOffscreen: false, IsEnabled: true })
+
+        if (MM_CancelRequested || !MousemasterActive) {
+            Mousemaster_Deactivate()
+            return
+        }
 
         if (allElements.Length = 0) {
             ToolTip("❌ UIA: Nenhum elemento interativo encontrado.", 200, 200)
@@ -200,22 +207,30 @@ Mousemaster_Activate(WinID) {
     ; ==============================================================================
     MM_InputHook := InputHook("T" Mousemaster_TimeoutSec)
     MM_InputHook.KeyOpt("{Escape}", "E")
-    MM_InputHook.OnChar := Mousemaster_OnChar
+    MM_InputHook.KeyOpt("abcdefghijklmnopqrstuvwxyz", "NS")
+    MM_InputHook.OnKeyDown := Mousemaster_OnKeyDown
     MM_InputHook.OnEnd := Mousemaster_OnEnd
     MM_InputHook.Start()
 }
 
-Mousemaster_OnChar(hook, char) {
+Mousemaster_OnKeyDown(hook, vk, sc) {
     global MousemasterElements, UserInputBuffer
 
-    ; Ignore modified keystrokes (e.g. Ctrl+Alt+C -> ₢) and non-hint characters
-    if (GetKeyState("Ctrl") || GetKeyState("Alt") || GetKeyState("LWin") || GetKeyState("RWin"))
-        return
-    if !(char ~= "^[a-zA-Z]$")
+    ; Ignore Ctrl/Win combos and Alt-without-Shift
+    if (GetKeyState("Ctrl") || GetKeyState("LWin") || GetKeyState("RWin"))
         return
 
-    UserInputBuffer .= StrUpper(char)
-    OutputDebug("Mousemaster_OnChar: Received '" char "', Buffer: '" UserInputBuffer "'")
+    local altHeld := GetKeyState("Alt")
+    local shiftHeld := GetKeyState("Shift")
+    if (altHeld && !shiftHeld)
+        return
+
+    if (vk < 0x41 || vk > 0x5A)
+        return
+
+    local letter := Chr(vk)
+    UserInputBuffer .= letter
+    OutputDebug("Mousemaster_OnKeyDown: Received '" letter "', Buffer: '" UserInputBuffer "'")
 
     local foundPartialMatch := false
     local foundExactMatch := false
@@ -234,7 +249,7 @@ Mousemaster_OnChar(hook, char) {
     }
 
     if (foundExactMatch && potentialCount = 1) {
-        local doClick := !GetKeyState("Shift")
+        local doClick := !(altHeld && shiftHeld)
         hook.Stop()
         Mousemaster_PerformAction(exactElement, doClick)
     } else if (!foundPartialMatch) {
@@ -591,6 +606,16 @@ Mousemaster_CascadeRetrigger() {
 
     Mousemaster_Activate(ActiveWinID)
 }
+
+#HotIf MM_CascadePending || (MousemasterActive && (!MM_InputHook || !MM_InputHook.InProgress))
+*Escape:: {
+    global MM_CancelRequested
+    MM_CancelRequested := true
+    Mousemaster_Deactivate()
+    ToolTip("❌ Mousemaster Cancelado", 200, 200)
+    SetTimer(() => ToolTip(), -2000)
+}
+#HotIf
 
 ; ==============================================================================
 ; Helper Functions
