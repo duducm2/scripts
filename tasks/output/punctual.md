@@ -45,6 +45,10 @@ NOVA ODESSA - 292 ZE — Rua VALDEMAR IGNOWSKI, 62/66 - BOSQUE DOS CEDROS.
 ℹ️ Attendance & Pre-Visit Checks
 Missing the scheduled date/time cancels the appointment automatically. If you booked a separate slot instead of modifying the old one, cancel the 15/01/2027 slot in AgendaBio. Check polling places and any pending electoral fines on the TRE-SP website beforehand.
 
+🔲 💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas)
+
+🔲 📷 Imprimir as fotos do último ano
+
 ## Job Search
 
 ⏳ Check Job openings
@@ -132,7 +136,7 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ### 1. Account Setup
 
-🔲 1. Open Inter account and verify identity
+⏳ 1. Open Inter account and verify identity
 ℹ️ App & Registration
 Download the Banco Inter app, complete identity verification with RG or CNH, and confirm your Brazilian account is active.
 ℹ️ Why Inter
@@ -178,7 +182,7 @@ No monthly Carne-Leao is required. Download the annual Informe de Rendimentos fr
 
 ### Quarterly Transfers (R$ 4,000 DCA)
 
-🔲 Info
+⏳ Info
 ℹ️ Action
 Transfer R$ 1,000 to an international broker (e.g., Avenue, Inter, Nomad) to buy US Treasury ETFs (like SGOV).
 Strategy (Dollar-Cost Averaging)
@@ -190,14 +194,14 @@ Sending R$ 1,000 at once minimizes brokerage spreads, allows buying whole ETF sh
 ℹ️ Transfer & Conversion
 Pix R$ 1,000 from Mercado Pago to Inter, convert BRL to USD into the Global Investment Account (0.38% IOF) during business hours (10:00-16:30 BRT), and buy SGOV during US market hours.
 
-🔲 2. Transfer R$ 1,000 to Inter and buy SGOV (Part 2/4) (2027-03-15)
+⏳ 2. Transfer R$ 1,000 to Inter and buy SGOV (Part 2/4) (2027-03-15)
 ℹ️ Transfer & Conversion
 Second quarterly installment (13 weeks after Q1, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.
 
-🔲 3. Transfer R$ 1,000 to Inter and buy SGOV (Part 3/4) (2027-06-14)
+⏳ 3. Transfer R$ 1,000 to Inter and buy SGOV (Part 3/4) (2027-06-14)
 ℹ️ Transfer & Conversion
 Third quarterly installment (13 weeks after Q2, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.
 
-🔲 4. Transfer R$ 1,000 to Inter and buy SGOV (Part 4/4) (2027-09-13)
+⏳ 4. Transfer R$ 1,000 to Inter and buy SGOV (Part 4/4) (2027-09-13)
 ℹ️ Transfer & Conversion
 Fourth and final quarterly installment completing the R$ 4,000 DCA plan (13 weeks after Q3, Monday). Pix R$ 1,000 to Inter, convert to USD in the Global Investment Account (0.38% IOF), and buy SGOV.

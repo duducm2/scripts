@@ -32,7 +32,6 @@
 
 🔲 🧹 We need to eventually clean our coffee machine.
 🔲 🧹 Clean your keyboard.
-🔲 💰 Transfer R$ 1,000 to US Broker
 ⏳ 💼 Update your lattes curriculum
 
 ## Bi-yearly (Every 6 months)
