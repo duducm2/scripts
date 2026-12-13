@@ -27,6 +27,7 @@
       --plot-font: #ccc;
       --ctrl-bg: #2c2c2c;
       --ctrl-fg: #eee;
+      --sankey-label-shadow: 0 1px 2px rgba(0,0,0,.85);
     }
     [data-theme="light"] {
       --bg: #f4f5f7;
@@ -50,6 +51,7 @@
       --plot-font: #374151;
       --ctrl-bg: #fff;
       --ctrl-fg: #1a1a1a;
+      --sankey-label-shadow: 0 1px 2px rgba(255,255,255,.9);
     }
     body {
       font-family: Segoe UI, sans-serif; background:var(--bg); color:var(--text);
@@ -314,6 +316,11 @@
     .exp-perf-cell .chart-pie {
       flex:1 1 auto; min-height:0; overflow:hidden; margin-bottom:0;
     }
+    .chart-sankey {
+      flex:1 1 auto; height:auto; min-height:0; overflow:hidden; width:100%; margin-bottom:0;
+    }
+    .chart-sankey .node-rect, .chart-sankey .sankey-link { cursor:pointer; }
+    .chart-sankey .node-label { text-shadow:var(--sankey-label-shadow) !important; }
     .perf-panel .perf-line {
       flex:1; margin:0; white-space:normal; line-height:1.35;
     }
@@ -764,7 +771,7 @@
               <h2>Expenses by category</h2>
               <div class="stat-chip"><span class="lbl">Expenses</span><span class="val neg" id="kpiExpense">R$ 10.079,61</span></div>
             </div>
-            <div id="pieExp" class="chart chart-pie"></div>
+            <div id="sankeyExp" class="chart chart-sankey"></div>
           </div>
           </div>
       
@@ -2004,8 +2011,153 @@ function pie(id, spec, kind) {
     }
   }).then(() => bindChartClick(plotEl.id, kind));
 }
+function hexToRgba(hex, alpha) {
+  let h = String(hex || '').trim();
+  if (h.startsWith('#')) h = h.slice(1);
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  if (h.length !== 6) return 'rgba(127,140,141,' + alpha + ')';
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
+    return 'rgba(127,140,141,' + alpha + ')';
+  }
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+}
+function drawExpenseSankey(spec) {
+  const host = document.getElementById('sankeyExp');
+  if (!host) return;
+  spec = spec || { labels: [], values: [], colors: [], custom: [], categoryIds: [] };
+  const rows = [];
+  const len = Array.isArray(spec.values) ? spec.values.length : 0;
+  for (let i = 0; i < len; i++) {
+    const val = Number(spec.values[i]) || 0;
+    if (!(val > 0)) continue;
+    rows.push({
+      label: (spec.labels && spec.labels[i]) || '',
+      value: val,
+      color: (spec.colors && spec.colors[i]) || '#7F8C8D',
+      custom: (spec.custom && spec.custom[i]) || '',
+      cid: (spec.categoryIds && spec.categoryIds[i]) || ''
+    });
+  }
+  if (!rows.length) {
+    if (window.Plotly && host.data) Plotly.purge(host);
+    host.innerHTML = '<p class="empty">No data</p>';
+    host.style.height = 'auto';
+    host.style.maxHeight = '';
+    return;
+  }
+  if (!host.data) host.innerHTML = '';
+
+  const L = baseLayout();
+  const t = themeColors();
+  const n = rows.length;
+  const panel = host.closest('.pie-exp-panel, .panel') || host.parentElement;
+  const head = panel ? panel.querySelector('.panel-head-row') : null;
+  const headH = head ? Math.ceil(head.getBoundingClientRect().height + 8) : 36;
+  const panelH = panel ? Math.floor(panel.getBoundingClientRect().height) : 0;
+  let padY = 0;
+  if (panel) {
+    const cs = getComputedStyle(panel);
+    padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  }
+  const slack = 12;
+  const availH = panelH > headH + padY + 120
+    ? Math.floor(panelH - headH - padY - slack)
+    : 0;
+  const fallbackH = Math.max(260, Math.min(480, 56 + n * 26));
+  const height = availH > 0 ? availH : fallbackH;
+
+  host.style.height = height + 'px';
+  host.style.maxHeight = height + 'px';
+  host.style.minHeight = '0';
+  host.style.width = '100%';
+  host.style.overflow = 'hidden';
+  const plotW = Math.max(200, Math.floor(host.clientWidth || (panel && panel.clientWidth) || 320));
+
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const linkAlpha = isLight ? 0.34 : 0.40;
+  const nodeLabels = ['Total Expenses'];
+  const nodeColors = ['#e74c3c'];
+  const nodeCustom = [['Total Expenses', formatBrl(total), '100%', '']];
+  const linkSources = [];
+  const linkTargets = [];
+  const linkValues = [];
+  const linkColors = [];
+  const linkCustom = [];
+  const catIds = [];
+
+  rows.forEach((r, i) => {
+    const pct = total > 0 ? (r.value / total * 100) : 0;
+    const pctStr = pct >= 10 ? pct.toFixed(0) : pct.toFixed(1);
+    const brl = r.custom || formatBrl(r.value);
+    const col = r.color || '#7F8C8D';
+    nodeLabels.push(r.label + '  ' + brl + ' (' + pctStr + '%)');
+    nodeColors.push(col);
+    nodeCustom.push([r.label, brl, pctStr + '%', r.cid]);
+    linkSources.push(0);
+    linkTargets.push(i + 1);
+    linkValues.push(r.value);
+    linkColors.push(hexToRgba(col, linkAlpha));
+    linkCustom.push([r.label, brl, pctStr + '%', r.cid]);
+    catIds.push(r.cid);
+  });
+
+  const nodePad = n > 12 ? 6 : (n > 8 ? 8 : 12);
+  const fontSize = n > 12 ? 10 : 11;
+  const trace = {
+    type: 'sankey',
+    orientation: 'h',
+    arrangement: 'snap',
+    node: {
+      pad: nodePad,
+      thickness: 16,
+      line: { color: t.paper, width: 1 },
+      label: nodeLabels,
+      color: nodeColors,
+      customdata: nodeCustom,
+      hovertemplate: '%{customdata[0]}<br>%{customdata[1]} · %{customdata[2]}<extra></extra>'
+    },
+    link: {
+      source: linkSources,
+      target: linkTargets,
+      value: linkValues,
+      color: linkColors,
+      customdata: linkCustom,
+      hovertemplate: 'Expenses → %{customdata[0]}<br>%{customdata[1]} · %{customdata[2]}<extra></extra>'
+    }
+  };
+
+  Plotly.newPlot(host, [trace], Object.assign({}, L, {
+    showlegend: false,
+    autosize: false,
+    height: height,
+    width: plotW,
+    margin: { t: 8, b: 8, l: 8, r: 8 },
+    font: { color: t.font, size: fontSize }
+  }), { responsive: false, displayModeBar: false }).then(() => {
+    if (host.removeAllListeners) host.removeAllListeners('plotly_click');
+    if (host.on) {
+      host.on('plotly_click', (ev) => {
+        if (!ev || !ev.points || !ev.points.length) return;
+        const pt = ev.points[0];
+        let cid = '';
+        if (Array.isArray(pt.customdata)) cid = pt.customdata[3] || '';
+        if (!cid && pt.target && typeof pt.target.index === 'number' && pt.target.index > 0) {
+          cid = catIds[pt.target.index - 1] || '';
+        }
+        if (!cid && typeof pt.pointNumber === 'number' && pt.pointNumber > 0) {
+          cid = catIds[pt.pointNumber - 1] || '';
+        }
+        if (cid) openCategoryView(cid, 'expense');
+      });
+    }
+  });
+}
 function drawPies() {
-  pie('pieExp', DATA.expensePie, 'expense');
+  drawExpenseSankey(DATA.expensePie);
   pie('pieInc', DATA.incomePie, 'income');
 }
 function setPortfolioStatus(msg, cls) {
