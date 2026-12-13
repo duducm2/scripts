@@ -1931,6 +1931,7 @@ Palace_ImportMnemonicsFromDesktop(path := "", *) {
     }
 
     nPalaces := 0
+    lastAddedPalaceStudyId := ""
     nBeasts := 0
     nAtoms := 0
     nExcluded := 0
@@ -2010,6 +2011,7 @@ Palace_ImportMnemonicsFromDesktop(path := "", *) {
                 ))
             }
             syncStudyIds[studyId] := true
+            lastAddedPalaceStudyId := studyId
             nPalaces += 1
         }
     }
@@ -2256,6 +2258,12 @@ Palace_ImportMnemonicsFromDesktop(path := "", *) {
         Palace_Notify(msg, 5000, BANNER_ACCENT_ERROR)
         Palace_ReturnAfterImport()
         return false
+    }
+
+    if (lastAddedPalaceStudyId != "") {
+        try Palace_SetSetting("General", "LastStudyId", lastAddedPalaceStudyId)
+        catch {
+        }
     }
 
     g_PalaceAiFixDir := ""

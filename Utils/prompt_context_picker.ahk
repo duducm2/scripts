@@ -101,8 +101,70 @@ PromptContextCatalog_MnemonicStories() {
             fileLabel: PromptData_ToStoredPath(path)
         })
     }
-    PromptContextPicker_SortItemsByMtime(items)
+    PromptContextPicker_SortItems(items)
     return items
+}
+
+PromptContextPicker_LastAddedPalaceIndex(palaces := "") {
+    if (!IsObject(palaces)) {
+        Palace_EnsureData()
+        palaces := Palace_Load("palaces")
+    }
+    lastIdx := Map()
+    for idx, p in palaces {
+        if (!IsObject(p))
+            continue
+        pid := Trim(p.Has("id") ? p["id"] : "")
+        if (pid = "" || InStr(pid, "PALACE_") != 1)
+            continue
+        sid := Trim(p.Has("study_id") ? p["study_id"] : "")
+        if (sid != "")
+            lastIdx[sid] := idx
+    }
+    return lastIdx
+}
+
+PromptContextPicker_IsMnemonicStudyPool(items) {
+    if (!IsObject(items) || items.Length = 0)
+        return false
+    for it in items {
+        if (IsObject(it) && it.HasProp("studyId") && Trim(it.studyId) != "")
+            return true
+    }
+    return false
+}
+
+PromptContextPicker_SortItems(items, lastAddedIndex := "") {
+    if (!IsObject(items) || items.Length <= 1)
+        return
+    if (!PromptContextPicker_IsMnemonicStudyPool(items)) {
+        PromptContextPicker_SortItemsByMtime(items)
+        return
+    }
+    if (!IsObject(lastAddedIndex))
+        lastAddedIndex := PromptContextPicker_LastAddedPalaceIndex()
+    orderOf(it) {
+        if (!IsObject(it) || !it.HasProp("studyId"))
+            return 0
+        sid := Trim(it.studyId)
+        return (sid != "" && lastAddedIndex.Has(sid)) ? lastAddedIndex[sid] : 0
+    }
+    loop items.Length - 1 {
+        swapped := false
+        loop items.Length - A_Index {
+            i := A_Index
+            ordA := orderOf(items[i])
+            ordB := orderOf(items[i + 1])
+            if (ordA < ordB || (ordA = ordB && items[i].mtime < items[i + 1].mtime)) {
+                tmp := items[i]
+                items[i] := items[i + 1]
+                items[i + 1] := tmp
+                swapped := true
+            }
+        }
+        if (!swapped)
+            break
+    }
 }
 
 PromptContextPicker_SortItemsByMtime(items) {
@@ -191,7 +253,7 @@ PromptContextPicker_BuildPool(prompt) {
             items.Push(it)
         }
     }
-    PromptContextPicker_SortItemsByMtime(items)
+    PromptContextPicker_SortItems(items)
     return items
 }
 
@@ -215,7 +277,8 @@ PromptContext_MergeEntries(staticEntries, pickedEntries) {
     return out
 }
 
-; Default-check grammar preserve-tone (and LastStudy mnemonic practice when present).
+; Mnemonic study pools always pre-check the first item via PromptContextPicker_ComputePreCheck;
+; this helper handles non-mnemonic rules (e.g. grammar preserve-tone).
 PromptContextPicker_ShouldPreCheck(it, lastStudy := "") {
     if (!IsObject(it))
         return false
@@ -227,17 +290,27 @@ PromptContextPicker_ShouldPreCheck(it, lastStudy := "") {
     return false
 }
 
+PromptContextPicker_ComputePreCheck(items) {
+    preCheck := Map()
+    if (!IsObject(items) || items.Length = 0)
+        return preCheck
+    if (PromptContextPicker_IsMnemonicStudyPool(items)) {
+        preCheck[items[1].path] := true
+        return preCheck
+    }
+    for it in items {
+        if PromptContextPicker_ShouldPreCheck(it)
+            preCheck[it.path] := true
+    }
+    return preCheck
+}
+
 ; Returns array of context entries, or false if user cancelled.
 PromptContextPicker_ShowPool(items) {
     if (!IsObject(items) || items.Length = 0)
         return []
-    lastStudy := Trim(Palace_Setting("General", "LastStudyId", ""))
-    preCheck := Map()
+    preCheck := PromptContextPicker_ComputePreCheck(items)
     preFocusRow := 0
-    for it in items {
-        if PromptContextPicker_ShouldPreCheck(it, lastStudy)
-            preCheck[it.path] := true
-    }
     result := false
     g := Gui("+AlwaysOnTop +ToolWindow", "Attach context files")
     g.SetFont("s10", "Segoe UI")
