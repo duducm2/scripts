@@ -122,6 +122,8 @@ Comprar uma régua de aproximadamente R$ 50.
 ℹ️ Contato do eletricista
 Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualização para 220V.
 
+🔲 Comprar azulejos
+
 ## Investiments in the US
 
 ### 1. Account Setup

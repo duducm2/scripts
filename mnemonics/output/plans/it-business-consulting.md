@@ -4,13 +4,7 @@
 
 ## 📃 Backlog
 
-- [ ] Turn each finished topic module into a PALACE_PACK (Architect prompt) with study_id STUDY_ITBUSINESSCO and import via Import Management [P]
-
 - [ ] Self-assess against SFIA levels 4–5 for the 7 skills listed in job 36825
-
-- [ ] Confirm which low-code platform the BD LowCode Factory uses (Mendix, OutSystems, Power Platform)
-
-- [ ] Archive job opening 36825 description in `research/` for reference
 
 ## Phase 0: Interview Sprint (by 2026-12-14)
 
