@@ -996,18 +996,23 @@ WhatsApp_StartPendingJump(contact, selfSend, clipText, filePaths, tempFiles, ini
         tabOpen: tabOpen,
         startedAt: A_TickCount,
         deadline: A_TickCount + 120000,
-        inTick: false
+        inTick: false,
+        lastBannerText: "",
+        lastLoggedStage: ""
     }
     if (!tabOpen)
         ChatCDP_EnsureAppOpenAsync("whatsapp")
-    StandardLoadingBar_Show(WhatsApp_PendingBannerText(g_WhatsAppPendingJump, 0),
+    initialBanner := WhatsApp_PendingBannerText(g_WhatsAppPendingJump, 0)
+    g_WhatsAppPendingJump.lastBannerText := initialBanner
+    g_WhatsAppPendingJump.lastLoggedStage := initialStage
+    StandardLoadingBar_Show(initialBanner,
     BANNER_ACCENT_INTERMEDIATE, { passive: true, noActivate: true, maxDurationMs: 130000 })
     g_WhatsAppPendingJumpTimer := WhatsApp_PollPendingJump
     SetTimer(g_WhatsAppPendingJumpTimer, 700)
 }
 
 WhatsApp_PollPendingJump() {
-    global g_WhatsAppPendingJump
+    global g_WhatsAppPendingJump, g_StandardLoadingBarGui
     job := g_WhatsAppPendingJump
     if (!IsObject(job)) {
         WhatsApp_ClearPendingJump(false)
@@ -1018,12 +1023,25 @@ WhatsApp_PollPendingJump() {
     job.inTick := true
     try {
         elapsedSec := Max(0, Round((A_TickCount - job.startedAt) / 1000))
-        StandardLoadingBar_Show(WhatsApp_PendingBannerText(job, elapsedSec),
-        BANNER_ACCENT_INTERMEDIATE, { passive: true, noActivate: true, maxDurationMs: 130000 })
+        bannerText := WhatsApp_PendingBannerText(job, elapsedSec)
+        if (!IsObject(g_StandardLoadingBarGui)) {
+            StandardLoadingBar_Show(bannerText,
+            BANNER_ACCENT_INTERMEDIATE, { passive: true, noActivate: true, maxDurationMs: 130000 })
+            job.lastBannerText := bannerText
+        } else if (bannerText != job.lastBannerText) {
+            StandardLoadingBar_Update(bannerText)
+            job.lastBannerText := bannerText
+        }
 
         st := ChatCDP_WhatsAppReady(2500)
         if (!IsObject(g_WhatsAppPendingJump) || g_WhatsAppPendingJump != job)
             return
+
+        stageKey := st.ok ? st.stage : ("err:" . st.error)
+        if (stageKey != job.lastLoggedStage) {
+            job.lastLoggedStage := stageKey
+            WhatsApp_DebugLog("PendingJump stage=" . stageKey . " tabOpen=" . (job.tabOpen ? "1" : "0") . " elapsed=" . elapsedSec . "s")
+        }
 
         if (st.authRequired) {
             WhatsApp_ClearPendingJump(true)

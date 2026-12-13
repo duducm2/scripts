@@ -306,6 +306,22 @@ class CDPBridge:
             return []
 
     @staticmethod
+    def _cdp_has_matching_tab(needle: str) -> bool:
+        needle_low = (needle or "").strip().lower()
+        if not needle_low:
+            return False
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(f"{CDP_URL}/json/list", timeout=1.0) as resp:
+                items = json.loads(resp.read().decode("utf-8"))
+            return any(
+                item.get("type") == "page" and needle_low in str(item.get("url") or "").lower()
+                for item in items
+            )
+        except Exception:
+            return False
+
+    @staticmethod
     def _get_page_target_id(page) -> str:
         try:
             cached = _PAGE_TARGET_IDS.get(page, "")
@@ -539,6 +555,7 @@ class CDPBridge:
         comp = (companion or "gemini").strip().lower()
         needle, target_url = self._companion_meta(companion)
         last_exc = None
+        reconnected_for_tab = False
 
         for attempt in range(1, 4):
             try:
@@ -595,6 +612,12 @@ class CDPBridge:
                         picked = self._pick_current_page(comp, matching_pages, active_title=active_title)
                         _ = picked.url
                         return picked
+                    if fallback_page is None and not reconnected_for_tab and self._cdp_has_matching_tab(needle):
+                        if comp == "whatsapp":
+                            self._wa_debug_log("_find_or_open_page: playwright missed open tab; resetting connection")
+                        reconnected_for_tab = True
+                        self._reset_connection()
+                        continue
                     if fallback_page is not None:
                         fallback_page.goto(target_url, wait_until="domcontentloaded", timeout=35000)
                         self._active_pages[comp] = fallback_page
@@ -1847,6 +1870,7 @@ class CDPBridge:
             "search_visible": False,
             "chat_list_ready": False,
             "startup_loading": False,
+            "eval_error": False,
         }
         try:
             if self._is_auth_page(page):
@@ -1886,8 +1910,9 @@ class CDPBridge:
             )
             if isinstance(raw, dict):
                 state.update(raw)
-        except Exception:
-            pass
+        except Exception as exc:
+            state["eval_error"] = True
+            self._wa_debug_log(f"_inspect_whatsapp_state eval_error={exc!r}")
         return state
 
     def _wait_whatsapp_ready(self, page, timeout_s: float = 90.0) -> tuple[bool, str]:
@@ -1923,16 +1948,30 @@ class CDPBridge:
         if not browser.contexts:
             return {"ok": True, "ready": False, "auth_required": False, "stage": "cdp_down"}
         needle, _ = self._companion_meta("whatsapp")
-        matching = []
-        for context in list(browser.contexts):
-            for page in list(context.pages):
-                try:
-                    if page.is_closed():
+
+        def _find_wa_pages(b):
+            found = []
+            for context in list(b.contexts):
+                for p in list(context.pages):
+                    try:
+                        if p.is_closed():
+                            continue
+                        if needle in (p.url or "").lower():
+                            found.append(p)
+                    except Exception:
                         continue
-                    if needle in (page.url or "").lower():
-                        matching.append(page)
-                except Exception:
-                    continue
+            return found
+
+        matching = _find_wa_pages(browser)
+        if not matching and self._cdp_has_matching_tab(needle):
+            self._wa_debug_log("whatsapp_ready: playwright missed open tab; resetting connection")
+            self._reset_connection()
+            try:
+                browser = self._connect(launch_if_down=False)
+                if browser.contexts:
+                    matching = _find_wa_pages(browser)
+            except Exception:
+                return {"ok": True, "ready": False, "auth_required": False, "stage": "cdp_down"}
         if not matching:
             return {"ok": True, "ready": False, "auth_required": False, "stage": "tab_missing"}
         page = self._pick_current_page("whatsapp", matching)
@@ -1941,6 +1980,22 @@ class CDPBridge:
         except Exception:
             pass
         st = self._inspect_whatsapp_state(page)
+        if st.get("eval_error"):
+            self._wa_debug_log("whatsapp_ready: eval_error on page; resetting connection and retrying")
+            self._reset_connection()
+            try:
+                browser = self._connect(launch_if_down=False)
+                if browser.contexts:
+                    matching = _find_wa_pages(browser)
+                    if matching:
+                        page = self._pick_current_page("whatsapp", matching)
+                        try:
+                            page.bring_to_front()
+                        except Exception:
+                            pass
+                        st = self._inspect_whatsapp_state(page)
+            except Exception:
+                return {"ok": True, "ready": False, "auth_required": False, "stage": "cdp_down"}
         seen_map = getattr(self, "_wa_search_seen_at", None)
         if seen_map is None:
             seen_map = {}
@@ -1987,16 +2042,35 @@ class CDPBridge:
                 """() => {
                     const header = document.querySelector('#main header');
                     if (!header) return '';
-                    const titleEl = header.querySelector('span[title]');
-                    if (titleEl) {
-                        const t = (titleEl.getAttribute('title') || titleEl.innerText || '').trim();
-                        if (t) return t;
+                    const isVis = (el) => {
+                        if (!el) return false;
+                        const r = el.getBoundingClientRect();
+                        if (r.width <= 0 || r.height <= 0) return false;
+                        const cs = getComputedStyle(el);
+                        return cs.display !== 'none' && cs.visibility !== 'hidden';
+                    };
+                    const subtitleNoise = new Set([
+                        'business account', 'conta comercial',
+                        'message yourself', 'envie mensagens para você mesmo', 'envie mensagens para voce mesmo',
+                        'click here for contact info', 'clique para dados do contato',
+                        'click here for group info', 'clique para dados do grupo',
+                        'online', 'typing...', 'digitando...'
+                    ]);
+                    const rawCands = Array.from(header.querySelectorAll('h1, h2, span[dir="auto"], span[title]'));
+                    const cands = [];
+                    for (const el of rawCands) {
+                        if (!isVis(el)) continue;
+                        if (el.closest('button, [role="button"][aria-label]')) continue;
+                        const txt = (el.getAttribute('title') || el.innerText || el.textContent || '').trim();
+                        if (!txt) continue;
+                        const r = el.getBoundingClientRect();
+                        cands.push({ txt, top: r.top, left: r.left });
                     }
-                    const alt = header.querySelector('h1, h2, span[dir="auto"]');
-                    if (alt) {
-                        const t = (alt.innerText || alt.textContent || '').trim();
-                        if (t) return t;
+                    cands.sort((a, b) => (Math.abs(a.top - b.top) > 4 ? a.top - b.top : a.left - b.left));
+                    for (const c of cands) {
+                        if (!subtitleNoise.has(c.txt.toLowerCase())) return c.txt;
                     }
+                    if (cands.length) return cands[0].txt;
                     const lines = (header.innerText || '').split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
                     return lines[0] || '';
                 }"""

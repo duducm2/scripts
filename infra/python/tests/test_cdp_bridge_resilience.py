@@ -484,5 +484,137 @@ def test_chat_jump_whatsapp_accent_insensitive_fast_path():
         set_query_mock.assert_not_called()
 
 
+def test_whatsapp_ready_reconnects_when_playwright_misses_cdp_tab():
+    bridge = srv.CDPBridge()
+    stale_browser = mock.MagicMock()
+    stale_ctx = mock.MagicMock()
+    stale_ctx.pages = []
+    stale_browser.contexts = [stale_ctx]
+
+    wa_page = mock.MagicMock()
+    wa_page.is_closed.return_value = False
+    wa_page.url = "https://web.whatsapp.com/"
+    fresh_ctx = mock.MagicMock()
+    fresh_ctx.pages = [wa_page]
+    fresh_browser = mock.MagicMock()
+    fresh_browser.contexts = [fresh_ctx]
+
+    with (
+        mock.patch.object(bridge, "_is_cdp_up", return_value=True),
+        mock.patch.object(bridge, "_connect", side_effect=[stale_browser, fresh_browser]) as connect_mock,
+        mock.patch.object(bridge, "_cdp_has_matching_tab", return_value=True),
+        mock.patch.object(bridge, "_reset_connection") as reset_mock,
+        mock.patch.object(bridge, "_pick_current_page", return_value=wa_page),
+        mock.patch.object(
+            bridge,
+            "_inspect_whatsapp_state",
+            return_value={
+                "auth_required": False,
+                "search_visible": True,
+                "chat_list_ready": True,
+                "startup_loading": False,
+                "eval_error": False,
+            },
+        ),
+    ):
+        res = bridge.whatsapp_ready({})
+        assert res == {"ok": True, "ready": True, "auth_required": False, "stage": "ready"}
+        assert connect_mock.call_count == 2
+        reset_mock.assert_called_once()
+
+
+def test_whatsapp_ready_reconnects_on_inspect_eval_error():
+    bridge = srv.CDPBridge()
+    stale_page = mock.MagicMock()
+    stale_page.is_closed.return_value = False
+    stale_page.url = "https://web.whatsapp.com/"
+    stale_ctx = mock.MagicMock()
+    stale_ctx.pages = [stale_page]
+    stale_browser = mock.MagicMock()
+    stale_browser.contexts = [stale_ctx]
+
+    fresh_page = mock.MagicMock()
+    fresh_page.is_closed.return_value = False
+    fresh_page.url = "https://web.whatsapp.com/"
+    fresh_ctx = mock.MagicMock()
+    fresh_ctx.pages = [fresh_page]
+    fresh_browser = mock.MagicMock()
+    fresh_browser.contexts = [fresh_ctx]
+
+    with (
+        mock.patch.object(bridge, "_is_cdp_up", return_value=True),
+        mock.patch.object(bridge, "_connect", side_effect=[stale_browser, fresh_browser]) as connect_mock,
+        mock.patch.object(bridge, "_reset_connection") as reset_mock,
+        mock.patch.object(bridge, "_pick_current_page", side_effect=[stale_page, fresh_page]),
+        mock.patch.object(
+            bridge,
+            "_inspect_whatsapp_state",
+            side_effect=[
+                {"auth_required": False, "search_visible": False, "chat_list_ready": False, "startup_loading": False, "eval_error": True},
+                {"auth_required": False, "search_visible": True, "chat_list_ready": True, "startup_loading": False, "eval_error": False},
+            ],
+        ),
+    ):
+        res = bridge.whatsapp_ready({})
+        assert res == {"ok": True, "ready": True, "auth_required": False, "stage": "ready"}
+        assert connect_mock.call_count == 2
+        reset_mock.assert_called_once()
+
+
+def test_find_or_open_page_reconnects_instead_of_duplicating_tab():
+    bridge = srv.CDPBridge()
+    stale_ctx = mock.MagicMock()
+    stale_ctx.pages = []
+    stale_browser = mock.MagicMock()
+    stale_browser.contexts = [stale_ctx]
+
+    wa_page = mock.MagicMock()
+    wa_page.is_closed.return_value = False
+    wa_page.url = "https://web.whatsapp.com/"
+    fresh_ctx = mock.MagicMock()
+    fresh_ctx.pages = [wa_page]
+    fresh_browser = mock.MagicMock()
+    fresh_browser.contexts = [fresh_ctx]
+
+    with (
+        mock.patch.object(bridge, "_connect", side_effect=[stale_browser, fresh_browser]) as connect_mock,
+        mock.patch.object(bridge, "_cdp_has_matching_tab", return_value=True),
+        mock.patch.object(bridge, "_reset_connection") as reset_mock,
+        mock.patch.object(bridge, "_pick_current_page", return_value=wa_page),
+    ):
+        picked = bridge._find_or_open_page("whatsapp", launch_if_down=False, new_tab=False)
+        assert picked is wa_page
+        assert connect_mock.call_count == 2
+        reset_mock.assert_called_once()
+        stale_ctx.new_page.assert_not_called()
+
+
+def test_whatsapp_header_ignores_business_account_and_message_yourself_subtitles():
+    bridge = srv.CDPBridge()
+    wa_page = mock.MagicMock()
+    search_loc = mock.MagicMock()
+    composer = mock.MagicMock()
+
+    # Simulate _get_whatsapp_active_chat_header returning the primary contact name
+    # (and verify _whatsapp_header_matches rejects subtitle strings while matching contact).
+    assert bridge._whatsapp_header_matches("Business Account", "Leonardo Lanzoni") is False
+    assert bridge._whatsapp_header_matches("Message yourself", "@eduardoassis") is False
+    assert bridge._whatsapp_header_matches("Leonardo Lanzoni", "Leonardo Lanzoni") is True
+
+    wa_page.evaluate.return_value = "Leonardo Lanzoni"
+    assert bridge._get_whatsapp_active_chat_header(wa_page) == "Leonardo Lanzoni"
+
+    with (
+        mock.patch.object(bridge, "_wait_whatsapp_ready", return_value=(True, "")),
+        mock.patch.object(bridge, "_get_whatsapp_active_chat_header", return_value="Leonardo Lanzoni"),
+        mock.patch.object(bridge, "_find_first_visible", return_value=composer),
+        mock.patch.object(bridge, "_whatsapp_set_search_query") as set_query_mock,
+    ):
+        res = bridge._chat_jump_whatsapp(wa_page, "Leonardo Lanzoni", "", [], False, ready_timeout_s=10.0)
+        assert res == {"ok": True}
+        set_query_mock.assert_not_called()
+
+
+
 
 
