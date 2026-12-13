@@ -12,7 +12,7 @@
 
 #### Core Accounting Concepts
 
-- [ ] Distinguish revenue, cost, expense, and profit
+- [✅] Distinguish revenue, cost, expense, and profit
   > **Revenue** is the total money a business brings in from sales, **cost** is what it spends directly to create or acquire a product or asset, **expense** is the ongoing outflow used up to run daily operations, and **profit** is the money left over after subtracting costs and expenses from revenue.
   >
   > ---
@@ -43,10 +43,10 @@
   > $$\text{Net Profit} = \text{Gross Profit} - \text{Operating Expenses} - \text{Taxes and Interest}$$
   >
   > Gross profit shows how efficiently a company produces its core product, while net profit reveals whether the entire business model is actually making money.
-- [ ] Read the structure of an income statement (P&L)
+- [✅] Read the structure of an income statement (P&L)
 - [ ] Read the structure of a balance sheet and a cash flow statement
 - [ ] Distinguish accrual accounting from cash accounting
-- [ ] Distinguish CAPEX (capital expenditure) from OPEX (operational expenditure)
+- [✅] Distinguish CAPEX (capital expenditure) from OPEX (operational expenditure)
 - [ ] Understand depreciation and amortization of IT assets and software
 - [ ] Understand when software development costs can be capitalized
 - [ ] Distinguish direct costs from indirect costs (overhead)

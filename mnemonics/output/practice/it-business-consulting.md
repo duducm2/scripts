@@ -1,6 +1,57 @@
 # IT Business Consulting
 
 <details open>
+<summary><strong>Interest Financing Costs and Multi-Step Income Statement</strong> · Memory Palace 3: Financing Interest and Income Statement · Character: — · 2 beasts · 2 atoms</summary>
+
+![Memory Palace 3](images/it-business-consulting/3.jpeg)
+
+<p><em>2 beasts · 2 Knowledge Atoms</em></p>
+
+#### Knowledge Atoms
+
+### [E] eagle
+
+<img src="../../web/assets/beast-thumbs/eagle.png" alt="eagle" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use the <img alt="[Income Statement]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BIncome%20Statement%5D&color=9fd4ff" />(waterfall) to <img alt="[track]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Btrack%5D&color=ffd966" />(magnifying glass)] [company <img alt="[revenues]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Brevenues%5D&color=ffd966" />(coin stack)] [minus <img alt="[costs]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcosts%5D&color=ffd966" />(scissors)] [over a <img alt="[period]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bperiod%5D&color=ffd966" />(calendar)] [to reveal net <img alt="[profit]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bprofit%5D&color=ffd966" />(trophy).]
+
+**Note**
+Also called a Profit & Loss (P&L) statement, it covers a time range (month, quarter, or year) unlike a single-day Balance Sheet. A Multi-Step P&L flows top-to-bottom like a waterfall: Revenue ("top line") minus COGS equals Gross Profit; minus OpEx equals Operating Income (EBIT); plus or minus Non-Operating Items equals Pre-Tax Income (EBT); minus Income Taxes equals Net Income ("bottom line"). Small businesses may use a Single-Step P&L that lumps all revenues and subtracts all expenses at once.
+
+**Character**
+Poseidon
+
+**Justification**
+Poseidon matches the primary keyword waterfall because he is the god of the seas who commands massive waves and torrents of water.
+
+### [D] dragon
+
+<img src="../../web/assets/beast-thumbs/dragon.png" alt="dragon" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Interest]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BInterest%5D&color=9fd4ff" />(money briefcase) to <img alt="[measure]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bmeasure%5D&color=ffd966" />(ruler)] [the cost of <img alt="[borrowing]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bborrowing%5D&color=ffd966" />(handshake)] [money or the <img alt="[return]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Breturn%5D&color=ffd966" />(boomerang)] [earned from <img alt="[holding]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bholding%5D&color=ffd966" />(safe)] [<img alt="[cash]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcash%5D&color=ffd966" />(dollar bill).]
+
+**Note**
+In EBIT (Earnings Before Interest and Taxes), interest is the main financing item and sits below Operating Income in Non-Operating Items. It includes Interest Expense (paid on loans, credit lines, bonds, or financed equipment), Interest Income (earned on savings, CDs, or treasury bills), and financing fees. Paying back loan principal is not a P&L expense; it only reduces debt on the Balance Sheet. Separating financing from Operating Income lets managers judge core business efficiency fairly before factoring in debt.
+
+**Character**
+Rodrigo
+
+**Justification**
+Rodrigo matches the primary keyword money briefcase because he loves money and his signature object is a silver briefcase overflowing with stacks of hundred-dollar bills.
+
+#### Notes
+
+_No notes._
+
+#### Gallery
+
+_No gallery images._
+
+</details>
+
+<details open>
 <summary><strong>Cost vs. Expense Accounting Difference</strong> · Memory Palace 2: Accounting Cost vs. Expense · Character: — · 1 beast · 1 atom</summary>
 
 ![Memory Palace 2](images/it-business-consulting/2.jpeg)
