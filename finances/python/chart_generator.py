@@ -2406,12 +2406,15 @@ function drawExpenseSankey(spec) {{
   for (let i = 0; i < len; i++) {{
     const val = Number(spec.values[i]) || 0;
     if (!(val > 0)) continue;
+    const label = (spec.labels && spec.labels[i]) || '';
+    const cid = (spec.categoryIds && spec.categoryIds[i]) || '';
+    if (cid === 'CAT_NEWHOUSE' || String(label).toLowerCase().includes('new house')) continue;
     rows.push({{
-      label: (spec.labels && spec.labels[i]) || '',
+      label: label,
       value: val,
       color: (spec.colors && spec.colors[i]) || '#7F8C8D',
       custom: (spec.custom && spec.custom[i]) || '',
-      cid: (spec.categoryIds && spec.categoryIds[i]) || ''
+      cid: cid
     }});
   }}
   if (!rows.length) {{
