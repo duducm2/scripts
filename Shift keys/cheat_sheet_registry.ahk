@@ -1503,6 +1503,7 @@ cheatSheets["Gemini"] := "
     ⛶ [F][F]ullscreen input
     ✂️ [H]Strip [H]uman reminders (keep --- + blank lines)
     🔔 [Enter / Ctrl+Enter]Send and notify on completion
+    ⬅️➡️ [Ctrl+Left / Ctrl+Right] Previous / Next AI answer
     
     === Alt (ahk) ===
     ⬇️ [U] Scroll AI feed to bottom — same idea as Cursor
@@ -1526,6 +1527,7 @@ cheatSheets["Gemini Enterprise"] := "
     ⌨️ [P]Focus[P]rompt field
     ✂️ [H]Strip [H]uman reminders (keep --- + blank lines)
     🔔 [Enter / Ctrl+Enter]Submit (chime if Stop control appears)
+    ⬅️➡️ [Ctrl+Left / Ctrl+Right] Previous / Next AI answer
     
     === Alt (ahk) ===
     ⬇️ [U] Scroll AI feed to bottom — same idea as Cursor

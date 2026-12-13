@@ -615,6 +615,157 @@ def test_whatsapp_header_ignores_business_account_and_message_yourself_subtitles
         set_query_mock.assert_not_called()
 
 
+def test_find_existing_page_never_creates_tab_and_navigate_response_returns_no_matching_tab():
+    bridge = srv.CDPBridge()
+    other_page = mock.MagicMock()
+    other_page.is_closed.return_value = False
+    other_page.url = "https://example.com/"
+    ctx = mock.MagicMock()
+    ctx.pages = [other_page]
+    browser = mock.MagicMock()
+    browser.contexts = [ctx]
+
+    with (
+        mock.patch.object(bridge, "_connect", return_value=browser),
+        mock.patch.object(bridge, "_cdp_has_matching_tab", return_value=False),
+    ):
+        assert bridge._find_existing_page("gemini") is None
+        ctx.new_page.assert_not_called()
+        res = bridge.navigate_response({"companion": "gemini", "direction": 1})
+        assert res == {"ok": False, "error": "NO_MATCHING_TAB"}
+        ctx.new_page.assert_not_called()
+
+
+def test_http_navigate_response_route_dispatch():
+    server = srv.SingleInstanceHTTPServer(("127.0.0.1", 0), srv.Handler)
+    port = server.server_address[1]
+    t_srv = threading.Thread(target=server.serve_forever, daemon=True)
+    t_srv.start()
+
+    try:
+        expected = {"ok": True, "index": 1, "count": 3, "boundary": "", "landed_top": 20, "anchor_y": 20, "scroll_top": 900}
+        with mock.patch.object(srv.BRIDGE, "navigate_response", return_value=expected) as nav_mock:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/navigate_response",
+                data=b'{"companion":"gemini","direction":-1}',
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(req, timeout=5.0) as resp:
+                assert resp.status == 200
+                body = json.loads(resp.read().decode("utf-8"))
+                assert body == expected
+            nav_mock.assert_called_once()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_navigate_response_js_consumer_enterprise_and_clamped_bottom():
+    from playwright.sync_api import sync_playwright
+
+    bridge = srv.CDPBridge()
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 900, "height": 600})
+
+            # 1. Consumer Gemini: 3 model-response blocks, middle one simulating content-visibility: auto / hidden text
+            page.set_content("""
+                <style>
+                    html, body { margin: 0; height: 100%; overflow: hidden; }
+                    infinite-scroller.chat-history { display: block; height: 600px; overflow-y: auto; }
+                    user-query { display: block; height: 90px; margin: 20px; background: #222; color: #fff; }
+                    model-response { display: block; margin: 20px; padding: 12px; background: #eee; }
+                    .tall { height: 900px; }
+                    .short { height: 120px; }
+                    .cv-hidden { content-visibility: auto; contain-intrinsic-size: 400px; height: 400px; }
+                </style>
+                <infinite-scroller class="chat-history">
+                    <user-query>First question</user-query>
+                    <model-response class="tall"><message-content>Answer 1 content</message-content></model-response>
+                    <user-query>Second question</user-query>
+                    <model-response class="cv-hidden"><message-content>Answer 2 content</message-content></model-response>
+                    <user-query>Third question</user-query>
+                    <model-response class="short"><message-content>Answer 3 short bottom</message-content></model-response>
+                    <div style="height: 40px;"></div>
+                </infinite-scroller>
+            """)
+
+            r0 = bridge._navigate_response_on_page(page, enterprise=False, direction=1)
+            assert r0["ok"] and r0["index"] == 0 and r0["count"] == 3 and abs(r0["landed_top"] - 20) <= 2
+
+            r1 = bridge._navigate_response_on_page(page, enterprise=False, direction=1)
+            assert r1["ok"] and r1["index"] == 1 and r1["count"] == 3 and abs(r1["landed_top"] - 20) <= 2
+
+            # Short bottom answer gets scroll-clamped, yet sequential state still lands at index 2 and steps back to 1
+            r2 = bridge._navigate_response_on_page(page, enterprise=False, direction=1)
+            assert r2["ok"] and r2["index"] == 2 and r2["count"] == 3
+            assert r2["landed_top"] > 20
+
+            r_back = bridge._navigate_response_on_page(page, enterprise=False, direction=-1)
+            assert r_back["ok"] and r_back["index"] == 1 and abs(r_back["landed_top"] - 20) <= 2
+
+            r_top = bridge._navigate_response_on_page(page, enterprise=False, direction=-1)
+            assert r_top["ok"] and r_top["index"] == 0 and r_top["boundary"] == ""
+
+            r_first_bound = bridge._navigate_response_on_page(page, enterprise=False, direction=-1)
+            assert r_first_bound["ok"] and r_first_bound["index"] == 0 and r_first_bound["boundary"] == "first"
+
+            # 2. Gemini Enterprise Shadow DOM + fixed header bar + excluded user message + multi-block answer
+            page.set_content("""
+                <style>
+                    html, body { margin: 0; height: 100%; overflow: hidden; }
+                    .app-header { position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 10; background: #111; }
+                    #main-panel { height: 600px; overflow-y: auto; padding-top: 70px; box-sizing: border-box; }
+                </style>
+                <header class="app-header">Enterprise Header</header>
+                <div id="main-panel">
+                    <div id="shadow-host"></div>
+                    <div style="height: 700px;"></div>
+                </div>
+                <script>
+                    const host = document.getElementById('shadow-host');
+                    const sr = host.attachShadow({ mode: 'open' });
+                    sr.innerHTML = `
+                        <style>
+                            ucs-user-message { display: block; height: 80px; margin: 16px; }
+                            ucs-summary { display: block; margin: 16px; }
+                            .ans1 { height: 750px; }
+                            .ans2 { height: 750px; }
+                        </style>
+                        <ucs-user-message>User prompt 1</ucs-user-message>
+                        <ucs-summary class="ans1"></ucs-summary>
+                        <ucs-user-message>User prompt 2</ucs-user-message>
+                        <ucs-summary class="ans2"></ucs-summary>
+                    `;
+                    for (const [idx, el] of sr.querySelectorAll('ucs-summary').entries()) {
+                        const inner = el.attachShadow({ mode: 'open' });
+                        inner.innerHTML = `<ucs-markdown>Block A of answer ${idx + 1}</ucs-markdown><ucs-markdown>Block B of answer ${idx + 1}</ucs-markdown>`;
+                    }
+                </script>
+            """)
+
+            e0 = bridge._navigate_response_on_page(page, enterprise=True, direction=1)
+            assert e0["ok"] and e0["index"] == 0 and e0["count"] == 2
+            assert e0["anchor_y"] == 84
+            assert abs(e0["landed_top"] - 84) <= 2
+
+            e1 = bridge._navigate_response_on_page(page, enterprise=True, direction=1)
+            assert e1["ok"] and e1["index"] == 1 and e1["count"] == 2
+            assert abs(e1["landed_top"] - 84) <= 2
+
+            e_last = bridge._navigate_response_on_page(page, enterprise=True, direction=1)
+            assert e_last["ok"] and e_last["index"] == 1 and e_last["boundary"] == "last"
+
+            e_back = bridge._navigate_response_on_page(page, enterprise=True, direction=-1)
+            assert e_back["ok"] and e_back["index"] == 0 and abs(e_back["landed_top"] - 84) <= 2
+        finally:
+            browser.close()
+
+
+
 
 
 

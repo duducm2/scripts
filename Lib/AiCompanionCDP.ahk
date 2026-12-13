@@ -579,7 +579,7 @@ AiCompanionCDP_Post(endpoint, payload, timeoutMs := 25000, allowLaunch := false)
         return { ok: false, raw: "", error: "CDP_NOT_RUNNING" }
     }
 
-    isPassivePoll := (endpoint = "/status" || endpoint = "/close_tab" || endpoint = "/whatsapp/ready")
+    isPassivePoll := (endpoint = "/status" || endpoint = "/close_tab" || endpoint = "/whatsapp/ready" || endpoint = "/navigate_response")
     ; Never retry /paste or /submit after dispatch: a slow/timed-out request may already have submitted.
     isMutatingSend := (endpoint = "/paste" || endpoint = "/submit")
     effectiveTimeout := timeoutMs
@@ -1264,4 +1264,44 @@ AiCompanionCDP_ToggleImageGen(companionId := "", activeTitle := "", targetId := 
         payload["target_id"] := Trim(targetId)
     res := AiCompanionCDP_Post("/toggle_image_gen", payload, 15000, true)
     return res.ok
+}
+
+AiCompanionCDP_IsHwndCdpChrome(hwnd) {
+    global AI_COMPANION_CDP_CHROME_PORT
+    if (!hwnd)
+        return false
+    portPid := AiCompanionCDP_QueryPortPid(IsSet(AI_COMPANION_CDP_CHROME_PORT) ? AI_COMPANION_CDP_CHROME_PORT : 9222)
+    if (portPid <= 0)
+        return false
+    winPid := 0
+    try winPid := WinGetPID("ahk_id " hwnd)
+    catch {
+        return false
+    }
+    return (winPid = portPid)
+}
+
+AiCompanionCDP_NavigateResponse(companionId := "", direction := 1, activeTitle := "", targetId := "", topMargin := 20) {
+    comp := AiCompanionCDP_NormalizeCompanion(companionId)
+    if (comp = "")
+        return { ok: false, index: -1, count: 0, boundary: "", landedTop: 0, anchorY: 0, error: "Unsupported companion" }
+    payload := Map(
+        "companion", comp,
+        "direction", (direction < 0) ? -1 : 1,
+        "top_margin", topMargin
+    )
+    if (Trim(activeTitle) != "")
+        payload["active_title"] := Trim(activeTitle)
+    if (Trim(targetId) != "")
+        payload["target_id"] := Trim(targetId)
+    res := AiCompanionCDP_Post("/navigate_response", payload, 2500, false)
+    return {
+        ok: res.ok,
+        index: _AiCDP_JsonGetInt(res.raw, "index", -1),
+        count: _AiCDP_JsonGetInt(res.raw, "count", 0),
+        boundary: _AiCDP_JsonGetStr(res.raw, "boundary", ""),
+        landedTop: _AiCDP_JsonGetInt(res.raw, "landed_top", 0),
+        anchorY: _AiCDP_JsonGetInt(res.raw, "anchor_y", 0),
+        error: res.error
+    }
 }

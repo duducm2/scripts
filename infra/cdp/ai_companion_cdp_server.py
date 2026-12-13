@@ -551,6 +551,51 @@ class CDPBridge:
             return title_matches[0]
         return self._pick_most_recent_page(comp, title_matches if title_matches else ordered_pages)
 
+    def _find_existing_page(self, companion: str, active_title: str = "", target_id: str = ""):
+        comp = (companion or "gemini").strip().lower()
+        needle, _ = self._companion_meta(companion)
+        is_consumer = (needle == "gemini.google.com")
+        reconnected = False
+
+        for _attempt in range(2):
+            browser = self._connect(launch_if_down=False)
+            if not browser.contexts:
+                raise RuntimeError("NO_BROWSER_CONTEXT")
+            context = browser.contexts[0]
+
+            if target_id:
+                pinned = self._find_page_by_target_id(context, target_id)
+                if pinned is not None:
+                    self._active_pages[comp] = pinned
+                    _ = pinned.url
+                    return pinned
+
+            matching_pages = []
+            for page in list(context.pages):
+                try:
+                    if page.is_closed():
+                        continue
+                    u = (page.url or "").strip().lower()
+                except Exception:
+                    continue
+                if needle not in u:
+                    continue
+                if not is_consumer or "/app" in u or "/gem/" in u:
+                    matching_pages.append(page)
+
+            if matching_pages:
+                picked = self._pick_current_page(comp, matching_pages, active_title=active_title)
+                _ = picked.url
+                return picked
+
+            if not reconnected and self._cdp_has_matching_tab(needle):
+                reconnected = True
+                self._reset_connection()
+                continue
+            break
+
+        return None
+
     def _find_or_open_page(self, companion: str, launch_if_down: bool = False, new_tab: bool = False, minimized: bool = True, active_title: str = "", target_id: str = ""):
         comp = (companion or "gemini").strip().lower()
         needle, target_url = self._companion_meta(companion)
@@ -1663,6 +1708,334 @@ class CDPBridge:
         if not items:
             return {"ok": False, "error": "NO_RESPONSE_FOUND"}
         return {"ok": True, "text": items[-1], "target_id": self._get_page_target_id(page)}
+
+    _NAVIGATE_RESPONSE_JS = """(args) => {
+        const { enterprise, direction, topMargin } = args;
+        const dir = direction < 0 ? -1 : 1;
+        const margin = (typeof topMargin === 'number' && topMargin >= 0) ? topMargin : 20;
+
+        function getParentAcrossShadow(el) {
+            if (!el) return null;
+            if (el.parentElement) return el.parentElement;
+            const root = el.getRootNode ? el.getRootNode() : null;
+            if (root && root.host) return root.host;
+            return null;
+        }
+
+        function isDescendantAcrossShadow(ancestor, node) {
+            let cur = node;
+            while (cur) {
+                if (cur === ancestor) return true;
+                cur = getParentAcrossShadow(cur);
+            }
+            return false;
+        }
+
+        function isInsideExcluded(el) {
+            let cur = el;
+            while (cur) {
+                if (cur.nodeType === 1) {
+                    const tag = (cur.tagName || '').toUpperCase();
+                    if (tag === 'NAV' || tag === 'ASIDE' || tag === 'CONVERSATIONS-LIST' || tag === 'USER-QUERY' || tag === 'UCS-USER-MESSAGE' || tag === 'RICH-TEXTAREA') {
+                        return true;
+                    }
+                    if (cur.id === 'agent-search-prosemirror-editor') return true;
+                    const role = (cur.getAttribute && cur.getAttribute('role')) || '';
+                    if (role === 'navigation' || role === 'button') return true;
+                    if (cur.getAttribute && cur.getAttribute('aria-busy') === 'true') return true;
+                    if (cur.matches && cur.matches('button, .ProseMirror, [class*="user-query" i], [class*="user-message" i], [class*="userMessage" i], [class*="query-content" i], [class*="prompt-container" i]')) {
+                        return true;
+                    }
+                }
+                cur = getParentAcrossShadow(cur);
+            }
+            return false;
+        }
+
+        function hasTextOrMedia(el, depth = 0) {
+            if (!el || depth > 4) return false;
+            const txt = (el.textContent || '').replace(/\\s+/g, ' ').trim();
+            if (txt.length > 0) {
+                const low = txt.toLowerCase();
+                if (low !== 'thumb up' && low !== 'thumb down' && low !== 'thumb_up' && low !== 'thumb_down') {
+                    return true;
+                }
+            }
+            if (el.querySelector && el.querySelector('img, canvas, svg, video, pre, table, iframe')) {
+                return true;
+            }
+            if (el.shadowRoot) {
+                const sTxt = (el.shadowRoot.textContent || '').replace(/\\s+/g, ' ').trim();
+                if (sTxt.length > 0) return true;
+                if (el.shadowRoot.querySelector('img, canvas, svg, video, pre, table, iframe')) return true;
+                for (const child of el.shadowRoot.querySelectorAll('*')) {
+                    if (child.shadowRoot && hasTextOrMedia(child, depth + 1)) return true;
+                }
+            }
+            return false;
+        }
+
+        function hasMeaningfulBox(el) {
+            if (!el) return false;
+            const r = el.getBoundingClientRect();
+            if (r.width < 40 || r.height < 12) return false;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            return hasTextOrMedia(el);
+        }
+
+        function queryAllDeep(root, sel, out) {
+            if (!root) return;
+            try {
+                for (const el of root.querySelectorAll(sel)) out.push(el);
+            } catch (_) {}
+            try {
+                for (const host of root.querySelectorAll('*')) {
+                    if (host.shadowRoot) queryAllDeep(host.shadowRoot, sel, out);
+                }
+            } catch (_) {}
+        }
+
+        function dedupOutermost(els) {
+            const unique = [];
+            const seen = new Set();
+            for (const el of els) {
+                if (!seen.has(el)) {
+                    seen.add(el);
+                    unique.push(el);
+                }
+            }
+            return unique.filter(el => !unique.some(other => other !== el && isDescendantAcrossShadow(other, el)));
+        }
+
+        function findEnterpriseWrapper(el) {
+            let cur = getParentAcrossShadow(el);
+            for (let depth = 0; cur && depth < 8; depth++) {
+                if (cur.nodeType === 1 && cur.matches && cur.matches(
+                    'ucs-summary, ucs-model-response, ucs-assistant-message, ucs-response, ' +
+                    '[class*="turn" i], [class*="response" i], [class*="answer" i], [class*="message" i], ' +
+                    '[data-test-id*="turn" i], [data-testid*="turn" i], [data-test-id*="response" i], [data-testid*="response" i]'
+                )) {
+                    if (!cur.querySelector('user-query, ucs-user-message, .ProseMirror')) {
+                        return cur;
+                    }
+                }
+                cur = getParentAcrossShadow(cur);
+            }
+            return null;
+        }
+
+        let candidates = [];
+        if (!enterprise) {
+            const direct = Array.from(document.querySelectorAll('model-response'))
+                .filter(el => !isInsideExcluded(el) && hasMeaningfulBox(el));
+            if (direct.length > 0) {
+                candidates = dedupOutermost(direct);
+            } else {
+                const fb = Array.from(document.querySelectorAll('response-container, message-content'))
+                    .filter(el => !isInsideExcluded(el) && hasMeaningfulBox(el));
+                candidates = dedupOutermost(fb);
+            }
+        } else {
+            const tier1Sel =
+                'ucs-summary, ucs-model-response, ucs-assistant-message, ucs-response, model-response, ' +
+                '[data-test-id*="model-response" i], [data-testid*="model-response" i], ' +
+                '[data-test-id*="assistant" i], [data-testid*="assistant" i]';
+            const tier1 = [];
+            queryAllDeep(document, tier1Sel, tier1);
+            const tier1Filtered = dedupOutermost(tier1.filter(el => !isInsideExcluded(el) && hasMeaningfulBox(el)));
+            if (tier1Filtered.length > 0) {
+                candidates = tier1Filtered;
+            } else {
+                const tier2Sel = 'ucs-response-markdown, ucs-markdown, .markdown-content, .markdown, [class*="markdown" i], message-content';
+                const tier2 = [];
+                queryAllDeep(document, tier2Sel, tier2);
+                const tier2Dedup = dedupOutermost(tier2.filter(el => !isInsideExcluded(el) && hasMeaningfulBox(el)));
+                const grouped = [];
+                const seenWrappers = new Set();
+                for (const block of tier2Dedup) {
+                    const wrapper = findEnterpriseWrapper(block);
+                    if (wrapper) {
+                        if (seenWrappers.has(wrapper)) continue;
+                        seenWrappers.add(wrapper);
+                    }
+                    grouped.push(block);
+                }
+                candidates = grouped;
+            }
+        }
+
+        if (candidates.length === 0) {
+            return { ok: false, error: 'NO_RESPONSE_FOUND' };
+        }
+
+        candidates.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        const items = [];
+        let lastTop = -Infinity;
+        for (const el of candidates) {
+            const top = el.getBoundingClientRect().top;
+            if (items.length === 0 || Math.abs(top - lastTop) >= 8) {
+                items.push(el);
+                lastTop = top;
+            }
+        }
+
+        function isDocScroller(el) {
+            return el === document.scrollingElement || el === document.documentElement || el === document.body;
+        }
+
+        function findScrollContainer(anchorEl) {
+            let cur = getParentAcrossShadow(anchorEl);
+            while (cur) {
+                if (cur.nodeType === 1) {
+                    const delta = cur.scrollHeight - cur.clientHeight;
+                    if (delta > 8) {
+                        if (isDocScroller(cur)) return cur;
+                        const oy = getComputedStyle(cur).overflowY;
+                        if (oy === 'auto' || oy === 'scroll' || oy === 'overlay') return cur;
+                    }
+                }
+                cur = getParentAcrossShadow(cur);
+            }
+            const all = [];
+            queryAllDeep(document, '*', all);
+            let best = document.scrollingElement || document.documentElement || document.body;
+            let maxDelta = best ? Math.max(0, best.scrollHeight - best.clientHeight) : 0;
+            for (const el of all) {
+                const delta = el.scrollHeight - el.clientHeight;
+                if (delta <= maxDelta || delta <= 8) continue;
+                const oy = getComputedStyle(el).overflowY;
+                if (!isDocScroller(el) && oy !== 'auto' && oy !== 'scroll' && oy !== 'overlay') continue;
+                maxDelta = delta;
+                best = el;
+            }
+            return best;
+        }
+
+        const scroller = findScrollContainer(items[0]);
+        if (!scroller) {
+            return { ok: false, error: 'NO_SCROLLER_FOUND' };
+        }
+
+        const docScroll = isDocScroller(scroller);
+        const sRect = docScroll
+            ? { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight }
+            : scroller.getBoundingClientRect();
+
+        let effectiveTop = Math.max(0, sRect.top);
+        const midX = sRect.left + sRect.width / 2;
+        const headerNodes = [];
+        queryAllDeep(document, 'header, [role="banner"], .top-bar, [class*="top-bar" i], [class*="app-bar" i], [class*="header" i]', headerNodes);
+        for (const h of headerNodes) {
+            if (isDescendantAcrossShadow(h, scroller)) continue;
+            const r = h.getBoundingClientRect();
+            if (r.height < 24 || r.height > 120) continue;
+            if (r.width < sRect.width * 0.4) continue;
+            if (r.left > midX || r.right < midX) continue;
+            const cs = getComputedStyle(h);
+            if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+            if (cs.position !== 'fixed' && cs.position !== 'sticky' && cs.position !== 'absolute') continue;
+            if (r.top <= effectiveTop + 12 && r.bottom > effectiveTop) {
+                effectiveTop = Math.max(effectiveTop, r.bottom);
+            }
+        }
+        const anchorY = effectiveTop + margin;
+
+        const N = items.length;
+        const curScroll = docScroll ? (window.scrollY || scroller.scrollTop || 0) : scroller.scrollTop;
+        const nav = window.__agyRespNav;
+        let targetIdx = -1;
+        let boundary = '';
+
+        if (nav && nav.count === N && Math.abs(curScroll - nav.scrollTop) <= 45 && nav.idx >= 0 && nav.idx < N) {
+            const rawNext = nav.idx + dir;
+            if (rawNext < 0) {
+                targetIdx = 0;
+                boundary = 'first';
+            } else if (rawNext >= N) {
+                targetIdx = N - 1;
+                boundary = 'last';
+            } else {
+                targetIdx = rawNext;
+            }
+        } else {
+            const EPS = 60;
+            const tops = items.map(el => el.getBoundingClientRect().top);
+            if (dir < 0) {
+                for (let i = N - 1; i >= 0; i--) {
+                    if (tops[i] < anchorY - EPS) {
+                        targetIdx = i;
+                        break;
+                    }
+                }
+                if (targetIdx < 0) {
+                    targetIdx = 0;
+                    boundary = 'first';
+                }
+            } else {
+                for (let i = 0; i < N; i++) {
+                    if (tops[i] > anchorY + EPS) {
+                        targetIdx = i;
+                        break;
+                    }
+                }
+                if (targetIdx < 0) {
+                    targetIdx = N - 1;
+                    boundary = 'last';
+                }
+            }
+        }
+
+        const targetEl = items[targetIdx];
+        for (let pass = 0; pass < 2; pass++) {
+            const curTop = targetEl.getBoundingClientRect().top;
+            const delta = curTop - anchorY;
+            if (Math.abs(delta) > 1) {
+                if (docScroll) {
+                    window.scrollBy({ top: delta, behavior: 'instant' });
+                } else {
+                    scroller.scrollTop += delta;
+                }
+            }
+            void targetEl.offsetHeight;
+        }
+
+        const finalScroll = docScroll ? (window.scrollY || scroller.scrollTop || 0) : scroller.scrollTop;
+        const landedTop = targetEl.getBoundingClientRect().top;
+        window.__agyRespNav = { idx: targetIdx, scrollTop: finalScroll, count: N };
+
+        return {
+            ok: true,
+            index: targetIdx,
+            count: N,
+            boundary: boundary,
+            landed_top: Math.round(landedTop),
+            anchor_y: Math.round(anchorY),
+            scroll_top: Math.round(finalScroll),
+        };
+    }"""
+
+    def _navigate_response_on_page(self, page, enterprise: bool, direction: int, top_margin: int = 20) -> dict:
+        res = page.evaluate(
+            self._NAVIGATE_RESPONSE_JS,
+            {"enterprise": enterprise, "direction": direction, "topMargin": top_margin},
+        )
+        return res if isinstance(res, dict) else {"ok": False, "error": "NAVIGATE_EVAL_FAILED"}
+
+    def navigate_response(self, data: dict) -> dict:
+        companion = data.get("companion", "gemini")
+        enterprise = companion.strip().lower() in ("enterprise", "geminienterprise")
+        direction = -1 if int(data.get("direction", 1) or 1) < 0 else 1
+        top_margin = int(data.get("top_margin", 20) or 20)
+        active_title = (data.get("active_title") or "").strip()
+        target_id = (data.get("target_id") or "").strip()
+        page = self._find_existing_page(companion, active_title=active_title, target_id=target_id)
+        if page is None:
+            return {"ok": False, "error": "NO_MATCHING_TAB"}
+        res = self._navigate_response_on_page(page, enterprise, direction, top_margin=top_margin)
+        if isinstance(res, dict):
+            res["target_id"] = self._get_page_target_id(page)
+        return res
 
     def new_chat(self, data: dict) -> dict:
         companion = data.get("companion", "gemini")
@@ -2857,6 +3230,7 @@ class Handler(BaseHTTPRequestHandler):
             "/submit": BRIDGE.submit,
             "/status": BRIDGE.status,
             "/copy_last": BRIDGE.copy_last,
+            "/navigate_response": BRIDGE.navigate_response,
             "/new_chat": BRIDGE.new_chat,
             "/close_tab": BRIDGE.close_tab,
             "/select_model": BRIDGE.select_model,

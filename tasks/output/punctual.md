@@ -56,6 +56,8 @@ Missing the scheduled date/time cancels the appointment automatically. If you bo
 
 ⏳ Remember that you have saved your LinkedIn profile to open to work
 
+🔲 Add the BPMN the requirements list into your portfolio of the X Tower.
+
 ### Alumni Unicamp
 
 ⏳ You can get in touch with people directly through this page and check if the companies have job openings

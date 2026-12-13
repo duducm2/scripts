@@ -643,4 +643,17 @@ $+h:: {
     }
 }
 
+; Ctrl+Left / Ctrl+Right : Jump to previous / next AI answer just below address bar
+$^Left:: {
+    try AiCompanion_NavigateResponse("gemini", -1)
+    catch {
+    }
+}
+
+$^Right:: {
+    try AiCompanion_NavigateResponse("gemini", 1)
+    catch {
+    }
+}
+
 #HotIf
