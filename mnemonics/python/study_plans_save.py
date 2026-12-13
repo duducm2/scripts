@@ -299,6 +299,33 @@ def remove_backlog_item_csv(
     return {"ok": True, "study_id": study_id}
 
 
+def edit_item_notes_csv(
+    data_dir: Path, study_id: str, item_id: str, notes: str
+) -> dict[str, Any]:
+    if not item_id:
+        return {"ok": False, "error": "item_id required", "study_id": study_id}
+
+    tables = load_plan_tables(data_dir)
+    plan = _plan_for_study(tables, study_id)
+    if not plan:
+        return {"ok": False, "error": "plan not found", "study_id": study_id}
+
+    clean_notes = (notes or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    target = None
+    for row in tables["plan_items"]:
+        if row.get("id") == item_id and row.get("plan_id") == plan["id"]:
+            target = row
+            break
+    if target is None:
+        return {"ok": False, "error": "item not found", "study_id": study_id}
+
+    target["notes"] = clean_notes
+    save_plan_tables(
+        data_dir, tables["plans"], tables["plan_items"], tables["plan_resources"]
+    )
+    return {"ok": True, "study_id": study_id, "item_id": item_id, "notes": clean_notes}
+
+
 def add_resource_csv(
     data_dir: Path,
     study_id: str,
@@ -404,6 +431,33 @@ def remove_resource_csv(
         data_dir, tables["plans"], tables["plan_items"], tables["plan_resources"]
     )
     return {"ok": True, "study_id": study_id}
+
+
+def edit_item_notes_csv(
+    data_dir: Path, study_id: str, item_id: str, notes: str
+) -> dict[str, Any]:
+    if not item_id:
+        return {"ok": False, "error": "item_id required", "study_id": study_id}
+
+    tables = load_plan_tables(data_dir)
+    plan = _plan_for_study(tables, study_id)
+    if not plan:
+        return {"ok": False, "error": "plan not found", "study_id": study_id}
+
+    clean_notes = (notes or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    target = None
+    for row in tables["plan_items"]:
+        if row.get("id") == item_id and row.get("plan_id") == plan["id"]:
+            target = row
+            break
+    if target is None:
+        return {"ok": False, "error": "item not found", "study_id": study_id}
+
+    target["notes"] = clean_notes
+    save_plan_tables(
+        data_dir, tables["plans"], tables["plan_items"], tables["plan_resources"]
+    )
+    return {"ok": True, "study_id": study_id, "item_id": item_id, "notes": clean_notes}
 
 
 def refresh_plan_payload(
@@ -585,6 +639,26 @@ def remove_resource(
     return result
 
 
+def edit_item_notes(
+    study_id: str,
+    item_id: str,
+    notes: str,
+    data_dir: Path,
+    studies_root: Path,
+    output_dir: Path,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    if dry_run:
+        return {"ok": True, "dry_run": True, "study_id": study_id}
+    result = edit_item_notes_csv(data_dir, study_id, item_id, notes)
+    if not result.get("ok"):
+        return result
+    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    plan = refresh_plan_payload(study_id, studies_root, data_dir)
+    result["plan"] = plan
+    return result
+
+
 def save_payload(
     payload: dict[str, Any],
     data_dir: Path,
@@ -646,6 +720,16 @@ def save_payload(
         return remove_resource(
             str(payload.get("study_id") or ""),
             str(payload.get("resource_id") or ""),
+            data_dir,
+            studies_root,
+            output_dir,
+            dry_run=dry_run,
+        )
+    if payload.get("action") == "edit_item_notes":
+        return edit_item_notes(
+            str(payload.get("study_id") or ""),
+            str(payload.get("item_id") or ""),
+            str(payload.get("notes") if payload.get("notes") is not None else ""),
             data_dir,
             studies_root,
             output_dir,

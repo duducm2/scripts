@@ -1643,6 +1643,24 @@
       </form>
     </div>
 
+    <div id="planItemNotesModal" class="palace-name-modal plan-notes-modal" hidden>
+      <form id="planItemNotesForm" class="palace-name-card plan-notes-card">
+        <p class="plan-notes-section" id="planItemNotesSection"></p>
+        <p class="palace-name-topic" id="planItemNotesItemTitle"></p>
+        <textarea
+          id="planItemNotesInput"
+          rows="12"
+          aria-label="Study item notes"
+          placeholder="Paste or type notes for this study item…"
+        ></textarea>
+        <p class="notes-status" id="planItemNotesStatus"></p>
+        <div class="palace-name-actions">
+          <button type="submit" id="planItemNotesSave">Save</button>
+          <button type="button" id="planItemNotesCancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+
     <aside
       id="storyReductionPanel"
       class="story-reduction-panel"
@@ -4869,6 +4887,7 @@
           .map((t) => {
             const st = backlog ? "todo" : planTodoState(t);
             const checked = st === "done";
+            const hasNotes = Boolean(String(t.notes || "").trim());
             const stateCls = st === "done" ? " done" : st === "later" ? " later" : "";
             const titleAttr =
               st === "later"
@@ -4883,7 +4902,10 @@
               titleAttr +
               (checked ? " checked" : "") +
               "/>" +
-              `<label for="${escAttr(t.id)}">${esc(stripPlanTopicEmoji(t.text))}</label>`;
+              `<label for="${escAttr(t.id)}">${esc(stripPlanTopicEmoji(t.text))}</label>` +
+              `<button type="button" class="plan-todo-note-btn${hasNotes ? " has-notes" : ""}" data-plan-note-id="${escAttr(t.id)}"` +
+              ` title="${hasNotes ? "View / edit notes" : "Add notes"}" aria-label="${hasNotes ? "View or edit notes" : "Add notes"}">` +
+              `${hasNotes ? "Notes" : "+ Note"}</button>`;
             if (backlog) {
               row +=
                 `<button type="button" class="plan-todo-remove" data-backlog-remove="${escAttr(t.id)}"` +
@@ -4895,6 +4917,136 @@
           .join("");
         return `<ul class="plan-todos">${rows}</ul>`;
       }
+
+      let activePlanNoteItemId = "";
+
+      function findPlanTodoMeta(plan, itemId) {
+        if (!plan || !itemId) return null;
+        for (const t of plan.backlog || []) {
+          if (t.id === itemId) return { todo: t, sectionPath: "Backlog" };
+        }
+        function walk(nodes, prefix) {
+          for (const sec of nodes || []) {
+            const path = [...prefix, sec.title || ""].filter(Boolean).join(" › ");
+            for (const t of sec.todos || []) {
+              if (t.id === itemId) return { todo: t, sectionPath: path };
+            }
+            const nested = walk(sec.children || [], [...prefix, sec.title || ""]);
+            if (nested) return nested;
+          }
+          return null;
+        }
+        const inSec = walk(plan.sections || [], []);
+        if (inSec) return inSec;
+        for (const t of plan.todos || []) {
+          if (t.id === itemId) return { todo: t, sectionPath: t.section_path || "" };
+        }
+        return null;
+      }
+
+      function planItemNotesModalOpen() {
+        const modal = document.getElementById("planItemNotesModal");
+        return !!(modal && !modal.hidden);
+      }
+
+      function closePlanItemNotesModal() {
+        const modal = document.getElementById("planItemNotesModal");
+        if (modal) modal.hidden = true;
+        activePlanNoteItemId = "";
+        const stEl = document.getElementById("planItemNotesStatus");
+        if (stEl) {
+          stEl.textContent = "";
+          stEl.classList.remove("err");
+        }
+      }
+
+      function openPlanItemNotesModal(itemId) {
+        const meta = findPlanTodoMeta(state.currentPlanView, itemId);
+        if (!meta) return;
+        activePlanNoteItemId = itemId;
+        const modal = document.getElementById("planItemNotesModal");
+        const secEl = document.getElementById("planItemNotesSection");
+        const titleEl = document.getElementById("planItemNotesItemTitle");
+        const inputEl = document.getElementById("planItemNotesInput");
+        const statusEl = document.getElementById("planItemNotesStatus");
+        secEl.textContent = meta.sectionPath || "Study Plan";
+        titleEl.textContent = stripPlanTopicEmoji(meta.todo.text || "");
+        inputEl.value = String(meta.todo.notes || "");
+        statusEl.textContent = "";
+        statusEl.classList.remove("err");
+        modal.hidden = false;
+        inputEl.focus();
+      }
+
+      (function wirePlanItemNotesModal() {
+        const modal = document.getElementById("planItemNotesModal");
+        const form = document.getElementById("planItemNotesForm");
+        const cancelBtn = document.getElementById("planItemNotesCancel");
+        const saveBtn = document.getElementById("planItemNotesSave");
+        const inputEl = document.getElementById("planItemNotesInput");
+        const statusEl = document.getElementById("planItemNotesStatus");
+        if (!modal || !form) return;
+
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) closePlanItemNotesModal();
+        });
+        cancelBtn?.addEventListener("click", closePlanItemNotesModal);
+        inputEl?.addEventListener("keydown", (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+            e.preventDefault();
+            form.requestSubmit();
+          }
+        });
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const itemId = activePlanNoteItemId;
+          const sid = state.studyId;
+          if (!itemId || !sid) return;
+          const notes = inputEl.value;
+          saveBtn.disabled = true;
+          statusEl.textContent = "Saving notes…";
+          statusEl.classList.remove("err");
+          try {
+            const r = await plansSaveAction({
+              action: "edit_item_notes",
+              study_id: sid,
+              item_id: itemId,
+              notes,
+            });
+            if (!r.ok) throw new Error(r.error || "Save failed");
+            if (r.plan) {
+              state.currentPlanView = r.plan;
+              state.plansViewSig = JSON.stringify(r.plan);
+            } else {
+              const meta = findPlanTodoMeta(state.currentPlanView, itemId);
+              if (meta) meta.todo.notes = notes.trim();
+            }
+            const hasNotes = Boolean(String(r.notes ?? notes).trim());
+            document
+              .querySelectorAll(`[data-plan-note-id="${CSS.escape(itemId)}"]`)
+              .forEach((btn) => {
+                btn.classList.toggle("has-notes", hasNotes);
+                btn.textContent = hasNotes ? "Notes" : "+ Note";
+                btn.title = hasNotes ? "View / edit notes" : "Add notes";
+                btn.setAttribute(
+                  "aria-label",
+                  hasNotes ? "View or edit notes" : "Add notes",
+                );
+              });
+            closePlanItemNotesModal();
+            setPlansSaveStatus(
+              hasNotes ? "Item notes saved." : "Item notes cleared.",
+              "ok",
+            );
+            toast(hasNotes ? "Notes saved" : "Notes cleared");
+          } catch (err) {
+            statusEl.textContent = String(err.message || err);
+            statusEl.classList.add("err");
+          } finally {
+            saveBtn.disabled = false;
+          }
+        });
+      })();
 
       function isPhaseTitle(title) {
         return /^phase\b/i.test(String(title || "").trim());
@@ -5098,6 +5250,14 @@
               schedulePlanAutosave();
             });
           });
+        content.querySelectorAll("[data-plan-note-id]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const itemId = btn.getAttribute("data-plan-note-id") || "";
+            if (itemId) openPlanItemNotesModal(itemId);
+          });
+        });
         content.querySelectorAll("[data-backlog-remove]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const todoId = btn.getAttribute("data-backlog-remove");
@@ -7974,6 +8134,13 @@
           if (e.key === "Escape") {
             e.preventDefault();
             closePalaceNameModal();
+          }
+          return;
+        }
+        if (planItemNotesModalOpen()) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            closePlanItemNotesModal();
           }
           return;
         }

@@ -13,6 +13,36 @@
 #### Core Accounting Concepts
 
 - [ ] Distinguish revenue, cost, expense, and profit
+  > **Revenue** is the total money a business brings in from sales, **cost** is what it spends directly to create or acquire a product or asset, **expense** is the ongoing outflow used up to run daily operations, and **profit** is the money left over after subtracting costs and expenses from revenue.
+  >
+  > ---
+  >
+  > | Term | Core Definition | Financial Statement Impact | Coffee Shop Example |
+  > | --- | --- | --- | --- |
+  > | **Revenue** | Total gross income earned from selling goods or services before any deductions. | Top line of the Income Statement. | $10,000 collected from selling lattes and pastries. |
+  > | **Cost** | The expenditure required to produce a product or acquire an asset. | Starts on the Balance Sheet (inventory/equipment) and moves to Cost of Goods Sold (COGS) when sold. | $2,500 spent on coffee beans, milk, and cups for sold drinks, or $5,000 for an espresso machine. |
+  > | **Expense** | An ongoing operational outflow consumed within a specific accounting period to generate revenue. | Deducted on the Income Statement during the period incurred. | $3,000 for monthly rent, barista wages, electricity, and marketing. |
+  > | **Profit** | The remaining financial gain after subtracting all costs and expenses from revenue. | Bottom line of the Income Statement (Net Income). | $4,500 left over ($10,000 revenue - $2,500 COGS - $3,000 operating expenses). |
+  >
+  > ---
+  >
+  > ### How Cost vs. Expense Differ in Accounting
+  >
+  > People often use "cost" and "expense" interchangeably in everyday speech, but accounting treats them differently based on **timing** and **value**:
+  >
+  > 1. **Future vs. Immediate Benefit:** A **cost** often buys something that retains value into the future (like raw inventory or a delivery van). An **expense** is a cost that has been used up during the current period (like monthly internet service or payroll).
+  > 2. **Direct Production vs. Overhead:** Costs are typically tied directly to making a specific item (often called COGS), whereas expenses keep the business running regardless of how many units you sell (rent, insurance, software subscriptions).
+  > 3. **Transition from Cost to Expense:** When you buy $1,000 of inventory, it is a **cost** recorded as an asset. The moment you sell that inventory to a customer, that $1,000 converts into an **expense** (COGS) on your income statement.
+  >
+  > ### The Profit Cascade
+  >
+  > Because costs and expenses occur at different stages, businesses track profit in layers rather than a single number:
+  >
+  > $$\text{Gross Profit} = \text{Revenue} - \text{Cost of Goods Sold (COGS)}$$
+  >
+  > $$\text{Net Profit} = \text{Gross Profit} - \text{Operating Expenses} - \text{Taxes and Interest}$$
+  >
+  > Gross profit shows how efficiently a company produces its core product, while net profit reveals whether the entire business model is actually making money.
 - [ ] Read the structure of an income statement (P&L)
 - [ ] Read the structure of a balance sheet and a cash flow statement
 - [ ] Distinguish accrual accounting from cash accounting

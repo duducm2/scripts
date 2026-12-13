@@ -141,6 +141,7 @@ def plan_row_to_payload(
             "text": text,
             "checked": checked,
             "state": item_state,
+            "notes": (it.get("notes") or "").strip(),
         }
         flat_todos.append({**todo, "section_path": sp})
         if sp == BACKLOG_SECTION_PATH or sp.lower() == "backlog":
@@ -185,10 +186,17 @@ def render_plan_markdown(payload: dict[str, Any]) -> str:
     lines: list[str] = [f"# {payload.get('title') or 'Study Plan'}", ""]
     lines.append("## 📃 Backlog")
     lines.append("")
-    for t in payload.get("backlog") or []:
+    def _append_todo_lines(t: dict[str, Any]) -> None:
         st = t.get("state") or ("done" if t.get("checked") else "todo")
         mark = "✅" if st == "done" else ("🕒" if st == "later" else " ")
         lines.append(f"- [{mark}] {t.get('text') or ''}")
+        notes = (t.get("notes") or "").strip()
+        if notes:
+            for note_line in notes.splitlines():
+                lines.append(f"  > {note_line}" if note_line else "  >")
+
+    for t in payload.get("backlog") or []:
+        _append_todo_lines(t)
         lines.append("")
 
     def walk(nodes: list[dict[str, Any]]) -> None:
@@ -197,9 +205,7 @@ def render_plan_markdown(payload: dict[str, Any]) -> str:
             lines.append("#" * level + " " + (n.get("title") or ""))
             lines.append("")
             for t in n.get("todos") or []:
-                st = t.get("state") or ("done" if t.get("checked") else "todo")
-                mark = "✅" if st == "done" else ("🕒" if st == "later" else " ")
-                lines.append(f"- [{mark}] {t.get('text') or ''}")
+                _append_todo_lines(t)
             if n.get("todos"):
                 lines.append("")
             resources = n.get("resources") or []

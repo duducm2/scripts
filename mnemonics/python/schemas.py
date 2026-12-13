@@ -465,6 +465,7 @@ PLAN_ITEMS_HEADERS = [
     "text",
     "checked",
     "sort_order",
+    "notes",
 ]
 PLAN_RESOURCES_HEADERS = ["id", "plan_id", "section_path", "line", "sort_order"]
 ENTERTAINMENT_HEADERS = [
