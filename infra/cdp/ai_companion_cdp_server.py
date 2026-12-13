@@ -60,6 +60,266 @@ TAB_TRACKER_INIT_JS = """
 })();
 """
 
+CONSUMER_FULL_WIDTH_CSS = """
+:root,
+chat-window,
+chat-window-content,
+.enable-luminous-content-width-update {
+    --bard-chat-window-content-width-default: 100% !important;
+    --bard-chat-window-max-width-default: 100% !important;
+}
+.conversation-container:not(#_#_):not(.side-by-side) {
+    max-width: none !important;
+    width: 100% !important;
+    padding-inline: clamp(12px, 2vw, 24px) !important;
+    box-sizing: border-box !important;
+}
+.conversation-container.side-by-side:not(#_#_) {
+    max-width: none !important;
+    width: 100% !important;
+    padding-inline: clamp(10px, 1.5vw, 20px) !important;
+    box-sizing: border-box !important;
+}
+user-query:not(#_#_),
+model-response:not(#_#_),
+.response-container:not(#_#_),
+.response-container-header:not(#_#_),
+.response-container-footer:not(#_#_),
+.response-footer:not(#_#_),
+model-response-disclaimers:not(#_#_),
+model-thoughts:not(#_#_),
+.thoughts-container:not(#_#_),
+.thoughts-header:not(#_#_),
+.thoughts-content:not(#_#_),
+.bot-name:not(#_#_),
+user-notice:not(#_#_),
+.chat-gems-deprecation-banner:not(#_#_),
+.turn-navigation-skeleton-inner:not(#_#_) {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+.md-content > :not(#_#_):not(.hero-overlay-container):not(img):not(svg):not(video),
+.markdown > :not(#_#_):not(.hero-overlay-container):not(img):not(svg):not(video) {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+.table-block:not(#_#_),
+.table-block.new-table-style:not(#_#_),
+.table-block .table-content-wrapper:not(#_#_) {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+}
+.table-block .table-content:not(#_#_) {
+    max-width: none !important;
+    width: 100% !important;
+    padding-inline: 0 !important;
+    margin-inline: 0 !important;
+    overflow-x: auto !important;
+    box-sizing: border-box !important;
+}
+.table-block table:not(#_#_),
+.table-block.new-table-style table:not(#_#_) {
+    max-width: none !important;
+    min-width: 100% !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+}
+.table-block th:not(#_#_),
+.table-block td:not(#_#_) {
+    max-width: none !important;
+}
+code-block:not(#_#_),
+.code-block:not(#_#_),
+.markdown pre:not(#_#_) {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+input-container .input-area-container:not(#_#_),
+.lm-input-redesign .input-area-container:not(#_#_),
+.initial-input-area-container:not(#_#_),
+prompt-flow-bar:not(#_#_),
+.in-conv-flow-bar:not(#_#_),
+condensed-tos-disclaimer:not(#_#_),
+resque-banner:not(#_#_),
+.zero-state-container:not(#_#_) {
+    max-width: calc(100% - clamp(24px, 4vw, 48px)) !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+infinite-scroller.chat-history:not(#_#_) {
+    overflow-x: hidden !important;
+}
+"""
+
+ENTERPRISE_LIGHT_CSS = """
+#main-panel:not(#_#_),
+main:not(#_#_),
+[role="main"]:not(#_#_),
+ucs-conversation:not(#_#_),
+ucs-summary:not(#_#_),
+ucs-markdown:not(#_#_),
+ucs-response-markdown:not(#_#_),
+ucs-search-bar:not(#_#_),
+#agent-search-prosemirror-editor:not(#_#_),
+.conversation-container:not(#_#_),
+.chat-container:not(#_#_),
+.response-container:not(#_#_) {
+    max-width: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+"""
+
+ENTERPRISE_SHADOW_CSS = """
+:host {
+    max-width: none !important;
+}
+.conversation-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.chat-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.messages-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.turns-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.turn-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.response-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.summary-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.answer-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.markdown-content:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+.markdown:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+ucs-conversation,
+ucs-summary,
+ucs-markdown,
+ucs-response-markdown,
+ucs-search-bar,
+#agent-search-prosemirror-editor,
+.input-container:not(button):not([role="button"]),
+.composer-container:not(button):not([role="button"]),
+.search-bar-container:not(button):not([role="button"]),
+[class*="conversation" i]:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+[class*="response" i]:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+[class*="summary" i]:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
+[class*="markdown" i]:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]) {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+p, ul, ol, h1, h2, h3, h4, blockquote {
+    max-width: none !important;
+}
+table {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+pre, code-block, .code-block {
+    max-width: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+"""
+
+FULL_WIDTH_APPLY_FN_JS = f"""(opts) => {{
+    const host = (location && location.hostname ? location.hostname : '').toLowerCase();
+    const forceMode = (opts && typeof opts.forceMode === 'string') ? opts.forceMode : '';
+    const mode = forceMode || (
+        host === 'gemini.google.com' ? 'consumer' :
+        host.includes('vertexaisearch.cloud.google.com') ? 'enterprise' : ''
+    );
+    if (!mode) return false;
+
+    const consumerCss = {json.dumps(CONSUMER_FULL_WIDTH_CSS)};
+    const enterpriseLightCss = {json.dumps(ENTERPRISE_LIGHT_CSS)};
+    const enterpriseShadowCss = {json.dumps(ENTERPRISE_SHADOW_CSS)};
+    const cssText = (mode === 'enterprise') ? enterpriseLightCss : consumerCss;
+
+    const mountStyle = () => {{
+        const target = document.head || document.documentElement;
+        if (!target) return false;
+        let styleEl = document.getElementById('agy-full-width-style');
+        if (!styleEl) {{
+            styleEl = document.createElement('style');
+            styleEl.id = 'agy-full-width-style';
+            styleEl.textContent = cssText;
+            target.appendChild(styleEl);
+        }} else if (styleEl.textContent !== cssText) {{
+            styleEl.textContent = cssText;
+        }}
+        return true;
+    }};
+
+    if (!mountStyle()) {{
+        document.addEventListener('DOMContentLoaded', () => {{ mountStyle(); }}, {{ once: true }});
+    }}
+
+    if (mode === 'enterprise') {{
+        const excludedTags = new Set([
+            'MD-DIALOG', 'MD-MENU', 'MD-MENU-ITEM', 'MD-ICON', 'MD-ICON-BUTTON',
+            'MD-FILLED-BUTTON', 'MD-OUTLINED-BUTTON', 'MD-TEXT-BUTTON', 'MD-RIPPLE',
+            'MD-FOCUS-RING', 'MD-ELEVATION', 'MD-CHIP', 'MD-ASSIST-CHIP',
+            'MD-FILTER-CHIP', 'MD-INPUT-CHIP', 'MD-SUGGESTION-CHIP',
+            'UCS-NAV-PANEL', 'UCS-CONVERSATION-LIST', 'UCS-SIDEBAR',
+            'UCS-HEADER', 'UCS-TOP-BAR'
+        ]);
+        if (!window.__agyEnterpriseSheet && typeof CSSStyleSheet === 'function') {{
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync(enterpriseShadowCss);
+            window.__agyEnterpriseSheet = sheet;
+        }}
+        if (!window.__agyAdoptedShadows) {{
+            window.__agyAdoptedShadows = new WeakSet();
+        }}
+        const adoptToShadow = (hostEl, sr) => {{
+            if (!sr || !window.__agyEnterpriseSheet) return;
+            const tag = (hostEl && hostEl.tagName ? hostEl.tagName : '').toUpperCase();
+            if (excludedTags.has(tag)) return;
+            if (window.__agyAdoptedShadows.has(sr)) return;
+            try {{
+                if (Array.isArray(sr.adoptedStyleSheets) && !sr.adoptedStyleSheets.includes(window.__agyEnterpriseSheet)) {{
+                    sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, window.__agyEnterpriseSheet];
+                }}
+                window.__agyAdoptedShadows.add(sr);
+            }} catch (_) {{}}
+        }};
+        if (!window.__agyShadowPatchInstalled && Element.prototype && Element.prototype.attachShadow) {{
+            window.__agyShadowPatchInstalled = true;
+            const origAttach = Element.prototype.attachShadow;
+            Element.prototype.attachShadow = function(init) {{
+                const sr = origAttach.call(this, init);
+                adoptToShadow(this, sr);
+                return sr;
+            }};
+        }}
+        const walkShadows = (root) => {{
+            if (!root) return;
+            try {{
+                for (const el of root.querySelectorAll('*')) {{
+                    if (el.shadowRoot) {{
+                        adoptToShadow(el, el.shadowRoot);
+                        walkShadows(el.shadowRoot);
+                    }}
+                }}
+            }} catch (_) {{}}
+        }};
+        if (document.documentElement) {{
+            walkShadows(document);
+        }} else {{
+            document.addEventListener('DOMContentLoaded', () => {{ walkShadows(document); }}, {{ once: true }});
+        }}
+    }}
+    return true;
+}}"""
+
+FULL_WIDTH_INIT_JS = f"""(() => {{
+    try {{
+        ({FULL_WIDTH_APPLY_FN_JS})({{}});
+    }} catch (_) {{}}
+}})();"""
+
 
 _PAGE_TARGET_IDS: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
 
@@ -385,19 +645,36 @@ class CDPBridge:
         except Exception:
             return False
 
+    @staticmethod
+    def _ensure_full_width(page, force_mode: str = "") -> bool:
+        try:
+            if not force_mode:
+                u = (page.url or "").lower()
+                if "gemini.google.com" not in u and "vertexaisearch.cloud.google.com" not in u:
+                    return False
+            return bool(page.evaluate(FULL_WIDTH_APPLY_FN_JS, {"forceMode": force_mode}))
+        except Exception:
+            return False
+
     def _install_context_tab_trackers(self, context) -> None:
         try:
             context.add_init_script(TAB_TRACKER_INIT_JS)
         except Exception:
             pass
         try:
+            context.add_init_script(FULL_WIDTH_INIT_JS)
+        except Exception:
+            pass
+        try:
             for p in context.pages:
                 self._ensure_tab_tracker(p, stamp_now=False)
+                self._ensure_full_width(p)
         except Exception:
             pass
         try:
             def _on_page(page):
                 self._ensure_tab_tracker(page, stamp_now=True)
+                self._ensure_full_width(page)
             context.on("page", _on_page)
         except Exception:
             pass
@@ -1085,6 +1362,8 @@ class CDPBridge:
         active_title = (data.get("active_title") or "").strip()
         target_id = (data.get("target_id") or "").strip()
         page = self._find_or_open_page(companion, launch_if_down=bool(data.get("launch_if_down", False)), new_tab=new_tab, minimized=not activate, active_title=active_title, target_id=target_id)
+        if companion.strip().lower() in ("gemini", "enterprise", "geminienterprise"):
+            self._ensure_full_width(page)
         page_title = ""
         if activate:
             hwnd = self._focus_cdp_window(page, skip_os_activate=skip_os_activate)
@@ -1103,6 +1382,20 @@ class CDPBridge:
 
         print(f"DEBUG: CDP action completed: ensure, took: {time.time() - start_time:.2f}s")
         return {"ok": True, "url": page.url, "title": page_title, "hwnd": hwnd, "target_id": self._get_page_target_id(page)}
+
+    def warmup_full_width(self, _data: dict | None = None) -> dict:
+        if not self._is_cdp_up():
+            return {"ok": False, "skipped": True}
+        browser = self._connect(launch_if_down=False)
+        applied = 0
+        for ctx in list(browser.contexts):
+            for page in list(ctx.pages):
+                try:
+                    if not page.is_closed() and self._ensure_full_width(page):
+                        applied += 1
+                except Exception:
+                    pass
+        return {"ok": True, "applied": applied}
 
     def _toggle_image_gen(self, page, enterprise: bool) -> bool:
         for engaged_sel in [
@@ -3297,6 +3590,13 @@ def main() -> int:
         except Exception:
             pass
         raise last_exc if last_exc is not None else RuntimeError("HTTPServer bind failed")
+    if BRIDGE._is_cdp_up():
+        def _bg_warmup() -> None:
+            try:
+                WORKER.submit(BRIDGE.warmup_full_width, {})
+            except Exception:
+                pass
+        threading.Thread(target=_bg_warmup, name="cdp-fullwidth-warmup", daemon=True).start()
     server.serve_forever()
     return 0
 

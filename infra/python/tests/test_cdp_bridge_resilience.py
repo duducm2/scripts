@@ -765,6 +765,136 @@ def test_navigate_response_js_consumer_enterprise_and_clamped_bottom():
             browser.close()
 
 
+def test_full_width_css_consumer_enterprise_and_non_gemini_noop():
+    from playwright.sync_api import sync_playwright
+
+    bridge = srv.CDPBridge()
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        try:
+            # 1. Consumer Gemini mock DOM (1280x800)
+            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            page.set_content("""
+                <style>
+                    html, body { margin: 0; width: 100%; height: 100%; }
+                    chat-window, chat-window-content { display: block; width: 100%; }
+                    infinite-scroller.chat-history { display: block; width: 100%; height: 650px; overflow-y: auto; }
+                    .conversation-container { width: 100%; }
+                    @scope (.md-content) {
+                        .enable-extended-and-xl-grid :where(:scope) > :not(#_) {
+                            max-width: 708px;
+                            margin-inline: auto;
+                        }
+                    }
+                    .table-block.new-table-style { max-width: none; width: 100%; }
+                    .table-content { padding-inline: 200px; box-sizing: border-box; }
+                    .table-block table:not(#_) { max-width: min(732px, 100%); margin-inline: auto; width: 100%; }
+                    .lm-input-redesign .input-area-container { max-width: 660px; width: 100%; margin: 0 auto; height: 50px; }
+                    img.hero-image { display: block; width: 400px; max-width: min(100%, 580px); height: 200px; }
+                </style>
+                <chat-window class="enable-extended-and-xl-grid">
+                    <chat-window-content>
+                        <infinite-scroller class="chat-history">
+                            <div class="conversation-container">
+                                <model-response>
+                                    <message-content>
+                                        <div class="markdown md-content">
+                                            <p>Sample paragraph text inside Consumer Gemini.</p>
+                                            <img class="hero-image" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+                                            <div class="table-block new-table-style">
+                                                <div class="table-content-wrapper">
+                                                    <div class="table-content">
+                                                        <table><tr><th>Col A</th><th>Col B</th></tr><tr><td>1</td><td>2</td></tr></table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </message-content>
+                                </model-response>
+                            </div>
+                        </infinite-scroller>
+                        <input-container class="lm-input-redesign">
+                            <div class="input-area-container">Prompt box</div>
+                        </input-container>
+                    </chat-window-content>
+                </chat-window>
+            """)
+
+            before = page.evaluate("""() => ({
+                pW: Math.round(document.querySelector('p').getBoundingClientRect().width),
+                tW: Math.round(document.querySelector('table').getBoundingClientRect().width),
+                inW: Math.round(document.querySelector('.input-area-container').getBoundingClientRect().width),
+            })""")
+            assert before == {"pW": 708, "tW": 732, "inW": 660}
+
+            assert bridge._ensure_full_width(page, force_mode="consumer") is True
+            after = page.evaluate("""() => {
+                const sc = document.querySelector('infinite-scroller.chat-history');
+                return {
+                    pW: Math.round(document.querySelector('p').getBoundingClientRect().width),
+                    tW: Math.round(document.querySelector('table').getBoundingClientRect().width),
+                    inW: Math.round(document.querySelector('.input-area-container').getBoundingClientRect().width),
+                    imgW: Math.round(document.querySelector('img.hero-image').getBoundingClientRect().width),
+                    scrollW: sc.scrollWidth,
+                    clientW: sc.clientWidth,
+                };
+            }""")
+            assert after["pW"] > 1100
+            assert after["tW"] > 1100
+            assert after["inW"] > 1100
+            assert after["imgW"] <= 580
+            assert after["scrollW"] <= after["clientW"] + 1
+
+            # 2. Gemini Enterprise Shadow DOM mock (1280x800)
+            ent_page = browser.new_page(viewport={"width": 1280, "height": 800})
+            ent_page.set_content("""
+                <style>
+                    html, body { margin: 0; width: 100%; }
+                    #main-panel { width: 100%; }
+                </style>
+                <div id="main-panel">
+                    <ucs-nav-panel id="nav-host"></ucs-nav-panel>
+                    <ucs-summary id="pre-host"></ucs-summary>
+                </div>
+                <script>
+                    const navSr = document.getElementById('nav-host').attachShadow({ mode: 'open' });
+                    navSr.innerHTML = '<style>.nav { width: 100%; max-width: 280px; }</style><div class="nav">Sidebar</div>';
+
+                    const preSr = document.getElementById('pre-host').attachShadow({ mode: 'open' });
+                    preSr.innerHTML = '<style>.response-container { width: 100%; max-width: 700px; margin: 0 auto; }</style><div class="response-container">Pre-existing answer</div>';
+                </script>
+            """)
+
+            assert bridge._ensure_full_width(ent_page, force_mode="enterprise") is True
+
+            ent_res = ent_page.evaluate("""() => {
+                const dyn = document.createElement('ucs-summary');
+                document.getElementById('main-panel').appendChild(dyn);
+                const dynSr = dyn.attachShadow({ mode: 'open' });
+                dynSr.innerHTML = '<style>.response-container { width: 100%; max-width: 700px; margin: 0 auto; }</style><div class="response-container">Dynamic answer</div>';
+                return {
+                    preW: Math.round(document.getElementById('pre-host').shadowRoot.querySelector('.response-container').getBoundingClientRect().width),
+                    dynW: Math.round(dynSr.querySelector('.response-container').getBoundingClientRect().width),
+                    navW: Math.round(document.getElementById('nav-host').shadowRoot.querySelector('.nav').getBoundingClientRect().width),
+                };
+            }""")
+            assert ent_res["preW"] > 1100
+            assert ent_res["dynW"] > 1100
+            assert ent_res["navW"] <= 280
+
+            # 3. Non-Gemini host (about:blank without force_mode) must be a complete no-op
+            blank_page = browser.new_page()
+            assert bridge._ensure_full_width(blank_page) is False
+            noop = blank_page.evaluate("""() => ({
+                styleEl: document.getElementById('agy-full-width-style'),
+                patched: !!window.__agyShadowPatchInstalled,
+            })""")
+            assert noop["styleEl"] is None and noop["patched"] is False
+        finally:
+            browser.close()
+
+
+
 
 
 
