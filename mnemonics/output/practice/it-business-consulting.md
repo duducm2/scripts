@@ -3,7 +3,7 @@
 <details open>
 <summary><strong>CapEx and OpEx Budget Spending Categories</strong> · Memory Palace 1: IT Budget Classification · Character: — · 2 beasts · 2 atoms</summary>
 
-_No image_
+![Memory Palace 1](images/it-business-consulting/1.webp)
 
 <p><em>2 beasts · 2 Knowledge Atoms</em></p>
 
@@ -43,7 +43,33 @@ Seu Sirigueijo matches the primary keyword vault because his signature object is
 
 #### Notes
 
-_No notes._
+SFIA stands for Skills Framework for the Information Age (currently on version 9). It is a global standard used by large companies to define IT, digital, and business skills across 7 levels of seniority.
+
+Your study plan uses SFIA because the minimum qualifications for job opening 36825 come directly from these definitions. Mapping them shows you the exact rubric the hiring team expects.
+
+The 7 SFIA Codes in Your Plan
+
+BUDF (Budgeting and forecasting): Developing and managing financial budgets and forecasts for resource allocation.
+
+ADMN (Business administration): Managing administrative operations, processes, and governance support.
+
+DEMM (Demand management): Analyzing and proactively managing business demand for new or modified services.
+
+DGMK (Digital marketing): Promoting and positioning digital products or services, often for internal adoption in enterprise IT.
+
+INOV (Innovation management): Identifying, prioritizing, and incubating opportunities from digital technologies.
+
+PROF (Portfolio, programme and project support): Providing PMO support, governance, reporting, and tracking across initiatives.
+
+PGMG (Programme management): Coordinating and delivering multiple related projects to achieve strategic outcomes.
+
+What Levels 4-5 Mean for Your Self-Assessment
+
+SFIA rates skills from Level 1 (Follow) to Level 7 (Set strategy). Your target is mid-to-senior independence:
+
+Level 4 (Enable): You work independently on complex tasks, share expertise to help team goals, and guide others.
+
+Level 5 (Ensure, advise): You act as a trusted advisor and take full ownership of major outcomes from start to finish.
 
 #### Gallery
 
