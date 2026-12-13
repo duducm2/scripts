@@ -755,80 +755,312 @@ PITEM_0970,PLAN_0007,Phase 9: Snowflake (Secondary) > 3. Learn after,Use Snowpar
 PITEM_0971,PLAN_0007,Phase 9: Snowflake (Secondary) > 3. Learn after,Build a pipeline with dynamic tables,0,131
 PITEM_0972,PLAN_0007,Phase 9: Snowflake (Secondary) > 3. Learn after,Call Cortex functions on warehouse data,0,132
 PITEM_0117,PLAN_0007,Backlog,"Build, publish, and showcase end-to-end Data Analytics portfolio projects  Complete and publish all core data projects to GitHub, link them in your portfolio, and highlight the business value of each outcome:  SQL: Import raw data, write queries (including window functions), and document in GitHub.  PySpark & Databricks: Finalize the Spark SQL/PySpark project, push to your personal repo, and add Databricks projects plus Phase 5 results (programmatic manipulation and advanced transformations).  Power BI: Embed or link a live Power BI dashboard.  Portfolio integration: Link all GitHub repositories and live demos in your portfolio with a clear summary of the business impact delivered by the data results.",0,1
-PITEM_0125,PLAN_0006,Backlog,Self-assess against SFIA levels 4–5 for the 7 skills listed in job 36825,0,2
-PITEM_0204,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > Role Pillars and SFIA Mapping,"Map each minimum qualification to its SFIA skill (BUDF, ADMN, DEMM, DGMK, INOV, PROF, PGMG)",0,5
-PITEM_0205,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > Role Pillars and SFIA Mapping,Summarize the role in one sentence: Business Consultant running demand and delivery for the LowCode Factory with budget governance,0,6
-PITEM_0206,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > Role Pillars and SFIA Mapping,"List the three pillars: IT Business Consulting, Service/Demand Delivery, PMO and budget control",0,7
-PITEM_0207,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > STAR Stories and CV Reframing,Prepare one STAR story for Consulting (UX research with internal customers),0,8
-PITEM_0208,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > STAR Stories and CV Reframing,Prepare one STAR story for Demand and Delivery (UX Quality Gates inside CIP using AI and automation),0,9
-PITEM_0209,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > STAR Stories and CV Reframing,Prepare one STAR story for PMO and Governance (leading Americas to UX Maturity Level 4),0,10
-PITEM_0210,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > STAR Stories and CV Reframing,Prepare one STAR story on handling an escalation or conflicting stakeholder demands,0,11
-PITEM_0211,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > STAR Stories and CV Reframing,Reframe SENAI tutoring as stakeholder enablement and training,0,12
-PITEM_0212,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > Low-Code Factory Vocabulary,"Learn Center of Excellence (CoE), citizen developer, and fusion team definitions",0,13
-PITEM_0213,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > Low-Code Factory Vocabulary,"Learn the factory lifecycle: intake, assessment, triage, build, release, hypercare",0,14
-PITEM_0214,PLAN_0006,Phase 0: Interview Sprint (by 2026-12-14) > Decode the Job Opening > Low-Code Factory Vocabulary,"Prepare questions for the hiring manager: platform, funding model, demand volume, KPIs, team size",0,15
-PITEM_0215,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Budget Fundamentals > Budget Cycle and Cost Types,Distinguish CAPEX from OPEX in IT delivery,0,16
-PITEM_0216,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Budget Fundamentals > Budget Cycle and Cost Types,"Master the budget cycle: plan, forecast, actuals, variance analysis",0,17
-PITEM_0217,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Budget Fundamentals > Budget Cycle and Cost Types,Understand fixed vs variable costs and capacity allocation across demands,0,18
-PITEM_0218,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Budget Fundamentals > Budget Cycle and Cost Types,Read a cost center report and explain a variance,0,19
-PITEM_0219,PLAN_0006,"Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: Internal Service Financials > Chargeback, Showback, and Unit Cost",Distinguish chargeback from showback for an internal IT service,0,20
-PITEM_0220,PLAN_0006,"Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: Internal Service Financials > Chargeback, Showback, and Unit Cost","Define unit cost per app, per sprint, or per story point for the factory",0,21
-PITEM_0221,PLAN_0006,"Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: Internal Service Financials > Chargeback, Showback, and Unit Cost","Understand license cost drivers on low-code platforms (users, apps, capacity)",0,22
-PITEM_0222,PLAN_0006,"Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: Internal Service Financials > Chargeback, Showback, and Unit Cost","Learn FinOps principles: inform, optimize, operate",0,23
-PITEM_0223,PLAN_0006,"Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: Business Cases and Cost Optimization > TCO, ROI, NPV, and Payback",Calculate Total Cost of Ownership for a low-code app over 3 years,0,24
-PITEM_0224,PLAN_0006,"Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: Business Cases and Cost Optimization > TCO, ROI, NPV, and Payback","Calculate ROI, NPV, and payback period for a demand",0,25
-PITEM_0225,PLAN_0006,"Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: Business Cases and Cost Optimization > TCO, ROI, NPV, and Payback","Identify cost optimization levers: license tiers, component reuse, demand bundling, capacity planning",0,26
-PITEM_0226,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: Business Cases and Cost Optimization > Phase 1 Milestone: Budget and Business Case,Build a one-page annual budget for a fictional LowCode Factory team,0,27
-PITEM_0227,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: Business Cases and Cost Optimization > Phase 1 Milestone: Budget and Business Case,"Write a business case (TCO, ROI, payback) for one fictional LowCode demand",0,28
-PITEM_0228,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: Business Cases and Cost Optimization > Phase 1 Milestone: Budget and Business Case,Present both to a peer or mentor for feedback,0,29
-PITEM_0229,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.1: Demand Management Practice > Intake and Prioritization Funnel,Understand demand management goals: balance business demand with delivery capacity,0,30
-PITEM_0230,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.1: Demand Management Practice > Intake and Prioritization Funnel,"Design an intake funnel: idea, assessment, prioritization, capacity commitment",0,31
-PITEM_0231,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.1: Demand Management Practice > Intake and Prioritization Funnel,Apply WSJF and RICE to rank incoming demands,0,32
-PITEM_0232,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.1: Demand Management Practice > Intake and Prioritization Funnel,Forecast demand volume and capacity per quarter,0,33
-PITEM_0233,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.2: ITIL 4 for Service Delivery > Key ITIL 4 Practices,Learn ITIL 4 Service Value System and Service Value Chain,0,34
-PITEM_0234,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.2: ITIL 4 for Service Delivery > Key ITIL 4 Practices,Study Business Relationship Management practice,0,35
-PITEM_0235,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.2: ITIL 4 for Service Delivery > Key ITIL 4 Practices,Study Service Catalogue Management and Service Level Management (SLAs),0,36
-PITEM_0236,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.2: ITIL 4 for Service Delivery > Key ITIL 4 Practices,Study the ITIL Continuous Improvement model and link it to CIP experience,0,37
-PITEM_0237,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.2: ITIL 4 for Service Delivery > Key ITIL 4 Practices,Define an escalation path and escalation handling routine,0,38
-PITEM_0238,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.2: ITIL 4 for Service Delivery > Phase 2 Milestone: Factory Service Design,Draft an intake form and triage criteria for a LowCode Factory,0,39
-PITEM_0239,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.2: ITIL 4 for Service Delivery > Phase 2 Milestone: Factory Service Design,Draft a service catalog entry with SLA targets,0,40
-PITEM_0240,PLAN_0006,Phase 2: Demand Management and Service Delivery > Topic Module 2.2: ITIL 4 for Service Delivery > Phase 2 Milestone: Factory Service Design,"Draft an escalation matrix (levels, owners, response times)",0,41
-PITEM_0241,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.1: PMO Fundamentals > PMO Types and PPM Support","Distinguish supportive, controlling, and directive PMOs",0,42
-PITEM_0242,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.1: PMO Fundamentals > PMO Types and PPM Support","Understand Project, Program, and Portfolio Management (PPM) support activities",0,43
-PITEM_0243,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.1: PMO Fundamentals > PMO Types and PPM Support","Learn standard PMO artifacts: status reports, RAID logs, dashboards",0,44
-PITEM_0244,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.2: Portfolio and Program Governance > Governance and Benefits",Apply stage gates and portfolio review boards,0,45
-PITEM_0245,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.2: Portfolio and Program Governance > Governance and Benefits",Track benefits realization after delivery,0,46
-PITEM_0246,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.2: Portfolio and Program Governance > Governance and Benefits",Manage program dependencies and roadmaps,0,47
-PITEM_0247,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.2: Portfolio and Program Governance > Governance and Benefits","Learn SAFe Lean Portfolio Management: Lean budgets, guardrails, portfolio Kanban",0,48
-PITEM_0248,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.2: Portfolio and Program Governance > Phase 3 Milestone: Portfolio Dashboard","Build a Power BI portfolio dashboard (demands, status, budget vs actuals, capacity)",0,49
-PITEM_0249,PLAN_0006,"Phase 3: Portfolio, Program, and PMO > Topic Module 3.2: Portfolio and Program Governance > Phase 3 Milestone: Portfolio Dashboard",Present the dashboard as if in a portfolio review,0,50
-PITEM_0250,PLAN_0006,Phase 4: Low-Code Platforms and the Factory Model > Topic Module 4.1: Low-Code Landscape > Platforms and Fit Assessment,"Compare Mendix, OutSystems, and Power Platform strengths and limits",0,51
-PITEM_0251,PLAN_0006,Phase 4: Low-Code Platforms and the Factory Model > Topic Module 4.1: Low-Code Landscape > Platforms and Fit Assessment,Define fit and no-fit criteria for low-code vs custom development,0,52
-PITEM_0252,PLAN_0006,Phase 4: Low-Code Platforms and the Factory Model > Topic Module 4.1: Low-Code Landscape > Platforms and Fit Assessment,"Understand integration patterns (REST APIs, connectors, data sources)",0,53
-PITEM_0253,PLAN_0006,"Phase 4: Low-Code Platforms and the Factory Model > Topic Module 4.2: Low-Code Governance > CoE, Environments, and ALM",Learn Center of Excellence governance and roles,0,54
-PITEM_0254,PLAN_0006,"Phase 4: Low-Code Platforms and the Factory Model > Topic Module 4.2: Low-Code Governance > CoE, Environments, and ALM","Understand environment strategy (dev, test, prod) and application lifecycle management",0,55
-PITEM_0255,PLAN_0006,"Phase 4: Low-Code Platforms and the Factory Model > Topic Module 4.2: Low-Code Governance > CoE, Environments, and ALM",Understand citizen developer guardrails and security reviews,0,56
-PITEM_0256,PLAN_0006,Phase 4: Low-Code Platforms and the Factory Model > Topic Module 4.2: Low-Code Governance > Phase 4 Milestone: Hands-On App,Build one small app on a free tier of the factory's platform,0,57
-PITEM_0257,PLAN_0006,Phase 4: Low-Code Platforms and the Factory Model > Topic Module 4.2: Low-Code Governance > Phase 4 Milestone: Hands-On App,Document the fit assessment and estimated effort for that app,0,58
-PITEM_0258,PLAN_0006,Phase 5: Process Analysis and Requirements Engineering > Topic Module 5.1: Process Analysis > BPMN and Process Mapping,"Learn BPMN 2.0 essentials: events, tasks, gateways, pools, lanes",0,59
-PITEM_0259,PLAN_0006,Phase 5: Process Analysis and Requirements Engineering > Topic Module 5.1: Process Analysis > BPMN and Process Mapping,Apply SIPOC to scope a process,0,60
-PITEM_0260,PLAN_0006,Phase 5: Process Analysis and Requirements Engineering > Topic Module 5.1: Process Analysis > BPMN and Process Mapping,Apply value stream mapping to find waste and bottlenecks,0,61
-PITEM_0261,PLAN_0006,Phase 5: Process Analysis and Requirements Engineering > Topic Module 5.1: Process Analysis > BPMN and Process Mapping,Run a process assessment for a demand before proposing a solution,0,62
-PITEM_0262,PLAN_0006,Phase 5: Process Analysis and Requirements Engineering > Topic Module 5.2: Requirements Engineering > Formal Elicitation and Documentation,Study IREB CPRE Foundation syllabus essentials,0,63
-PITEM_0263,PLAN_0006,Phase 5: Process Analysis and Requirements Engineering > Topic Module 5.2: Requirements Engineering > Formal Elicitation and Documentation,Study BABOK knowledge areas,0,64
-PITEM_0264,PLAN_0006,Phase 5: Process Analysis and Requirements Engineering > Topic Module 5.2: Requirements Engineering > Formal Elicitation and Documentation,"Practice the job's techniques: interview, prototyping, workshop, reverse engineering, brainstorming, survey, document analysis, interface analysis",0,65
-PITEM_0265,PLAN_0006,Phase 5: Process Analysis and Requirements Engineering > Topic Module 5.2: Requirements Engineering > Formal Elicitation and Documentation,Write user stories with acceptance criteria and non-functional requirements,0,66
-PITEM_0266,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.1: Innovation Management > Innovation Funnel",Learn Stage-Gate and innovation funnel models,0,67
-PITEM_0267,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.1: Innovation Management > Innovation Funnel",Learn ISO 56002 innovation management basics,0,68
-PITEM_0268,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.1: Innovation Management > Innovation Funnel","Prioritize innovation opportunities from digital technologies (AI, automation, low-code)",0,69
-PITEM_0269,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.2: Internal Digital Marketing > Promoting an Internal Service",Define positioning and value proposition for the LowCode Factory,0,70
-PITEM_0270,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.2: Internal Digital Marketing > Promoting an Internal Service","Plan internal channels: intranet, Teams, newsletters, showcases",0,71
-PITEM_0271,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.2: Internal Digital Marketing > Promoting an Internal Service","Track adoption metrics: requests, active apps, satisfaction",0,72
-PITEM_0272,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.3: Business Administration > Admin Foundations",Learn organizational KPIs and target achievement tracking,0,73
-PITEM_0273,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.3: Business Administration > Admin Foundations",Learn vendor and contract basics for IT services,0,74
-PITEM_0274,PLAN_0006,"Phase 6: Innovation, Internal Marketing, and Business Administration > Topic Module 6.3: Business Administration > Admin Foundations",Understand the Bosch BD service model and internal customers,0,75
-PITEM_0275,PLAN_0006,Phase 7: Consulting Excellence > Topic Module 7.1: Trusted Advisor Skills > Advisory Communication,"Learn the Trusted Advisor equation (credibility, reliability, intimacy, self-orientation)",0,76
-PITEM_0276,PLAN_0006,Phase 7: Consulting Excellence > Topic Module 7.1: Trusted Advisor Skills > Advisory Communication,Apply the Pyramid Principle and SCQA to status and escalation messages,0,77
-PITEM_0277,PLAN_0006,Phase 7: Consulting Excellence > Topic Module 7.1: Trusted Advisor Skills > Advisory Communication,Practice escalation conversations with clear options and recommendations,0,78
-PITEM_0278,PLAN_0006,Phase 7: Consulting Excellence > Topic Module 7.2: Agile Delivery Support > Flow Metrics and Reporting,"Use Kanban flow metrics (lead time, throughput, WIP) for factory reporting",0,79
-PITEM_0279,PLAN_0006,Phase 7: Consulting Excellence > Topic Module 7.2: Agile Delivery Support > Flow Metrics and Reporting,Support Scrum events for delivery teams without owning the backlog,0,80
+PITEM_0116,PLAN_0006,Backlog,Turn each finished topic module into a PALACE_PACK (Architect prompt) with study_id STUDY_ITBUSINESSCO,0,1
+PITEM_0125,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,"Distinguish revenue, cost, expense, and profit",0,2
+PITEM_0140,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,Read the structure of an income statement (P&L),0,3
+PITEM_0143,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,Read the structure of a balance sheet and a cash flow statement,0,4
+PITEM_0204,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,Distinguish accrual accounting from cash accounting,0,5
+PITEM_0205,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,Distinguish CAPEX (capital expenditure) from OPEX (operational expenditure),0,6
+PITEM_0206,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,Understand depreciation and amortization of IT assets and software,0,7
+PITEM_0207,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,Understand when software development costs can be capitalized,0,8
+PITEM_0208,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,Distinguish direct costs from indirect costs (overhead),0,9
+PITEM_0209,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,Distinguish fixed costs from variable costs,0,10
+PITEM_0210,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,"Understand cost centers, profit centers, and internal orders",0,11
+PITEM_0211,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.1: Financial Foundations > Core Accounting Concepts,"Understand fiscal year, quarters, and closing periods",0,12
+PITEM_0212,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Planning Methods,"Understand the purpose of a budget: plan, control, and allocate resources",0,13
+PITEM_0213,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Planning Methods,Learn top-down vs bottom-up budgeting,0,14
+PITEM_0214,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Planning Methods,Learn incremental budgeting,0,15
+PITEM_0215,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Planning Methods,Learn zero-based budgeting,0,16
+PITEM_0216,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Planning Methods,Learn activity-based budgeting and activity-based costing (ABC),0,17
+PITEM_0217,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Planning Methods,Learn rolling forecasts vs static annual budgets,0,18
+PITEM_0218,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Planning Methods,Learn Beyond Budgeting principles,0,19
+PITEM_0219,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Planning Methods,Learn Lean / Agile budgeting (funding value streams instead of projects),0,20
+PITEM_0220,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Cycle and Control,"Master the budget cycle: plan, approve, execute, monitor, close",0,21
+PITEM_0221,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Cycle and Control,Build a forecast from run-rate and planned demand,0,22
+PITEM_0222,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Cycle and Control,Compare budget vs forecast vs actuals,0,23
+PITEM_0223,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Cycle and Control,"Perform variance analysis (price, volume, and timing variances)",0,24
+PITEM_0224,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Cycle and Control,Explain a variance and propose corrective action,0,25
+PITEM_0225,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Cycle and Control,"Understand accruals, commitments, and purchase orders in budget tracking",0,26
+PITEM_0226,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Cycle and Control,"Allocate capacity (people, hours, licenses) across competing demands",0,27
+PITEM_0227,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.2: The Budgeting Process > Budget Cycle and Control,Track budget consumption with a burn-rate chart,0,28
+PITEM_0228,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > Costing IT Services,Understand IT Financial Management (ITFM) goals,0,29
+PITEM_0229,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > Costing IT Services,"Learn the Technology Business Management (TBM) taxonomy: cost pools, towers, solutions",0,30
+PITEM_0230,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > Costing IT Services,Map IT costs to services and to business consumers,0,31
+PITEM_0231,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > Costing IT Services,"Calculate unit cost (per user, per app, per transaction, per sprint, per story point)",0,32
+PITEM_0232,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > Costing IT Services,Distinguish chargeback from showback,0,33
+PITEM_0233,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > Costing IT Services,"Learn chargeback models: fixed fee, consumption-based, tiered, subscription",0,34
+PITEM_0234,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > Costing IT Services,"Understand software licensing models: per user, per app, capacity, enterprise agreement",0,35
+PITEM_0235,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > Costing IT Services,Understand vendor and contractor cost types (time and materials vs fixed price),0,36
+PITEM_0236,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > FinOps and Cloud Cost,Learn FinOps principles and personas,0,37
+PITEM_0237,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > FinOps and Cloud Cost,"Learn the FinOps lifecycle: inform, optimize, operate",0,38
+PITEM_0238,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > FinOps and Cloud Cost,"Understand reserved capacity, pay-as-you-go, and commitment discounts",0,39
+PITEM_0239,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.3: IT Financial Management > FinOps and Cloud Cost,Understand cost allocation by tagging,0,40
+PITEM_0240,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Calculate Total Cost of Ownership (TCO),0,41
+PITEM_0241,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Calculate Return on Investment (ROI),0,42
+PITEM_0242,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Understand the time value of money and discount rates,0,43
+PITEM_0243,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Calculate Net Present Value (NPV),0,44
+PITEM_0244,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Calculate Internal Rate of Return (IRR),0,45
+PITEM_0245,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Calculate payback period,0,46
+PITEM_0246,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Run a break-even analysis,0,47
+PITEM_0247,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Run a sensitivity analysis on key assumptions,0,48
+PITEM_0248,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Financial Metrics,Understand opportunity cost and sunk cost,0,49
+PITEM_0249,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Writing a Business Case,"Learn business case structure: problem, options, costs, benefits, risks, recommendation",0,50
+PITEM_0250,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Writing a Business Case,"Quantify tangible benefits (time saved, cost avoided, revenue)",0,51
+PITEM_0251,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Writing a Business Case,"Describe intangible benefits (quality, compliance, satisfaction)",0,52
+PITEM_0252,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Writing a Business Case,"Compare options including ""do nothing""",0,53
+PITEM_0253,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.4: Investment Appraisal and Business Cases > Writing a Business Case,"Learn the Five Case Model (strategic, economic, commercial, financial, management)",0,54
+PITEM_0254,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.5: Cost Optimization > Optimization Levers,Identify cost drivers in IT delivery,0,55
+PITEM_0255,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.5: Cost Optimization > Optimization Levers,"Apply license optimization (right-sizing tiers, removing unused seats)",0,56
+PITEM_0256,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.5: Cost Optimization > Optimization Levers,Apply reuse of components and templates to lower delivery cost,0,57
+PITEM_0257,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.5: Cost Optimization > Optimization Levers,Apply demand shaping and bundling to reduce waste,0,58
+PITEM_0258,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.5: Cost Optimization > Optimization Levers,Apply automation to lower run costs,0,59
+PITEM_0259,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.5: Cost Optimization > Optimization Levers,Balance cost reduction against value and risk,0,60
+PITEM_0260,PLAN_0006,Phase 1: IT Financial Management and Budgeting > Topic Module 1.5: Cost Optimization > Optimization Levers,Track savings and cost avoidance as KPIs,0,61
+PITEM_0261,PLAN_0006,Phase 2: Demand Management > Topic Module 2.1: Demand Management Fundamentals > Concepts,Define demand management and its goal: balance business demand with delivery capacity,0,62
+PITEM_0262,PLAN_0006,Phase 2: Demand Management > Topic Module 2.1: Demand Management Fundamentals > Concepts,"Distinguish strategic demand, tactical demand, and operational demand",0,63
+PITEM_0263,PLAN_0006,Phase 2: Demand Management > Topic Module 2.1: Demand Management Fundamentals > Concepts,Understand patterns of business activity (PBA) and user profiles,0,64
+PITEM_0264,PLAN_0006,Phase 2: Demand Management > Topic Module 2.1: Demand Management Fundamentals > Concepts,Distinguish demand management from capacity management,0,65
+PITEM_0265,PLAN_0006,Phase 2: Demand Management > Topic Module 2.1: Demand Management Fundamentals > Concepts,Understand the link between demand management and portfolio management,0,66
+PITEM_0266,PLAN_0006,Phase 2: Demand Management > Topic Module 2.1: Demand Management Fundamentals > Concepts,Learn the role of the Business Relationship Manager in demand,0,67
+PITEM_0267,PLAN_0006,Phase 2: Demand Management > Topic Module 2.2: Demand Intake and Assessment > Intake Process,"Design a demand intake channel (form, portal, ticket)",0,68
+PITEM_0268,PLAN_0006,Phase 2: Demand Management > Topic Module 2.2: Demand Intake and Assessment > Intake Process,Define minimum information for a demand request,0,69
+PITEM_0269,PLAN_0006,Phase 2: Demand Management > Topic Module 2.2: Demand Intake and Assessment > Intake Process,"Classify demands: new service, change, enhancement, defect, idea",0,70
+PITEM_0270,PLAN_0006,Phase 2: Demand Management > Topic Module 2.2: Demand Intake and Assessment > Intake Process,Run a first-level feasibility assessment,0,71
+PITEM_0271,PLAN_0006,Phase 2: Demand Management > Topic Module 2.2: Demand Intake and Assessment > Intake Process,"Estimate size and effort roughly (T-shirt sizing, ROM estimates)",0,72
+PITEM_0272,PLAN_0006,Phase 2: Demand Management > Topic Module 2.2: Demand Intake and Assessment > Intake Process,Define go / no-go / park decisions,0,73
+PITEM_0273,PLAN_0006,Phase 2: Demand Management > Topic Module 2.2: Demand Intake and Assessment > Intake Process,Track demand status through a pipeline,0,74
+PITEM_0274,PLAN_0006,Phase 2: Demand Management > Topic Module 2.3: Prioritization Techniques > Prioritization Frameworks,Apply MoSCoW prioritization,0,75
+PITEM_0275,PLAN_0006,Phase 2: Demand Management > Topic Module 2.3: Prioritization Techniques > Prioritization Frameworks,Apply Weighted Shortest Job First (WSJF) and Cost of Delay,0,76
+PITEM_0276,PLAN_0006,Phase 2: Demand Management > Topic Module 2.3: Prioritization Techniques > Prioritization Frameworks,"Apply RICE scoring (Reach, Impact, Confidence, Effort)",0,77
+PITEM_0277,PLAN_0006,Phase 2: Demand Management > Topic Module 2.3: Prioritization Techniques > Prioritization Frameworks,Apply the Value vs Effort matrix,0,78
+PITEM_0278,PLAN_0006,Phase 2: Demand Management > Topic Module 2.3: Prioritization Techniques > Prioritization Frameworks,Apply the Eisenhower matrix,0,79
+PITEM_0279,PLAN_0006,Phase 2: Demand Management > Topic Module 2.3: Prioritization Techniques > Prioritization Frameworks,Apply the Kano model,0,80
+PITEM_0280,PLAN_0006,Phase 2: Demand Management > Topic Module 2.3: Prioritization Techniques > Prioritization Frameworks,Apply weighted scoring models with business criteria,0,81
+PITEM_0281,PLAN_0006,Phase 2: Demand Management > Topic Module 2.3: Prioritization Techniques > Prioritization Frameworks,Understand the impact of strategic alignment on prioritization,0,82
+PITEM_0282,PLAN_0006,Phase 2: Demand Management > Topic Module 2.4: Demand Forecasting and Capacity > Forecasting,Forecast demand from historical data and trends,0,83
+PITEM_0283,PLAN_0006,Phase 2: Demand Management > Topic Module 2.4: Demand Forecasting and Capacity > Forecasting,Calculate team capacity (people × availability × focus factor),0,84
+PITEM_0284,PLAN_0006,Phase 2: Demand Management > Topic Module 2.4: Demand Forecasting and Capacity > Forecasting,Balance demand vs capacity and make trade-offs visible,0,85
+PITEM_0285,PLAN_0006,Phase 2: Demand Management > Topic Module 2.4: Demand Forecasting and Capacity > Forecasting,Manage a demand backlog and its aging,0,86
+PITEM_0286,PLAN_0006,Phase 2: Demand Management > Topic Module 2.4: Demand Forecasting and Capacity > Forecasting,"Report demand KPIs: intake volume, lead time, approval rate, backlog size",0,87
+PITEM_0287,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Core Concepts","Define project, program, portfolio, and operations",0,88
+PITEM_0288,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Core Concepts","Learn the project lifecycle: initiating, planning, executing, monitoring, closing",0,89
+PITEM_0289,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Core Concepts","Learn the triple constraint (scope, time, cost) and quality",0,90
+PITEM_0290,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Core Concepts","Distinguish predictive, adaptive, and hybrid approaches",0,91
+PITEM_0291,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Core Concepts",Learn the PMBOK 7 principles and performance domains,0,92
+PITEM_0292,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Core Concepts","Learn PRINCE2 principles, themes, and processes",0,93
+PITEM_0293,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Planning Tools",Write a project charter,0,94
+PITEM_0294,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Planning Tools",Build a Work Breakdown Structure (WBS),0,95
+PITEM_0295,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Planning Tools",Build a schedule with dependencies and a Gantt chart,0,96
+PITEM_0296,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Planning Tools",Find the critical path,0,97
+PITEM_0715,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Planning Tools","Learn estimation techniques: analogous, parametric, three-point, planning poker",0,98
+PITEM_0716,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Planning Tools",Build a RACI matrix,0,99
+PITEM_0717,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Planning Tools",Build a communication plan,0,100
+PITEM_0718,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Monitoring and Control","Manage risks: identify, assess (probability × impact), respond, monitor",0,101
+PITEM_0719,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Monitoring and Control","Maintain a RAID log (Risks, Assumptions, Issues, Dependencies)",0,102
+PITEM_0720,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Monitoring and Control",Manage change requests and change control,0,103
+PITEM_0721,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Monitoring and Control","Apply Earned Value Management (PV, EV, AC, CPI, SPI)",0,104
+PITEM_0722,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Monitoring and Control",Write status reports with RAG indicators,0,105
+PITEM_0723,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.1: Project Management Foundations > Monitoring and Control",Run lessons learned and project closure,0,106
+PITEM_0724,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.2: Program Management > Program Concepts",Define program management and its difference from project management,0,107
+PITEM_0725,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.2: Program Management > Program Concepts",Learn program lifecycle phases,0,108
+PITEM_0726,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.2: Program Management > Program Concepts",Manage interdependencies between projects,0,109
+PITEM_0727,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.2: Program Management > Program Concepts",Build an integrated program roadmap,0,110
+PITEM_0728,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.2: Program Management > Program Concepts","Learn benefits management: identify, plan, realize, sustain",0,111
+PITEM_0729,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.2: Program Management > Program Concepts",Build a benefits map and benefits register,0,112
+PITEM_0730,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.2: Program Management > Program Concepts",Learn program governance boards and roles,0,113
+PITEM_0731,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.2: Program Management > Program Concepts",Learn Managing Successful Programmes (MSP) basics,0,114
+PITEM_0732,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Portfolio Concepts",Define portfolio management and its link to strategy,0,115
+PITEM_0733,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Portfolio Concepts","Learn portfolio processes: identify, categorize, evaluate, select, prioritize, balance, authorize",0,116
+PITEM_0734,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Portfolio Concepts","Balance a portfolio by risk, value, and strategic category",0,117
+PITEM_0735,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Portfolio Concepts",Run portfolio reviews and stage gates,0,118
+PITEM_0736,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Portfolio Concepts",Track portfolio KPIs and health,0,119
+PITEM_0737,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Portfolio Concepts","Learn Application Portfolio Management (APM) and the TIME model (Tolerate, Invest, Migrate, Eliminate)",0,120
+PITEM_0738,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Lean Portfolio Management",Learn SAFe Lean Portfolio Management,0,121
+PITEM_0739,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Lean Portfolio Management",Learn Lean budgets and guardrails,0,122
+PITEM_0740,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Lean Portfolio Management",Learn portfolio Kanban and epic hypothesis statements,0,123
+PITEM_0741,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.3: Portfolio Management > Lean Portfolio Management",Learn participatory budgeting,0,124
+PITEM_0742,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.4: The PMO > PMO Functions","Distinguish supportive, controlling, and directive PMOs",0,125
+PITEM_0743,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.4: The PMO > PMO Functions","Distinguish project, program, portfolio, and enterprise PMOs",0,126
+PITEM_0744,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.4: The PMO > PMO Functions","Learn PMO services: standards, templates, tools, training, reporting",0,127
+PITEM_0745,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.4: The PMO > PMO Functions",Learn PMO governance and process compliance,0,128
+PITEM_0746,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.4: The PMO > PMO Functions",Build PMO dashboards and portfolio reports,0,129
+PITEM_0747,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.4: The PMO > PMO Functions","Learn PPM tools (Jira Align, Planview, MS Project, ServiceNow SPM)",0,130
+PITEM_0748,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.4: The PMO > PMO Functions",Learn resource management across projects,0,131
+PITEM_0749,PLAN_0006,"Phase 3: Portfolio, Program, and Project Management > Topic Module 3.4: The PMO > PMO Functions",Measure PMO value and maturity (P3M3),0,132
+PITEM_0750,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.1: Low-Code Fundamentals > Concepts,Define low-code and no-code and their differences,0,133
+PITEM_0751,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.1: Low-Code Fundamentals > Concepts,"Learn the history: 4GL, RAD, model-driven development",0,134
+PITEM_0752,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.1: Low-Code Fundamentals > Concepts,"Understand visual modeling, drag-and-drop UI, and generated code",0,135
+PITEM_0753,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.1: Low-Code Fundamentals > Concepts,"Understand benefits: speed, cost, accessibility",0,136
+PITEM_0754,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.1: Low-Code Fundamentals > Concepts,"Understand limits: vendor lock-in, scalability, complex logic, licensing cost",0,137
+PITEM_0755,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.1: Low-Code Fundamentals > Concepts,Define fit / no-fit criteria for low-code vs custom code,0,138
+PITEM_0756,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.1: Low-Code Fundamentals > Concepts,Learn citizen developers vs professional developers vs fusion teams,0,139
+PITEM_0757,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Platform Landscape,"Learn Microsoft Power Platform (Power Apps, Power Automate, Power BI, Copilot Studio, Dataverse)",0,140
+PITEM_0758,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Platform Landscape,"Learn Mendix (Studio Pro, domain model, microflows, nanoflows)",0,141
+PITEM_0759,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Platform Landscape,"Learn OutSystems (Service Studio, entities, server actions)",0,142
+PITEM_0760,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Platform Landscape,Learn Appian and ServiceNow App Engine basics,0,143
+PITEM_0761,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Platform Landscape,"Compare platforms by use case, pricing, and ecosystem",0,144
+PITEM_0762,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Building Apps,"Model data (entities, attributes, associations)",0,145
+PITEM_0763,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Building Apps,Build UI pages and forms,0,146
+PITEM_0764,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Building Apps,"Build business logic (flows, actions, validations)",0,147
+PITEM_0765,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Building Apps,Build workflows and approvals,0,148
+PITEM_0766,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Building Apps,"Integrate via REST APIs, connectors, and OData",0,149
+PITEM_0767,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Building Apps,Manage roles and security in a low-code app,0,150
+PITEM_0768,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.2: Low-Code Platforms > Building Apps,Build one small app end to end on a free tier,0,151
+PITEM_0769,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.3: Low-Code Governance and Delivery > Center of Excellence,Learn the Center of Excellence (CoE) model and roles,0,152
+PITEM_0770,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.3: Low-Code Governance and Delivery > Center of Excellence,Learn the low-code factory / software factory delivery model,0,153
+PITEM_0771,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.3: Low-Code Governance and Delivery > Center of Excellence,"Define environment strategy (dev, test, prod)",0,154
+PITEM_0772,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.3: Low-Code Governance and Delivery > Center of Excellence,Learn application lifecycle management (ALM) and deployment pipelines for low-code,0,155
+PITEM_0773,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.3: Low-Code Governance and Delivery > Center of Excellence,Learn data loss prevention (DLP) policies and security reviews,0,156
+PITEM_0774,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.3: Low-Code Governance and Delivery > Center of Excellence,Learn reuse via component libraries and templates,0,157
+PITEM_0775,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.3: Low-Code Governance and Delivery > Center of Excellence,"Learn monitoring, support, and hypercare of low-code apps",0,158
+PITEM_0776,PLAN_0006,Phase 4: Low-Code Development > Topic Module 4.3: Low-Code Governance and Delivery > Center of Excellence,"Learn low-code KPIs: apps delivered, time to market, reuse rate, adoption",0,159
+PITEM_0777,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.1: Process Thinking > Foundations,"Define business process, activity, task, and process owner",0,160
+PITEM_0778,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.1: Process Thinking > Foundations,"Distinguish core, support, and management processes",0,161
+PITEM_0779,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.1: Process Thinking > Foundations,Learn process hierarchy levels (value chain to work instructions),0,162
+PITEM_0780,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.1: Process Thinking > Foundations,Learn the Business Process Management (BPM) lifecycle,0,163
+PITEM_0781,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.1: Process Thinking > Foundations,"Learn process KPIs: cycle time, throughput, error rate, cost per transaction",0,164
+PITEM_0782,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,"Learn BPMN 2.0 events (start, intermediate, end)",0,165
+PITEM_0783,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,Learn BPMN 2.0 activities and sub-processes,0,166
+PITEM_0784,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,"Learn BPMN 2.0 gateways (exclusive, parallel, inclusive, event-based)",0,167
+PITEM_0785,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,"Learn BPMN 2.0 pools, lanes, and message flows",0,168
+PITEM_0786,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,Learn flowcharts and swimlane diagrams,0,169
+PITEM_0787,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,Learn SIPOC diagrams,0,170
+PITEM_0788,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,Learn value stream mapping,0,171
+PITEM_0789,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,Learn EPC (event-driven process chains) basics,0,172
+PITEM_0790,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.2: Process Modeling > Modeling Notations,Model as-is and to-be processes,0,173
+PITEM_0791,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,Run a process assessment,0,174
+PITEM_0792,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,"Apply root cause analysis (5 Whys, Ishikawa diagram)",0,175
+PITEM_0793,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,Apply Pareto analysis,0,176
+PITEM_0794,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,Identify the 8 wastes of Lean (DOWNTIME),0,177
+PITEM_0795,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,Apply Lean and Six Sigma basics (DMAIC),0,178
+PITEM_0796,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,Apply PDCA cycles,0,179
+PITEM_0797,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,"Learn process mining basics (Celonis, event logs)",0,180
+PITEM_0798,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,"Identify automation candidates (RPA, workflow, low-code)",0,181
+PITEM_0799,PLAN_0006,Phase 5: Business Process Analysis > Topic Module 5.3: Process Analysis and Improvement > Analysis Techniques,Build a gap analysis between as-is and to-be,0,182
+PITEM_0800,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.1: Business Analysis Foundations > Frameworks,Learn the BABOK knowledge areas,0,183
+PITEM_0801,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.1: Business Analysis Foundations > Frameworks,"Learn the IREB CPRE Foundation core activities: elicit, document, validate, manage",0,184
+PITEM_0802,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.1: Business Analysis Foundations > Frameworks,"Learn requirement types: business, stakeholder, solution, transition",0,185
+PITEM_0803,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.1: Business Analysis Foundations > Frameworks,Distinguish functional and non-functional requirements,0,186
+PITEM_0804,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.1: Business Analysis Foundations > Frameworks,Learn quality attributes (ISO 25010),0,187
+PITEM_0805,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.1: Business Analysis Foundations > Frameworks,Learn constraints and assumptions,0,188
+PITEM_0806,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,"Apply interviews (structured, semi-structured, open)",0,189
+PITEM_0807,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Apply requirement workshops and facilitation,0,190
+PITEM_0808,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,"Apply prototyping (paper, wireframes, clickable)",0,191
+PITEM_0809,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Apply reverse engineering of existing systems,0,192
+PITEM_0810,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Apply brainstorming,0,193
+PITEM_0811,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Apply surveys and questionnaires,0,194
+PITEM_0812,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Apply document analysis,0,195
+PITEM_0813,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Apply interface analysis,0,196
+PITEM_0814,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Apply observation and job shadowing,0,197
+PITEM_0815,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Apply focus groups,0,198
+PITEM_0816,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.2: Elicitation Techniques > Techniques,Choose techniques by stakeholder and context,0,199
+PITEM_0817,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.3: Documentation and Modeling > Documenting Requirements,Write user stories (INVEST criteria),0,200
+PITEM_0818,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.3: Documentation and Modeling > Documenting Requirements,Write acceptance criteria (Given / When / Then),0,201
+PITEM_0819,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.3: Documentation and Modeling > Documenting Requirements,Write use cases and use case diagrams,0,202
+PITEM_0820,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.3: Documentation and Modeling > Documenting Requirements,"Learn UML activity, sequence, and class diagrams",0,203
+PITEM_0821,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.3: Documentation and Modeling > Documenting Requirements,Build context diagrams and data flow diagrams,0,204
+PITEM_0822,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.3: Documentation and Modeling > Documenting Requirements,Build domain and data models (ER diagrams),0,205
+PITEM_0823,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.3: Documentation and Modeling > Documenting Requirements,Write a Business Requirements Document (BRD) and a Software Requirements Specification (SRS),0,206
+PITEM_0824,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.4: Requirements Management > Managing Requirements,"Validate requirements with stakeholders (reviews, walkthroughs)",0,207
+PITEM_0825,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.4: Requirements Management > Managing Requirements,Build a traceability matrix,0,208
+PITEM_0826,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.4: Requirements Management > Managing Requirements,Manage requirement changes and versions,0,209
+PITEM_0827,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.4: Requirements Management > Managing Requirements,Prioritize requirements,0,210
+PITEM_0919,PLAN_0006,Phase 6: Requirements Engineering and Business Analysis > Topic Module 6.4: Requirements Management > Managing Requirements,Run stakeholder analysis (power / interest grid),0,211
+PITEM_0920,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.1: Innovation Foundations > Concepts,"Distinguish incremental, radical, and disruptive innovation",0,212
+PITEM_0921,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.1: Innovation Foundations > Concepts,Learn Christensen's disruptive innovation theory,0,213
+PITEM_0922,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.1: Innovation Foundations > Concepts,Learn the Three Horizons model,0,214
+PITEM_0923,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.1: Innovation Foundations > Concepts,Learn open innovation,0,215
+PITEM_0924,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.1: Innovation Foundations > Concepts,Learn the ISO 56000 family (innovation management systems),0,216
+PITEM_0973,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.2: Innovation Process > From Idea to Value,Learn idea management and innovation funnels,0,217
+PITEM_0974,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.2: Innovation Process > From Idea to Value,Learn the Stage-Gate model,0,218
+PITEM_0975,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.2: Innovation Process > From Idea to Value,Learn Design Thinking stages,0,219
+PITEM_0976,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.2: Innovation Process > From Idea to Value,"Learn Lean Startup: build, measure, learn and MVPs",0,220
+PITEM_0977,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.2: Innovation Process > From Idea to Value,Learn the Business Model Canvas and Value Proposition Canvas,0,221
+PITEM_0978,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.2: Innovation Process > From Idea to Value,Learn incubation and proof of concept (PoC) vs pilot vs MVP,0,222
+PITEM_0979,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.2: Innovation Process > From Idea to Value,Prioritize and fund innovation opportunities,0,223
+PITEM_0980,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.2: Innovation Process > From Idea to Value,"Measure innovation (pipeline, conversion, value)",0,224
+PITEM_0981,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.3: Emerging Technologies > Technology Scouting,Learn technology radar and Gartner Hype Cycle,0,225
+PITEM_0982,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.3: Emerging Technologies > Technology Scouting,"Learn emerging tech for business: AI agents, RPA, hyperautomation, IoT",0,226
+PITEM_0983,PLAN_0006,Phase 7: Innovation Management > Topic Module 7.3: Emerging Technologies > Technology Scouting,Assess technology readiness levels (TRL),0,227
+PITEM_0984,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.1: Marketing Foundations > Concepts,Learn the marketing mix (4Ps and 7Ps),0,228
+PITEM_0985,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.1: Marketing Foundations > Concepts,"Learn segmentation, targeting, and positioning (STP)",0,229
+PITEM_0986,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.1: Marketing Foundations > Concepts,Write a value proposition,0,230
+PITEM_0987,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.1: Marketing Foundations > Concepts,Learn personas and customer journey maps,0,231
+PITEM_0988,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.1: Marketing Foundations > Concepts,"Learn marketing funnels (AIDA, awareness to advocacy)",0,232
+PITEM_0989,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.2: Digital Channels > Channels and Tactics,Learn content marketing,0,233
+PITEM_0990,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.2: Digital Channels > Channels and Tactics,Learn email marketing and newsletters,0,234
+PITEM_0991,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.2: Digital Channels > Channels and Tactics,Learn social media marketing (including LinkedIn),0,235
+PITEM_0992,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.2: Digital Channels > Channels and Tactics,Learn SEO basics,0,236
+PITEM_0993,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.2: Digital Channels > Channels and Tactics,Learn SEM and paid ads basics,0,237
+PITEM_0994,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.2: Digital Channels > Channels and Tactics,"Learn webinars, events, and showcases",0,238
+PITEM_0995,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.2: Digital Channels > Channels and Tactics,"Learn internal marketing and communication for internal services (intranet, Teams, champions networks)",0,239
+PITEM_0996,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.3: Marketing Analytics > Measuring Results,"Learn marketing KPIs: reach, engagement, conversion, CAC, retention",0,240
+PITEM_0997,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.3: Marketing Analytics > Measuring Results,Learn web analytics basics (Google Analytics),0,241
+PITEM_0998,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.3: Marketing Analytics > Measuring Results,Learn A/B testing,0,242
+PITEM_0999,PLAN_0006,Phase 8: Digital Marketing > Topic Module 8.3: Marketing Analytics > Measuring Results,"Measure service adoption and satisfaction (NPS, CSAT)",0,243
+PITEM_1000,PLAN_0006,Phase 9: Business Administration > Topic Module 9.1: Organization and Strategy > Foundations,"Learn organizational structures (functional, divisional, matrix)",0,244
+PITEM_1001,PLAN_0006,Phase 9: Business Administration > Topic Module 9.1: Organization and Strategy > Foundations,"Learn strategy tools: SWOT, PESTEL, Porter's Five Forces",0,245
+PITEM_1002,PLAN_0006,Phase 9: Business Administration > Topic Module 9.1: Organization and Strategy > Foundations,Learn business models and value chains (Porter),0,246
+PITEM_1003,PLAN_0006,Phase 9: Business Administration > Topic Module 9.1: Organization and Strategy > Foundations,Learn OKRs,0,247
+PITEM_1004,PLAN_0006,Phase 9: Business Administration > Topic Module 9.1: Organization and Strategy > Foundations,Learn KPIs and the Balanced Scorecard,0,248
+PITEM_1005,PLAN_0006,Phase 9: Business Administration > Topic Module 9.1: Organization and Strategy > Foundations,Learn target setting and performance tracking,0,249
+PITEM_1006,PLAN_0006,Phase 9: Business Administration > Topic Module 9.2: Administrative Operations > Operations,"Learn procurement basics: RFI, RFP, RFQ, purchase orders",0,250
+PITEM_1007,PLAN_0006,Phase 9: Business Administration > Topic Module 9.2: Administrative Operations > Operations,Learn contract types and vendor management,0,251
+PITEM_1008,PLAN_0006,Phase 9: Business Administration > Topic Module 9.2: Administrative Operations > Operations,"Learn SLAs, OLAs, and underpinning contracts",0,252
+PITEM_1009,PLAN_0006,Phase 9: Business Administration > Topic Module 9.2: Administrative Operations > Operations,"Learn compliance, audits, and internal controls",0,253
+PITEM_1010,PLAN_0006,Phase 9: Business Administration > Topic Module 9.2: Administrative Operations > Operations,Learn data protection basics (LGPD / GDPR),0,254
+PITEM_1011,PLAN_0006,Phase 9: Business Administration > Topic Module 9.2: Administrative Operations > Operations,"Learn records, documentation, and meeting management",0,255
+PITEM_1012,PLAN_0006,Phase 9: Business Administration > Topic Module 9.2: Administrative Operations > Operations,Learn resource and headcount planning,0,256
+PITEM_1013,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > ITIL 4 Foundation,"Learn key concepts: service, value, outcome, cost, risk, utility, warranty",0,257
+PITEM_1014,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > ITIL 4 Foundation,Learn the four dimensions of service management,0,258
+PITEM_1015,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > ITIL 4 Foundation,Learn the Service Value System (SVS),0,259
+PITEM_1016,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > ITIL 4 Foundation,Learn the Service Value Chain activities,0,260
+PITEM_1017,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > ITIL 4 Foundation,Learn the seven guiding principles,0,261
+PITEM_1018,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > ITIL 4 Foundation,Learn the continual improvement model,0,262
+PITEM_1019,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > Key ITIL Practices,Learn Business Relationship Management,0,263
+PITEM_1020,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > Key ITIL Practices,Learn Service Catalogue Management,0,264
+PITEM_1021,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > Key ITIL Practices,"Learn Service Level Management (SLAs, SLOs, SLIs)",0,265
+PITEM_1022,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > Key ITIL Practices,Learn Portfolio Management (ITIL view),0,266
+PITEM_1023,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > Key ITIL Practices,"Learn Incident, Problem, and Change Enablement",0,267
+PITEM_1024,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > Key ITIL Practices,Learn Service Request Management,0,268
+PITEM_1025,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > Key ITIL Practices,Learn Relationship and Supplier Management,0,269
+PITEM_1026,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.1: ITIL 4 > Key ITIL Practices,Learn Service Desk practice,0,270
+PITEM_1027,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.2: Service Lifecycle in Practice > Delivery and Improvement,Design a service catalog entry,0,271
+PITEM_1028,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.2: Service Lifecycle in Practice > Delivery and Improvement,Define service levels and reporting,0,272
+PITEM_1029,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.2: Service Lifecycle in Practice > Delivery and Improvement,"Learn escalation management: levels, triggers, owners, communication",0,273
+PITEM_1030,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.2: Service Lifecycle in Practice > Delivery and Improvement,Learn customer satisfaction measurement for services,0,274
+PITEM_1031,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.2: Service Lifecycle in Practice > Delivery and Improvement,Learn continuous service improvement registers,0,275
+PITEM_1032,PLAN_0006,Phase 10: IT Service Management and Service Delivery > Topic Module 10.2: Service Lifecycle in Practice > Delivery and Improvement,Learn ServiceNow basics as an ITSM tool,0,276
+PITEM_1033,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.1: Agile Foundations > Values and Frameworks,Learn the Agile Manifesto values and principles,0,277
+PITEM_1034,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.1: Agile Foundations > Values and Frameworks,"Learn the Scrum Guide: roles, events, artifacts",0,278
+PITEM_1035,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.1: Agile Foundations > Values and Frameworks,"Learn Kanban: visualize, limit WIP, manage flow",0,279
+PITEM_1036,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.1: Agile Foundations > Values and Frameworks,Learn Scrumban and hybrid models,0,280
+PITEM_1037,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.1: Agile Foundations > Values and Frameworks,Learn Extreme Programming (XP) practices,0,281
+PITEM_1038,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.2: Agile Metrics and Planning > Metrics,Learn velocity and its limits,0,282
+PITEM_1039,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.2: Agile Metrics and Planning > Metrics,"Learn flow metrics: lead time, cycle time, throughput, WIP age",0,283
+PITEM_1040,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.2: Agile Metrics and Planning > Metrics,Learn burndown and burnup charts,0,284
+PITEM_1041,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.2: Agile Metrics and Planning > Metrics,Learn cumulative flow diagrams,0,285
+PITEM_1042,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.2: Agile Metrics and Planning > Metrics,Learn Monte Carlo forecasting,0,286
+PITEM_1043,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.2: Agile Metrics and Planning > Metrics,Learn release planning and roadmaps,0,287
+PITEM_1044,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.3: Scaling Agile > Scaling Frameworks,"Learn SAFe core concepts (ART, PI Planning)",0,288
+PITEM_1045,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.3: Scaling Agile > Scaling Frameworks,Learn LeSS basics,0,289
+PITEM_1046,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.3: Scaling Agile > Scaling Frameworks,Learn Scrum@Scale and Nexus basics,0,290
+PITEM_1047,PLAN_0006,Phase 11: Agile Delivery > Topic Module 11.3: Scaling Agile > Scaling Frameworks,Learn DevOps and CI/CD basics,0,291
+PITEM_1048,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.1: Consulting Fundamentals > Consulting Process,"Learn the consulting cycle: entry, contracting, diagnosis, recommendation, implementation, closure",0,292
+PITEM_1049,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.1: Consulting Fundamentals > Consulting Process,Learn hypothesis-driven problem solving,0,293
+PITEM_1050,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.1: Consulting Fundamentals > Consulting Process,Learn MECE and issue trees,0,294
+PITEM_1051,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.1: Consulting Fundamentals > Consulting Process,Learn the Pyramid Principle and SCQA,0,295
+PITEM_1052,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.1: Consulting Fundamentals > Consulting Process,Learn the Trusted Advisor equation,0,296
+PITEM_1053,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.1: Consulting Fundamentals > Consulting Process,Learn executive summaries and slide storylines,0,297
+PITEM_1054,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.2: Understanding Customer Business > Business Understanding,Map customer business models and value streams,0,298
+PITEM_1055,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.2: Understanding Customer Business > Business Understanding,Map stakeholders and their goals,0,299
+PITEM_1056,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.2: Understanding Customer Business > Business Understanding,Translate business needs into IT services,0,300
+PITEM_1057,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.2: Understanding Customer Business > Business Understanding,Learn Business-IT alignment models,0,301
+PITEM_1058,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.2: Understanding Customer Business > Business Understanding,Learn IT strategy and enterprise architecture basics (TOGAF),0,302
+PITEM_1059,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.3: Stakeholder and Relationship Management > Relationship Skills,Learn stakeholder engagement planning,0,303
+PITEM_1060,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.3: Stakeholder and Relationship Management > Relationship Skills,Learn expectation management,0,304
+PITEM_1061,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.3: Stakeholder and Relationship Management > Relationship Skills,"Learn negotiation (BATNA, interest-based negotiation)",0,305
+PITEM_1062,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.3: Stakeholder and Relationship Management > Relationship Skills,Learn conflict resolution (Thomas-Kilmann model),0,306
+PITEM_1063,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.3: Stakeholder and Relationship Management > Relationship Skills,Learn handling escalations and difficult conversations,0,307
+PITEM_1064,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.3: Stakeholder and Relationship Management > Relationship Skills,Learn facilitation of workshops and meetings,0,308
+PITEM_1065,PLAN_0006,Phase 12: IT Consulting and Customer Orientation > Topic Module 12.3: Stakeholder and Relationship Management > Relationship Skills,"Learn change management (ADKAR, Kotter 8 steps)",0,309

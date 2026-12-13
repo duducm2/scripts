@@ -1,6 +1,16 @@
 # Quick Recall
 
 <details open>
+<summary><strong>IT Business Consulting</strong> · 1 palace · 2 atoms</summary>
+
+**CapEx and OpEx Budget Spending Categories**
+
+<img src="../web/assets/beast-thumbs/bird_of_paradise.png" alt="bird of paradise" width="44" height="44" style="vertical-align:middle;height:44px;width:44px;" /> [B] bird of paradise [I use <img alt="[OpEx]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BOpEx%5D&color=9fd4ff" />(cash register) to <img alt="[pay]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpay%5D&color=ffd966" />(wallet)] [daily running <img alt="[costs]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bcosts%5D&color=ffd966" />(receipt)] [expensed <img alt="[immediately]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bimmediately%5D&color=ffd966" />(lightning bolt)] [on the <img alt="[income]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bincome%5D&color=ffd966" />(paycheck)] [<img alt="[statement]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bstatement%5D&color=ffd966" />(scroll).]
+<img src="../web/assets/beast-thumbs/arachne.png" alt="Arachne" width="44" height="44" style="vertical-align:middle;height:44px;width:44px;" /> [A] Arachne [I use <img alt="[CapEx]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BCapEx%5D&color=9fd4ff" />(vault) to <img alt="[buy]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bbuy%5D&color=ffd966" />(shopping cart)] [long-term <img alt="[assets]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bassets%5D&color=ffd966" />(gold bar)] [<img alt="[recorded]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Brecorded%5D&color=ffd966" />(ledger) on] [the <img alt="[balance]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bbalance%5D&color=ffd966" />(scale) sheet] [over <img alt="[years]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Byears%5D&color=ffd966" />(hourglass).]
+
+</details>
+
+<details open>
 <summary><strong>Data Analyst</strong> · 28 palaces · 90 atoms</summary>
 
 **OneLake, Workspace Task Flows, Fabric Lakehouse, and Direct Lake Semantic Models**

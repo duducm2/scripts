@@ -4,284 +4,668 @@
 
 ## 📃 Backlog
 
-- [ ] Self-assess against SFIA levels 4–5 for the 7 skills listed in job 36825
-
-## Phase 0: Interview Sprint (by 2026-12-14)
-
-### Decode the Job Opening
-
-#### Role Pillars and SFIA Mapping
-
-- [ ] Map each minimum qualification to its SFIA skill (BUDF, ADMN, DEMM, DGMK, INOV, PROF, PGMG)
-- [ ] Summarize the role in one sentence: Business Consultant running demand and delivery for the LowCode Factory with budget governance
-- [ ] List the three pillars: IT Business Consulting, Service/Demand Delivery, PMO and budget control
-
-**🔗 Resources:**
-
-- 📄 [SFIA 9: Skills by category](https://sfia-online.org/en/sfia-9/all-skills-a-z)
-
-#### STAR Stories and CV Reframing
-
-- [ ] Prepare one STAR story for Consulting (UX research with internal customers)
-- [ ] Prepare one STAR story for Demand and Delivery (UX Quality Gates inside CIP using AI and automation)
-- [ ] Prepare one STAR story for PMO and Governance (leading Americas to UX Maturity Level 4)
-- [ ] Prepare one STAR story on handling an escalation or conflicting stakeholder demands
-- [ ] Reframe SENAI tutoring as stakeholder enablement and training
-
-#### Low-Code Factory Vocabulary
-
-- [ ] Learn Center of Excellence (CoE), citizen developer, and fusion team definitions
-- [ ] Learn the factory lifecycle: intake, assessment, triage, build, release, hypercare
-- [ ] Prepare questions for the hiring manager: platform, funding model, demand volume, KPIs, team size
-
-**🔗 Resources:**
-
-- 🔗 [Microsoft Learn: Power Platform Center of Excellence](https://learn.microsoft.com/en-us/power-platform/guidance/coe/overview)
-- 🔍 [YouTube: Low-code Center of Excellence explained](https://www.youtube.com/results?search_query=low+code+center+of+excellence+explained)
+- [ ] Turn each finished topic module into a PALACE_PACK (Architect prompt) with study_id STUDY_ITBUSINESSCO
 
 ## Phase 1: IT Financial Management and Budgeting
 
-### Topic Module 1.1: Budget Fundamentals
+### Topic Module 1.1: Financial Foundations
 
-#### Budget Cycle and Cost Types
+#### Core Accounting Concepts
 
-- [ ] Distinguish CAPEX from OPEX in IT delivery
-- [ ] Master the budget cycle: plan, forecast, actuals, variance analysis
-- [ ] Understand fixed vs variable costs and capacity allocation across demands
-- [ ] Read a cost center report and explain a variance
+- [ ] Distinguish revenue, cost, expense, and profit
+- [ ] Read the structure of an income statement (P&L)
+- [ ] Read the structure of a balance sheet and a cash flow statement
+- [ ] Distinguish accrual accounting from cash accounting
+- [ ] Distinguish CAPEX (capital expenditure) from OPEX (operational expenditure)
+- [ ] Understand depreciation and amortization of IT assets and software
+- [ ] Understand when software development costs can be capitalized
+- [ ] Distinguish direct costs from indirect costs (overhead)
+- [ ] Distinguish fixed costs from variable costs
+- [ ] Understand cost centers, profit centers, and internal orders
+- [ ] Understand fiscal year, quarters, and closing periods
+
+**🔗 Resources:**
+
+- 🔍 [YouTube: Accounting basics for non-financial managers](https://www.youtube.com/results?search_query=accounting+basics+for+non+financial+managers)
+- 🔍 [YouTube: CAPEX vs OPEX explained](https://www.youtube.com/results?search_query=CAPEX+vs+OPEX+explained)
+
+### Topic Module 1.2: The Budgeting Process
+
+#### Budget Planning Methods
+
+- [ ] Understand the purpose of a budget: plan, control, and allocate resources
+- [ ] Learn top-down vs bottom-up budgeting
+- [ ] Learn incremental budgeting
+- [ ] Learn zero-based budgeting
+- [ ] Learn activity-based budgeting and activity-based costing (ABC)
+- [ ] Learn rolling forecasts vs static annual budgets
+- [ ] Learn Beyond Budgeting principles
+- [ ] Learn Lean / Agile budgeting (funding value streams instead of projects)
+
+#### Budget Cycle and Control
+
+- [ ] Master the budget cycle: plan, approve, execute, monitor, close
+- [ ] Build a forecast from run-rate and planned demand
+- [ ] Compare budget vs forecast vs actuals
+- [ ] Perform variance analysis (price, volume, and timing variances)
+- [ ] Explain a variance and propose corrective action
+- [ ] Understand accruals, commitments, and purchase orders in budget tracking
+- [ ] Allocate capacity (people, hours, licenses) across competing demands
+- [ ] Track budget consumption with a burn-rate chart
 
 **🔗 Resources:**
 
 - 📄 [SFIA 9: Budgeting and forecasting (BUDF)](https://sfia-online.org/en/sfia-9/skills/budgeting-and-forecasting)
-- 🔍 [YouTube: IT budgeting CAPEX vs OPEX](https://www.youtube.com/results?search_query=IT+budget+CAPEX+vs+OPEX+explained)
+- 🔍 [YouTube: Variance analysis explained](https://www.youtube.com/results?search_query=budget+variance+analysis+explained)
+- 🔍 [YouTube: Zero-based budgeting explained](https://www.youtube.com/results?search_query=zero+based+budgeting+explained)
 
-### Topic Module 1.2: Internal Service Financials
+### Topic Module 1.3: IT Financial Management
 
-#### Chargeback, Showback, and Unit Cost
+#### Costing IT Services
 
-- [ ] Distinguish chargeback from showback for an internal IT service
-- [ ] Define unit cost per app, per sprint, or per story point for the factory
-- [ ] Understand license cost drivers on low-code platforms (users, apps, capacity)
-- [ ] Learn FinOps principles: inform, optimize, operate
+- [ ] Understand IT Financial Management (ITFM) goals
+- [ ] Learn the Technology Business Management (TBM) taxonomy: cost pools, towers, solutions
+- [ ] Map IT costs to services and to business consumers
+- [ ] Calculate unit cost (per user, per app, per transaction, per sprint, per story point)
+- [ ] Distinguish chargeback from showback
+- [ ] Learn chargeback models: fixed fee, consumption-based, tiered, subscription
+- [ ] Understand software licensing models: per user, per app, capacity, enterprise agreement
+- [ ] Understand vendor and contractor cost types (time and materials vs fixed price)
+
+#### FinOps and Cloud Cost
+
+- [ ] Learn FinOps principles and personas
+- [ ] Learn the FinOps lifecycle: inform, optimize, operate
+- [ ] Understand reserved capacity, pay-as-you-go, and commitment discounts
+- [ ] Understand cost allocation by tagging
 
 **🔗 Resources:**
 
+- 📄 [TBM Council: TBM Taxonomy](https://www.tbmcouncil.org/learn-tbm/tbm-taxonomy/)
 - 📄 [FinOps Foundation: FinOps Framework](https://www.finops.org/framework/)
-- 📄 [TBM Council: Technology Business Management Taxonomy](https://www.tbmcouncil.org/learn-tbm/tbm-taxonomy/)
 
-### Topic Module 1.3: Business Cases and Cost Optimization
+### Topic Module 1.4: Investment Appraisal and Business Cases
 
-#### TCO, ROI, NPV, and Payback
+#### Financial Metrics
 
-- [ ] Calculate Total Cost of Ownership for a low-code app over 3 years
-- [ ] Calculate ROI, NPV, and payback period for a demand
-- [ ] Identify cost optimization levers: license tiers, component reuse, demand bundling, capacity planning
+- [ ] Calculate Total Cost of Ownership (TCO)
+- [ ] Calculate Return on Investment (ROI)
+- [ ] Understand the time value of money and discount rates
+- [ ] Calculate Net Present Value (NPV)
+- [ ] Calculate Internal Rate of Return (IRR)
+- [ ] Calculate payback period
+- [ ] Run a break-even analysis
+- [ ] Run a sensitivity analysis on key assumptions
+- [ ] Understand opportunity cost and sunk cost
+
+#### Writing a Business Case
+
+- [ ] Learn business case structure: problem, options, costs, benefits, risks, recommendation
+- [ ] Quantify tangible benefits (time saved, cost avoided, revenue)
+- [ ] Describe intangible benefits (quality, compliance, satisfaction)
+- [ ] Compare options including "do nothing"
+- [ ] Learn the Five Case Model (strategic, economic, commercial, financial, management)
 
 **🔗 Resources:**
 
-- 🔍 [YouTube: How to build an IT business case](https://www.youtube.com/results?search_query=how+to+build+an+IT+business+case+ROI+NPV)
+- 🔍 [YouTube: NPV and IRR explained](https://www.youtube.com/results?search_query=NPV+IRR+explained)
+- 🔍 [YouTube: How to write a business case](https://www.youtube.com/results?search_query=how+to+write+a+business+case)
 
-#### Phase 1 Milestone: Budget and Business Case
+### Topic Module 1.5: Cost Optimization
 
-- [ ] Build a one-page annual budget for a fictional LowCode Factory team
-- [ ] Write a business case (TCO, ROI, payback) for one fictional LowCode demand
-- [ ] Present both to a peer or mentor for feedback
+#### Optimization Levers
 
-## Phase 2: Demand Management and Service Delivery
+- [ ] Identify cost drivers in IT delivery
+- [ ] Apply license optimization (right-sizing tiers, removing unused seats)
+- [ ] Apply reuse of components and templates to lower delivery cost
+- [ ] Apply demand shaping and bundling to reduce waste
+- [ ] Apply automation to lower run costs
+- [ ] Balance cost reduction against value and risk
+- [ ] Track savings and cost avoidance as KPIs
 
-### Topic Module 2.1: Demand Management Practice
+## Phase 2: Demand Management
 
-#### Intake and Prioritization Funnel
+### Topic Module 2.1: Demand Management Fundamentals
 
-- [ ] Understand demand management goals: balance business demand with delivery capacity
-- [ ] Design an intake funnel: idea, assessment, prioritization, capacity commitment
-- [ ] Apply WSJF and RICE to rank incoming demands
-- [ ] Forecast demand volume and capacity per quarter
+#### Concepts
+
+- [ ] Define demand management and its goal: balance business demand with delivery capacity
+- [ ] Distinguish strategic demand, tactical demand, and operational demand
+- [ ] Understand patterns of business activity (PBA) and user profiles
+- [ ] Distinguish demand management from capacity management
+- [ ] Understand the link between demand management and portfolio management
+- [ ] Learn the role of the Business Relationship Manager in demand
 
 **🔗 Resources:**
 
 - 📄 [SFIA 9: Demand management (DEMM)](https://sfia-online.org/en/sfia-9/skills/demand-management)
+
+### Topic Module 2.2: Demand Intake and Assessment
+
+#### Intake Process
+
+- [ ] Design a demand intake channel (form, portal, ticket)
+- [ ] Define minimum information for a demand request
+- [ ] Classify demands: new service, change, enhancement, defect, idea
+- [ ] Run a first-level feasibility assessment
+- [ ] Estimate size and effort roughly (T-shirt sizing, ROM estimates)
+- [ ] Define go / no-go / park decisions
+- [ ] Track demand status through a pipeline
+
+### Topic Module 2.3: Prioritization Techniques
+
+#### Prioritization Frameworks
+
+- [ ] Apply MoSCoW prioritization
+- [ ] Apply Weighted Shortest Job First (WSJF) and Cost of Delay
+- [ ] Apply RICE scoring (Reach, Impact, Confidence, Effort)
+- [ ] Apply the Value vs Effort matrix
+- [ ] Apply the Eisenhower matrix
+- [ ] Apply the Kano model
+- [ ] Apply weighted scoring models with business criteria
+- [ ] Understand the impact of strategic alignment on prioritization
+
+**🔗 Resources:**
+
 - 🔗 [SAFe: Weighted Shortest Job First](https://framework.scaledagile.com/wsjf)
+- 📝 [Intercom: RICE Prioritization](https://www.intercom.com/blog/rice-simple-prioritization-for-product-managers/)
 
-### Topic Module 2.2: ITIL 4 for Service Delivery
+### Topic Module 2.4: Demand Forecasting and Capacity
 
-#### Key ITIL 4 Practices
+#### Forecasting
 
-- [ ] Learn ITIL 4 Service Value System and Service Value Chain
-- [ ] Study Business Relationship Management practice
-- [ ] Study Service Catalogue Management and Service Level Management (SLAs)
-- [ ] Study the ITIL Continuous Improvement model and link it to CIP experience
-- [ ] Define an escalation path and escalation handling routine
+- [ ] Forecast demand from historical data and trends
+- [ ] Calculate team capacity (people × availability × focus factor)
+- [ ] Balance demand vs capacity and make trade-offs visible
+- [ ] Manage a demand backlog and its aging
+- [ ] Report demand KPIs: intake volume, lead time, approval rate, backlog size
+
+## Phase 3: Portfolio, Program, and Project Management
+
+### Topic Module 3.1: Project Management Foundations
+
+#### Core Concepts
+
+- [ ] Define project, program, portfolio, and operations
+- [ ] Learn the project lifecycle: initiating, planning, executing, monitoring, closing
+- [ ] Learn the triple constraint (scope, time, cost) and quality
+- [ ] Distinguish predictive, adaptive, and hybrid approaches
+- [ ] Learn the PMBOK 7 principles and performance domains
+- [ ] Learn PRINCE2 principles, themes, and processes
+
+#### Planning Tools
+
+- [ ] Write a project charter
+- [ ] Build a Work Breakdown Structure (WBS)
+- [ ] Build a schedule with dependencies and a Gantt chart
+- [ ] Find the critical path
+- [ ] Learn estimation techniques: analogous, parametric, three-point, planning poker
+- [ ] Build a RACI matrix
+- [ ] Build a communication plan
+
+#### Monitoring and Control
+
+- [ ] Manage risks: identify, assess (probability × impact), respond, monitor
+- [ ] Maintain a RAID log (Risks, Assumptions, Issues, Dependencies)
+- [ ] Manage change requests and change control
+- [ ] Apply Earned Value Management (PV, EV, AC, CPI, SPI)
+- [ ] Write status reports with RAG indicators
+- [ ] Run lessons learned and project closure
 
 **🔗 Resources:**
 
-- 🔗 [PeopleCert/AXELOS: ITIL 4 Foundation](https://www.axelos.com/certifications/itil-service-management/itil-4-foundation)
-- 🔍 [YouTube: ITIL 4 Foundation full course](https://www.youtube.com/results?search_query=ITIL+4+Foundation+full+course)
+- 📄 [PMI: PMBOK Guide](https://www.pmi.org/standards/pmbok)
+- 🔗 [AXELOS: PRINCE2](https://www.axelos.com/certifications/propath/prince2-project-management)
+- 🔍 [YouTube: Earned value management explained](https://www.youtube.com/results?search_query=earned+value+management+explained)
 
-#### Phase 2 Milestone: Factory Service Design
+### Topic Module 3.2: Program Management
 
-- [ ] Draft an intake form and triage criteria for a LowCode Factory
-- [ ] Draft a service catalog entry with SLA targets
-- [ ] Draft an escalation matrix (levels, owners, response times)
+#### Program Concepts
 
-## Phase 3: Portfolio, Program, and PMO
-
-### Topic Module 3.1: PMO Fundamentals
-
-#### PMO Types and PPM Support
-
-- [ ] Distinguish supportive, controlling, and directive PMOs
-- [ ] Understand Project, Program, and Portfolio Management (PPM) support activities
-- [ ] Learn standard PMO artifacts: status reports, RAID logs, dashboards
-
-**🔗 Resources:**
-
-- 📄 [SFIA 9: Portfolio, programme and project support (PROF)](https://sfia-online.org/en/sfia-9/skills/portfolio-programme-and-project-support)
-- 📄 [PMI: What is a PMO](https://www.pmi.org/learning/library/pmo-project-management-office-types-6213)
-
-### Topic Module 3.2: Portfolio and Program Governance
-
-#### Governance and Benefits
-
-- [ ] Apply stage gates and portfolio review boards
-- [ ] Track benefits realization after delivery
-- [ ] Manage program dependencies and roadmaps
-- [ ] Learn SAFe Lean Portfolio Management: Lean budgets, guardrails, portfolio Kanban
+- [ ] Define program management and its difference from project management
+- [ ] Learn program lifecycle phases
+- [ ] Manage interdependencies between projects
+- [ ] Build an integrated program roadmap
+- [ ] Learn benefits management: identify, plan, realize, sustain
+- [ ] Build a benefits map and benefits register
+- [ ] Learn program governance boards and roles
+- [ ] Learn Managing Successful Programmes (MSP) basics
 
 **🔗 Resources:**
 
 - 📄 [SFIA 9: Programme management (PGMG)](https://sfia-online.org/en/sfia-9/skills/programme-management)
-- 📄 [PMI: The Standard for Portfolio Management](https://www.pmi.org/standards/portfolio)
-- 🔗 [SAFe: Lean Portfolio Management](https://framework.scaledagile.com/lean-portfolio-management)
+- 📄 [PMI: The Standard for Program Management](https://www.pmi.org/standards/program)
 
-#### Phase 3 Milestone: Portfolio Dashboard
+### Topic Module 3.3: Portfolio Management
 
-- [ ] Build a Power BI portfolio dashboard (demands, status, budget vs actuals, capacity)
-- [ ] Present the dashboard as if in a portfolio review
+#### Portfolio Concepts
 
-## Phase 4: Low-Code Platforms and the Factory Model
+- [ ] Define portfolio management and its link to strategy
+- [ ] Learn portfolio processes: identify, categorize, evaluate, select, prioritize, balance, authorize
+- [ ] Balance a portfolio by risk, value, and strategic category
+- [ ] Run portfolio reviews and stage gates
+- [ ] Track portfolio KPIs and health
+- [ ] Learn Application Portfolio Management (APM) and the TIME model (Tolerate, Invest, Migrate, Eliminate)
 
-### Topic Module 4.1: Low-Code Landscape
+#### Lean Portfolio Management
 
-#### Platforms and Fit Assessment
-
-- [ ] Compare Mendix, OutSystems, and Power Platform strengths and limits
-- [ ] Define fit and no-fit criteria for low-code vs custom development
-- [ ] Understand integration patterns (REST APIs, connectors, data sources)
+- [ ] Learn SAFe Lean Portfolio Management
+- [ ] Learn Lean budgets and guardrails
+- [ ] Learn portfolio Kanban and epic hypothesis statements
+- [ ] Learn participatory budgeting
 
 **🔗 Resources:**
 
-- 🔗 [Mendix Academy: Rapid Developer path](https://academy.mendix.com/link/paths/31/Become-a-Rapid-Developer)
-- 🔗 [OutSystems: Guides](https://success.outsystems.com/documentation/)
+- 📄 [PMI: The Standard for Portfolio Management](https://www.pmi.org/standards/portfolio)
+- 🔗 [SAFe: Lean Portfolio Management](https://framework.scaledagile.com/lean-portfolio-management)
+
+### Topic Module 3.4: The PMO
+
+#### PMO Functions
+
+- [ ] Distinguish supportive, controlling, and directive PMOs
+- [ ] Distinguish project, program, portfolio, and enterprise PMOs
+- [ ] Learn PMO services: standards, templates, tools, training, reporting
+- [ ] Learn PMO governance and process compliance
+- [ ] Build PMO dashboards and portfolio reports
+- [ ] Learn PPM tools (Jira Align, Planview, MS Project, ServiceNow SPM)
+- [ ] Learn resource management across projects
+- [ ] Measure PMO value and maturity (P3M3)
+
+**🔗 Resources:**
+
+- 📄 [SFIA 9: Portfolio, programme and project support (PROF)](https://sfia-online.org/en/sfia-9/skills/portfolio-programme-and-project-support)
+- 🔍 [YouTube: Types of PMO explained](https://www.youtube.com/results?search_query=types+of+PMO+explained)
+
+## Phase 4: Low-Code Development
+
+### Topic Module 4.1: Low-Code Fundamentals
+
+#### Concepts
+
+- [ ] Define low-code and no-code and their differences
+- [ ] Learn the history: 4GL, RAD, model-driven development
+- [ ] Understand visual modeling, drag-and-drop UI, and generated code
+- [ ] Understand benefits: speed, cost, accessibility
+- [ ] Understand limits: vendor lock-in, scalability, complex logic, licensing cost
+- [ ] Define fit / no-fit criteria for low-code vs custom code
+- [ ] Learn citizen developers vs professional developers vs fusion teams
+
+### Topic Module 4.2: Low-Code Platforms
+
+#### Platform Landscape
+
+- [ ] Learn Microsoft Power Platform (Power Apps, Power Automate, Power BI, Copilot Studio, Dataverse)
+- [ ] Learn Mendix (Studio Pro, domain model, microflows, nanoflows)
+- [ ] Learn OutSystems (Service Studio, entities, server actions)
+- [ ] Learn Appian and ServiceNow App Engine basics
+- [ ] Compare platforms by use case, pricing, and ecosystem
+
+#### Building Apps
+
+- [ ] Model data (entities, attributes, associations)
+- [ ] Build UI pages and forms
+- [ ] Build business logic (flows, actions, validations)
+- [ ] Build workflows and approvals
+- [ ] Integrate via REST APIs, connectors, and OData
+- [ ] Manage roles and security in a low-code app
+- [ ] Build one small app end to end on a free tier
+
+**🔗 Resources:**
+
 - 🔗 [Microsoft Learn: Power Apps](https://learn.microsoft.com/en-us/power-apps/)
+- 🔗 [Mendix Academy: Rapid Developer](https://academy.mendix.com/link/paths/31/Become-a-Rapid-Developer)
+- 🔗 [OutSystems: Training](https://www.outsystems.com/training/)
 
-### Topic Module 4.2: Low-Code Governance
+### Topic Module 4.3: Low-Code Governance and Delivery
 
-#### CoE, Environments, and ALM
+#### Center of Excellence
 
-- [ ] Learn Center of Excellence governance and roles
-- [ ] Understand environment strategy (dev, test, prod) and application lifecycle management
-- [ ] Understand citizen developer guardrails and security reviews
+- [ ] Learn the Center of Excellence (CoE) model and roles
+- [ ] Learn the low-code factory / software factory delivery model
+- [ ] Define environment strategy (dev, test, prod)
+- [ ] Learn application lifecycle management (ALM) and deployment pipelines for low-code
+- [ ] Learn data loss prevention (DLP) policies and security reviews
+- [ ] Learn reuse via component libraries and templates
+- [ ] Learn monitoring, support, and hypercare of low-code apps
+- [ ] Learn low-code KPIs: apps delivered, time to market, reuse rate, adoption
 
 **🔗 Resources:**
 
 - 🔗 [Microsoft Learn: Power Platform CoE Starter Kit](https://learn.microsoft.com/en-us/power-platform/guidance/coe/starter-kit)
+- 🔗 [Microsoft Learn: Power Platform adoption best practices](https://learn.microsoft.com/en-us/power-platform/guidance/adoption/methodology)
 
-#### Phase 4 Milestone: Hands-On App
+## Phase 5: Business Process Analysis
 
-- [ ] Build one small app on a free tier of the factory's platform
-- [ ] Document the fit assessment and estimated effort for that app
+### Topic Module 5.1: Process Thinking
 
-## Phase 5: Process Analysis and Requirements Engineering
+#### Foundations
 
-### Topic Module 5.1: Process Analysis
+- [ ] Define business process, activity, task, and process owner
+- [ ] Distinguish core, support, and management processes
+- [ ] Learn process hierarchy levels (value chain to work instructions)
+- [ ] Learn the Business Process Management (BPM) lifecycle
+- [ ] Learn process KPIs: cycle time, throughput, error rate, cost per transaction
 
-#### BPMN and Process Mapping
+### Topic Module 5.2: Process Modeling
 
-- [ ] Learn BPMN 2.0 essentials: events, tasks, gateways, pools, lanes
-- [ ] Apply SIPOC to scope a process
-- [ ] Apply value stream mapping to find waste and bottlenecks
-- [ ] Run a process assessment for a demand before proposing a solution
+#### Modeling Notations
+
+- [ ] Learn BPMN 2.0 events (start, intermediate, end)
+- [ ] Learn BPMN 2.0 activities and sub-processes
+- [ ] Learn BPMN 2.0 gateways (exclusive, parallel, inclusive, event-based)
+- [ ] Learn BPMN 2.0 pools, lanes, and message flows
+- [ ] Learn flowcharts and swimlane diagrams
+- [ ] Learn SIPOC diagrams
+- [ ] Learn value stream mapping
+- [ ] Learn EPC (event-driven process chains) basics
+- [ ] Model as-is and to-be processes
 
 **🔗 Resources:**
 
 - 🔗 [Camunda: BPMN Tutorial](https://camunda.com/bpmn/)
 - 📄 [OMG: BPMN 2.0 Specification](https://www.omg.org/spec/BPMN/2.0/)
 
-### Topic Module 5.2: Requirements Engineering
+### Topic Module 5.3: Process Analysis and Improvement
 
-#### Formal Elicitation and Documentation
+#### Analysis Techniques
 
-- [ ] Study IREB CPRE Foundation syllabus essentials
-- [ ] Study BABOK knowledge areas
-- [ ] Practice the job's techniques: interview, prototyping, workshop, reverse engineering, brainstorming, survey, document analysis, interface analysis
-- [ ] Write user stories with acceptance criteria and non-functional requirements
+- [ ] Run a process assessment
+- [ ] Apply root cause analysis (5 Whys, Ishikawa diagram)
+- [ ] Apply Pareto analysis
+- [ ] Identify the 8 wastes of Lean (DOWNTIME)
+- [ ] Apply Lean and Six Sigma basics (DMAIC)
+- [ ] Apply PDCA cycles
+- [ ] Learn process mining basics (Celonis, event logs)
+- [ ] Identify automation candidates (RPA, workflow, low-code)
+- [ ] Build a gap analysis between as-is and to-be
 
 **🔗 Resources:**
 
-- 📄 [IREB: CPRE Foundation Level](https://cpre.ireb.org/en/downloads-and-resources/downloads)
+- 🔍 [YouTube: Process mining explained](https://www.youtube.com/results?search_query=process+mining+explained)
+- 🔍 [YouTube: Lean Six Sigma DMAIC explained](https://www.youtube.com/results?search_query=lean+six+sigma+DMAIC+explained)
+
+## Phase 6: Requirements Engineering and Business Analysis
+
+### Topic Module 6.1: Business Analysis Foundations
+
+#### Frameworks
+
+- [ ] Learn the BABOK knowledge areas
+- [ ] Learn the IREB CPRE Foundation core activities: elicit, document, validate, manage
+- [ ] Learn requirement types: business, stakeholder, solution, transition
+- [ ] Distinguish functional and non-functional requirements
+- [ ] Learn quality attributes (ISO 25010)
+- [ ] Learn constraints and assumptions
+
+**🔗 Resources:**
+
 - 📄 [IIBA: BABOK Guide](https://www.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/)
+- 📄 [IREB: CPRE Foundation Level](https://cpre.ireb.org/en/downloads-and-resources/downloads)
 
-## Phase 6: Innovation, Internal Marketing, and Business Administration
+### Topic Module 6.2: Elicitation Techniques
 
-### Topic Module 6.1: Innovation Management
+#### Techniques
 
-#### Innovation Funnel
+- [ ] Apply interviews (structured, semi-structured, open)
+- [ ] Apply requirement workshops and facilitation
+- [ ] Apply prototyping (paper, wireframes, clickable)
+- [ ] Apply reverse engineering of existing systems
+- [ ] Apply brainstorming
+- [ ] Apply surveys and questionnaires
+- [ ] Apply document analysis
+- [ ] Apply interface analysis
+- [ ] Apply observation and job shadowing
+- [ ] Apply focus groups
+- [ ] Choose techniques by stakeholder and context
 
-- [ ] Learn Stage-Gate and innovation funnel models
-- [ ] Learn ISO 56002 innovation management basics
-- [ ] Prioritize innovation opportunities from digital technologies (AI, automation, low-code)
+### Topic Module 6.3: Documentation and Modeling
+
+#### Documenting Requirements
+
+- [ ] Write user stories (INVEST criteria)
+- [ ] Write acceptance criteria (Given / When / Then)
+- [ ] Write use cases and use case diagrams
+- [ ] Learn UML activity, sequence, and class diagrams
+- [ ] Build context diagrams and data flow diagrams
+- [ ] Build domain and data models (ER diagrams)
+- [ ] Write a Business Requirements Document (BRD) and a Software Requirements Specification (SRS)
+
+### Topic Module 6.4: Requirements Management
+
+#### Managing Requirements
+
+- [ ] Validate requirements with stakeholders (reviews, walkthroughs)
+- [ ] Build a traceability matrix
+- [ ] Manage requirement changes and versions
+- [ ] Prioritize requirements
+- [ ] Run stakeholder analysis (power / interest grid)
+
+## Phase 7: Innovation Management
+
+### Topic Module 7.1: Innovation Foundations
+
+#### Concepts
+
+- [ ] Distinguish incremental, radical, and disruptive innovation
+- [ ] Learn Christensen's disruptive innovation theory
+- [ ] Learn the Three Horizons model
+- [ ] Learn open innovation
+- [ ] Learn the ISO 56000 family (innovation management systems)
+
+### Topic Module 7.2: Innovation Process
+
+#### From Idea to Value
+
+- [ ] Learn idea management and innovation funnels
+- [ ] Learn the Stage-Gate model
+- [ ] Learn Design Thinking stages
+- [ ] Learn Lean Startup: build, measure, learn and MVPs
+- [ ] Learn the Business Model Canvas and Value Proposition Canvas
+- [ ] Learn incubation and proof of concept (PoC) vs pilot vs MVP
+- [ ] Prioritize and fund innovation opportunities
+- [ ] Measure innovation (pipeline, conversion, value)
+
+### Topic Module 7.3: Emerging Technologies
+
+#### Technology Scouting
+
+- [ ] Learn technology radar and Gartner Hype Cycle
+- [ ] Learn emerging tech for business: AI agents, RPA, hyperautomation, IoT
+- [ ] Assess technology readiness levels (TRL)
 
 **🔗 Resources:**
 
 - 📄 [SFIA 9: Innovation management (INOV)](https://sfia-online.org/en/sfia-9/skills/innovation-management)
+- 🔗 [Strategyzer: Business Model Canvas](https://www.strategyzer.com/library/the-business-model-canvas)
 
-### Topic Module 6.2: Internal Digital Marketing
+## Phase 8: Digital Marketing
 
-#### Promoting an Internal Service
+### Topic Module 8.1: Marketing Foundations
 
-- [ ] Define positioning and value proposition for the LowCode Factory
-- [ ] Plan internal channels: intranet, Teams, newsletters, showcases
-- [ ] Track adoption metrics: requests, active apps, satisfaction
+#### Concepts
+
+- [ ] Learn the marketing mix (4Ps and 7Ps)
+- [ ] Learn segmentation, targeting, and positioning (STP)
+- [ ] Write a value proposition
+- [ ] Learn personas and customer journey maps
+- [ ] Learn marketing funnels (AIDA, awareness to advocacy)
+
+### Topic Module 8.2: Digital Channels
+
+#### Channels and Tactics
+
+- [ ] Learn content marketing
+- [ ] Learn email marketing and newsletters
+- [ ] Learn social media marketing (including LinkedIn)
+- [ ] Learn SEO basics
+- [ ] Learn SEM and paid ads basics
+- [ ] Learn webinars, events, and showcases
+- [ ] Learn internal marketing and communication for internal services (intranet, Teams, champions networks)
+
+### Topic Module 8.3: Marketing Analytics
+
+#### Measuring Results
+
+- [ ] Learn marketing KPIs: reach, engagement, conversion, CAC, retention
+- [ ] Learn web analytics basics (Google Analytics)
+- [ ] Learn A/B testing
+- [ ] Measure service adoption and satisfaction (NPS, CSAT)
 
 **🔗 Resources:**
 
 - 📄 [SFIA 9: Digital marketing (DGMK)](https://sfia-online.org/en/sfia-9/skills/digital-marketing)
+- 🔗 [Google Skillshop: Google Analytics](https://skillshop.withgoogle.com/)
+- 🔗 [Google: Digital Marketing and E-commerce Certificate](https://grow.google/certificates/digital-marketing-ecommerce/)
 
-### Topic Module 6.3: Business Administration
+## Phase 9: Business Administration
 
-#### Admin Foundations
+### Topic Module 9.1: Organization and Strategy
 
-- [ ] Learn organizational KPIs and target achievement tracking
-- [ ] Learn vendor and contract basics for IT services
-- [ ] Understand the Bosch BD service model and internal customers
+#### Foundations
+
+- [ ] Learn organizational structures (functional, divisional, matrix)
+- [ ] Learn strategy tools: SWOT, PESTEL, Porter's Five Forces
+- [ ] Learn business models and value chains (Porter)
+- [ ] Learn OKRs
+- [ ] Learn KPIs and the Balanced Scorecard
+- [ ] Learn target setting and performance tracking
+
+### Topic Module 9.2: Administrative Operations
+
+#### Operations
+
+- [ ] Learn procurement basics: RFI, RFP, RFQ, purchase orders
+- [ ] Learn contract types and vendor management
+- [ ] Learn SLAs, OLAs, and underpinning contracts
+- [ ] Learn compliance, audits, and internal controls
+- [ ] Learn data protection basics (LGPD / GDPR)
+- [ ] Learn records, documentation, and meeting management
+- [ ] Learn resource and headcount planning
 
 **🔗 Resources:**
 
 - 📄 [SFIA 9: Business administration (ADMN)](https://sfia-online.org/en/sfia-9/skills/business-administration)
+- 🔍 [YouTube: Porter Five Forces explained](https://www.youtube.com/results?search_query=porter+five+forces+explained)
 
-## Phase 7: Consulting Excellence
+## Phase 10: IT Service Management and Service Delivery
 
-### Topic Module 7.1: Trusted Advisor Skills
+### Topic Module 10.1: ITIL 4
 
-#### Advisory Communication
+#### ITIL 4 Foundation
 
-- [ ] Learn the Trusted Advisor equation (credibility, reliability, intimacy, self-orientation)
-- [ ] Apply the Pyramid Principle and SCQA to status and escalation messages
-- [ ] Practice escalation conversations with clear options and recommendations
+- [ ] Learn key concepts: service, value, outcome, cost, risk, utility, warranty
+- [ ] Learn the four dimensions of service management
+- [ ] Learn the Service Value System (SVS)
+- [ ] Learn the Service Value Chain activities
+- [ ] Learn the seven guiding principles
+- [ ] Learn the continual improvement model
+
+#### Key ITIL Practices
+
+- [ ] Learn Business Relationship Management
+- [ ] Learn Service Catalogue Management
+- [ ] Learn Service Level Management (SLAs, SLOs, SLIs)
+- [ ] Learn Portfolio Management (ITIL view)
+- [ ] Learn Incident, Problem, and Change Enablement
+- [ ] Learn Service Request Management
+- [ ] Learn Relationship and Supplier Management
+- [ ] Learn Service Desk practice
+
+**🔗 Resources:**
+
+- 🔗 [PeopleCert/AXELOS: ITIL 4 Foundation](https://www.axelos.com/certifications/itil-service-management/itil-4-foundation)
+- 🔍 [YouTube: ITIL 4 Foundation full course](https://www.youtube.com/results?search_query=ITIL+4+Foundation+full+course)
+
+### Topic Module 10.2: Service Lifecycle in Practice
+
+#### Delivery and Improvement
+
+- [ ] Design a service catalog entry
+- [ ] Define service levels and reporting
+- [ ] Learn escalation management: levels, triggers, owners, communication
+- [ ] Learn customer satisfaction measurement for services
+- [ ] Learn continuous service improvement registers
+- [ ] Learn ServiceNow basics as an ITSM tool
+
+## Phase 11: Agile Delivery
+
+### Topic Module 11.1: Agile Foundations
+
+#### Values and Frameworks
+
+- [ ] Learn the Agile Manifesto values and principles
+- [ ] Learn the Scrum Guide: roles, events, artifacts
+- [ ] Learn Kanban: visualize, limit WIP, manage flow
+- [ ] Learn Scrumban and hybrid models
+- [ ] Learn Extreme Programming (XP) practices
+
+**🔗 Resources:**
+
+- 📄 [Scrum Guide](https://scrumguides.org/scrum-guide.html)
+- 🔗 [Kanban University: Kanban Guide](https://kanban.university/kanban-guide/)
+
+### Topic Module 11.2: Agile Metrics and Planning
+
+#### Metrics
+
+- [ ] Learn velocity and its limits
+- [ ] Learn flow metrics: lead time, cycle time, throughput, WIP age
+- [ ] Learn burndown and burnup charts
+- [ ] Learn cumulative flow diagrams
+- [ ] Learn Monte Carlo forecasting
+- [ ] Learn release planning and roadmaps
+
+### Topic Module 11.3: Scaling Agile
+
+#### Scaling Frameworks
+
+- [ ] Learn SAFe core concepts (ART, PI Planning)
+- [ ] Learn LeSS basics
+- [ ] Learn Scrum@Scale and Nexus basics
+- [ ] Learn DevOps and CI/CD basics
+
+**🔗 Resources:**
+
+- 🔗 [SAFe: Framework overview](https://framework.scaledagile.com/)
+
+## Phase 12: IT Consulting and Customer Orientation
+
+### Topic Module 12.1: Consulting Fundamentals
+
+#### Consulting Process
+
+- [ ] Learn the consulting cycle: entry, contracting, diagnosis, recommendation, implementation, closure
+- [ ] Learn hypothesis-driven problem solving
+- [ ] Learn MECE and issue trees
+- [ ] Learn the Pyramid Principle and SCQA
+- [ ] Learn the Trusted Advisor equation
+- [ ] Learn executive summaries and slide storylines
+
+### Topic Module 12.2: Understanding Customer Business
+
+#### Business Understanding
+
+- [ ] Map customer business models and value streams
+- [ ] Map stakeholders and their goals
+- [ ] Translate business needs into IT services
+- [ ] Learn Business-IT alignment models
+- [ ] Learn IT strategy and enterprise architecture basics (TOGAF)
+
+### Topic Module 12.3: Stakeholder and Relationship Management
+
+#### Relationship Skills
+
+- [ ] Learn stakeholder engagement planning
+- [ ] Learn expectation management
+- [ ] Learn negotiation (BATNA, interest-based negotiation)
+- [ ] Learn conflict resolution (Thomas-Kilmann model)
+- [ ] Learn handling escalations and difficult conversations
+- [ ] Learn facilitation of workshops and meetings
+- [ ] Learn change management (ADKAR, Kotter 8 steps)
 
 **🔗 Resources:**
 
 - 📖 [The Trusted Advisor (Maister, Green, Galford)](https://trustedadvisor.com/books/the-trusted-advisor)
-- 🔍 [YouTube: Pyramid Principle Barbara Minto](https://www.youtube.com/results?search_query=Barbara+Minto+Pyramid+Principle)
-
-### Topic Module 7.2: Agile Delivery Support
-
-#### Flow Metrics and Reporting
-
-- [ ] Use Kanban flow metrics (lead time, throughput, WIP) for factory reporting
-- [ ] Support Scrum events for delivery teams without owning the backlog
-
-**🔗 Resources:**
-
-- 🔗 [Kanban University: Kanban Guide](https://kanban.university/kanban-guide/)
+- 🔍 [YouTube: Barbara Minto Pyramid Principle](https://www.youtube.com/results?search_query=Barbara+Minto+Pyramid+Principle)
+- 🔗 [Prosci: ADKAR Model](https://www.prosci.com/methodology/adkar)
