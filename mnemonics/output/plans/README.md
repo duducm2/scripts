@@ -6,6 +6,7 @@ Synced from `plans.csv` / `plan_items.csv` for mobile access.
 | --- | --- |
 | Ai | [AI.md](AI.md) |
 | Data Analyst | [data-analyst.md](data-analyst.md) |
+| IT Business Consulting | [it-business-consulting.md](it-business-consulting.md) |
 | English | [english.md](english.md) |
 | German | [german.md](german.md) |
 | Piano | [piano.md](piano.md) |
