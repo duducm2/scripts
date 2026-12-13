@@ -1,19 +1,18 @@
-﻿{"session":"20261212234523","seq":1,"t":379567140,"step":"machine","data":{"computer":"EDUARDO","log":"C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts\\assets\\data\\maps_capture_debug_personal.txt","scriptDir":"C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts","user":"eduev","work":"no"}}
-{"session":"20261212234523","seq":2,"t":379567140,"step":"enter","data":{"desktop":"C:\\Users\\eduev\\OneDrive\\Desktop","dpi":"144","title":"2240 Av. Santa Isabel - Google Maps - Google Chrome"}}
-{"session":"20261212234523","seq":3,"t":379567343,"step":"attach","data":{"hwnd":"1249132","ok":"1"}}
-{"session":"20261212234523","seq":4,"t":379567343,"step":"maximize","data":{"hwnd":"1249132","ok":"1","state":"already"}}
-{"session":"20261212234523","seq":5,"t":379567390,"step":"document","data":{"ok":"1"}}
-{"session":"20261212234523","seq":6,"t":379567437,"step":"collapse_panel","data":{"ok":"1"}}
-{"session":"20261212234523","seq":7,"t":379568296,"step":"hide_chrome_detail","data":{"hidden":"54","kept":"2","ok":"1"}}
-{"session":"20261212234523","seq":8,"t":379568296,"step":"hide_chrome","data":{"ok":"1"}}
-{"session":"20261212234523","seq":9,"t":379569531,"step":"session_start","data":{"desktop":"C:\\Users\\eduev\\OneDrive\\Desktop","dpi":"144","isWork":"0","methods":"screen,print,canvas","outPath":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png"}}
-{"session":"20261212234523","seq":10,"t":379569734,"step":"pane","data":{"attempt":"1","b":"2159","h":"1979","l":"-2","name":"Street View","ok":"1","r":"3841","t":"180","w":"3843"}}
-{"session":"20261212234523","seq":11,"t":379569734,"step":"rect_fit","data":{"attempt":"1","clientB":"2159","clientL":"-1","clientR":"3841","clientT":"-1","h":"1979","l":"-1","ok":"1","paneH":"1979","paneL":"-2","paneT":"180","paneW":"3843","rule":"intersect","t":"180","w":"3842"}}
-{"session":"20261212234523","seq":12,"t":379569734,"step":"method_start","data":{"attempt":"1","method":"screen"}}
-{"session":"20261212234523","seq":13,"t":379571453,"step":"copy_from_screen","data":{"err":"","exists":"1","h":"1979","ok":"1","out":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3842","x":"-1","y":"180"}}
-{"session":"20261212234523","seq":14,"t":379571484,"step":"method_file","data":{"attempt":"1","bytes":"14422754","h":"1979","headerErr":"","method":"screen","src":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3842"}}
-{"session":"20261212234523","seq":15,"t":379571484,"step":"commit_start","data":{"dest":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png","minH":"1583","minW":"3073","src":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png"}}
-{"session":"20261212234523","seq":16,"t":379571765,"step":"commit_header","data":{"bytes":"14422754","err":"","h":"1979","ok":"1","w":"3842"}}
-{"session":"20261212234523","seq":17,"t":379572015,"step":"pixel_gate","data":{"blackRatio":"0.000","botBlackPct":"0.0","code":"0","err":"","grad1":"5.13","grad16":"17.72","leftBlackPct":"0.4","reason":"ok","rightBlackPct":"0.0","sharpRatio":"0.290","std":"58.29","topBlackPct":"0.0"}}
-{"session":"20261212234523","seq":18,"t":379572265,"step":"commit_ok","data":{"bytes":"14422754","dest":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png","h":"1979","w":"3842"}}
-{"session":"20261212234523","seq":19,"t":379572890,"step":"saved","data":{"name":"PALACE_QUICK_IMAGE.png","path":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png"}}
+﻿{"session":"20261213125635","seq":1,"t":427039265,"step":"machine","data":{"computer":"EDUARDO","log":"C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts\\assets\\data\\maps_capture_debug_personal.txt","scriptDir":"C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts","user":"eduev","work":"no"}}
+{"session":"20261213125635","seq":2,"t":427039265,"step":"enter","data":{"desktop":"C:\\Users\\eduev\\OneDrive\\Desktop","dpi":"144","title":"2240 Av. Santa Isabel - Google Maps - Google Chrome"}}
+{"session":"20261213125635","seq":3,"t":427039343,"step":"attach","data":{"hwnd":"985250","ok":"1"}}
+{"session":"20261213125635","seq":4,"t":427039343,"step":"maximize","data":{"hwnd":"985250","ok":"1","state":"already"}}
+{"session":"20261213125635","seq":5,"t":427039359,"step":"document","data":{"ok":"1"}}
+{"session":"20261213125635","seq":6,"t":427039375,"step":"collapse_panel","data":{"ok":"1"}}
+{"session":"20261213125635","seq":7,"t":427040703,"step":"hide_chrome","data":{"ok":"1"}}
+{"session":"20261213125635","seq":8,"t":427041906,"step":"session_start","data":{"desktop":"C:\\Users\\eduev\\OneDrive\\Desktop","dpi":"144","isWork":"0","methods":"screen,print,canvas","outPath":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png"}}
+{"session":"20261213125635","seq":9,"t":427042031,"step":"pane","data":{"attempt":"1","b":"2159","h":"1977","l":"0","name":"Street View","ok":"1","r":"3840","t":"182","w":"3840"}}
+{"session":"20261213125635","seq":10,"t":427042031,"step":"rect_fit","data":{"attempt":"1","clientB":"2158","clientL":"0","clientR":"3840","clientT":"0","h":"1976","l":"0","ok":"1","paneH":"1977","paneL":"0","paneT":"182","paneW":"3840","rule":"intersect","t":"182","w":"3840"}}
+{"session":"20261213125635","seq":11,"t":427042046,"step":"method_start","data":{"attempt":"1","method":"screen"}}
+{"session":"20261213125635","seq":12,"t":427043421,"step":"copy_from_screen","data":{"err":"","exists":"1","h":"1976","ok":"1","out":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840","x":"0","y":"182"}}
+{"session":"20261213125635","seq":13,"t":427043421,"step":"method_file","data":{"attempt":"1","bytes":"17902086","h":"1976","headerErr":"","method":"screen","src":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png","w":"3840"}}
+{"session":"20261213125635","seq":14,"t":427043437,"step":"commit_start","data":{"dest":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png","minH":"1580","minW":"3072","src":"C:\\Users\\eduev\\AppData\\Local\\Temp\\ahk-maps-cap.png"}}
+{"session":"20261213125635","seq":15,"t":427043703,"step":"commit_header","data":{"bytes":"17902086","err":"","h":"1976","ok":"1","w":"3840"}}
+{"session":"20261213125635","seq":16,"t":427043890,"step":"pixel_gate","data":{"blackRatio":"0.094","botBlackPct":"0.0","code":"0","err":"","grad1":"5.39","grad16":"24.04","leftBlackPct":"0.0","reason":"ok","rightBlackPct":"0.4","sharpRatio":"0.224","std":"40.79","topBlackPct":"0.5"}}
+{"session":"20261213125635","seq":17,"t":427044140,"step":"commit_ok","data":{"bytes":"17902086","dest":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png","h":"1976","w":"3840"}}
+{"session":"20261213125635","seq":18,"t":427044578,"step":"saved","data":{"name":"PALACE_QUICK_IMAGE.png","path":"C:\\Users\\eduev\\OneDrive\\Desktop\\PALACE_QUICK_IMAGE.png"}}

@@ -1,6 +1,41 @@
 # IT Business Consulting
 
 <details open>
+<summary><strong>Cost vs. Expense Accounting Difference</strong> · Memory Palace 2: Accounting Cost vs. Expense · Character: — · 1 beast · 1 atom</summary>
+
+![Memory Palace 2](images/it-business-consulting/2.jpeg)
+
+<p><em>1 beast · 1 Knowledge Atom</em></p>
+
+#### Knowledge Atoms
+
+### [C] cat
+
+<img src="../../web/assets/beast-thumbs/cat.png" alt="cat" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Cost vs. Expense]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BCost%20vs.%20Expense%5D&color=9fd4ff" />(balance scale) to <img alt="[separate]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bseparate%5D&color=ffd966" />(scissors)] [future <img alt="[asset]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Basset%5D&color=ffd966" />(treasure chest)] [<img alt="[value]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bvalue%5D&color=ffd966" />(diamond) from] [current <img alt="[period]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bperiod%5D&color=ffd966" />(clock)] [<img alt="[spending]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bspending%5D&color=ffd966" />(wallet).]
+
+**Note**
+A cost buys something that keeps value for the future (like raw inventory or a delivery van) and is often tied directly to making an item (COGS). An expense is a cost used up in the current period to keep the business running (like rent, payroll, internet, insurance, or software subscriptions). Buying $1,000 of inventory starts as a cost recorded as an asset; the moment it is sold to a customer, it turns into an expense (COGS) on the income statement.
+
+**Character**
+Anúbis
+
+**Justification**
+Anúbis matches the primary keyword balance scale because his signature object is the golden scale of truth (balança dourada da verdade) used to weigh a human heart against a feather.
+
+#### Notes
+
+_No notes._
+
+#### Gallery
+
+_No gallery images._
+
+</details>
+
+<details open>
 <summary><strong>CapEx and OpEx Budget Spending Categories</strong> · Memory Palace 1: IT Budget Classification · Character: — · 2 beasts · 2 atoms</summary>
 
 ![Memory Palace 1](images/it-business-consulting/1.webp)
@@ -44,32 +79,6 @@ Seu Sirigueijo matches the primary keyword vault because his signature object is
 #### Notes
 
 SFIA stands for Skills Framework for the Information Age (currently on version 9). It is a global standard used by large companies to define IT, digital, and business skills across 7 levels of seniority.
-
-Your study plan uses SFIA because the minimum qualifications for job opening 36825 come directly from these definitions. Mapping them shows you the exact rubric the hiring team expects.
-
-The 7 SFIA Codes in Your Plan
-
-BUDF (Budgeting and forecasting): Developing and managing financial budgets and forecasts for resource allocation.
-
-ADMN (Business administration): Managing administrative operations, processes, and governance support.
-
-DEMM (Demand management): Analyzing and proactively managing business demand for new or modified services.
-
-DGMK (Digital marketing): Promoting and positioning digital products or services, often for internal adoption in enterprise IT.
-
-INOV (Innovation management): Identifying, prioritizing, and incubating opportunities from digital technologies.
-
-PROF (Portfolio, programme and project support): Providing PMO support, governance, reporting, and tracking across initiatives.
-
-PGMG (Programme management): Coordinating and delivering multiple related projects to achieve strategic outcomes.
-
-What Levels 4-5 Mean for Your Self-Assessment
-
-SFIA rates skills from Level 1 (Follow) to Level 7 (Set strategy). Your target is mid-to-senior independence:
-
-Level 4 (Enable): You work independently on complex tasks, share expertise to help team goals, and guide others.
-
-Level 5 (Ensure, advise): You act as a trusted advisor and take full ownership of major outcomes from start to finish.
 
 #### Gallery
 
