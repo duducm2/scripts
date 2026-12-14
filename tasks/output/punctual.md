@@ -29,7 +29,7 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⏳ Remover o dente do ciso.
 
-⏳ Cartório Eleitoral appointment - Nova Odessa (18 Dec - transfer & photo) (2026-12-18)
+🔲 Cartório Eleitoral appointment - Nova Odessa (18 Dec - transfer & photo) (2026-12-18)
 ℹ️ Updated Appointment
 Date: 18/12/2026 at 13:00 (1:00 PM). Name: Eduardo Matos de Assis Figueiredo. Purpose: Transfer voting place to Nova Odessa and retake biometric photo. Verify and bring your updated confirmation protocol number (previous 15/01/2027 protocol was 430.011.122.622.213).
 ℹ️ Scheduling Platform Link
