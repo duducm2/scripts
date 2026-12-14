@@ -3666,19 +3666,26 @@ WORKER = _PlaywrightWorker()
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 30
 
     def log_message(self, format, *args):
         return
 
-    def _send_json(self, code: int, payload: dict) -> None:
+    def _send_json(self, code: int, payload: dict, *, force_close: bool = False) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        req_conn = (self.headers.get("Connection") or "").strip().lower()
+        want_close = force_close or (req_conn == "close")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Connection", "close")
+        if want_close:
+            self.send_header("Connection", "close")
+        else:
+            self.send_header("Connection", "keep-alive")
         self.end_headers()
         self.wfile.write(body)
-        self.close_connection = True
+        if want_close:
+            self.close_connection = True
 
     def do_GET(self):
         if self.path == "/health":
@@ -3693,7 +3700,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/shutdown":
-            self._send_json(200, {"ok": True})
+            self._send_json(200, {"ok": True}, force_close=True)
             os._exit(0)
         length = int(self.headers.get("Content-Length", "0") or "0")
         raw = self.rfile.read(length) if length > 0 else b"{}"

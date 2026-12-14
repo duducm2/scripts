@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
 import threading
 from copy import deepcopy
@@ -164,8 +165,12 @@ class PalaceStore:
         # change the version the page uses to decide whether to reload.
         paths.append(self.data_dir / "quick_recall.json")
         for path in paths:
-            if path.is_file():
-                mx = max(mx, path.stat().st_mtime)
+            try:
+                st = path.stat()
+            except OSError:
+                continue
+            if stat.S_ISREG(st.st_mode) and st.st_mtime > mx:
+                mx = st.st_mtime
         return mx
 
     def invalidate_cache(self) -> None:

@@ -167,12 +167,22 @@ Task_SetSetting(section, key, value) {
 Task_ClearPythonCmdCache() {
     global g_TaskPythonCmd
     g_TaskPythonCmd := ""
+    try Runtime_ClearPythonExeCache()
+    catch {
+    }
 }
 
 Task_FindPythonCmd(forceRefresh := false) {
-    global g_TaskPythonCmd
+    global g_TaskPythonCmd, EFF_DIRECT_PYTHON_EXE_CACHE
     if (!forceRefresh && g_TaskPythonCmd != "")
         return g_TaskPythonCmd
+    if (IsSet(EFF_DIRECT_PYTHON_EXE_CACHE) && EFF_DIRECT_PYTHON_EXE_CACHE) {
+        direct := Runtime_FindPythonExe(forceRefresh)
+        if (direct != "") {
+            g_TaskPythonCmd := direct
+            return direct
+        }
+    }
     candidates := ["py -3", "py", "python3", "python"]
     for c in candidates {
         try {

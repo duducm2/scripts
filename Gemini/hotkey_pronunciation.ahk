@@ -78,8 +78,12 @@ PronunciationHotkey_CleanupLanguagePicker() {
     global g_PronunciationLangText, g_PronunciationLangHotkeysBound, g_OnEscapePressed
 
     PronunciationHotkey_UnbindLanguagePickerHotkeys()
-    if (g_OnEscapePressed = PronunciationHotkey_OnLanguagePickerEscape)
+    if (g_OnEscapePressed = PronunciationHotkey_OnLanguagePickerEscape) {
         g_OnEscapePressed := ""
+        try Utils_EnsureGlobalEscapeHotkey()
+        catch {
+        }
+    }
     g_PronunciationLangActive := false
     g_PronunciationLangText := ""
     g_PronunciationLangLv := false
@@ -243,6 +247,9 @@ PronunciationHotkey_BuildLanguagePickerGui() {
 
     g_PronunciationLangActive := true
     g_OnEscapePressed := PronunciationHotkey_OnLanguagePickerEscape
+    try Utils_EnsureGlobalEscapeHotkey()
+    catch {
+    }
     PronunciationHotkey_BindLanguagePickerHotkeys()
 }
 

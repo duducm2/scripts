@@ -35,9 +35,16 @@ Finance_PythonDir() {
 
 ; Resolve a working Python launcher (work PCs often lack `python` on PATH).
 Finance_FindPythonCmd() {
-    global g_FinancePythonCmd
+    global g_FinancePythonCmd, EFF_DIRECT_PYTHON_EXE_CACHE
     if (g_FinancePythonCmd != "")
         return g_FinancePythonCmd
+    if (IsSet(EFF_DIRECT_PYTHON_EXE_CACHE) && EFF_DIRECT_PYTHON_EXE_CACHE) {
+        direct := Runtime_FindPythonExe()
+        if (direct != "") {
+            g_FinancePythonCmd := direct
+            return direct
+        }
+    }
     candidates := ["py -3", "py", "python3", "python"]
     for c in candidates {
         try {

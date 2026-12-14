@@ -1,6 +1,9 @@
 #Requires AutoHotkey v2.0+
 #SingleInstance Force
 #include %A_ScriptDir%\env.ahk
+#include %A_ScriptDir%\Utils\efficiency_flags.ahk
+#include %A_ScriptDir%\lib\python_port_runtime.ahk
+#include %A_ScriptDir%\Utils\process_ownership.ahk
 #include %A_ScriptDir%\lib\study\StudyLinkHelpers.ahk
 #include %A_ScriptDir%\Utils\git_cli.ahk
 
@@ -365,9 +368,11 @@ global GEMINI_OPEN_FAST_SETTLE_MS := 0
 ; CRUD lives in tasks/web + task_server.py; pack import is Import Management [T]
 
 ; Persistent keep-alive: Tasks (:8766), Memory Palace (:8767), Finance (:8765).
-; #SingleInstance Force — safe to Run on every Utils/AppLaunchers load.
-try Run('"' . A_AhkPath . '" /ErrorStdOut "' . A_ScriptDir . '\Utils\web_servers_warmup.ahk"', , "Hide")
-catch {
+; #SingleInstance Force — skip spawn when warmup PID is already live (EFF_GUARD_WARMUP_SPAWN).
+if (Utils_ShouldSpawnWebWarmup()) {
+    try Run('"' . A_AhkPath . '" /ErrorStdOut "' . A_ScriptDir . '\Utils\web_servers_warmup.ahk"', , "Hide")
+    catch {
+    }
 }
 
 ; [Utils module] Dynamic prompt context picker -> Utils\prompt_context_picker.ahk
@@ -419,6 +424,8 @@ if (A_Args.Length > 0 && A_Args[1] = "/Updated") {
 
 ; Handy model/dictation hotkeys and language flag: AppLaunchers.ahk only (after $#!+0 / ^!#4 are registered).
 HandyAi_ConfigureProcessOwnership()
+; Shared Utils global/#HotIf hotkeys and idle I10 Escape: single owner per chord (EFF_SINGLE_OWNER_UTILS_HOTKEYS).
+Utils_ConfigureProcessOwnership()
 ; Desktop import watcher: AppLaunchers only (see ImportWatcher_IsOwnerProcess).
 try ImportWatcher_Init()
 catch {

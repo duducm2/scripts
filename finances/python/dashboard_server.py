@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import json
+import os
 import re
 import sys
+import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -21,6 +24,50 @@ YEAR_MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
 NOTES_FILENAME = "general_notes.txt"
 NOTES_MAX_BYTES = 200_000
 PORTFOLIO_FILENAME = "portfolio_allocation.json"
+FINANCE_SERVER_CACHE = os.environ.get("FINANCE_SERVER_CACHE", "1").strip().lower() not in (
+    "0",
+    "false",
+    "no",
+)
+_CACHE_LOCK = threading.Lock()
+_FILE_CACHE: dict[tuple[str, str], tuple[int, int, object]] = {}
+
+
+def _cache_get(kind: str, path: Path):
+    if not FINANCE_SERVER_CACHE:
+        return False, None
+    key = (kind, str(path.resolve()))
+    try:
+        st = path.stat()
+    except OSError:
+        with _CACHE_LOCK:
+            _FILE_CACHE.pop(key, None)
+        return False, None
+    sig = (st.st_mtime_ns, st.st_size)
+    with _CACHE_LOCK:
+        ent = _FILE_CACHE.get(key)
+        if ent is not None and ent[0] == sig[0] and ent[1] == sig[1]:
+            return True, copy.deepcopy(ent[2])
+    return False, None
+
+
+def _cache_put(kind: str, path: Path, value: object) -> None:
+    if not FINANCE_SERVER_CACHE:
+        return
+    key = (kind, str(path.resolve()))
+    try:
+        st = path.stat()
+    except OSError:
+        with _CACHE_LOCK:
+            _FILE_CACHE.pop(key, None)
+        return
+    with _CACHE_LOCK:
+        _FILE_CACHE[key] = (st.st_mtime_ns, st.st_size, copy.deepcopy(value))
+
+
+def invalidate_finance_cache() -> None:
+    with _CACHE_LOCK:
+        _FILE_CACHE.clear()
 PORTFOLIO_CATEGORIES = [
     {
         "id": "brl_sovereign_bank",
@@ -51,10 +98,15 @@ def format_csv_decimal(num: float) -> str:
 
 
 def load_budgets(path: Path) -> list[dict]:
+    hit, cached = _cache_get("budgets", path)
+    if hit:
+        return cached  # type: ignore[return-value]
     if not path.exists():
         return []
     with path.open(encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    _cache_put("budgets", path, rows)
+    return copy.deepcopy(rows)
 
 
 def save_budgets(path: Path, rows: list[dict]) -> None:
@@ -69,6 +121,7 @@ def save_budgets(path: Path, rows: list[dict]) -> None:
         w.writeheader()
         for r in rows:
             w.writerow({h: r.get(h, "") for h in BUDGET_HEADERS})
+    _cache_put("budgets", path, rows)
 
 
 def patch_budget(year_month: str, category_id: str, planned_raw) -> dict:
@@ -107,6 +160,9 @@ def patch_budget(year_month: str, category_id: str, planned_raw) -> dict:
 
 def load_cards() -> list[dict]:
     path = _agg.DATA / "credit_cards.csv"
+    hit, cached = _cache_get("cards", path)
+    if hit:
+        return cached  # type: ignore[return-value]
     if not path.exists():
         return []
     with path.open(encoding="utf-8-sig", newline="") as f:
@@ -126,7 +182,8 @@ def load_cards() -> list[dict]:
                 "due_day": str(c.get("due_day") or "").strip(),
             }
         )
-    return out
+    _cache_put("cards", path, out)
+    return copy.deepcopy(out)
 
 
 def notes_path() -> Path:
@@ -135,12 +192,17 @@ def notes_path() -> Path:
 
 def load_notes() -> str:
     path = notes_path()
+    hit, cached = _cache_get("notes", path)
+    if hit:
+        return str(cached)
     if not path.exists():
         return ""
     try:
-        return path.read_text(encoding="utf-8")
+        txt = path.read_text(encoding="utf-8")
     except OSError:
         return ""
+    _cache_put("notes", path, txt)
+    return txt
 
 
 def save_notes(text) -> dict:
@@ -154,6 +216,7 @@ def save_notes(text) -> dict:
     path = notes_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")
+    _cache_put("notes", path, text)
     return {"ok": True, "status": 200}
 
 
@@ -184,6 +247,9 @@ def _build_portfolio_payload(raw_amounts: dict | None = None) -> dict:
 
 def load_portfolio() -> dict:
     path = portfolio_path()
+    hit, cached = _cache_get("portfolio", path)
+    if hit:
+        return cached  # type: ignore[return-value]
     if not path.exists():
         return _build_portfolio_payload({})
     try:
@@ -191,15 +257,18 @@ def load_portfolio() -> dict:
     except (OSError, json.JSONDecodeError):
         return _build_portfolio_payload({})
     if isinstance(data, dict) and isinstance(data.get("amounts"), dict):
-        return _build_portfolio_payload(data["amounts"])
-    if isinstance(data, dict) and isinstance(data.get("categories"), list):
+        res = _build_portfolio_payload(data["amounts"])
+    elif isinstance(data, dict) and isinstance(data.get("categories"), list):
         mapped = {
             c.get("id"): c.get("amount", 0)
             for c in data["categories"]
             if isinstance(c, dict) and c.get("id")
         }
-        return _build_portfolio_payload(mapped)
-    return _build_portfolio_payload({})
+        res = _build_portfolio_payload(mapped)
+    else:
+        res = _build_portfolio_payload({})
+    _cache_put("portfolio", path, res)
+    return copy.deepcopy(res)
 
 
 def save_portfolio(raw_amounts) -> dict:
@@ -224,7 +293,9 @@ def save_portfolio(raw_amounts) -> dict:
         encoding="utf-8",
         newline="\n",
     )
-    return {"ok": True, "portfolio": _build_portfolio_payload(cleaned), "status": 200}
+    payload = _build_portfolio_payload(cleaned)
+    _cache_put("portfolio", path, payload)
+    return {"ok": True, "portfolio": copy.deepcopy(payload), "status": 200}
 
 
 class DashboardHandler(SimpleHTTPRequestHandler):
@@ -312,6 +383,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def log_message(self, fmt: str, *args):
+        raw_path = getattr(self, "path", "") or ""
+        if raw_path.startswith(("/health", "/api/health")):
+            return
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
 
 

@@ -116,12 +116,23 @@ AiCompanion_NavigateResponseUiaFallback(hwnd, companionId, dir := 1) {
 
         entries := []
         comp := StrLower(Trim(companionId))
+        global EFF_UIA_BULK_CACHE_REQUEST
+        useBulkCache := IsSet(EFF_UIA_BULK_CACHE_REQUEST) && EFF_UIA_BULK_CACHE_REQUEST
+        static sBtnCacheReq := 0, sGrpCacheReq := 0
+
         if (comp = "enterprise" || comp = "geminienterprise") {
-            buttons := root.FindAll({ Type: 50000 })
+            buttons := 0
+            if (useBulkCache) {
+                if (!sBtnCacheReq)
+                    sBtnCacheReq := UIA.CreateCacheRequest(["Name", "BoundingRectangle"])
+                buttons := root.FindAllBuildCache(sBtnCacheReq, { Type: 50000 })
+            } else {
+                buttons := root.FindAll({ Type: 50000 })
+            }
             if (IsObject(buttons)) {
                 for btn in buttons {
                     nm := ""
-                    try nm := btn.Name
+                    try nm := useBulkCache ? btn.CachedName : btn.Name
                     if (!GeminiEnterprise_IsCopyResponseButton(nm))
                         continue
                     chosen := btn
@@ -140,7 +151,7 @@ AiCompanion_NavigateResponseUiaFallback(hwnd, companionId, dir := 1) {
                         }
                     }
                     try {
-                        br := chosen.BoundingRectangle
+                        br := (chosen == btn && useBulkCache) ? btn.CachedBoundingRectangle : chosen.BoundingRectangle
                         if ((br.r - br.l) >= 20 && (br.b - br.t) >= 12)
                             entries.Push({ el: chosen, top: br.t })
                     } catch {
@@ -148,15 +159,22 @@ AiCompanion_NavigateResponseUiaFallback(hwnd, companionId, dir := 1) {
                 }
             }
         } else {
-            groups := root.FindAll({ Type: 50026 })
+            groups := 0
+            if (useBulkCache) {
+                if (!sGrpCacheReq)
+                    sGrpCacheReq := UIA.CreateCacheRequest(["AutomationId", "BoundingRectangle"])
+                groups := root.FindAllBuildCache(sGrpCacheReq, { Type: 50026 })
+            } else {
+                groups := root.FindAll({ Type: 50026 })
+            }
             if (IsObject(groups)) {
                 for grp in groups {
                     aid := ""
-                    try aid := grp.AutomationId
+                    try aid := useBulkCache ? grp.CachedAutomationId : grp.AutomationId
                     if (InStr(aid, "model-response-message-content") != 1)
                         continue
                     try {
-                        br := grp.BoundingRectangle
+                        br := useBulkCache ? grp.CachedBoundingRectangle : grp.BoundingRectangle
                         if ((br.r - br.l) >= 40 && (br.b - br.t) >= 12)
                             entries.Push({ el: grp, top: br.t })
                     } catch {

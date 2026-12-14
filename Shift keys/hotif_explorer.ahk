@@ -76,11 +76,13 @@ SelectExplorerSidebarFirstPinned_EX() {
     try {
         explorerEl := UIA.ElementFromHandle(WinExist("A"))
 
-        itemsView := explorerEl.FindFirst({ AutomationId: "ItemsView", Type: "List" })
-            ? explorerEl.FindFirst({ AutomationId: "ItemsView", Type: "List" })
-            : explorerEl.FindFirst({ ClassName: "UIItemsView", Type: "List" })
-                ? explorerEl.FindFirst({ ClassName: "UIItemsView", Type: "List" })
-                : explorerEl.FindFirst({ Name: "Items View", Type: "List", matchmode: "Substring" })
+        itemsView := (IsSet(EFF_EXPLORER_SINGLE_ITEMSVIEW_LOOKUP) && EFF_EXPLORER_SINGLE_ITEMSVIEW_LOOKUP)
+            ? Explorer_FindItemsView(explorerEl)
+            : (explorerEl.FindFirst({ AutomationId: "ItemsView", Type: "List" })
+                ? explorerEl.FindFirst({ AutomationId: "ItemsView", Type: "List" })
+                : explorerEl.FindFirst({ ClassName: "UIItemsView", Type: "List" })
+                    ? explorerEl.FindFirst({ ClassName: "UIItemsView", Type: "List" })
+                    : explorerEl.FindFirst({ Name: "Items View", Type: "List", matchmode: "Substring" }))
 
         ; Fallback to entire window if we still did not find a dedicated list
         listRoot := itemsView ? itemsView : explorerEl
@@ -111,7 +113,8 @@ EnsureItemsViewFocus() {
         root := UIA.ElementFromHandle(explorerHwnd)
 
         ; quick check â€" if ItemsView already has keyboard focus, we're done
-        iv := root.FindFirst({ AutomationId: "ItemsView", Type: "List" })
+        useSingle := IsSet(EFF_EXPLORER_SINGLE_ITEMSVIEW_LOOKUP) && EFF_EXPLORER_SINGLE_ITEMSVIEW_LOOKUP
+        iv := useSingle ? Explorer_FindItemsView(root) : root.FindFirst({ AutomationId: "ItemsView", Type: "List" })
         if iv && iv.HasKeyboardFocus
             return
 
@@ -119,7 +122,7 @@ EnsureItemsViewFocus() {
         loop 6 {
             Send "{F6}"
             Sleep 120
-            iv := root.FindFirst({ AutomationId: "ItemsView", Type: "List" })
+            iv := useSingle ? Explorer_FindItemsView(root) : root.FindFirst({ AutomationId: "ItemsView", Type: "List" })
             if iv && iv.HasKeyboardFocus
                 break
         }

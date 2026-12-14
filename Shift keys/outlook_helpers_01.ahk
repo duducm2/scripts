@@ -72,7 +72,19 @@ IsOutlookAppointmentActive() {
 }
 
 OutlookAppointment_ProbeTitleField(hwnd) {
+    global EFF_OUTLOOK_HOTIF_DEDUP
     root := UIA.ElementFromHandle(hwnd)
+    if (IsSet(EFF_OUTLOOK_HOTIF_DEDUP) && EFF_OUTLOOK_HOTIF_DEDUP) {
+        ; ControlType: "Edit" and Type: 50004 are identical in UIA; combine with AutomationId 4100 in 1 pass.
+        condTitleEdit := UIA.CreateAndCondition(
+            UIA.CreatePropertyCondition(UIA.Property.Name, "Add title"),
+            UIA.CreatePropertyCondition(UIA.Property.ControlType, UIA.Type.Edit)
+        )
+        condAid := UIA.CreatePropertyCondition(UIA.Property.AutomationId, "4100")
+        if root.FindFirst(UIA.CreateOrCondition(condTitleEdit, condAid))
+            return true
+        return false
+    }
     if root.FindFirst({ Name: "Add title", ControlType: "Edit" })
         return true
     if root.FindFirst({ Name: "Add title", Type: 50004 })
@@ -88,11 +100,24 @@ IsOutlookReminderActive() {
 }
 
 IsOutlookComposeActive() {
+    global EFF_OUTLOOK_HOTIF_DEDUP
     ; New Outlook compose runs inside the main window and doesn't match the classic " - Message (" title.
     if !IsNewOutlookActive()
         return false
     try {
         root := UIA.ElementFromHandle(WinExist("A"))
+        if (IsSet(EFF_OUTLOOK_HOTIF_DEDUP) && EFF_OUTLOOK_HOTIF_DEDUP) {
+            ; Single tree traversal across all three compose toolbar AutomationIds before Subject+Body fallback.
+            c1 := UIA.CreatePropertyCondition(UIA.Property.AutomationId, "popoutCompose")
+            c2 := UIA.CreatePropertyCondition(UIA.Property.AutomationId, "discardCompose")
+            c3 := UIA.CreatePropertyCondition(UIA.Property.AutomationId, "splitButton-ram0__primaryActionButton")
+            if root.FindFirst(UIA.CreateOrCondition(UIA.CreateOrCondition(c1, c2), c3))
+                return true
+            if root.FindFirst({ Name: "Subject", ControlType: "Edit" }) && root.FindFirst({ Name: "Message body",
+                ControlType: "Edit" })
+                return true
+            return false
+        }
         ; Prefer compose-only anchors seen in outlook-mail.md compose capture.
         if root.FindFirst({ AutomationId: "popoutCompose" })
             return true

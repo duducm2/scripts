@@ -55,9 +55,15 @@ try Hotkey("#!+X", "Off")
 global WM_AUTOMATION_SWITCH_DEFAULT_MS := 1500
 
 ; #region agent log
-; Debug log path for Copy-from-Gemini instrumentation (NDJSON, one object per line)
+; Debug log path for Copy-from-Gemini instrumentation (NDJSON, one object per line).
+; Off by default on hot paths (matches BRIDGE_AGENT_LOG_ENABLED in efficiency-canon §15).
+if !IsSet(WM_DEBUG_LOG_ENABLED)
+    global WM_DEBUG_LOG_ENABLED := false
 _DebugLogPath_WM() => A_ScriptDir "\.cursor\debug.log"
 _DebugLog_WM(loc, msg, data, hypothesisId := "") {
+    global EFF_GATE_AGENT_DEBUG_IO, WM_DEBUG_LOG_ENABLED
+    if (IsSet(EFF_GATE_AGENT_DEBUG_IO) && EFF_GATE_AGENT_DEBUG_IO && !WM_DEBUG_LOG_ENABLED)
+        return
     j := '{"location":"' . loc . '","message":"' . msg . '","data":' . (data is String ? data : "{}") .
     ',"hypothesisId":"' . hypothesisId . '","timestamp":' . A_TickCount . '}'
     try

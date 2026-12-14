@@ -159,9 +159,16 @@ Utils_GlobalEscapeHandler(*) {
         } catch {
             handled := false
         }
-        if (handled)
+        if (handled) {
+            try Utils_EnsureGlobalEscapeHotkey()
+            catch {
+            }
             return
+        }
         g_OnEscapePressed := ""
+        try Utils_EnsureGlobalEscapeHotkey()
+        catch {
+        }
     }
 
     try {
@@ -192,6 +199,21 @@ Utils_GlobalEscapeHandler(*) {
 }
 
 Utils_EnsureGlobalEscapeHotkey() {
+    global EFF_SINGLE_OWNER_UTILS_HOTKEYS, g_OnEscapePressed
+    ; Non-owner hosts only arm I10 Escape while an in-process modal callback is active.
+    if (IsSet(EFF_SINGLE_OWNER_UTILS_HOTKEYS) && EFF_SINGLE_OWNER_UTILS_HOTKEYS
+        && !(A_ScriptName = "AppLaunchers.ahk" || A_ScriptName = "Utils.ahk")) {
+        if (IsSet(g_OnEscapePressed) && g_OnEscapePressed) {
+            try Hotkey("Escape", Utils_GlobalEscapeHandler, "I10 On")
+            catch {
+            }
+        } else {
+            try Hotkey("Escape", Utils_GlobalEscapeHandler, "I10 Off")
+            catch {
+            }
+        }
+        return
+    }
     ; I10: distinct from modals that use Hotkey("Escape", fn, "On") at default level; avoids replace ambiguity.
     ; Forward path uses SendLevel 0 so synthetic Escape does not re-enter this handler.
     try {

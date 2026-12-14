@@ -79,23 +79,45 @@ Mobills_ShouldHandleMonthNavKeys() {
     return true
 }
 
+global g_MobillsFocusCacheHwnd := 0
+global g_MobillsFocusCacheTick := 0
+global g_MobillsFocusCacheResult := false
+
 ; True when Chrome/Edge UIA focus is in a text-editable control (typing must not trigger month nav).
 ; Omit ControlType Document: the web root is often Document and would block K/L when the list has focus.
 Mobills_IsWebTextInputFocused() {
+    global EFF_MOBILLS_FOCUS_CACHE, g_MobillsFocusCacheHwnd, g_MobillsFocusCacheTick, g_MobillsFocusCacheResult
+    useCache := IsSet(EFF_MOBILLS_FOCUS_CACHE) && EFF_MOBILLS_FOCUS_CACHE
+    hwnd := 0
+    if (useCache) {
+        hwnd := WinExist("A")
+        now := A_TickCount
+        priorKey := ""
+        try priorKey := A_PriorKey
+        ; Only reuse short burst cache during uninterrupted alphanumeric typing when mouse is idle
+        ; (never across Tab/Enter/Escape/mouse click, which can move focus into or out of inputs).
+        if (hwnd && hwnd = g_MobillsFocusCacheHwnd && (now - g_MobillsFocusCacheTick) < 120
+            && A_TimeIdleMouse >= 200 && RegExMatch(priorKey, "i)^([a-z0-9]|Space|BackSpace)$")) {
+            return g_MobillsFocusCacheResult
+        }
+    }
+    res := false
     try {
         fe := UIA.GetFocusedElement()
-        if !fe
-            return false
-        ct := fe.GetPropertyValue(UIA.Property.ControlType)
-        if (ct = UIA.Type.Edit || ct = 50004)
-            return true
-        if (ct = UIA.Type.ComboBox || ct = 50003)
-            return true
-        if (ct = 50023) ; UIA Type Spinner (number inputs)
-            return true
+        if fe {
+            ct := fe.GetPropertyValue(UIA.Property.ControlType)
+            if (ct = UIA.Type.Edit || ct = 50004 || ct = UIA.Type.ComboBox || ct = 50003 || ct = 50023)
+                res := true
+        }
     } catch {
+        res := false
     }
-    return false
+    if (useCache && hwnd) {
+        g_MobillsFocusCacheHwnd := hwnd
+        g_MobillsFocusCacheTick := A_TickCount
+        g_MobillsFocusCacheResult := res
+    }
+    return res
 }
 
 #HotIf Mobills_ShouldHandleMonthNavKeys()

@@ -550,6 +550,9 @@ ShowProjectSelector() {
 
     g_ProjectSelectorActive := true
     g_OnEscapePressed := HandleProjectEscape
+    try Utils_EnsureGlobalEscapeHotkey()
+    catch {
+    }
     try {
         DirCreate(A_ScriptDir "\.cursor")
         FileAppend "", g_WM_SelectorOpenFile

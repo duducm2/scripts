@@ -10,6 +10,8 @@
 #SingleInstance Force
 
 #Include %A_ScriptDir%\..\env.ahk
+#Include %A_ScriptDir%\efficiency_flags.ahk
+#Include %A_ScriptDir%\..\lib\python_port_runtime.ahk
 
 global WEB_WARMUP_TASK_PORT := 8766
 global WEB_WARMUP_PALACE_PORT := 8767
@@ -50,6 +52,12 @@ WebWarmup_ClearOwnPid() {
 }
 
 WebWarmup_FindPythonCmd() {
+    global EFF_DIRECT_PYTHON_EXE_CACHE
+    if (IsSet(EFF_DIRECT_PYTHON_EXE_CACHE) && EFF_DIRECT_PYTHON_EXE_CACHE) {
+        direct := Runtime_FindPythonExe()
+        if (direct != "")
+            return direct
+    }
     static cached := ""
     if (cached != "")
         return cached

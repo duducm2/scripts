@@ -852,6 +852,9 @@ CleanupProjectSelector() {
 
     ; Unregister Escape callback so Utils forwards Escape again
     g_OnEscapePressed := ""
+    try Utils_EnsureGlobalEscapeHotkey()
+    catch {
+    }
 
     ; Close and destroy GUI
     if (IsObject(g_ProjectSelectorGui)) {
@@ -1303,5 +1306,8 @@ HandleProjectEscape(*) {
         return true
     }
     g_OnEscapePressed := ""
+    try Utils_EnsureGlobalEscapeHotkey()
+    catch {
+    }
     return false
 }

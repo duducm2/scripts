@@ -189,6 +189,7 @@ class ExportProjectTest(unittest.TestCase):
         self.assertNotRegex(filename, r"[^\x00-\x7F]")
 
     def test_json_files_follow_add_and_remove(self) -> None:
+        seeded_ids = [p["id"] for p in self.store.load("projects")]
         alpha = self.store.upsert_project({"title": "Alpha", "filter": "work"})[
             "project"
         ]
@@ -202,7 +203,8 @@ class ExportProjectTest(unittest.TestCase):
         self.assertTrue(beta_path.is_file())
         index = json.loads((folder / "projects.json").read_text(encoding="utf-8"))
         self.assertEqual(
-            [p["id"] for p in index["projects"]], [alpha["id"], beta["id"]]
+            [p["id"] for p in index["projects"]],
+            seeded_ids + [alpha["id"], beta["id"]],
         )
 
         self.store.upsert_task(
@@ -226,7 +228,9 @@ class ExportProjectTest(unittest.TestCase):
         self.assertFalse(renamed_path.is_file())
         self.assertTrue(beta_path.is_file())
         index = json.loads((folder / "projects.json").read_text(encoding="utf-8"))
-        self.assertEqual([p["id"] for p in index["projects"]], [beta["id"]])
+        self.assertEqual(
+            [p["id"] for p in index["projects"]], seeded_ids + [beta["id"]]
+        )
         self.assertNotIn(alpha["id"], beta_path.read_text(encoding="utf-8"))
 
     def test_waiting_status_exports_on_project_and_section(self) -> None:

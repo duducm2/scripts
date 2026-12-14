@@ -21,16 +21,27 @@ Gemini_IsHostedActiveTabDoc(doc) {
 Gemini_ActivePageRoot(uia) {
     if (!IsObject(uia))
         return uia
+    global EFF_UIA_BULK_CACHE_REQUEST
+    useBulkCache := IsSet(EFF_UIA_BULK_CACHE_REQUEST) && EFF_UIA_BULK_CACHE_REQUEST
+    static sDocCacheReq := 0
     docs := []
-    try docs := uia.FindAll({ Type: "Document" })
-    catch
+    try {
+        if (useBulkCache) {
+            if (!sDocCacheReq)
+                sDocCacheReq := UIA.CreateCacheRequest(["Name", "Value"])
+            docs := uia.FindAllBuildCache(sDocCacheReq, { Type: "Document" })
+        } else {
+            docs := uia.FindAll({ Type: "Document" })
+        }
+    } catch {
         docs := []
+    }
     geminiDocs := []
     for doc in docs {
         name := ""
         val := ""
-        try name := doc.Name
-        try val := doc.Value
+        try name := useBulkCache ? doc.CachedName : doc.Name
+        try val := useBulkCache ? doc.CachedValue : doc.Value
         if (InStr(val, "gemini.google.com", false) || InStr(name, "Gemini", false))
             geminiDocs.Push(doc)
     }
@@ -110,9 +121,20 @@ Gemini_FindToolsButton(uia) {
         if toolsButton
             return toolsButton
 
-        allButtons := root.FindAll({ Type: 50000 })
+        global EFF_UIA_BULK_CACHE_REQUEST
+        useBulkCache := IsSet(EFF_UIA_BULK_CACHE_REQUEST) && EFF_UIA_BULK_CACHE_REQUEST
+        static sToolsBtnCacheReq := 0
+        allButtons := 0
+        if (useBulkCache) {
+            if (!sToolsBtnCacheReq)
+                sToolsBtnCacheReq := UIA.CreateCacheRequest(["Name"])
+            allButtons := root.FindAllBuildCache(sToolsBtnCacheReq, { Type: 50000 })
+        } else {
+            allButtons := root.FindAll({ Type: 50000 })
+        }
         for button in allButtons {
-            nm := button.Name
+            nm := ""
+            try nm := useBulkCache ? button.CachedName : button.Name
             if (InStr(nm, "tools", false) || InStr(nm, "ferramentas", false))
             && (InStr(nm, "Upload", false) || InStr(nm, "Enviar", false) || nm = "Tools")
                 return button

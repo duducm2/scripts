@@ -662,12 +662,76 @@ def test_http_navigate_response_route_dispatch():
         server.server_close()
 
 
+def test_http_keepalive_multiple_requests_single_socket():
+    import http.client
+
+    server = srv.SingleInstanceHTTPServer(("127.0.0.1", 0), srv.Handler)
+    port = server.server_address[1]
+    t_srv = threading.Thread(target=server.serve_forever, daemon=True)
+    t_srv.start()
+    try:
+        with mock.patch.object(
+            srv.BRIDGE,
+            "navigate_response",
+            return_value={"ok": True, "index": 0, "count": 2, "boundary": "", "landed_top": 20, "anchor_y": 20},
+        ):
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                conn.request("GET", "/health")
+                r1 = conn.getresponse()
+                b1 = json.loads(r1.read().decode("utf-8"))
+                sock1 = conn.sock.fileno()
+                assert r1.status == 200 and b1["ok"] is True
+                assert r1.getheader("Connection", "").lower() == "keep-alive"
+
+                # Reuse the exact same persistent HTTP/1.1 TCP socket for a second POST request
+                conn.request(
+                    "POST",
+                    "/navigate_response",
+                    body=b'{"companion":"gemini","direction":1}',
+                    headers={"Content-Type": "application/json"},
+                )
+                r2 = conn.getresponse()
+                b2 = json.loads(r2.read().decode("utf-8"))
+                sock2 = conn.sock.fileno()
+                assert r2.status == 200 and b2["ok"] is True
+                assert sock1 == sock2
+
+                # Explicit Connection: close is still honored cleanly
+                conn.request("GET", "/health", headers={"Connection": "close"})
+                r3 = conn.getresponse()
+                r3.read()
+                assert r3.status == 200
+                assert r3.getheader("Connection", "").lower() == "close"
+            finally:
+                conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def _launch_headless_chromium(p):
+    """Launch Playwright bundled headless shell, or fall back to local Chrome/Edge when offline."""
+    for kwargs in (
+        {"headless": True},
+        {"channel": "chrome", "headless": True},
+        {"channel": "msedge", "headless": True},
+    ):
+        try:
+            return p.chromium.launch(**kwargs)
+        except Exception:
+            continue
+    import pytest
+
+    pytest.skip("No Chromium/Chrome/Edge executable available for headless Playwright test")
+
+
 def test_navigate_response_js_consumer_enterprise_and_clamped_bottom():
     from playwright.sync_api import sync_playwright
 
     bridge = srv.CDPBridge()
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = _launch_headless_chromium(p)
         try:
             page = browser.new_page(viewport={"width": 900, "height": 600})
 
@@ -770,7 +834,7 @@ def test_full_width_css_consumer_enterprise_and_non_gemini_noop():
 
     bridge = srv.CDPBridge()
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = _launch_headless_chromium(p)
         try:
             # 1. Consumer Gemini mock DOM (1280x800)
             page = browser.new_page(viewport={"width": 1280, "height": 800})
@@ -899,7 +963,7 @@ def test_enterprise_lit_adopted_stylesheets_overwrite_and_wrapper_unclamping():
 
     bridge = srv.CDPBridge()
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = _launch_headless_chromium(p)
         try:
             page = browser.new_page(viewport={"width": 1280, "height": 800})
             page.set_content("""

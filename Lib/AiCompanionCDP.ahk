@@ -288,12 +288,29 @@ AiCompanionCDP_FindPythonExe() {
     return "py"
 }
 
+if !IsSet(CDP_AGENT_LOG_ENABLED)
+    global CDP_AGENT_LOG_ENABLED := false
+
+_AiCDP_GetWinHttp(reset := false) {
+    global EFF_CDP_REUSE_WINHTTP_AND_KEEPALIVE
+    static sWhr := 0
+    if (!IsSet(EFF_CDP_REUSE_WINHTTP_AND_KEEPALIVE) || !EFF_CDP_REUSE_WINHTTP_AND_KEEPALIVE) {
+        whr := ComObject("WinHttp.WinHttpRequest.5.1")
+        try whr.SetProxy(1)
+        return whr
+    }
+    if (reset || !IsObject(sWhr)) {
+        sWhr := ComObject("WinHttp.WinHttpRequest.5.1")
+        try sWhr.SetProxy(1)
+    }
+    return sWhr
+}
+
 AiCompanionCDP_HealthOk(&cdpUp := false) {
     global AI_COMPANION_CDP_PORT
     cdpUp := false
     try {
-        whr := ComObject("WinHttp.WinHttpRequest.5.1")
-        try whr.SetProxy(1)
+        whr := _AiCDP_GetWinHttp()
         whr.Open("GET", "http://127.0.0.1:" . AI_COMPANION_CDP_PORT . "/health", false)
         whr.SetTimeouts(800, 800, 2000, 2000)
         whr.Send()
@@ -329,6 +346,7 @@ AiCompanionCDP_HealthOk(&cdpUp := false) {
         cdpUp := _AiCDP_JsonGetBool(whr.ResponseText, "cdp_up", true)
         return true
     } catch {
+        try _AiCDP_GetWinHttp(true)
         return false
     }
 }
@@ -355,6 +373,9 @@ global g_AiCompanionCDP_CachedPid := 0
 
 ; Sub-millisecond (<0.1ms) Win32 TCP listener PID lookup for 127.0.0.1:<port> (no subprocess / no WMI).
 AiCompanionCDP_QueryPortPid(port := 9222) {
+    global EFF_WIN32_PORT_PID_PROBE
+    if (IsSet(EFF_WIN32_PORT_PID_PROBE) && EFF_WIN32_PORT_PID_PROBE && IsSet(Runtime_QueryListeningPortPid))
+        return Runtime_QueryListeningPortPid(port)
     try {
         size := 0
         ; AF_INET = 2, TCP_TABLE_OWNER_PID_LISTENER = 3
@@ -598,10 +619,14 @@ AiCompanionCDP_Post(endpoint, payload, timeoutMs := 25000, allowLaunch := false)
     }
 
     startTime := A_TickCount
+    global EFF_GATE_AGENT_DEBUG_IO, CDP_AGENT_LOG_ENABLED
+    doCdpLog := !(IsSet(EFF_GATE_AGENT_DEBUG_IO) && EFF_GATE_AGENT_DEBUG_IO) || CDP_AGENT_LOG_ENABLED
     ; #region agent log
-    SafeDebugLog Format(
-        "{`"id`":`"log_{1}_{2}`",`"timestamp`":{3},`"location`":`"Lib\AiCompanionCDP.ahk`",`"message`":`"AiCompanionCDP_Post request started`",`"data`":{`"endpoint`":`"{4}`"},`"sessionId`":`"debug-session`",`"runId`":`"run1`",`"hypothesisId`":`"debug-timeout`"}`n",
-        A_TickCount, Random(1000, 9999), A_TickCount, endpoint)
+    if (doCdpLog) {
+        SafeDebugLog Format(
+            "{`"id`":`"log_{1}_{2}`",`"timestamp`":{3},`"location`":`"Lib\AiCompanionCDP.ahk`",`"message`":`"AiCompanionCDP_Post request started`",`"data`":{`"endpoint`":`"{4}`"},`"sessionId`":`"debug-session`",`"runId`":`"run1`",`"hypothesisId`":`"debug-timeout`"}`n",
+            A_TickCount, Random(1000, 9999), A_TickCount, endpoint)
+    }
     ; #endregion
 
     if (allowLaunch && payload is Map && !payload.Has("launch_if_down"))
@@ -618,8 +643,7 @@ AiCompanionCDP_Post(endpoint, payload, timeoutMs := 25000, allowLaunch := false)
     lastRes := { ok: false, raw: "", error: "CDP request failed" }
     loop maxAttempts {
         try {
-            whr := ComObject("WinHttp.WinHttpRequest.5.1")
-            try whr.SetProxy(1)
+            whr := _AiCDP_GetWinHttp(A_Index > 1)
             whr.Open("POST", "http://127.0.0.1:" . AI_COMPANION_CDP_PORT . endpoint, false)
             whr.SetRequestHeader("Content-Type", "application/json; charset=utf-8")
             whr.SetTimeouts(2000, 2000, effectiveTimeout, effectiveTimeout)
@@ -632,9 +656,11 @@ AiCompanionCDP_Post(endpoint, payload, timeoutMs := 25000, allowLaunch := false)
 
             elapsedTime := A_TickCount - startTime
             ; #region agent log
-            SafeDebugLog Format(
-                "{`"id`":`"log_{1}_{2}`",`"timestamp`":{3},`"location`":`"Lib\AiCompanionCDP.ahk`",`"message`":`"AiCompanionCDP_Post request completed`",`"data`":{`"endpoint`":`"{4}`",`"ok`":{5},`"elapsedTime`":{6}},`"sessionId`":`"debug-session`",`"runId`":`"run1`",`"hypothesisId`":`"debug-timeout`"}`n",
-                A_TickCount, Random(1000, 9999), A_TickCount, endpoint, ok, elapsedTime)
+            if (doCdpLog) {
+                SafeDebugLog Format(
+                    "{`"id`":`"log_{1}_{2}`",`"timestamp`":{3},`"location`":`"Lib\AiCompanionCDP.ahk`",`"message`":`"AiCompanionCDP_Post request completed`",`"data`":{`"endpoint`":`"{4}`",`"ok`":{5},`"elapsedTime`":{6}},`"sessionId`":`"debug-session`",`"runId`":`"run1`",`"hypothesisId`":`"debug-timeout`"}`n",
+                    A_TickCount, Random(1000, 9999), A_TickCount, endpoint, ok, elapsedTime)
+            }
             ; #endregion
 
             if (ok)

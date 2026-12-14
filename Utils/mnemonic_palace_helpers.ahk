@@ -11,6 +11,9 @@ global PALACE_IMPORT_BATCH_LOAD := true
 Palace_ClearPythonCmdCache() {
     global g_PalacePythonCmd
     g_PalacePythonCmd := ""
+    try Runtime_ClearPythonExeCache()
+    catch {
+    }
 }
 
 ; Shallow copy of an array of Maps (rows). Each map gets a new Map object with the same keys/values.
@@ -70,9 +73,16 @@ Palace_TechniqueRoot() {
 }
 
 Palace_FindPythonCmd(forceRefresh := false) {
-    global g_PalacePythonCmd
+    global g_PalacePythonCmd, EFF_DIRECT_PYTHON_EXE_CACHE
     if (!forceRefresh && g_PalacePythonCmd != "")
         return g_PalacePythonCmd
+    if (IsSet(EFF_DIRECT_PYTHON_EXE_CACHE) && EFF_DIRECT_PYTHON_EXE_CACHE) {
+        direct := Runtime_FindPythonExe(forceRefresh)
+        if (direct != "") {
+            g_PalacePythonCmd := direct
+            return direct
+        }
+    }
     candidates := ["py -3", "py", "python3", "python"]
     for c in candidates {
         try {

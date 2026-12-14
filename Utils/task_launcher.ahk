@@ -161,6 +161,9 @@ Task_KillPidTree(pid) {
 
 ; PID currently LISTENING on port (0 if none). Prefer this over Run()'s py launcher PID.
 Task_PortListeningPidProbe(port) {
+    global EFF_WIN32_PORT_PID_PROBE
+    if (IsSet(EFF_WIN32_PORT_PID_PROBE) && EFF_WIN32_PORT_PID_PROBE)
+        return Runtime_QueryListeningPortPid(port)
     try port := Integer(port)
     catch {
         return 0
@@ -215,6 +218,13 @@ Task_PortIsListening(port) {
 }
 
 Task_StopServerNetstat(port) {
+    global EFF_WIN32_PORT_PID_PROBE
+    if (IsSet(EFF_WIN32_PORT_PID_PROBE) && EFF_WIN32_PORT_PID_PROBE) {
+        pid := Runtime_QueryListeningPortPid(port)
+        if (pid > 0)
+            Task_KillPidTree(pid)
+        return
+    }
     q := Chr(39)
     cmd := "for /f `"tokens=5`" %a in (" . q . "netstat -ano ^| findstr :" . port
         . " ^| findstr LISTENING" . q . ") do taskkill /F /PID %a >nul 2>&1"
