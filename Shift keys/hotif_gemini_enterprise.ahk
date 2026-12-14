@@ -144,14 +144,16 @@ $^Enter:: {
     }
 }
 
-; Ctrl+Left / Ctrl+Right : Jump to previous / next AI answer just below address bar
-$^Left:: {
+; Shift+Left / Shift+Up and Shift+Right / Shift+Down : Jump to previous / next AI answer just below address bar
+$+Left::
+$+Up:: {
     try AiCompanion_NavigateResponse("enterprise", -1)
     catch {
     }
 }
 
-$^Right:: {
+$+Right::
+$+Down:: {
     try AiCompanion_NavigateResponse("enterprise", 1)
     catch {
     }

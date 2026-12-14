@@ -1,6 +1,6 @@
 ; =============================================================================
 ; Utils module: ai_response_nav.ahk
-; Ctrl+Left / Ctrl+Right navigation across AI answers (Gemini Personal & Enterprise).
+; Shift+Arrows (Left/Up = previous, Right/Down = next) navigation across AI answers (Gemini Personal & Enterprise).
 ; Primary path: CDP bridge POST /navigate_response (exact DOM viewport scroll).
 ; Fallback path: UIA + ScrollIntoView / WM_MOUSEWHEEL for non-CDP Chrome/Edge.
 ; =============================================================================
