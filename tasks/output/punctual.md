@@ -45,11 +45,7 @@ Missing the scheduled date/time cancels the appointment automatically. If you bo
 
 ⏳ 📷 Imprimir as fotos do último ano
 
-🔲 Dental check-up and cleaning (suggest Jan and Jul each year) (2027-01-01)
-
-🔲 🥗 Buy monthly frozen meals (marmitas)
-
-🔲 🥗 Buy monthly frozen meals (marmitas)
+🔲 Marcar Dental check-up and cleaning (suggest Jan and Jul each year) (2027-02-01)
 
 ## Job Search
 
