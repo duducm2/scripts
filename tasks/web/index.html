@@ -5153,8 +5153,7 @@
           );
           toast("Sent to Personal · General");
           await afterEntitySave("task", r, () => {
-            applySectionFocus("personal");
-            if (r.task?.id) flashAdded("task", r.task.id);
+            if (habitId) setSelection("habit", habitId, false);
           });
         }
 
