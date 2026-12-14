@@ -160,8 +160,18 @@ infinite-scroller.chat-history:not(#_#_) {
 
 ENTERPRISE_LIGHT_CSS = """
 #main-panel:not(#_#_),
+.ucs-standalone-container:not(#_#_) {
+    max-width: none !important;
+    box-sizing: border-box !important;
+}
 main:not(#_#_),
 [role="main"]:not(#_#_),
+.chat-mode-scroller:not(#_#_),
+.tile-content:not(#_#_),
+.turn:not(#_#_),
+.summary-container:not(#_#_),
+.omnibar:not(#_#_),
+.prosemirror-editor:not(#_#_),
 ucs-conversation:not(#_#_),
 ucs-summary:not(#_#_),
 ucs-markdown:not(#_#_),
@@ -181,13 +191,69 @@ ENTERPRISE_SHADOW_CSS = """
 :host {
     max-width: none !important;
 }
+.ucs-standalone-container,
+#main-panel {
+    max-width: none !important;
+    box-sizing: border-box !important;
+}
+main,
+[role="main"] {
+    max-width: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+.chat-mode-scroller,
+.tile-content,
+[role="region"][aria-label*="Conversation" i],
+[role="region"][aria-label*="Conversa" i] {
+    max-width: none !important;
+    width: 100% !important;
+    padding-inline: clamp(12px, 2vw, 24px) !important;
+    box-sizing: border-box !important;
+}
+.chat-mode-scroller > :not(button):not([role="button"]):not(nav):not(aside),
+.tile-content > :not(button):not([role="button"]):not(nav):not(aside) {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+.turn {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+.turn > :not(button):not([role="button"]) {
+    max-width: none !important;
+}
+.summary-container,
+.summary-container > :not(button):not([role="button"]):not(.answer-footer):not(.suggestions-list) {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+.omnibar,
+[role="search"] {
+    max-width: calc(100% - clamp(24px, 4vw, 48px)) !important;
+    width: 100% !important;
+    margin-inline: auto !important;
+    box-sizing: border-box !important;
+}
+.prosemirror-editor,
+#agent-search-prosemirror-editor,
+.ProseMirror {
+    max-width: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
 .conversation-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
 .chat-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
 .messages-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
 .turns-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
 .turn-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
 .response-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
-.summary-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
 .answer-container:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
 .markdown-content:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
 .markdown:not(button):not([role="button"]):not(nav):not(aside):not([role="dialog"]):not([role="menu"]),
@@ -196,7 +262,6 @@ ucs-summary,
 ucs-markdown,
 ucs-response-markdown,
 ucs-search-bar,
-#agent-search-prosemirror-editor,
 .input-container:not(button):not([role="button"]),
 .composer-container:not(button):not([role="button"]),
 .search-bar-container:not(button):not([role="button"]),
@@ -263,27 +328,132 @@ FULL_WIDTH_APPLY_FN_JS = f"""(opts) => {{
             'MD-FOCUS-RING', 'MD-ELEVATION', 'MD-CHIP', 'MD-ASSIST-CHIP',
             'MD-FILTER-CHIP', 'MD-INPUT-CHIP', 'MD-SUGGESTION-CHIP',
             'UCS-NAV-PANEL', 'UCS-CONVERSATION-LIST', 'UCS-SIDEBAR',
-            'UCS-HEADER', 'UCS-TOP-BAR'
+            'UCS-HEADER', 'UCS-TOP-BAR', 'UCS-STANDALONE-HEADER', 'UCS-NAV-DRAWER'
         ]);
+        const shouldAdoptHost = (hostEl) => {{
+            const tag = (hostEl && hostEl.tagName ? hostEl.tagName : '').toUpperCase();
+            return !excludedTags.has(tag);
+        }};
         if (!window.__agyEnterpriseSheet && typeof CSSStyleSheet === 'function') {{
             const sheet = new CSSStyleSheet();
             sheet.replaceSync(enterpriseShadowCss);
             window.__agyEnterpriseSheet = sheet;
         }}
-        if (!window.__agyAdoptedShadows) {{
-            window.__agyAdoptedShadows = new WeakSet();
+        if (!window.__agyAdoptedSetterPatched && typeof ShadowRoot === 'function') {{
+            try {{
+                const desc = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, 'adoptedStyleSheets');
+                if (desc && desc.set && desc.get && desc.configurable) {{
+                    window.__agyAdoptedSetterPatched = true;
+                    Object.defineProperty(ShadowRoot.prototype, 'adoptedStyleSheets', {{
+                        configurable: true,
+                        enumerable: desc.enumerable,
+                        get() {{
+                            return desc.get.call(this);
+                        }},
+                        set(val) {{
+                            try {{
+                                if (window.__agyEnterpriseSheet && shouldAdoptHost(this.host)) {{
+                                    const arr = Array.from(val || []).filter(s => s !== window.__agyEnterpriseSheet);
+                                    arr.push(window.__agyEnterpriseSheet);
+                                    return desc.set.call(this, arr);
+                                }}
+                            }} catch (_) {{}}
+                            return desc.set.call(this, val);
+                        }}
+                    }});
+                }}
+            }} catch (_) {{}}
         }}
         const adoptToShadow = (hostEl, sr) => {{
-            if (!sr || !window.__agyEnterpriseSheet) return;
-            const tag = (hostEl && hostEl.tagName ? hostEl.tagName : '').toUpperCase();
-            if (excludedTags.has(tag)) return;
-            if (window.__agyAdoptedShadows.has(sr)) return;
+            if (!sr || !window.__agyEnterpriseSheet || !shouldAdoptHost(hostEl)) return;
             try {{
-                if (Array.isArray(sr.adoptedStyleSheets) && !sr.adoptedStyleSheets.includes(window.__agyEnterpriseSheet)) {{
-                    sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, window.__agyEnterpriseSheet];
+                const cur = Array.from(sr.adoptedStyleSheets || []);
+                if (cur.length === 0 || cur[cur.length - 1] !== window.__agyEnterpriseSheet) {{
+                    sr.adoptedStyleSheets = [...cur.filter(s => s !== window.__agyEnterpriseSheet), window.__agyEnterpriseSheet];
                 }}
-                window.__agyAdoptedShadows.add(sr);
             }} catch (_) {{}}
+        }};
+        const getParentAcrossShadow = (el) => {{
+            if (!el) return null;
+            if (el.parentElement) return el.parentElement;
+            const root = el.getRootNode ? el.getRootNode() : null;
+            if (root && root.host) return root.host;
+            return null;
+        }};
+        const isExcludedAncestor = (el) => {{
+            if (!el || el.nodeType !== 1) return true;
+            const tag = (el.tagName || '').toUpperCase();
+            if (tag === 'HTML' || tag === 'BODY' || tag === 'NAV' || tag === 'ASIDE' || tag === 'HEADER' || tag === 'BUTTON') return true;
+            if (excludedTags.has(tag)) return true;
+            const role = (el.getAttribute && el.getAttribute('role')) || '';
+            if (role === 'navigation' || role === 'dialog' || role === 'menu' || role === 'button' || role === 'banner') return true;
+            if (el.matches && el.matches('.ucs-standalone-header, .answer-button, .suggestion-button, .copy-button')) return true;
+            return false;
+        }};
+        const queryAllDeep = (root, sel, out) => {{
+            if (!root) return;
+            try {{
+                for (const el of root.querySelectorAll(sel)) out.push(el);
+            }} catch (_) {{}}
+            try {{
+                for (const el of root.querySelectorAll('*')) {{
+                    if (el.shadowRoot) queryAllDeep(el.shadowRoot, sel, out);
+                }}
+            }} catch (_) {{}}
+        }};
+        const unclampEnterpriseAncestors = () => {{
+            if (!document.documentElement) return;
+            const anchors = [];
+            queryAllDeep(
+                document,
+                '.summary-container, .turn, .chat-mode-scroller, .tile-content, .omnibar, ucs-summary, ucs-markdown, ucs-response-markdown',
+                anchors
+            );
+            const visited = new Set();
+            for (const anchor of anchors) {{
+                let cur = anchor;
+                for (let depth = 0; cur && depth < 12; depth++) {{
+                    if (cur === document.body || cur === document.documentElement) break;
+                    if (!visited.has(cur)) {{
+                        visited.add(cur);
+                        if (!isExcludedAncestor(cur)) {{
+                            try {{
+                                const cs = getComputedStyle(cur);
+                                const curRect = cur.getBoundingClientRect();
+                                const mw = cs.maxWidth || '';
+                                if (mw.endsWith('px')) {{
+                                    const mwVal = parseFloat(mw);
+                                    if (mwVal >= 300 && mwVal <= 1400) {{
+                                        cur.style.setProperty('max-width', 'none', 'important');
+                                    }}
+                                }}
+                                const parent = getParentAcrossShadow(cur);
+                                if (parent && curRect.width >= 300 && cs.display !== 'inline' && !cur.matches('.user-query, [class*="user" i]')) {{
+                                    const pRect = parent.getBoundingClientRect();
+                                    if (pRect.width - curRect.width > 80) {{
+                                        cur.style.setProperty('width', '100%', 'important');
+                                    }}
+                                }}
+                                const pl = parseFloat(cs.paddingLeft) || 0;
+                                const pr = parseFloat(cs.paddingRight) || 0;
+                                if (pl > 48 && pr > 48) {{
+                                    cur.style.setProperty('padding-inline', 'clamp(12px, 2vw, 24px)', 'important');
+                                }}
+                            }} catch (_) {{}}
+                        }}
+                    }}
+                    if (cur.id === 'main-panel') break;
+                    cur = getParentAcrossShadow(cur);
+                }}
+            }}
+        }};
+        let unclampTimer = 0;
+        const scheduleUnclamp = () => {{
+            if (unclampTimer) clearTimeout(unclampTimer);
+            unclampTimer = setTimeout(() => {{
+                unclampTimer = 0;
+                unclampEnterpriseAncestors();
+            }}, 250);
         }};
         if (!window.__agyShadowPatchInstalled && Element.prototype && Element.prototype.attachShadow) {{
             window.__agyShadowPatchInstalled = true;
@@ -291,6 +461,10 @@ FULL_WIDTH_APPLY_FN_JS = f"""(opts) => {{
             Element.prototype.attachShadow = function(init) {{
                 const sr = origAttach.call(this, init);
                 adoptToShadow(this, sr);
+                const tag = (this && this.tagName ? this.tagName : '').toUpperCase();
+                if (/UCS-(CONVERSATION|SUMMARY|CHAT|STANDALONE|AGENT|SEARCH|OMNIBAR|RESPONSE|MARKDOWN)/.test(tag)) {{
+                    scheduleUnclamp();
+                }}
                 return sr;
             }};
         }}
@@ -307,8 +481,20 @@ FULL_WIDTH_APPLY_FN_JS = f"""(opts) => {{
         }};
         if (document.documentElement) {{
             walkShadows(document);
+            unclampEnterpriseAncestors();
+            window.addEventListener('load', () => {{
+                walkShadows(document);
+                unclampEnterpriseAncestors();
+            }}, {{ once: true }});
         }} else {{
-            document.addEventListener('DOMContentLoaded', () => {{ walkShadows(document); }}, {{ once: true }});
+            document.addEventListener('DOMContentLoaded', () => {{
+                walkShadows(document);
+                unclampEnterpriseAncestors();
+            }}, {{ once: true }});
+            window.addEventListener('load', () => {{
+                walkShadows(document);
+                unclampEnterpriseAncestors();
+            }}, {{ once: true }});
         }}
     }}
     return true;
@@ -2131,7 +2317,7 @@ class CDPBridge:
             }
         } else {
             const tier1Sel =
-                'ucs-summary, ucs-model-response, ucs-assistant-message, ucs-response, model-response, ' +
+                '.summary-container, ucs-summary, ucs-model-response, ucs-assistant-message, ucs-response, model-response, ' +
                 '[data-test-id*="model-response" i], [data-testid*="model-response" i], ' +
                 '[data-test-id*="assistant" i], [data-testid*="assistant" i]';
             const tier1 = [];

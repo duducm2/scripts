@@ -894,6 +894,108 @@ def test_full_width_css_consumer_enterprise_and_non_gemini_noop():
             browser.close()
 
 
+def test_enterprise_lit_adopted_stylesheets_overwrite_and_wrapper_unclamping():
+    from playwright.sync_api import sync_playwright
+
+    bridge = srv.CDPBridge()
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            page.set_content("""
+                <style>
+                    html, body { margin: 0; width: 100%; }
+                    #main-panel { width: 100%; }
+                </style>
+                <div id="main-panel" class="ucs-standalone-container">
+                    <ucs-nav-panel id="nav-host"></ucs-nav-panel>
+                    <ucs-conversation id="conv-host"></ucs-conversation>
+                </div>
+                <script>
+                    const navSr = document.getElementById('nav-host').attachShadow({ mode: 'open' });
+                    navSr.innerHTML = '<style>.nav { width: 100%; max-width: 280px; }</style><div class="nav">Sidebar</div>';
+
+                    // Pre-existing wrapper with unnamed obfuscated column cap (mirrors gemini-enterprise.md)
+                    const convSr = document.getElementById('conv-host').attachShadow({ mode: 'open' });
+                    convSr.innerHTML = `
+                        <main>
+                            <div role="region" aria-label="Conversation" class="chat-mode-scroller tile-content">
+                                <div class="obfuscated-col" style="max-width: 740px; margin: 0 auto;">
+                                    <div class="turn last">
+                                        <button type="button" class="copy-prompt" style="width: 36px;">Copy</button>
+                                        <div class="user-prompt-pill" style="width: fit-content;">hi!</div>
+                                        <div class="summary-container expanded" style="max-width: 740px; margin: 0 auto;">
+                                            Enterprise AI answer text inside summary-container.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </main>
+                    `;
+                </script>
+            """)
+
+            assert bridge._ensure_full_width(page, force_mode="enterprise") is True
+
+            # Verify pre-existing unnamed wrapper + summary-container stretched, while Copy button & user pill did not
+            pre_res = page.evaluate("""() => {
+                const convSr = document.getElementById('conv-host').shadowRoot;
+                return {
+                    summaryW: Math.round(convSr.querySelector('.summary-container').getBoundingClientRect().width),
+                    turnW: Math.round(convSr.querySelector('.turn').getBoundingClientRect().width),
+                    btnW: Math.round(convSr.querySelector('button.copy-prompt').getBoundingClientRect().width),
+                    pillW: Math.round(convSr.querySelector('.user-prompt-pill').getBoundingClientRect().width),
+                    navW: Math.round(document.getElementById('nav-host').shadowRoot.querySelector('.nav').getBoundingClientRect().width),
+                };
+            }""")
+            assert pre_res["summaryW"] > 1100
+            assert pre_res["turnW"] > 1100
+            assert pre_res["btnW"] <= 50
+            assert pre_res["pillW"] <= 100
+            assert pre_res["navW"] <= 280
+
+            # Now simulate LitElement mounting a new custom element and overwriting shadowRoot.adoptedStyleSheets
+            lit_res = page.evaluate("""() => {
+                const host = document.createElement('ucs-summary');
+                document.getElementById('main-panel').appendChild(host);
+                const sr = host.attachShadow({ mode: 'open' });
+                const litSheet = new CSSStyleSheet();
+                litSheet.replaceSync(`
+                    .chat-mode-scroller { padding-inline: 220px; box-sizing: border-box; }
+                    .turn { max-width: 760px; margin: 0 auto; width: 100%; }
+                    .summary-container { max-width: 760px; width: 100%; }
+                    .omnibar { max-width: 760px; margin: 0 auto; width: 100%; }
+                `);
+                sr.adoptedStyleSheets = [litSheet];
+                sr.innerHTML = `
+                    <div class="chat-mode-scroller tile-content">
+                        <div class="turn last">
+                            <div class="summary-container expanded">LitElement answer content</div>
+                        </div>
+                    </div>
+                    <div role="search" class="omnibar">
+                        <div id="agent-search-prosemirror-editor" class="prosemirror-editor">Ask a follow-up</div>
+                    </div>
+                `;
+                const sheets = Array.from(sr.adoptedStyleSheets);
+                return {
+                    sheetCount: sheets.length,
+                    lastIsOurs: sheets[sheets.length - 1] === window.__agyEnterpriseSheet,
+                    turnW: Math.round(sr.querySelector('.turn').getBoundingClientRect().width),
+                    summaryW: Math.round(sr.querySelector('.summary-container').getBoundingClientRect().width),
+                    omnibarW: Math.round(sr.querySelector('.omnibar').getBoundingClientRect().width),
+                };
+            }""")
+            assert lit_res["sheetCount"] == 2
+            assert lit_res["lastIsOurs"] is True
+            assert lit_res["turnW"] > 1100
+            assert lit_res["summaryW"] > 1100
+            assert lit_res["omnibarW"] > 1100
+        finally:
+            browser.close()
+
+
+
 
 
 
