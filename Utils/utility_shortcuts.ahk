@@ -51,73 +51,9 @@ MacroReleaseStuckControl(*) {
 
 RegisterMacro(MacroReleaseStuckControl, "🔓 Release stuck Control", "u")
 
-; Macros [W] — confirm, then force-kill heavy apps and their child processes to free RAM.
-; Interactive Input: [Y] or 3s timeout proceeds; [N] or Escape cancels.
-; Stop resident servers first so warmup does not relaunch Finance / Memory Palace.
-global g_MacroWipeHeavyAppsBusy := false
-
-MacroWipeHeavyApps(*) {
-    keyCallbacks := Map("Y", MacroWipeHeavyApps_Confirm, "N", MacroWipeHeavyApps_Cancel)
-    StandardLoadingBar_ShowWithKeys("❓ Close heavy apps to free RAM? Yes in 3s", keyCallbacks, 3000, 0,
-        MacroWipeHeavyApps_Confirm, BANNER_ACCENT_INTERMEDIATE, 560, 17, "", true,
-        "[Y] Yes  [N] Cancel  [Esc] Cancel", false, true)
-}
-
-; N dismisses. Escape is the default ShowWithKeys cancel and needs no extra callback.
-MacroWipeHeavyApps_Cancel(*) {
-}
-
-MacroWipeHeavyApps_Confirm(*) {
-    global g_MacroWipeHeavyAppsBusy
-    if (g_MacroWipeHeavyAppsBusy)
-        return
-    g_MacroWipeHeavyAppsBusy := true
-    ; Next tick: ShowWithKeys still closes the prompt after this callback returns.
-    SetTimer(MacroWipeHeavyApps_Run, -1)
-}
-
-MacroWipeHeavyApps_Run(*) {
-    global g_MacroWipeHeavyAppsBusy
-    try {
-        ShowCenteredOverlay_Utils("🧹 Closing heavy apps...", 1500, BANNER_ACCENT_INTERMEDIATE)
-        try StopResidentWebServers()
-        catch {
-        }
-        for name in [
-            "chrome.exe", "Cursor.exe", "Code.exe", "Antigravity IDE.exe", "Antigravity.exe",
-            "ms-teams.exe", "Teams.exe", "MSTeams.exe",
-            "OUTLOOK.EXE", "olk.exe",
-            "msedge.exe", "ONENOTE.EXE", "WhatsApp.exe", "Spotify.exe"
-        ]
-            WipeKillProcessTree(name)
-        ; Windows 11 hosts that stay resident. They start again when that feature is opened.
-        for name in [
-            "Widgets.exe", "WidgetService.exe",
-            "GameBar.exe", "GameBarFTServer.exe",
-            "PhoneExperienceHost.exe"
-        ]
-            WipeKillProcessTree(name)
-        try WhatsAppJump_InvalidateHwndCache()
-        catch {
-        }
-        ShowCenteredOverlay_Utils("✅ Heavy apps closed", 1500, BANNER_ACCENT_SUCCESS)
-    } finally {
-        g_MacroWipeHeavyAppsBusy := false
-    }
-}
-
-; taskkill /T so Electron/Chrome children (renderers, language servers) die with the parent.
-; ProcessClose leaves those holding RAM. Skip images that are not running.
-; Quote /IM — names with spaces (Antigravity IDE.exe) otherwise never match.
-WipeKillProcessTree(imageName) {
-    if !ProcessExist(imageName)
-        return
-    try RunWait(A_ComSpec . ' /c taskkill /F /T /IM "' . imageName . '" >nul 2>&1', , "Hide")
-    catch {
-    }
-}
-
-RegisterMacro(MacroWipeHeavyApps, "🧹 Wipe heavy apps (free RAM)", "w")
+; Macros [W] — Windows Soft Reset ("start from zero" without rebooting).
+; Implementation lives in Utils\soft_reset_wipe.ahk (MacroWipeHeavyApps* and WipeKillProcessTree).
+RegisterMacro(MacroWipeHeavyApps, "🧹 Soft reset — wipe apps & free RAM", "w")
 
 ; Macros [P] — confirm via MsgBox, commit & push Scripts (+ Personal if present), then shut down PC.
 ; Counterpart to Act.ahk; aborts shutdown with an error MsgBox if commit or push fails.
