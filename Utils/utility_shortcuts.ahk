@@ -119,6 +119,114 @@ WipeKillProcessTree(imageName) {
 
 RegisterMacro(MacroWipeHeavyApps, "🧹 Wipe heavy apps (free RAM)", "w")
 
+; Macros [P] — confirm via MsgBox, commit & push Scripts (+ Personal if present), then shut down PC.
+; Counterpart to Act.ahk; aborts shutdown with an error MsgBox if commit or push fails.
+global g_MacroShutdownPcBusy := false
+
+MacroShutdownPc(*) {
+    global g_MacroShutdownPcBusy, g_UtilityGitPushBusy
+    if (g_MacroShutdownPcBusy) {
+        try ShowCenteredOverlay_Utils("ℹ Turn off PC already in progress", 1800, BANNER_ACCENT_INFO)
+        catch {
+        }
+        return
+    }
+    if (g_UtilityGitPushBusy) {
+        MsgBox("A git push is currently in progress.`n`nWait for it to finish, then try again.",
+            "Turn off PC", "Icon! 0x40000")
+        return
+    }
+    answer := MsgBox(
+        "Are you sure you want to turn off the PC?`n`n"
+        . "Before shutting down, this will commit and push changes in the scripts repository (and personal repo if present).`n"
+        . "If commit or push fails, the PC will NOT turn off.",
+        "Turn off PC",
+        "YesNo Icon! Default2 0x40000"
+    )
+    if (answer != "Yes")
+        return
+    if (g_MacroShutdownPcBusy || g_UtilityGitPushBusy) {
+        MsgBox("A git push or shutdown is already in progress.`n`nWait for it to finish, then try again.",
+            "Turn off PC", "Icon! 0x40000")
+        return
+    }
+    g_MacroShutdownPcBusy := true
+    g_UtilityGitPushBusy := true
+    SetTimer(MacroShutdownPc_Run, -1)
+}
+
+MacroShutdownPc_UpdateStatus(text) {
+    try StandardLoadingBar_Update(text)
+    catch {
+        try StandardLoadingBar_Show(text, BANNER_ACCENT_INTERMEDIATE, { passive: false, maxDurationMs: 0 })
+        catch {
+        }
+    }
+}
+
+MacroShutdownPc_Run(*) {
+    global g_MacroShutdownPcBusy, g_UtilityGitPushBusy
+    res := { ok: false, msg: "❌ Unknown error", accent: BANNER_ACCENT_ERROR }
+    try {
+        Utility_GitChimeStart()
+        try StandardLoadingBar_Show("⏳ Preparing to turn off PC…", BANNER_ACCENT_INTERMEDIATE,
+            { passive: false, maxDurationMs: 0 })
+        catch {
+        }
+        res := Utility_GitSyncPushCore(MacroShutdownPc_UpdateStatus)
+    } catch as e {
+        res := { ok: false, msg: "❌ Commit/push error: " . e.Message, accent: BANNER_ACCENT_ERROR }
+    } finally {
+        try StandardLoadingBar_Hide(0)
+        catch {
+        }
+        g_UtilityGitPushBusy := false
+        g_MacroShutdownPcBusy := false
+    }
+
+    if (!res.ok) {
+        Utility_GitChimeEnd(false)
+        MsgBox(
+            "Turn off PC aborted — failed to commit and push changes.`n`n"
+            . res.msg . "`n`n"
+            . "The PC will NOT turn off. Fix the git issue and try again.",
+            "Turn off PC — Push failed",
+            "IconX 0x40000"
+        )
+        return
+    }
+
+    Utility_GitChimeEnd(true)
+    try StopResidentWebServers()
+    catch {
+    }
+    try ShowCenteredOverlay_Utils("🔌 " . res.msg . " — turning off PC…", 2000, BANNER_ACCENT_SUCCESS)
+    catch {
+    }
+    Sleep 1200
+    MacroShutdownPc_ExecuteShutdown()
+}
+
+MacroShutdownPc_ExecuteShutdown() {
+    try {
+        ; 9 = Shutdown (1) + Power down (8), graceful (no Force flag).
+        Shutdown(9)
+    } catch as e {
+        try {
+            RunWait('shutdown.exe /s /t 0', , "Hide")
+        } catch as e2 {
+            MsgBox(
+                "Changes were pushed, but Windows shutdown could not be started:`n`n"
+                . e.Message . "`n" . e2.Message,
+                "Turn off PC — Shutdown failed",
+                "IconX 0x40000"
+            )
+        }
+    }
+}
+
+RegisterMacro(MacroShutdownPc, "🔌 Turn off PC (commit & push)", "p")
+
 ; Extract the first http(s) URL from plain text; normalize bare www. hosts.
 OpenClipboardLinkInChrome_ExtractHttpUrl(text) {
     t := Trim(text)

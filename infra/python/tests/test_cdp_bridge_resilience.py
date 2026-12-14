@@ -786,7 +786,7 @@ def test_full_width_css_consumer_enterprise_and_non_gemini_noop():
                             margin-inline: auto;
                         }
                     }
-                    .table-block.new-table-style { max-width: none; width: 100%; }
+                    .enable-extended-and-xl-grid .table-block.new-table-style:not(#_) { max-width: none; width: 100%; }
                     .table-content { padding-inline: 200px; box-sizing: border-box; }
                     .table-block table:not(#_) { max-width: min(732px, 100%); margin-inline: auto; width: 100%; }
                     .lm-input-redesign .input-area-container { max-width: 660px; width: 100%; margin: 0 auto; height: 50px; }

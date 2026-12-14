@@ -230,6 +230,40 @@ Utility_GitPrepareExports(scriptsRoot) {
     return "ok"
 }
 
+; Push current branch (setting upstream if needed). Returns "pushed" or "error:…"
+Utility_GitPushBranch(repo, label) {
+    push := GitCli_Run(repo, "push", 120000)
+    if (push.exitCode != 0) {
+        branch := GitCli_CaptureStdout(repo, "branch --show-current", 15000)
+        if (branch != "") {
+            pushUp := GitCli_Run(repo, 'push -u origin "' . StrReplace(branch, '"', '') . '"', 120000)
+            if (pushUp.exitCode != 0)
+                return "error:" . label . " push failed: " . Utility_GitFormatPushError(pushUp)
+        } else {
+            return "error:" . label . " push failed: " . Utility_GitFormatPushError(push)
+        }
+    }
+    return "pushed"
+}
+
+; When working tree is clean, still push unpushed local commits if ahead of upstream (or unconfigured branch).
+; Returns "pushed", "noop", or "error:…"
+Utility_GitAheadOrPush(repo, label) {
+    upstream := GitCli_Run(repo, 'rev-parse --abbrev-ref --symbolic-full-name "@{u}"', 15000)
+    if (upstream.exitCode = 0 && upstream.stdout != "") {
+        ahead := GitCli_Run(repo, 'rev-list --count "@{upstream}..HEAD"', 15000)
+        if (ahead.exitCode != 0 || !RegExMatch(ahead.stdout, "^\d+$"))
+            return "error:" . label . " ahead check failed: " . Utility_GitFirstErrorLine(ahead)
+        if (Integer(ahead.stdout) > 0)
+            return Utility_GitPushBranch(repo, label)
+        return "noop"
+    }
+    branch := GitCli_CaptureStdout(repo, "branch --show-current", 15000)
+    if (branch = "")
+        return "error:" . label . " is in detached HEAD state — cannot push"
+    return Utility_GitPushBranch(repo, label)
+}
+
 ; Returns "pushed", "noop", or "error:…"
 Utility_GitSyncPushOne(repoDir, label, commitMsg) {
     repo := GitCli_RevParseTopLevel(repoDir)
@@ -246,7 +280,7 @@ Utility_GitSyncPushOne(repoDir, label, commitMsg) {
             changed += 1
     }
     if (changed = 0)
-        return "noop"
+        return Utility_GitAheadOrPush(repo, label)
 
     add := GitCli_Run(repo, "add -A", 60000)
     if (add.exitCode != 0)
@@ -267,22 +301,11 @@ Utility_GitSyncPushOne(repoDir, label, commitMsg) {
     if (commit.exitCode != 0) {
         err := Utility_GitFirstErrorLine(commit)
         if (InStr(StrLower(err), "nothing to commit"))
-            return "noop"
+            return Utility_GitAheadOrPush(repo, label)
         return "error:" . label . " commit failed: " . err
     }
 
-    push := GitCli_Run(repo, "push", 120000)
-    if (push.exitCode != 0) {
-        branch := GitCli_CaptureStdout(repo, "branch --show-current", 15000)
-        if (branch != "") {
-            pushUp := GitCli_Run(repo, 'push -u origin "' . StrReplace(branch, '"', '') . '"', 120000)
-            if (pushUp.exitCode != 0)
-                return "error:" . label . " push failed: " . Utility_GitFormatPushError(pushUp)
-        } else {
-            return "error:" . label . " push failed: " . Utility_GitFormatPushError(push)
-        }
-    }
-    return "pushed"
+    return Utility_GitPushBranch(repo, label)
 }
 
 Utility_GitPushCancelWatchdog() {
@@ -354,65 +377,108 @@ Utility_GitSyncPush() {
     SetTimer(Utility_GitSyncPushWorker, -1)
 }
 
+Utility_GitReportStatus(onStatus, text) {
+    if (onStatus != "") {
+        try onStatus(text)
+        catch {
+        }
+    }
+}
+
+; Synchronous commit & push for Scripts (+ Personal if present).
+; Returns { ok, msg, accent, scriptsResult, personalResult }.
+Utility_GitSyncPushCore(onStatus := "") {
+    commitMsg := Format("{:04d}-{:02d}-{:02d} {:02d}:{:02d}:{:02d}",
+        A_YYYY, A_MM, A_DD, A_Hour, A_Min, A_Sec)
+
+    scriptsRoot := GitCli_RevParseTopLevel(A_ScriptDir)
+    if (scriptsRoot = "") {
+        return {
+            ok: false,
+            msg: "❌ Scripts not a git repository",
+            accent: BANNER_ACCENT_ERROR,
+            scriptsResult: "error",
+            personalResult: "noop"
+        }
+    }
+
+    Utility_GitReportStatus(onStatus, "⏳ Preparing scripts exports…")
+    prep := Utility_GitPrepareExports(scriptsRoot)
+    if (SubStr(prep, 1, 6) = "error:") {
+        return {
+            ok: false,
+            msg: "❌ " . SubStr(prep, 7),
+            accent: BANNER_ACCENT_ERROR,
+            scriptsResult: "error",
+            personalResult: "noop"
+        }
+    }
+
+    Utility_GitReportStatus(onStatus, "⏳ Committing & pushing scripts…")
+    scriptsResult := Utility_GitSyncPushOne(scriptsRoot, "Scripts", commitMsg)
+    if (SubStr(scriptsResult, 1, 6) = "error:") {
+        return {
+            ok: false,
+            msg: "❌ " . SubStr(scriptsResult, 7),
+            accent: BANNER_ACCENT_ERROR,
+            scriptsResult: scriptsResult,
+            personalResult: "noop"
+        }
+    }
+
+    ; Soft-skip when the personal-repo folder is absent (GetPersonalRepoPath in git_cli.ahk).
+    personalRoot := GetPersonalRepoPath()
+    personalResult := "noop"
+    if (personalRoot != "") {
+        Utility_GitReportStatus(onStatus, "⏳ Committing & pushing personal repo…")
+        personalResult := Utility_GitSyncPushOne(personalRoot, "Personal", commitMsg)
+        if (SubStr(personalResult, 1, 6) = "error:") {
+            return {
+                ok: false,
+                msg: "❌ " . SubStr(personalResult, 7),
+                accent: BANNER_ACCENT_ERROR,
+                scriptsResult: scriptsResult,
+                personalResult: personalResult
+            }
+        }
+    }
+
+    if (scriptsResult = "noop" && personalResult = "noop") {
+        return {
+            ok: true,
+            msg: "ℹ Nothing to commit",
+            accent: BANNER_ACCENT_INFO,
+            scriptsResult: scriptsResult,
+            personalResult: personalResult
+        }
+    }
+
+    parts := []
+    if (scriptsResult = "pushed")
+        parts.Push("Scripts")
+    if (personalResult = "pushed")
+        parts.Push("Personal")
+    resultMsg := (parts.Length = 1)
+        ? ("✅ " . parts[1] . " pushed")
+        : ("✅ " . parts[1] . " + " . parts[2] . " pushed")
+    return {
+        ok: true,
+        msg: resultMsg,
+        accent: BANNER_ACCENT_SUCCESS,
+        scriptsResult: scriptsResult,
+        personalResult: personalResult
+    }
+}
+
 Utility_GitSyncPushWorker() {
     global g_UtilityGitPushBusy
     resultMsg := ""
     resultAccent := BANNER_ACCENT_INFO
     try {
         ; No mid-run loading bar — only the final all-monitors result banner below.
-
-        commitMsg := Format("{:04d}-{:02d}-{:02d} {:02d}:{:02d}:{:02d}",
-            A_YYYY, A_MM, A_DD, A_Hour, A_Min, A_Sec)
-
-        scriptsRoot := GitCli_RevParseTopLevel(A_ScriptDir)
-        if (scriptsRoot = "") {
-            resultMsg := "❌ Scripts not a git repository"
-            resultAccent := BANNER_ACCENT_ERROR
-            return
-        }
-
-        prep := Utility_GitPrepareExports(scriptsRoot)
-        if (SubStr(prep, 1, 6) = "error:") {
-            resultMsg := "❌ " . SubStr(prep, 7)
-            resultAccent := BANNER_ACCENT_ERROR
-            return
-        }
-
-        scriptsResult := Utility_GitSyncPushOne(scriptsRoot, "Scripts", commitMsg)
-        if (SubStr(scriptsResult, 1, 6) = "error:") {
-            resultMsg := "❌ " . SubStr(scriptsResult, 7)
-            resultAccent := BANNER_ACCENT_ERROR
-            return
-        }
-
-        ; Soft-skip when the personal-repo folder is absent (GetPersonalRepoPath in git_cli.ahk).
-        personalRoot := GetPersonalRepoPath()
-        personalResult := "noop"
-        if (personalRoot != "") {
-            personalResult := Utility_GitSyncPushOne(personalRoot, "Personal", commitMsg)
-            if (SubStr(personalResult, 1, 6) = "error:") {
-                resultMsg := "❌ " . SubStr(personalResult, 7)
-                resultAccent := BANNER_ACCENT_ERROR
-                return
-            }
-        }
-
-        if (scriptsResult = "noop" && personalResult = "noop") {
-            resultMsg := "ℹ Nothing to commit"
-            resultAccent := BANNER_ACCENT_INFO
-            return
-        }
-
-        parts := []
-        if (scriptsResult = "pushed")
-            parts.Push("Scripts")
-        if (personalResult = "pushed")
-            parts.Push("Personal")
-        if (parts.Length = 1)
-            resultMsg := "✅ " . parts[1] . " pushed"
-        else
-            resultMsg := "✅ " . parts[1] . " + " . parts[2] . " pushed"
-        resultAccent := BANNER_ACCENT_SUCCESS
+        res := Utility_GitSyncPushCore()
+        resultMsg := res.msg
+        resultAccent := res.accent
     } catch as e {
         resultMsg := "❌ Push failed: " . e.Message
         resultAccent := BANNER_ACCENT_ERROR
