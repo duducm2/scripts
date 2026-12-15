@@ -719,6 +719,11 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
     if (MM_CancelRequested || !MM_CascadePending)
         return
 
+    if (!doClick) {
+        Mousemaster_Deactivate(false)
+        return
+    }
+
     SetTimer(Mousemaster_CascadeRetrigger, -Mousemaster_CascadeDelayMs)
 }
 
