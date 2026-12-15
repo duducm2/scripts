@@ -95,7 +95,7 @@ ClipAngel_CopyFocusedFilteredContent() {
 ; Shift + E : Edit text (F4)
 +e:: Send "{F4}"
 
-; Shift + O : Mark selected text clip OK (F4 → prepend "OK " at top → F4 save/exit → minimize; keeps favorite)
+; Shift + O : Copy selected text clip → prepend "OK " at top (F4) → save/exit (F4) → minimize (keeps favorite)
 $+o:: ClipAngel_HotkeyMarkClipOkOrPassthrough()
 
 ; Shift + S : Save as file (Ctrl+S)
@@ -864,6 +864,73 @@ ClipAngel_HotkeyMarkClipOkOrPassthrough() {
     ClipAngel_MarkSelectedClipOk(hwnd)
 }
 
+ClipAngel_RichTextGetSel(richHwnd, &selStart := 0, &selEnd := 0) {
+    selStart := 0
+    selEnd := 0
+    if !(richHwnd && DllCall("user32\IsWindow", "ptr", richHwnd))
+        return false
+    try {
+        bStart := Buffer(4, 0)
+        bEnd := Buffer(4, 0)
+        SendMessage(0x00B0, bStart.Ptr, bEnd.Ptr, richHwnd) ; EM_GETSEL
+        selStart := NumGet(bStart, 0, "UInt")
+        selEnd := NumGet(bEnd, 0, "UInt")
+        return true
+    } catch {
+        return false
+    }
+}
+
+ClipAngel_CopyRichTextAll(hwnd, richHwnd, previewEl, curText := "") {
+    seqBefore := DllCall("GetClipboardSequenceNumber", "uint")
+
+    if (richHwnd && DllCall("user32\IsWindow", "ptr", richHwnd)) {
+        try {
+            SendMessage(0x00B1, 0, -1, richHwnd) ; EM_SETSEL(0, -1)
+            SendMessage(0x0301, 0, 0, richHwnd)  ; WM_COPY
+            SendMessage(0x00B1, 0, 0, richHwnd)  ; EM_SETSEL(0, 0)
+            deadline := A_TickCount + 150
+            while (A_TickCount < deadline) {
+                seqNow := DllCall("GetClipboardSequenceNumber", "uint")
+                if (seqNow && seqNow != seqBefore)
+                    return true
+                Sleep 10
+            }
+        } catch {
+            try SendMessage(0x00B1, 0, 0, richHwnd)
+            catch {
+            }
+        }
+    }
+
+    if (curText != "" && WinActive("ahk_id " hwnd) && ClipAngel_IsPreviewFocused(hwnd, richHwnd, previewEl)) {
+        priorSendLevel := A_SendLevel
+        SendLevel 0
+        try {
+            SendInput("^a")
+            Sleep 25
+            SendInput("^c")
+            deadline := A_TickCount + 200
+            copied := false
+            while (A_TickCount < deadline) {
+                seqNow := DllCall("GetClipboardSequenceNumber", "uint")
+                if (seqNow && seqNow != seqBefore) {
+                    copied := true
+                    break
+                }
+                Sleep 10
+            }
+            SendInput("^{Home}")
+            Sleep 25
+            return copied
+        } finally {
+            SendLevel priorSendLevel
+        }
+    }
+
+    return false
+}
+
 ClipAngel_MarkSelectedClipOk(hwnd := 0) {
     global g_ClipAngelWasFg
     if !hwnd
@@ -903,6 +970,7 @@ ClipAngel_MarkSelectedClipOk(hwnd := 0) {
 
         curText := ClipAngel_GetRichTextContent(richHwnd, preview)
         alreadyOk := ClipAngel_TextStartsWithOkPrefix(curText)
+        copied := ClipAngel_CopyRichTextAll(hwnd, richHwnd, preview, curText)
 
         if !alreadyOk {
             focused := false
@@ -945,6 +1013,21 @@ ClipAngel_MarkSelectedClipOk(hwnd := 0) {
                 catch {
                     SendInput("^{Home}")
                     Sleep 25
+                }
+                selStart := 0
+                selEnd := 0
+                if (ClipAngel_RichTextGetSel(richHwnd, &selStart, &selEnd) && (selStart != 0 || selEnd != 0)) {
+                    priorSendLevel := A_SendLevel
+                    SendLevel 0
+                    try SendInput("^{Home}")
+                    finally SendLevel priorSendLevel
+                    Sleep 25
+                    ClipAngel_RichTextGetSel(richHwnd, &selStart, &selEnd)
+                }
+                if (selStart != selEnd) {
+                    ClipAngel_SendF4ToActive(hwnd)
+                    ShowCenteredOverlay_Utils("❌ Could not clear editor selection", 1800, BANNER_ACCENT_ERROR)
+                    return false
                 }
             } else {
                 SendInput("^{Home}")
@@ -992,7 +1075,11 @@ ClipAngel_MarkSelectedClipOk(hwnd := 0) {
 
         g_ClipAngelWasFg := false
         ClipAngel_CloseAndRestoreFocus(priorHwnd)
-        ShowCenteredOverlay_Utils(alreadyOk ? "✅ Clip already marked OK" : "✅ Clip marked OK", 900, BANNER_ACCENT_SUCCESS)
+        if alreadyOk
+            doneMsg := copied ? "✅ Copied (already marked OK)" : "✅ Clip already marked OK"
+        else
+            doneMsg := copied ? "✅ Copied & marked OK" : "✅ Clip marked OK"
+        ShowCenteredOverlay_Utils(doneMsg, 900, BANNER_ACCENT_SUCCESS)
         return true
     } finally {
         ClipAngel_ReleaseAutomationLock()
