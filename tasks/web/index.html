@@ -1715,8 +1715,22 @@
       }
       .groc-item-head {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 8px;
+      }
+      .groc-item-icon {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+        flex: 0 0 auto;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+      }
+      .groc-cart-item-icon {
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+        flex: 0 0 auto;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
       }
       .groc-item-name {
         font-weight: 600;
@@ -4130,6 +4144,7 @@
                   const sq = groceryCartCopyQuery(c);
                   return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Click to copy search query: ${esc(sq)}">
                     <span class="groc-cart-icon" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Toggle copied check">${copied ? "✓" : "📋"}</span>
+                    ${c.item_id ? `<img class="groc-cart-item-icon" src="/data/attachments/grocery-icons/${esc(c.item_id)}.png" alt="" loading="lazy" onerror="this.style.display='none'" />` : ""}
                     <span class="groc-cart-main">
                       <span class="groc-cart-name">${esc(c.item_name)}</span>
                       ${c.brand_label ? `<span class="groc-cart-brand">${esc(c.brand_label)}</span>` : ""}
@@ -4196,6 +4211,7 @@
                   .join("");
                 return `<li class="groc-item" data-iid="${esc(it.id)}">
                   <div class="groc-item-head">
+                    <img class="groc-item-icon" src="/data/attachments/grocery-icons/${esc(it.id)}.png" alt="" loading="lazy" onerror="this.style.display='none'" />
                     <span class="groc-item-name${inCartItemIds.has(it.id) ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="" title="Click to add ${esc(it.name)} to cart">${highlightTitle(it.name)}</span>
                     ${it.notes ? `<span class="groc-item-notes" title="${esc(it.notes)}">${esc(it.notes)}</span>` : ""}
                     <span class="groc-item-acts">
