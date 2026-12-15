@@ -1,10 +1,1 @@
 id,store,item_id,brand_id,item_name,brand_label,price,search_query,qty,copied,added_at
-GCART_0001,grocery_store,GROC_0075,GBRD_0152,Bread & tortillas,Wickbold / Pullman · Pão 100% Integral · 400g,11.90,pao de forma 100% integral Wickbold,1,0,2026-12-14 21:28:08
-GCART_0002,mercado_livre,GROC_0037,GBRD_0082,Facial cleanser,Darrow Actine · Dermatológico 400g · 400g,199.20,Darrow Actine gel limpeza facial 400g,1,1,2026-12-14 21:28:37
-GCART_0003,mercado_livre,GROC_0035,GBRD_0077,Paper towels & napkins,Bio Paper · Bobina 20x200m Cx 6 · 6 rolos,139.99,papel toalha bobina Bio Paper 20x200 6 rolos,1,0,2026-12-14 21:29:06
-GCART_0004,mercado_livre,GROC_0045,GBRD_0101,Natural condiments,Hinomoto · Missô Shiro 250g–500g · 250g,15.42,misso shiro Hinomoto massa de soja,1,1,2026-12-14 21:29:26
-GCART_0005,mercado_livre,GROC_0045,GBRD_0103,Natural condiments,Tabasco · Molho de Pimenta Original 60ml · 60ml,19.58,molho pimenta Tabasco original 60ml,1,1,2026-12-14 21:29:33
-GCART_0006,mercado_livre,GROC_0003,GBRD_0009,Oatcakes,Muda · Super Sementes Kit 4x 100g · 4x 100g,36.48,biscoito aveia Muda super sementes 100g,1,1,2026-12-14 21:45:36
-GCART_0007,mercado_livre,GROC_0016,GBRD_0041,Dog pee pads,Lung Pet · Grande 80x60cm 30un · 30un,43.87,tapete higienico cachorro Lung Pet 80x60 30 unidades,1,1,2026-12-14 21:46:00
-GCART_0008,mercado_livre,GROC_0026,GBRD_0058,"Olives, pickles & mushrooms",Vale Fértil · Azeitona Verde Sem Caroço 240g · 240g,6.39,azeitona verde sem caroco Vale Fertil,1,1,2026-12-14 21:46:32
-GCART_0009,mercado_livre,GROC_0049,GBRD_0113,Bar soap,Johnson's · Nutri Spa Amêndoas Kit 12x 80g · 12x 80g,23.00,kit 12 sabonete barra Johnsons 80g,1,1,2026-12-14 21:48:05
