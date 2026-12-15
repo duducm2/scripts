@@ -95,6 +95,9 @@ ClipAngel_CopyFocusedFilteredContent() {
 ; Shift + E : Edit text (F4)
 +e:: Send "{F4}"
 
+; Shift + O : Mark selected text clip OK (F4 → prepend "OK " at top → F4 save/exit → minimize; keeps favorite)
+$+o:: ClipAngel_HotkeyMarkClipOkOrPassthrough()
+
 ; Shift + S : Save as file (Ctrl+S)
 +s:: Send "^s"
 
@@ -706,6 +709,295 @@ ClipAngel_ToggleAllVsImagesTypeFilter() {
 
 ; Shift + Y : Toggle type filter — all clips ↔ images only
 +y:: ClipAngel_ToggleAllVsImagesTypeFilter()
+
+; =============================================================================
+; ClipAngel Stamp "OK " (Shift+O)
+; =============================================================================
+
+ClipAngel_RichTextIsEditable(richHwnd := 0, previewEl := 0) {
+    if (richHwnd && DllCall("user32\IsWindow", "ptr", richHwnd)) {
+        if !DllCall("user32\IsWindowVisible", "ptr", richHwnd)
+            return false
+        try {
+            style := DllCall("user32\GetWindowLongPtr", "ptr", richHwnd, "int", -16, "ptr")
+            return !(style & 0x0800) ; ES_READONLY
+        } catch {
+        }
+    }
+    if IsObject(previewEl) {
+        try return (previewEl.GetPropertyValue(30046) = 0) ; UIA_ValueIsReadOnlyPropertyId
+        catch {
+        }
+    }
+    return false
+}
+
+ClipAngel_GetRichTextContent(richHwnd := 0, previewEl := 0) {
+    txt := ""
+    if (richHwnd && DllCall("user32\IsWindow", "ptr", richHwnd)) {
+        try txt := ControlGetText(richHwnd)
+        catch {
+            txt := ""
+        }
+    }
+    if (txt = "" && IsObject(previewEl)) {
+        try txt := previewEl.Value
+        catch {
+            txt := ""
+        }
+    }
+    return txt
+}
+
+ClipAngel_TextStartsWithOkPrefix(txt) {
+    trimmed := LTrim(txt, " `t`r`n")
+    return (SubStr(trimmed, 1, 3) == "OK ")
+}
+
+ClipAngel_FindRichTextBox(hwnd, &root := 0, &richHwnd := 0) {
+    richHwnd := 0
+    if !hwnd
+        return 0
+    if !IsObject(root) {
+        try root := UIA.ElementFromHandle(hwnd)
+        catch {
+            root := 0
+        }
+    }
+    preview := IsObject(root) ? ClipAngel_UiaFindFirst(root, { AutomationId: "richTextBox" }) : 0
+    if IsObject(preview) {
+        try richHwnd := preview.NativeWindowHandle
+        catch {
+            richHwnd := 0
+        }
+    }
+    return preview
+}
+
+ClipAngel_IsPreviewFocused(hwnd, richHwnd := 0, previewEl := 0) {
+    if (hwnd && richHwnd) {
+        try {
+            if (ControlGetFocus("ahk_id " hwnd) = richHwnd)
+                return true
+        } catch {
+        }
+    }
+    if IsObject(previewEl) {
+        try {
+            if previewEl.HasKeyboardFocus
+                return true
+        } catch {
+        }
+    }
+    return false
+}
+
+ClipAngel_SendF4ToActive(hwnd) {
+    if (!hwnd || !WinActive("ahk_id " hwnd))
+        return false
+    priorSendLevel := A_SendLevel
+    SendLevel 0
+    try {
+        SendInput("{F4}")
+        return true
+    } finally {
+        SendLevel priorSendLevel
+    }
+}
+
+ClipAngel_WaitRichTextEditableState(hwnd, wantEditable, &root, &preview, &richHwnd, timeoutMs := 600) {
+    deadline := A_TickCount + timeoutMs
+    while (A_TickCount < deadline) {
+        if (!IsObject(preview) || !richHwnd || !DllCall("user32\IsWindow", "ptr", richHwnd))
+            preview := ClipAngel_FindRichTextBox(hwnd, &root, &richHwnd)
+        if (ClipAngel_RichTextIsEditable(richHwnd, preview) = wantEditable)
+            return true
+        Sleep 15
+    }
+    if (!IsObject(preview) || !richHwnd || !DllCall("user32\IsWindow", "ptr", richHwnd))
+        preview := ClipAngel_FindRichTextBox(hwnd, &root, &richHwnd)
+    return (ClipAngel_RichTextIsEditable(richHwnd, preview) = wantEditable)
+}
+
+ClipAngel_ShouldPassthroughShiftO(hwnd) {
+    el := 0
+    try el := UIA.GetFocusedElement()
+    catch {
+        return false
+    }
+    if !IsObject(el)
+        return false
+    curr := el
+    loop 4 {
+        if !IsObject(curr)
+            break
+        aid := ""
+        try aid := curr.AutomationId
+        if (aid = "comboBoxSearchString" || aid = "textBoxSearch" || aid = "urlTextBox")
+            return true
+        if (aid = "richTextBox") {
+            rHwnd := 0
+            try rHwnd := curr.NativeWindowHandle
+            catch {
+                rHwnd := 0
+            }
+            return ClipAngel_RichTextIsEditable(rHwnd, curr)
+        }
+        try curr := curr.Parent
+        catch {
+            break
+        }
+    }
+    return false
+}
+
+ClipAngel_HotkeyMarkClipOkOrPassthrough() {
+    if (ClipAngel_ConstantPaste_IsActive() || ClipAngel_ConstantPaste_IsDelimiterPromptActive()) {
+        SendText("O")
+        return
+    }
+    hwnd := ClipAngel_MainHwnd()
+    if (!hwnd || ClipAngel_ShouldPassthroughShiftO(hwnd)) {
+        SendText("O")
+        return
+    }
+    ClipAngel_MarkSelectedClipOk(hwnd)
+}
+
+ClipAngel_MarkSelectedClipOk(hwnd := 0) {
+    global g_ClipAngelWasFg
+    if !hwnd
+        hwnd := ClipAngel_MainHwnd()
+    if (!hwnd || !WinActive("ahk_id " hwnd))
+        return false
+    if !ClipAngel_TryAcquireAutomationLock()
+        return false
+
+    priorHwnd := ClipAngel_ResolvePriorHwnd(0)
+    try {
+        ClipAngel_WaitChordModifiersReleased()
+        ClipAngel_ReleaseChordModifiersForSend()
+
+        if !WinActive("ahk_id " hwnd) {
+            ShowCenteredOverlay_Utils("❌ Clip Angel: lost focus", 1800, BANNER_ACCENT_ERROR)
+            return false
+        }
+
+        ClipAngel_FocusGridIfFilterCombo()
+        ClipAngel_ReturnFocusFromMainMenu(hwnd)
+
+        root := 0
+        richHwnd := 0
+        preview := ClipAngel_FindRichTextBox(hwnd, &root, &richHwnd)
+
+        if !ClipAngel_RichTextIsEditable(richHwnd, preview) {
+            if !ClipAngel_SendF4ToActive(hwnd) {
+                ShowCenteredOverlay_Utils("❌ Clip Angel: lost focus", 1800, BANNER_ACCENT_ERROR)
+                return false
+            }
+            if !ClipAngel_WaitRichTextEditableState(hwnd, true, &root, &preview, &richHwnd, 600) {
+                ShowCenteredOverlay_Utils("❌ Selected clip is not editable text", 1800, BANNER_ACCENT_ERROR)
+                return false
+            }
+        }
+
+        curText := ClipAngel_GetRichTextContent(richHwnd, preview)
+        alreadyOk := ClipAngel_TextStartsWithOkPrefix(curText)
+
+        if !alreadyOk {
+            focused := false
+            focusDeadline := A_TickCount + 250
+            while (A_TickCount < focusDeadline) {
+                if ClipAngel_IsPreviewFocused(hwnd, richHwnd, preview) {
+                    focused := true
+                    break
+                }
+                Sleep 15
+            }
+            if !focused {
+                if (richHwnd && DllCall("user32\IsWindow", "ptr", richHwnd)) {
+                    try ControlFocus(richHwnd)
+                    catch {
+                    }
+                }
+                if IsObject(preview) {
+                    try preview.SetFocus()
+                    catch {
+                    }
+                }
+                retryDeadline := A_TickCount + 150
+                while (A_TickCount < retryDeadline) {
+                    if ClipAngel_IsPreviewFocused(hwnd, richHwnd, preview) {
+                        focused := true
+                        break
+                    }
+                    Sleep 15
+                }
+            }
+            if !focused {
+                ClipAngel_SendF4ToActive(hwnd)
+                ShowCenteredOverlay_Utils("❌ Could not focus clip editor", 1800, BANNER_ACCENT_ERROR)
+                return false
+            }
+
+            if (richHwnd && DllCall("user32\IsWindow", "ptr", richHwnd)) {
+                try SendMessage(0x00B1, 0, 0, richHwnd) ; EM_SETSEL to start (0, 0)
+                catch {
+                    SendInput("^{Home}")
+                    Sleep 25
+                }
+            } else {
+                SendInput("^{Home}")
+                Sleep 25
+            }
+
+            if !WinActive("ahk_id " hwnd) {
+                ShowCenteredOverlay_Utils("❌ Clip Angel: lost focus", 1800, BANNER_ACCENT_ERROR)
+                return false
+            }
+
+            priorSendLevel := A_SendLevel
+            SendLevel 0
+            try SendText("OK ")
+            finally SendLevel priorSendLevel
+
+            stampOk := false
+            stampDeadline := A_TickCount + 300
+            while (A_TickCount < stampDeadline) {
+                if ClipAngel_TextStartsWithOkPrefix(ClipAngel_GetRichTextContent(richHwnd, preview)) {
+                    stampOk := true
+                    break
+                }
+                Sleep 15
+            }
+            if !stampOk
+                Sleep 40
+        }
+
+        ClipAngel_SendF4ToActive(hwnd)
+        if !ClipAngel_WaitRichTextEditableState(hwnd, false, &root, &preview, &richHwnd, 800) {
+            retried := false
+            if IsObject(root) {
+                editBtn := ClipAngel_UiaFindFirst(root, { Type: 50000, Name: "Edit clip text" })
+                if IsObject(editBtn)
+                    retried := ClipAngel_UiaInvokeElement(editBtn)
+            }
+            if !retried
+                ClipAngel_SendF4ToActive(hwnd)
+            if !ClipAngel_WaitRichTextEditableState(hwnd, false, &root, &preview, &richHwnd, 600) {
+                ShowCenteredOverlay_Utils("❌ Could not exit Clip Angel edit mode", 2000, BANNER_ACCENT_ERROR)
+                return false
+            }
+        }
+
+        g_ClipAngelWasFg := false
+        ClipAngel_CloseAndRestoreFocus(priorHwnd)
+        ShowCenteredOverlay_Utils(alreadyOk ? "✅ Clip already marked OK" : "✅ Clip marked OK", 900, BANNER_ACCENT_SUCCESS)
+        return true
+    } finally {
+        ClipAngel_ReleaseAutomationLock()
+    }
+}
 
 #HotIf
 
