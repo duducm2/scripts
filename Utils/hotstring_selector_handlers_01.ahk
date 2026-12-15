@@ -143,6 +143,20 @@ UtilitySelector_InsertPrompt(prompt, useGemini := false, appendClipboard := fals
         ; Reply download/copy stays manual; import is Import Management.
         if (pasteChoice = "send")
             useGemini := true
+        if (!useGemini && doAttach && IsObject(contextEntries) && contextEntries.Length > 0) {
+            global g_UtilitySelectorRestoreHwnd
+            try {
+                if (g_UtilitySelectorRestoreHwnd && AiCompanionCDP_IsHwndCdpChrome(g_UtilitySelectorRestoreHwnd)) {
+                    restoreTitle := WinGetTitle("ahk_id " g_UtilitySelectorRestoreHwnd)
+                    activeComp := ResolveGlobalAICompanion()
+                    if ((activeComp = "enterprise" && GeminiEnterprise_TitleMatches(restoreTitle))
+                        || (activeComp = "gemini" && IsConsumerGeminiChromeTitle(restoreTitle))) {
+                        useGemini := true
+                    }
+                }
+            } catch {
+            }
+        }
         PromptUsage_Log(prompt, useGemini ? "gemini" : "direct", pickedCount)
         clip := ""
         if (doAppendClipboard) {
@@ -298,7 +312,7 @@ PromptContext_ScheduleTempCleanup(paths) {
     for p in paths
         g_PromptContextTempFiles.Push(p)
     ; Keep staged copies until Gemini/Enterprise finishes multi-file upload.
-    try SetTimer(PromptContext_CleanupTemps, -60000)
+    try SetTimer(PromptContext_CleanupTemps, -90000)
     catch {
     }
 }
@@ -1526,8 +1540,15 @@ UtilitySelector_PastePromptToGemini(expansion, prompt := false, doAttach := true
         if (appendClip != "")
             fullText := (fullText != "") ? (fullText . "`n" . appendClip) : appendClip
         shouldSubmit := (pasteChoice = "send")
-        if (usedBusyBar)
+        if (filePaths.Length > 0) {
+            uploadMsg := "⏳ Uploading " . filePaths.Length . " file(s) to " . aiLabel . "…"
+            if (usedBusyBar)
+                PromptPaste_BusyEnsure(uploadMsg)
+            else
+                HotstringGeminiBanner_Show(uploadMsg)
+        } else if (usedBusyBar) {
             PromptPaste_BusyEnsure(shouldSubmit ? "⏳ Sending via CDP…" : "⏳ Pasting via CDP…")
+        }
         res := AiCompanionCDP_Paste(companion, fullText, shouldSubmit, filePaths, enableImageGen)
         if (usedBusyBar)
             PromptPaste_BusyHide(0)
