@@ -129,6 +129,7 @@ ImportWatcher_CompanionAiFixPaths() {
     return [
         A_Desktop . "\FINANCE_AI_FIX.txt",
         A_Desktop . "\TASK_AI_FIX.txt",
+        A_Desktop . "\GROCERY_AI_FIX.txt",
         A_Desktop . "\PALACE_AI_FIX.txt",
         A_Desktop . "\PACK_AI_FIX.txt",
         A_Desktop . "\COLLECTIBLE_AI_FIX.txt"

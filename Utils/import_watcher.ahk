@@ -65,7 +65,10 @@ ImportWatcher_Catalog() {
             "canonical", "PLAN_PACK.txt", "run", Palace_ImportPlanPackFromDesktop),
         Map("id", "task_pack", "label", "Task pack",
             "patterns", ["TASK_PACK*.txt", "TASK_PACK*.csv"],
-            "canonical", "TASK_PACK.txt", "run", Task_ImportPackFromDesktop)
+            "canonical", "TASK_PACK.txt", "run", Task_ImportPackFromDesktop),
+        Map("id", "grocery_pack", "label", "Grocery pack",
+            "patterns", ["GROCERY_PACK*.txt", "GROCERY_PACK*.csv"],
+            "canonical", "GROCERY_PACK.txt", "run", Grocery_ImportPackFromDesktop)
     ]
 }
 

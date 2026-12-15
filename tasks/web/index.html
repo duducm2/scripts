@@ -291,7 +291,9 @@
       }
       .habit-span.is-daily .habit-span-track,
       .habit-span.is-weekly .habit-span-track,
+      .habit-span.is-biweekly .habit-span-track,
       .habit-span.is-monthly .habit-span-track,
+      .habit-span.is-bimonthly .habit-span-track,
       .habit-span.is-quarterly .habit-span-track,
       .habit-span.is-biannual .habit-span-track {
         width: 104px;
@@ -315,11 +317,25 @@
           transparent 1px 2px
         );
       }
+      .habit-span.is-biweekly .habit-span-marks {
+        background: repeating-linear-gradient(
+          90deg,
+          var(--gold) 0 2px,
+          transparent 2px calc(100% / 26)
+        );
+      }
       .habit-span.is-monthly .habit-span-marks {
         background: repeating-linear-gradient(
           90deg,
           var(--gold) 0 3px,
           transparent 3px calc(100% / 12)
+        );
+      }
+      .habit-span.is-bimonthly .habit-span-marks {
+        background: repeating-linear-gradient(
+          90deg,
+          var(--gold) 0 5px,
+          transparent 5px calc(100% / 6)
         );
       }
       .habit-span.is-quarterly .habit-span-marks {
@@ -1549,6 +1565,264 @@
       .hidden {
         display: none !important;
       }
+      /* Groceries view (Shift+5) */
+      .groc-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0 0 12px;
+      }
+      .groc-toolbar-title {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .groc-toolbar-title h1 {
+        margin: 0;
+        font-size: 19px;
+        color: var(--gold);
+      }
+      .groc-toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .groc-col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0 0 12px;
+      }
+      .groc-col-head h2 {
+        margin: 0;
+      }
+      .groc-cart {
+        border-color: rgba(241, 196, 15, 0.25);
+        margin-bottom: 12px;
+      }
+      .groc-cart.has-items {
+        border-color: rgba(241, 196, 15, 0.55);
+        background: #282722;
+      }
+      .groc-cart-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+      }
+      .groc-cart-total {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--gold);
+        font-variant-numeric: tabular-nums;
+      }
+      .groc-cart-list,
+      .groc-item-list {
+        list-style: none;
+        margin: 0;
+        padding: 0 12px 10px;
+      }
+      .groc-cart-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 8px;
+        border-top: 1px solid var(--line);
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .groc-cart-row:hover {
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .groc-cart-row.is-copied {
+        opacity: 0.72;
+      }
+      .groc-cart-row.is-copied .groc-cart-name {
+        color: #8fd19e;
+      }
+      .groc-cart-icon {
+        flex: 0 0 auto;
+        font-size: 13px;
+      }
+      .groc-cart-main {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .groc-cart-name {
+        font-weight: 600;
+      }
+      .groc-cart-brand {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .groc-cart-controls {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .groc-qty {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: #1b1b1e;
+        padding: 1px 3px;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .groc-mini-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--muted);
+        border-radius: 4px;
+        padding: 1px 5px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 11px;
+        line-height: 1.25;
+      }
+      .groc-mini-btn:hover {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      .groc-mini-btn.danger:hover {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+      .groc-rec-count {
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .groc-item {
+        padding: 8px;
+        border-top: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      .groc-item:hover {
+        background: rgba(255, 255, 255, 0.025);
+      }
+      .groc-item-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .groc-item-name {
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .groc-item-name:hover {
+        color: var(--gold);
+      }
+      .groc-item-notes {
+        font-size: 11px;
+        color: var(--muted);
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .groc-item-acts {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        flex: 0 0 auto;
+        margin-left: auto;
+        opacity: 0.45;
+      }
+      .groc-item:hover .groc-item-acts {
+        opacity: 1;
+      }
+      .groc-brands {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .groc-brand-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #1b1b1e;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 3px 7px;
+        font-size: 12px;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      .groc-brand-chip:hover {
+        border-color: var(--gold);
+      }
+      .groc-brand-chip.in-cart {
+        border-color: rgba(241, 196, 15, 0.7);
+        background: rgba(241, 196, 15, 0.09);
+      }
+      .groc-brand-text {
+        color: var(--text);
+      }
+      .groc-brand-var {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .groc-price {
+        color: var(--gold);
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid rgba(241, 196, 15, 0.3);
+        background: rgba(241, 196, 15, 0.08);
+        cursor: text;
+        white-space: nowrap;
+      }
+      .groc-price:hover {
+        border-color: var(--gold);
+      }
+      .groc-price-input {
+        width: 72px;
+        background: #141416;
+        border: 1px solid var(--gold);
+        border-radius: 4px;
+        color: var(--text);
+        font: inherit;
+        font-size: 11px;
+        padding: 1px 5px;
+      }
+      .groc-health {
+        font-size: 10px;
+        color: #8fd19e;
+        border: 1px solid rgba(143, 209, 158, 0.35);
+        border-radius: 999px;
+        padding: 0 5px;
+        white-space: nowrap;
+      }
+      .groc-modal-brands {
+        margin-top: 10px;
+        border-top: 1px solid var(--line);
+        padding-top: 8px;
+      }
+      .groc-modal-brand-row {
+        display: grid;
+        grid-template-columns: 1.2fr 1.2fr 0.8fr 1fr auto;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 6px;
+      }
     </style>
   </head>
   <body>
@@ -1656,6 +1930,7 @@
           sel: null, // { kind: "project"|"section"|"task"|"habit", id }
           collapsedProjects: new Set(),
           collapsedSections: new Set(),
+          collapsedGroceryGroups: new Set(),
           lastEscAt: 0,
           infoCtx: null, // { parentType, parentId }
           infoUi: "", // "" | list | form
@@ -3252,6 +3527,7 @@
           if (filt === "personal") return "Personal";
           if (filt === "work") return "Work";
           if (filt === "habits") return "Habits";
+          if (filt === "groceries") return "Groceries";
           return "";
         }
 
@@ -3618,9 +3894,687 @@
     </section>`;
         }
 
+        const GROCERY_STORE_ORDER = ["mercado_livre", "grocery_store"];
+        const GROCERY_STORE_TITLES = {
+          mercado_livre: "Mercado Livre",
+          grocery_store: "Grocery Store",
+        };
+        const GROCERY_RECURRENCE_LIST = [
+          "weekly",
+          "biweekly",
+          "monthly",
+          "bimonthly",
+          "quarterly",
+          "biannual",
+          "yearly",
+        ];
+        const GROCERY_RECURRENCE_META = {
+          weekly: {
+            label: "Weekly",
+            badge: "52w",
+            mode: "is-weekly",
+            tip: "Every week. 52 marks across one year.",
+          },
+          biweekly: {
+            label: "Every 2 weeks",
+            badge: "26×",
+            mode: "is-biweekly",
+            tip: "Every 2 weeks. 26 marks across one year.",
+          },
+          monthly: {
+            label: "Monthly",
+            badge: "12mo",
+            mode: "is-monthly",
+            tip: "Every month. 12 marks across one year.",
+          },
+          bimonthly: {
+            label: "Every 2 months",
+            badge: "6×",
+            mode: "is-bimonthly",
+            tip: "Every 2 months. 6 marks across one year.",
+          },
+          quarterly: {
+            label: "Quarterly",
+            badge: "4q",
+            mode: "is-quarterly",
+            tip: "Every quarter. 4 marks across one year.",
+          },
+          biannual: {
+            label: "Every 6 months",
+            badge: "6mo",
+            mode: "is-biannual",
+            tip: "Every 6 months. 2 marks across one year.",
+          },
+          yearly: {
+            label: "Yearly",
+            badge: "1y",
+            mode: "is-decade is-yearly",
+            tip: "Every year. 10 marks across ten years.",
+          },
+        };
+
+        function groceryData() {
+          return (
+            state.data?.groceries || {
+              items: [],
+              brands: [],
+              cart: [],
+            }
+          );
+        }
+
+        function formatBrl(priceStr) {
+          const raw = String(priceStr || "").trim();
+          if (!raw) return "R$ —";
+          const num = Number(raw.replace(",", "."));
+          if (!Number.isFinite(num)) return "R$ " + raw;
+          return (
+            "R$ " +
+            num.toLocaleString("pt-BR", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })
+          );
+        }
+
+        function grocerySpanHtml(recKey) {
+          const meta = GROCERY_RECURRENCE_META[recKey];
+          if (!meta) return "";
+          return `<span class="habit-span ${meta.mode}" title="${esc(meta.tip)}"><span class="habit-span-track" aria-hidden="true"><span class="habit-span-marks"></span></span><span class="habit-span-label">${esc(meta.badge)}</span></span>`;
+        }
+
+        function setGroceriesState(newGroc) {
+          if (!state.data) return;
+          state.data.groceries = newGroc;
+          const scrollY = window.scrollY;
+          render();
+          window.scrollTo(0, scrollY);
+        }
+
+        async function refreshGroceriesSilent() {
+          try {
+            const res = await api("/api/groceries");
+            if (res && res.ok && state.data) {
+              state.data.groceries = {
+                items: res.items || [],
+                brands: res.brands || [],
+                cart: res.cart || [],
+                stores: res.stores,
+                recurrences: res.recurrences,
+              };
+              if (state.sectionFocus === "groceries") {
+                const scrollY = window.scrollY;
+                render();
+                window.scrollTo(0, scrollY);
+              }
+            }
+          } catch (_) {}
+        }
+
+        function renderGroceryCartCard(storeKey, cartRows) {
+          const hasItems = cartRows.length > 0;
+          let total = 0;
+          let count = 0;
+          for (const c of cartRows) {
+            const qty = Math.max(1, Number(c.qty || 1) || 1);
+            count += qty;
+            const p = Number(String(c.price || "").replace(",", "."));
+            if (Number.isFinite(p) && p > 0) total += p * qty;
+          }
+          const rowsHtml = hasItems
+            ? `<ul class="groc-cart-list">${cartRows
+                .map((c) => {
+                  const copied = c.copied === "1";
+                  const qty = Math.max(1, Number(c.qty || 1) || 1);
+                  const sq = c.search_query || [c.item_name, c.brand_label].filter(Boolean).join(" ");
+                  return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Click to copy search query: ${esc(sq)}">
+                    <span class="groc-cart-icon" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Toggle copied check">${copied ? "✓" : "📋"}</span>
+                    <span class="groc-cart-main">
+                      <span class="groc-cart-name">${esc(c.item_name)}</span>
+                      ${c.brand_label ? `<span class="groc-cart-brand">${esc(c.brand_label)}</span>` : ""}
+                    </span>
+                    <span class="groc-cart-controls">
+                      <span class="groc-price" data-groc-act="inline-price" data-cid="${esc(c.id)}" data-price="${esc(c.price || "")}" title="Click to edit price (syncs catalog)">${esc(formatBrl(c.price))}</span>
+                      <span class="groc-qty">
+                        <button type="button" class="groc-mini-btn" data-groc-act="cart-qty" data-cid="${esc(c.id)}" data-delta="-1" title="Decrease quantity">−</button>
+                        <span>${qty}</span>
+                        <button type="button" class="groc-mini-btn" data-groc-act="cart-qty" data-cid="${esc(c.id)}" data-delta="1" title="Increase quantity">+</button>
+                      </span>
+                      <button type="button" class="groc-mini-btn danger" data-groc-act="del-cart-item" data-cid="${esc(c.id)}" title="Remove from cart">×</button>
+                    </span>
+                  </li>`;
+                })
+                .join("")}</ul>`
+            : `<p class="empty" style="padding:0 12px 10px;margin:0">Cart is empty — click any item or brand below to add</p>`;
+
+          return `<details class="project groc-cart${hasItems ? " has-items" : ""}" open>
+            <summary>
+              <span class="proj-title">🛒 Cart <span class="groc-rec-count">(${count})</span></span>
+              <span class="groc-cart-meta">
+                ${hasItems ? `<span class="groc-cart-total">${esc(formatBrl(total.toFixed(2)))}</span><button type="button" class="btn danger" style="padding:2px 8px;font-size:11px" data-groc-act="clear-cart" data-store="${esc(storeKey)}" title="Clear this cart">Clear</button>` : ""}
+              </span>
+            </summary>
+            ${rowsHtml}
+          </details>`;
+        }
+
+        function renderGroceryColumn(storeKey) {
+          const g = groceryData();
+          const storeTitle = GROCERY_STORE_TITLES[storeKey] || storeKey;
+          const storeItems = (g.items || []).filter((it) => it.store === storeKey);
+          const brandsByItem = new Map();
+          for (const b of g.brands || []) {
+            if (!brandsByItem.has(b.item_id)) brandsByItem.set(b.item_id, []);
+            brandsByItem.get(b.item_id).push(b);
+          }
+          const cartRows = (g.cart || []).filter((c) => c.store === storeKey);
+          const inCartBrandIds = new Set(cartRows.map((c) => c.brand_id).filter(Boolean));
+          const inCartItemIds = new Set(cartRows.map((c) => c.item_id).filter(Boolean));
+
+          const groupsHtml = GROCERY_RECURRENCE_LIST.map((rec) => {
+            const items = storeItems.filter((it) => it.recurrence === rec);
+            if (!items.length) return "";
+            const meta = GROCERY_RECURRENCE_META[rec] || { label: rec };
+            const groupKey = `${storeKey}:${rec}`;
+            const openAttr = state.collapsedGroceryGroups.has(groupKey) ? "" : " open";
+            const itemsHtml = items
+              .map((it) => {
+                const brands = brandsByItem.get(it.id) || [];
+                const brandsHtml = brands
+                  .map((b) => {
+                    const inCart = inCartBrandIds.has(b.id);
+                    const labelParts = [b.brand, b.variant].filter(Boolean);
+                    return `<span class="groc-brand-chip${inCart ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(b.id)}" title="Click to add ${esc(b.brand)} to cart">
+                      <span class="groc-brand-text">${esc(b.brand)}</span>
+                      ${b.variant ? `<span class="groc-brand-var">${esc(b.variant)}</span>` : ""}
+                      <span class="groc-price" data-groc-act="inline-price" data-bid="${esc(b.id)}" data-price="${esc(b.price || "")}" title="Click to edit price">${esc(formatBrl(b.price))}</span>
+                      ${b.health_note ? `<span class="groc-health">${esc(b.health_note)}</span>` : ""}
+                      <button type="button" class="groc-mini-btn danger" data-groc-act="del-brand" data-bid="${esc(b.id)}" data-label="${esc(labelParts.join(" "))}" title="Remove brand">×</button>
+                    </span>`;
+                  })
+                  .join("");
+                return `<li class="groc-item" data-iid="${esc(it.id)}">
+                  <div class="groc-item-head">
+                    <span class="groc-item-name${inCartItemIds.has(it.id) ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="" title="Click to add ${esc(it.name)} to cart">${highlightTitle(it.name)}</span>
+                    ${it.notes ? `<span class="groc-item-notes" title="${esc(it.notes)}">${esc(it.notes)}</span>` : ""}
+                    <span class="groc-item-acts">
+                      <button type="button" class="groc-mini-btn" data-groc-act="add-brand" data-iid="${esc(it.id)}" title="Add brand">+ Brand</button>
+                      <button type="button" class="groc-mini-btn" data-groc-act="edit-item" data-iid="${esc(it.id)}" title="Edit item & brands">✎</button>
+                      <button type="button" class="groc-mini-btn danger" data-groc-act="del-item" data-iid="${esc(it.id)}" data-name="${esc(it.name)}" title="Delete item">×</button>
+                    </span>
+                  </div>
+                  ${brandsHtml ? `<div class="groc-brands">${brandsHtml}</div>` : ""}
+                </li>`;
+              })
+              .join("");
+
+            return `<details class="project groc-rec-card" data-groc-group="${esc(groupKey)}"${openAttr}>
+              <summary>
+                <span class="proj-title">${esc(meta.label)} <span class="groc-rec-count">(${items.length})</span></span>
+                ${grocerySpanHtml(rec)}
+                <button type="button" class="groc-mini-btn" data-groc-act="add-item" data-store="${esc(storeKey)}" data-rec="${esc(rec)}" title="Add ${esc(meta.label)} item">+</button>
+              </summary>
+              <ul class="groc-item-list">${itemsHtml}</ul>
+            </details>`;
+          }).join("");
+
+          return `<section class="column panel groc-col" id="groc-col-${esc(storeKey)}" data-store="${esc(storeKey)}">
+            <div class="groc-col-head">
+              <h2>${esc(storeTitle)}</h2>
+              <button type="button" class="btn" data-groc-act="add-item" data-store="${esc(storeKey)}" data-rec="monthly">+ Item</button>
+            </div>
+            ${renderGroceryCartCard(storeKey, cartRows)}
+            ${groupsHtml || '<p class="empty">No items yet — click + Item to add one.</p>'}
+          </section>`;
+        }
+
+        function renderGroceriesView() {
+          return `<section id="sec-groceries">
+            <div class="groc-toolbar">
+              <div class="groc-toolbar-title">
+                <h1>🛒 Groceries</h1>
+                <span class="sub">Click item or brand → Cart · Click Cart item → Copy search query · Click R$ → Edit price</span>
+              </div>
+              <div class="groc-toolbar-actions">
+                <button type="button" class="btn" data-groc-act="add-item" data-store="mercado_livre" data-rec="monthly" title="Add grocery item (Shift+A)">+ Item</button>
+                <button type="button" class="btn" data-groc-act="copy-groc-prompt" title="Copy Groceries AI prompt + current catalog (Shift+K)">AI Prompt</button>
+              </div>
+            </div>
+            <div class="top-row">
+              ${GROCERY_STORE_ORDER.map((s) => renderGroceryColumn(s)).join("")}
+            </div>
+          </section>`;
+        }
+
+        async function copyGroceriesPrompt() {
+          try {
+            const res = await api("/api/prompts/groceries");
+            if (!res.ok || !res.text) throw new Error(res.error || "Prompt empty");
+            const ok = await writeTextToClipboard(res.text);
+            if (!ok) throw new Error("Clipboard write failed");
+            toast("Copied Groceries AI prompt + current catalog");
+          } catch (err) {
+            toast(err.message || String(err));
+          }
+        }
+
+        function startInlinePriceEdit(priceEl) {
+          if (!priceEl || priceEl.querySelector("input")) return;
+          const bid = priceEl.getAttribute("data-bid") || "";
+          const cid = priceEl.getAttribute("data-cid") || "";
+          const initial = priceEl.getAttribute("data-price") || "";
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "groc-price-input";
+          inp.value = initial;
+          inp.placeholder = "0,00";
+          priceEl.textContent = "";
+          priceEl.appendChild(inp);
+          inp.focus();
+          inp.select();
+
+          let done = false;
+          const finish = async (save) => {
+            if (done) return;
+            done = true;
+            if (!save) {
+              priceEl.textContent = formatBrl(initial);
+              return;
+            }
+            const nextVal = inp.value.trim();
+            if (nextVal === initial) {
+              priceEl.textContent = formatBrl(initial);
+              return;
+            }
+            try {
+              let res;
+              if (cid) {
+                res = await api("/api/groceries/cart", {
+                  method: "POST",
+                  body: JSON.stringify({ id: cid, price: nextVal }),
+                });
+              } else if (bid) {
+                res = await api("/api/groceries/brands", {
+                  method: "POST",
+                  body: JSON.stringify({ id: bid, price: nextVal }),
+                });
+              }
+              if (res?.state) setGroceriesState(res.state);
+              toast("Price updated");
+            } catch (err) {
+              priceEl.textContent = formatBrl(initial);
+              toast(err.message || String(err));
+            }
+          };
+
+          inp.addEventListener("click", (ev) => ev.stopPropagation());
+          inp.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              ev.stopPropagation();
+              void finish(true);
+            } else if (ev.key === "Escape") {
+              ev.preventDefault();
+              ev.stopPropagation();
+              void finish(false);
+            }
+          });
+          inp.addEventListener("blur", () => {
+            void finish(true);
+          });
+        }
+
+        function groceryBrandModal(item, existing) {
+          if (!item) return;
+          modal(`<div class="modal"><h3>${existing ? "Edit" : "Add"} brand · ${esc(item.name)}</h3>
+            <div class="modal-body">
+              <label>Brand</label>
+              <input id="mGrocBrand" value="${esc(existing?.brand || "")}" placeholder="e.g. Maniforce" />
+              <label>Variant / Size</label>
+              <input id="mGrocVariant" value="${esc(existing?.variant || "")}" placeholder="e.g. Crocante 1kg" />
+              <label>Unit Size</label>
+              <input id="mGrocUnit" value="${esc(existing?.unit_size || "")}" placeholder="e.g. 1kg" />
+              <label>Price (R$)</label>
+              <input id="mGrocPrice" value="${esc(existing?.price || "")}" placeholder="e.g. 47.90" />
+              <label>Search query (copied when clicked in Cart)</label>
+              <input id="mGrocSq" value="${esc(existing?.search_query || "")}" placeholder="Auto-generated from item + brand + variant if empty" />
+              <label>Health / quality note</label>
+              <input id="mGrocHealth" value="${esc(existing?.health_note || "")}" placeholder="e.g. 100% amendoim, sem açúcar" />
+            </div>
+            <div class="modal-actions">
+              <button class="btn" data-m="cancel">Cancel</button>
+              <button class="btn" data-m="save-groc-brand">Save</button>
+            </div>
+          </div>`);
+          $("#modalHost").onclick = async (e) => {
+            if (
+              e.target.dataset.m === "cancel" ||
+              e.target.classList.contains("modal-bg")
+            ) {
+              closeModal();
+              return;
+            }
+            if (e.target.dataset.m === "save-groc-brand") {
+              const brand = ($("#mGrocBrand")?.value || "").trim();
+              if (!brand) {
+                toast("Brand required");
+                $("#mGrocBrand")?.focus();
+                return;
+              }
+              try {
+                const r = await api("/api/groceries/brands", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    id: existing?.id || "",
+                    item_id: item.id,
+                    brand,
+                    variant: $("#mGrocVariant")?.value || "",
+                    unit_size: $("#mGrocUnit")?.value || "",
+                    price: $("#mGrocPrice")?.value || "",
+                    search_query: $("#mGrocSq")?.value || "",
+                    health_note: $("#mGrocHealth")?.value || "",
+                  }),
+                });
+                closeModal();
+                if (r.state) setGroceriesState(r.state);
+                toast("Brand saved");
+              } catch (err) {
+                toast(err.message || String(err));
+              }
+            }
+          };
+        }
+
+        function groceryItemModal(opts = {}) {
+          const existing = opts.id ? opts : null;
+          const storeVal = existing?.store || opts.store || "mercado_livre";
+          const recVal = existing?.recurrence || opts.recurrence || "monthly";
+          const existingBrands = existing
+            ? (groceryData().brands || []).filter((b) => b.item_id === existing.id)
+            : [];
+
+          const brandRowTpl = (b = {}) => `<div class="groc-modal-brand-row">
+            <input type="text" class="gm-brand" placeholder="Brand" value="${esc(b.brand || "")}" />
+            <input type="text" class="gm-var" placeholder="Variant / size" value="${esc(b.variant || "")}" />
+            <input type="text" class="gm-price" placeholder="Price" value="${esc(b.price || "")}" />
+            <input type="text" class="gm-health" placeholder="Health note" value="${esc(b.health_note || "")}" />
+            <button type="button" class="btn danger" data-m="drop-brand-row" style="padding:4px 8px">×</button>
+          </div>`;
+
+          const existingBrandsHtml = existing
+            ? `<div class="groc-modal-brands">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                  <label style="margin:0">Brands (${existingBrands.length})</label>
+                  <button type="button" class="btn" data-m="modal-add-brand" style="padding:3px 8px;font-size:11px">+ Add brand</button>
+                </div>
+                ${
+                  existingBrands.length
+                    ? `<ul class="plain-list" style="padding:0">${existingBrands
+                        .map(
+                          (b) => `<li class="plain-row" style="padding:6px 4px">
+                            <span class="title" style="cursor:default">${esc(b.brand)}${b.variant ? " · " + esc(b.variant) : ""} <span class="groc-price">${esc(formatBrl(b.price))}</span></span>
+                            <button type="button" class="btn" data-m="modal-edit-brand" data-bid="${esc(b.id)}" style="padding:2px 7px;font-size:11px">Edit</button>
+                            <button type="button" class="btn danger" data-m="modal-del-brand" data-bid="${esc(b.id)}" style="padding:2px 7px;font-size:11px">Del</button>
+                          </li>`,
+                        )
+                        .join("")}</ul>`
+                    : `<p class="empty" style="margin:4px 0">No brands yet</p>`
+                }
+              </div>`
+            : `<div class="groc-modal-brands">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                  <label style="margin:0">Initial brand(s) (optional)</label>
+                  <button type="button" class="btn" data-m="add-brand-row" style="padding:3px 8px;font-size:11px">+ Brand row</button>
+                </div>
+                <div id="mGrocBrandsWrap">${brandRowTpl()}</div>
+              </div>`;
+
+          modal(`<div class="modal"><h3>${existing ? "Edit" : "Add"} grocery item</h3>
+            <div class="modal-body">
+              <label>Item name</label>
+              <input id="mGrocName" value="${esc(existing?.name || "")}" placeholder="e.g. Peanut butter" />
+              <label>Store</label>
+              <select id="mGrocStore">
+                ${GROCERY_STORE_ORDER.map((s) => `<option value="${s}" ${storeVal === s ? "selected" : ""}>${esc(GROCERY_STORE_TITLES[s])}</option>`).join("")}
+              </select>
+              <label>Purchase recurrence</label>
+              <select id="mGrocRec">
+                ${GROCERY_RECURRENCE_LIST.map((r) => `<option value="${r}" ${recVal === r ? "selected" : ""}>${esc(GROCERY_RECURRENCE_META[r].label)}</option>`).join("")}
+              </select>
+              <label>Notes (optional)</label>
+              <input id="mGrocNotes" value="${esc(existing?.notes || "")}" placeholder="e.g. Sugar-free / 100% peanuts" />
+              ${existingBrandsHtml}
+            </div>
+            <div class="modal-actions">
+              <button class="btn" data-m="cancel">Cancel</button>
+              <button class="btn" data-m="save-groc-item">Save</button>
+            </div>
+          </div>`);
+
+          $("#modalHost").onclick = async (e) => {
+            const act = e.target.dataset.m;
+            if (act === "cancel" || e.target.classList.contains("modal-bg")) {
+              closeModal();
+              return;
+            }
+            if (act === "add-brand-row") {
+              const wrap = $("#mGrocBrandsWrap");
+              if (wrap) wrap.insertAdjacentHTML("beforeend", brandRowTpl());
+              return;
+            }
+            if (act === "drop-brand-row") {
+              e.target.closest(".groc-modal-brand-row")?.remove();
+              return;
+            }
+            if (act === "modal-add-brand" && existing) {
+              groceryBrandModal(existing, null);
+              return;
+            }
+            if (act === "modal-edit-brand" && existing) {
+              const bid = e.target.dataset.bid;
+              const b = (groceryData().brands || []).find((x) => x.id === bid);
+              if (b) groceryBrandModal(existing, b);
+              return;
+            }
+            if (act === "modal-del-brand" && existing) {
+              const bid = e.target.dataset.bid;
+              if (!confirm("Delete this brand?")) return;
+              try {
+                const r = await api("/api/groceries/brands/" + encodeURIComponent(bid), {
+                  method: "DELETE",
+                });
+                if (r.state) setGroceriesState(r.state);
+                const freshItem = (groceryData().items || []).find((x) => x.id === existing.id);
+                if (freshItem) groceryItemModal(freshItem);
+                else closeModal();
+                toast("Brand deleted");
+              } catch (err) {
+                toast(err.message || String(err));
+              }
+              return;
+            }
+            if (act === "save-groc-item") {
+              const name = ($("#mGrocName")?.value || "").trim();
+              if (!name) {
+                toast("Item name required");
+                $("#mGrocName")?.focus();
+                return;
+              }
+              const payload = {
+                id: existing?.id || "",
+                name,
+                store: $("#mGrocStore")?.value || "mercado_livre",
+                recurrence: $("#mGrocRec")?.value || "monthly",
+                notes: $("#mGrocNotes")?.value || "",
+              };
+              if (!existing) {
+                const rows = [...document.querySelectorAll("#mGrocBrandsWrap .groc-modal-brand-row")];
+                const brands = [];
+                for (const row of rows) {
+                  const brand = (row.querySelector(".gm-brand")?.value || "").trim();
+                  if (!brand) continue;
+                  brands.push({
+                    brand,
+                    variant: (row.querySelector(".gm-var")?.value || "").trim(),
+                    price: (row.querySelector(".gm-price")?.value || "").trim(),
+                    health_note: (row.querySelector(".gm-health")?.value || "").trim(),
+                  });
+                }
+                if (brands.length) payload.brands = brands;
+              }
+              try {
+                const r = await api("/api/groceries/items", {
+                  method: "POST",
+                  body: JSON.stringify(payload),
+                });
+                closeModal();
+                if (r.state) setGroceriesState(r.state);
+                toast("Saved");
+              } catch (err) {
+                toast(err.message || String(err));
+              }
+            }
+          };
+        }
+
+        async function handleGroceryAction(actEl, e) {
+          const act = actEl.getAttribute("data-groc-act");
+          if (!act) return;
+          if (actEl.closest("summary")) e.preventDefault();
+
+          if (act === "inline-price") {
+            startInlinePriceEdit(actEl);
+            return;
+          }
+          if (act === "copy-groc-prompt") {
+            await copyGroceriesPrompt();
+            return;
+          }
+          if (act === "add-item") {
+            groceryItemModal({
+              store: actEl.getAttribute("data-store") || "mercado_livre",
+              recurrence: actEl.getAttribute("data-rec") || "monthly",
+            });
+            return;
+          }
+          if (act === "edit-item") {
+            const iid = actEl.getAttribute("data-iid");
+            const item = (groceryData().items || []).find((x) => x.id === iid);
+            if (item) groceryItemModal(item);
+            return;
+          }
+          if (act === "del-item") {
+            const iid = actEl.getAttribute("data-iid");
+            const name = actEl.getAttribute("data-name") || "this item";
+            if (!confirm(`Delete "${name}" and all its brands?`)) return;
+            const r = await api("/api/groceries/items/" + encodeURIComponent(iid), {
+              method: "DELETE",
+            });
+            if (r.state) setGroceriesState(r.state);
+            toast("Item deleted");
+            return;
+          }
+          if (act === "add-brand") {
+            const iid = actEl.getAttribute("data-iid");
+            const item = (groceryData().items || []).find((x) => x.id === iid);
+            if (item) groceryBrandModal(item, null);
+            return;
+          }
+          if (act === "del-brand") {
+            const bid = actEl.getAttribute("data-bid");
+            const label = actEl.getAttribute("data-label") || "this brand";
+            if (!confirm(`Remove brand "${label}"?`)) return;
+            const r = await api("/api/groceries/brands/" + encodeURIComponent(bid), {
+              method: "DELETE",
+            });
+            if (r.state) setGroceriesState(r.state);
+            toast("Brand removed");
+            return;
+          }
+          if (act === "add-to-cart") {
+            const storeKey = actEl.getAttribute("data-store") || "mercado_livre";
+            const itemId = actEl.getAttribute("data-iid") || "";
+            const brandId = actEl.getAttribute("data-bid") || "";
+            const r = await api("/api/groceries/cart", {
+              method: "POST",
+              body: JSON.stringify({
+                store: storeKey,
+                item_id: itemId,
+                brand_id: brandId,
+              }),
+            });
+            if (r.state) setGroceriesState(r.state);
+            const name = r.cart_row?.item_name || "Item";
+            toast("Added to cart: " + name);
+            return;
+          }
+          if (act === "copy-cart-item") {
+            const cid = actEl.getAttribute("data-cid");
+            const row = (groceryData().cart || []).find((c) => c.id === cid);
+            if (!row) return;
+            const sq =
+              row.search_query ||
+              [row.item_name, row.brand_label].filter(Boolean).join(" ");
+            await writeTextToClipboard(sq);
+            toast("Copied: " + sq);
+            if (row.copied !== "1") {
+              const r = await api("/api/groceries/cart", {
+                method: "POST",
+                body: JSON.stringify({ id: cid, copied: "1" }),
+              });
+              if (r.state) setGroceriesState(r.state);
+            }
+            return;
+          }
+          if (act === "toggle-cart-copied") {
+            const cid = actEl.getAttribute("data-cid");
+            const row = (groceryData().cart || []).find((c) => c.id === cid);
+            if (!row) return;
+            const next = row.copied === "1" ? "0" : "1";
+            const r = await api("/api/groceries/cart", {
+              method: "POST",
+              body: JSON.stringify({ id: cid, copied: next }),
+            });
+            if (r.state) setGroceriesState(r.state);
+            return;
+          }
+          if (act === "cart-qty") {
+            const cid = actEl.getAttribute("data-cid");
+            const delta = Number(actEl.getAttribute("data-delta") || 0);
+            const row = (groceryData().cart || []).find((c) => c.id === cid);
+            if (!row) return;
+            const nextQty = Math.max(0, (Number(row.qty || 1) || 1) + delta);
+            const r = await api("/api/groceries/cart", {
+              method: "POST",
+              body: JSON.stringify({ id: cid, qty: nextQty }),
+            });
+            if (r.state) setGroceriesState(r.state);
+            return;
+          }
+          if (act === "del-cart-item") {
+            const cid = actEl.getAttribute("data-cid");
+            const r = await api("/api/groceries/cart/" + encodeURIComponent(cid), {
+              method: "DELETE",
+            });
+            if (r.state) setGroceriesState(r.state);
+            return;
+          }
+          if (act === "clear-cart") {
+            const storeKey = actEl.getAttribute("data-store") || "";
+            const r = await api("/api/groceries/cart/clear", {
+              method: "POST",
+              body: JSON.stringify({ store: storeKey }),
+            });
+            if (r.state) setGroceriesState(r.state);
+            toast("Cart cleared");
+            return;
+          }
+        }
+
         function renderDashboardHtml() {
           if (state.projectFocusId) return renderProjectFocusHtml();
           const f = state.sectionFocus || "";
+          if (f === "groceries") return renderGroceriesView();
           if (f === "personal" || f === "work") {
             const heading = f === "personal" ? "Personal" : "Work";
             return `<div class="${focusTopRowClass()}">${renderColumn(heading, f)}</div>`;
@@ -4196,11 +5150,12 @@
             return code.slice(3).toLowerCase();
           const k = (e.key || "").toLowerCase();
           if (k.length === 1 && /[a-z0-9]/.test(k)) return k;
-          if (k === "!" || k === "@" || k === "#" || k === "$") {
+          if (k === "!" || k === "@" || k === "#" || k === "$" || k === "%") {
             if (k === "!") return "1";
             if (k === "@") return "2";
             if (k === "#") return "3";
             if (k === "$") return "4";
+            if (k === "%") return "5";
           }
           return "";
         }
@@ -4249,6 +5204,37 @@
           const q = searchNeedle();
           const view = $("#view");
           if (!view) return;
+          const grocSec = document.getElementById("sec-groceries");
+          if (grocSec) {
+            grocSec.querySelectorAll(".groc-col").forEach((col) => {
+              let colMatches = 0;
+              col.querySelectorAll(".groc-rec-card").forEach((card) => {
+                let cardMatches = 0;
+                card.querySelectorAll(".groc-item").forEach((it) => {
+                  const text = (it.textContent || "").toLowerCase();
+                  const show = !q || text.includes(q);
+                  it.classList.toggle("search-hidden", !show);
+                  if (show) {
+                    cardMatches += 1;
+                    colMatches += 1;
+                  }
+                });
+                card.classList.toggle("search-hidden", !!q && cardMatches === 0);
+              });
+              let note = col.querySelector(":scope > .search-empty");
+              if (q && colMatches === 0) {
+                if (!note) {
+                  note = document.createElement("p");
+                  note.className = "empty search-empty";
+                  note.textContent = "No matches";
+                  col.appendChild(note);
+                }
+              } else if (note) {
+                note.remove();
+              }
+            });
+            return;
+          }
           view.querySelectorAll("details.project").forEach((proj) => {
             if (proj.hasAttribute("data-inline-create")) {
               proj.classList.remove("search-hidden");
@@ -4387,6 +5373,14 @@
           if (state.projectFocusId) return has("sec-project-focus");
           if (has("sec-project-focus")) return false;
           const f = state.sectionFocus || "";
+          if (f === "groceries")
+            return (
+              has("sec-groceries") &&
+              !has("sec-personal") &&
+              !has("sec-work") &&
+              !has("sec-habits")
+            );
+          if (has("sec-groceries")) return false;
           if (f === "personal")
             return (
               has("sec-personal") && !has("sec-work") && !has("sec-habits")
@@ -5193,6 +6187,35 @@
             applySectionFocus("");
             return;
           }
+          if (k === "5") {
+            applySectionFocus("groceries", { toggle: true });
+            if (state.sectionFocus === "groceries") refreshGroceriesSilent();
+            return;
+          }
+          if (state.sectionFocus === "groceries") {
+            if (k === "a") {
+              groceryItemModal({ store: "mercado_livre", recurrence: "monthly" });
+              return;
+            }
+            if (k === "k") {
+              await copyGroceriesPrompt();
+              return;
+            }
+            if (k === "e") {
+              const cards = [...document.querySelectorAll("#sec-groceries .groc-rec-card")];
+              const openAll = cards.some((n) => !n.open);
+              cards.forEach((n) => {
+                const gk = n.getAttribute("data-groc-group");
+                n.open = openAll;
+                if (gk) {
+                  if (openAll) state.collapsedGroceryGroups.delete(gk);
+                  else state.collapsedGroceryGroups.add(gk);
+                }
+              });
+              return;
+            }
+            return;
+          }
           if (k === "z") {
             applyProjectFocus(selectedProjectId(), { toggle: true });
             return;
@@ -5683,6 +6706,10 @@
           }
           if (state.projectFocusId) {
             clearProjectFocus();
+            return true;
+          }
+          if (state.sectionFocus === "groceries") {
+            applySectionFocus(state.envDefaultFocus || "work");
             return true;
           }
           if (state.sectionFocus) {
@@ -7792,6 +8819,16 @@
             }
           }
           if (e.target.closest("#modalHost")) return;
+          const grocActEl = e.target.closest("[data-groc-act]");
+          if (grocActEl) {
+            e.stopPropagation();
+            try {
+              await handleGroceryAction(grocActEl, e);
+            } catch (err) {
+              toast(err.message || String(err));
+            }
+            return;
+          }
           const habitRow = e.target.closest(
             ".task[data-kind='habitual'][data-id]",
           );
@@ -8060,7 +9097,9 @@
             host.querySelector("[data-m='save-info']") ||
             host.querySelector("[data-m='save-task']") ||
             host.querySelector("[data-m='save-project']") ||
-            host.querySelector("[data-m='save-section']");
+            host.querySelector("[data-m='save-section']") ||
+            host.querySelector("[data-m='save-groc-item']") ||
+            host.querySelector("[data-m='save-groc-brand']");
           if (!btn) return false;
           btn.click();
           return true;
@@ -8488,6 +9527,14 @@
         document.addEventListener("toggle", (e) => {
           const proj = e.target;
           if (!(proj instanceof HTMLDetailsElement)) return;
+          if (proj.classList.contains("groc-rec-card")) {
+            const gk = proj.getAttribute("data-groc-group");
+            if (gk) {
+              if (proj.open) state.collapsedGroceryGroups.delete(gk);
+              else state.collapsedGroceryGroups.add(gk);
+            }
+            return;
+          }
           if (!proj.classList.contains("project")) return;
           const id = proj.getAttribute("data-id");
           if (!id) return;

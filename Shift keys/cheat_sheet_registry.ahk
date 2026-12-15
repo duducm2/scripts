@@ -1198,6 +1198,7 @@ cheatSheets["Tasks"] := "
     👤 [2] Personal column only (toggle)
     🔁 [3] Habits column only (toggle)
     🗂️ [4] All three columns (Personal, Work, Habits)
+    🛒 [5] Groceries view — Mercado Livre & Grocery Store (toggle)
     🎯 [Z] Focus selected project — sections as bento (toggle)
     Default column follows environment (work PC → Work, personal → Personal); Esc Esc returns there
     🎯 [J] First search hit, or first item in the other of Personal/Work
@@ -1223,6 +1224,13 @@ cheatSheets["Tasks"] := "
     🔍 [S] Show search field (toggle; Esc closes when empty)
     📄 [G] Open personal tasks on GitHub (main/punctual.md); habits at main/habits.md (#!+9 1× writes both under tasks/output in scripts; never work)
     ⚡ [Shift+T] Important (⚡) from Personal, Work, and Habits together (toggle; restores the previous column)
+
+    === Groceries (Shift+5) ===
+    🛒 Click item or brand → add to Cart (persistent; Clear empties a store cart)
+    📋 Click cart row → copy search string to clipboard (marks ✓)
+    💰 Click price (R$) → inline price edit (syncs catalog & cart)
+    ➕ [Shift+A] Add grocery item · [Shift+K] Copy Groceries AI prompt + catalog · [Shift+E] Expand/collapse sections · [Alt+S] Search items & brands
+    🤖 AI updates: Utility Prompts [b] → Import Management [G] (GROCERY_PACK.txt) · Utility Push [G] to persist
 )"
 
 ; --- Memory Palace (localhost :8767, Chrome title Memory Palace) ----------
@@ -1736,7 +1744,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
 
     === MEMORY PALACE (:8767) ===
     Launch: Utility Shortcuts [N] · Win+Alt+Shift+D hold (≥700 ms) · Chrome titled Memory Palace
-    Import Management (#!+X / Utility [J] / #!+F×2): [P] PALACE_PACK · [C] COLLECTIBLE_PACK · [L] PLAN_PACK · [Q] quick image (Desktop PNG/JPG → palace missing image) · [T] TASK_PACK (filters work|personal|habits)
+    Import Management (#!+X / Utility [J] / #!+F×2): [P] PALACE_PACK · [C] COLLECTIBLE_PACK · [L] PLAN_PACK · [Q] quick image (Desktop PNG/JPG → palace missing image) · [T] TASK_PACK (filters work|personal|habits) · [G] GROCERY_PACK
     Markdown (practice+plans): Utility Shortcuts Push [G] when mnemonics/data is dirty (then commit+push)
     App sheet: Win+Alt+Shift+A while Memory Palace is focused (same keys below).
     [Alt+S] > Focus Knowledge Atom search

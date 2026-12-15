@@ -209,6 +209,8 @@ ImportMgmt_Catalog() {
             "fileName", "PLAN_PACK.txt", "run", ImportMgmt_RunPlanPack),
         Map("char", "T", "emoji", "✅", "name", "Task pack", "detail", "TASK_PACK.txt → projects / tasks / info",
             "fileName", "TASK_PACK.txt", "run", ImportMgmt_RunTaskPack),
+        Map("char", "G", "emoji", "🛒", "name", "Grocery pack", "detail", "GROCERY_PACK.txt → items / brands",
+            "fileName", "GROCERY_PACK.txt", "run", ImportMgmt_RunGroceryPack),
         Map("char", "Q", "emoji", "🖼️", "name", "Palace quick image", "detail",
             "Newest Desktop PNG/JPG → palace missing image",
             "fileName", "PALACE_QUICK_IMAGE.png", "run", ImportMgmt_RunQuickImage),
@@ -377,6 +379,8 @@ ImportMgmt_TargetForSection(sectionName) {
             return ImportMgmt_PackHit("PLAN_PACK.txt", "Study plan pack", Palace_ImportPlanPackFromDesktop)
         case "task_projects", "task_tasks", "task_info", "task_pack":
             return ImportMgmt_PackHit("TASK_PACK.txt", "Task pack", Task_ImportPackFromDesktop)
+        case "grocery_items", "grocery_brands", "grocery_pack":
+            return ImportMgmt_PackHit("GROCERY_PACK.txt", "Grocery pack", Grocery_ImportPackFromDesktop)
     }
     return ""
 }
@@ -426,6 +430,9 @@ ImportMgmt_ClassifyPack(body) {
         ["task_projects.csv", "task_projects"],
         ["task_tasks.csv", "task_tasks"],
         ["task_info.csv", "task_info"],
+        ["grocery_items.csv", "grocery_items"],
+        ["grocery_brands.csv", "grocery_brands"],
+        ["grocery_pack.csv", "grocery_pack"],
         ["plan_items.csv", "plan_items"],
         ["plans.csv", "plans"],
         ["palace_palaces.csv", "palace_palaces"],
@@ -725,6 +732,10 @@ ImportMgmt_RunTaskPack(*) {
     ImportMgmt_RunPreferClipboard("TASK_PACK.txt", Task_ImportPackFromDesktop)
 }
 
+ImportMgmt_RunGroceryPack(*) {
+    ImportMgmt_RunPreferClipboard("GROCERY_PACK.txt", Grocery_ImportPackFromDesktop)
+}
+
 ImportMgmt_RunQuickImage(*) {
     ImportMgmt_CloseGui()
     try ImportMgmt_TryPlaceClipboardImage()
@@ -856,6 +867,15 @@ ImportMgmt_HelpText() {
     . "Success: archive → tasks/data/imported/; hub closes`r`n"
     . "AI fix: Desktop TASK_AI_FIX.txt (copied to clipboard, ≥5s banner, hub closes)`r`n"
     . "Re-run: #!+X → [T]`r`n`r`n"
+    . "========== [G] GROCERY PACK ==========`r`n"
+    . "Pack: GROCERY_PACK.txt`r`n"
+    . "Prompt: Utility Prompts [b] Groceries - Update & Research (groceries-pack.txt); or Shift+K on Tasks Shift+5`r`n"
+    . "Stores: mercado_livre | grocery_store · Recurrences: weekly..yearly`r`n"
+    . "Writes: tasks/data/grocery_items.csv & grocery_brands.csv via Python grocery_pack_import.py`r`n"
+    . "Confirm: preview ListView before save. Ctrl+click a row to exclude it.`r`n"
+    . "Success: archive → tasks/data/imported/; hub closes`r`n"
+    . "AI fix: Desktop GROCERY_AI_FIX.txt (copied to clipboard, ≥5s banner, hub closes)`r`n"
+    . "Re-run: #!+X → [G]`r`n`r`n"
     . "========== [Q] PALACE QUICK IMAGE ==========`r`n"
     . "Canonical: PALACE_QUICK_IMAGE.png (Shift+P Maps capture uses this name)`r`n"
     . "Batch captures: PALACE_QUICK_IMAGE_02.png, _03.png, … while earlier files remain on Desktop`r`n"
@@ -886,7 +906,7 @@ ImportMgmt_HelpText() {
     . "• Failure with AI fix: fix is sent to the AI companion; Import Manager closes`r`n"
     . "  → save the corrected pack yourself → reopen Import Manager`r`n`r`n"
     . "AI FIX FILES (always overwrite on Desktop)`r`n"
-    . "FINANCE_AI_FIX.txt | PALACE_AI_FIX.txt | TASK_AI_FIX.txt`r`n`r`n"
+    . "FINANCE_AI_FIX.txt | PALACE_AI_FIX.txt | TASK_AI_FIX.txt | GROCERY_AI_FIX.txt`r`n`r`n"
     . "PACK FORMAT`r`n"
     . "===PREVIEW=== … ===END_PREVIEW===`r`n"
     . "===FILE: PACK.csv=== … ===END_FILE===`r`n"
@@ -915,6 +935,9 @@ ImportMgmt_OnImportPlanPack(*) {
 }
 ImportMgmt_OnImportTaskPack(*) {
     ImportMgmt_RunTaskPack()
+}
+ImportMgmt_OnImportGroceryPack(*) {
+    ImportMgmt_RunGroceryPack()
 }
 ImportMgmt_OnDesktopNames(*) {
     ImportMgmt_RunDesktopNames()

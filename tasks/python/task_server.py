@@ -16,13 +16,16 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from grocery_store import GroceryStore  # noqa: E402
 from task_store import TaskStore  # noqa: E402
 import icon_commons  # noqa: E402
 
 DEFAULT_PORT = 8766
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 _STORE: TaskStore | None = None
+_GROCERY_STORE: GroceryStore | None = None
 _CONVERT_TO_TASK_NAME = "convert-to-task.txt"
+_GROCERIES_PROMPT_NAME = "groceries-pack.txt"
 _TASK_FILTERS = ("work", "personal", "habits")
 # Same preamble Prompt Manager prepends when ExpectsDataOutput=1 and DataOutputFormat=code.
 _DATA_OUTPUT_CONTRACT_CODE = (
@@ -51,16 +54,24 @@ def read_environment_focus(env_path: Path, default: str = "work") -> str:
     return default
 
 
-def convert_to_task_prompt_path(scripts_root: Path) -> Path:
+def prompt_asset_path(scripts_root: Path, filename: str) -> Path:
     root = Path(scripts_root)
     candidates = [
-        root / "assets" / "prompt" / _CONVERT_TO_TASK_NAME,
-        root.parent / "assets" / "prompt" / _CONVERT_TO_TASK_NAME,
+        root / "assets" / "prompt" / filename,
+        root.parent / "assets" / "prompt" / filename,
     ]
     for path in candidates:
         if path.is_file():
             return path.resolve()
     return candidates[0]
+
+
+def convert_to_task_prompt_path(scripts_root: Path) -> Path:
+    return prompt_asset_path(scripts_root, _CONVERT_TO_TASK_NAME)
+
+
+def groceries_prompt_path(scripts_root: Path) -> Path:
+    return prompt_asset_path(scripts_root, _GROCERIES_PROMPT_NAME)
 
 
 def format_target_project(title: str, filt: str, section: str = "") -> str:
@@ -141,12 +152,39 @@ def build_convert_to_task_clipboard(
     return _DATA_OUTPUT_CONTRACT_CODE + target + "\n\n" + body + "\n\n" + target
 
 
+def build_groceries_clipboard(scripts_root: Path, gstore: GroceryStore) -> str:
+    path = groceries_prompt_path(scripts_root)
+    if not path.is_file():
+        raise FileNotFoundError(str(path))
+    body = path.read_text(encoding="utf-8-sig").strip()
+    if not body:
+        raise FileNotFoundError(str(path))
+    items_csv = gstore.path("grocery_items").read_text(encoding="utf-8-sig").strip()
+    brands_csv = gstore.path("grocery_brands").read_text(encoding="utf-8-sig").strip()
+    context_block = (
+        "CURRENT GROCERIES CONTEXT (from tasks/data — do NOT echo unchanged rows):\n\n"
+        "--- grocery_items.csv ---\n"
+        f"{items_csv}\n\n"
+        "--- grocery_brands.csv ---\n"
+        f"{brands_csv}"
+    )
+    return _DATA_OUTPUT_CONTRACT_CODE + body + "\n\n" + context_block
+
+
 def get_store(data_dir: Path) -> TaskStore:
     global _STORE
     resolved = data_dir.resolve()
     if _STORE is None or _STORE.data_dir.resolve() != resolved:
         _STORE = TaskStore(resolved)
     return _STORE
+
+
+def get_grocery_store(data_dir: Path) -> GroceryStore:
+    global _GROCERY_STORE
+    resolved = data_dir.resolve()
+    if _GROCERY_STORE is None or _GROCERY_STORE.data_dir.resolve() != resolved:
+        _GROCERY_STORE = GroceryStore(resolved)
+    return _GROCERY_STORE
 
 
 def open_user_target(raw: str) -> dict[str, Any]:
@@ -259,6 +297,8 @@ class TaskHandler(BaseHTTPRequestHandler):
                         "project-export",
                         "task-export",
                         "convert-to-task-prompt",
+                        "groceries",
+                        "groceries-prompt",
                     ],
                 },
             )
@@ -309,6 +349,24 @@ class TaskHandler(BaseHTTPRequestHandler):
                     project, sections, infos, tasks, limit=limit
                 ),
             )
+            return
+
+        if path == "/api/prompts/groceries":
+            gstore = get_grocery_store(self.data_dir)
+            try:
+                text = build_groceries_clipboard(self.scripts_root, gstore)
+            except FileNotFoundError:
+                self._json(
+                    500,
+                    {"ok": False, "error": "Groceries prompt not found"},
+                )
+                return
+            self._json(200, {"ok": True, "text": text})
+            return
+
+        if path == "/api/groceries":
+            gstore = get_grocery_store(self.data_dir)
+            self._json(200, {"ok": True, **gstore.state()})
             return
 
         if path == "/api/prompts/convert-to-task":
@@ -464,7 +522,9 @@ class TaskHandler(BaseHTTPRequestHandler):
 
         if path == "/api/state":
             store = get_store(self.data_dir)
+            gstore = get_grocery_store(self.data_dir)
             payload = store.state()
+            payload["groceries"] = gstore.state()
             env = read_environment_focus(self.data_dir / "environment.txt")
             payload["environment"] = env
             payload["default_focus"] = env
@@ -478,6 +538,21 @@ class TaskHandler(BaseHTTPRequestHandler):
         path = unquote(parsed.path)
         store = get_store(self.data_dir)
         try:
+            if path.startswith("/api/groceries/items/"):
+                gid = path[len("/api/groceries/items/") :].strip("/")
+                gstore = get_grocery_store(self.data_dir)
+                self._json(200, gstore.delete_item(gid))
+                return
+            if path.startswith("/api/groceries/brands/"):
+                bid = path[len("/api/groceries/brands/") :].strip("/")
+                gstore = get_grocery_store(self.data_dir)
+                self._json(200, gstore.delete_brand(bid))
+                return
+            if path.startswith("/api/groceries/cart/"):
+                cid = path[len("/api/groceries/cart/") :].strip("/")
+                gstore = get_grocery_store(self.data_dir)
+                self._json(200, gstore.delete_cart_item(cid))
+                return
             if path.startswith("/api/projects/") and path.endswith("/icon"):
                 pid = path[len("/api/projects/") : -len("/icon")]
                 self._json(200, store.clear_project_icon(pid))
@@ -629,6 +704,22 @@ class TaskHandler(BaseHTTPRequestHandler):
                     elif d in ("down", "1"):
                         direction = 1
                 self._json(200, store.move_info(iid, direction))
+                return
+            if path == "/api/groceries/items":
+                gstore = get_grocery_store(self.data_dir)
+                self._json(200, gstore.upsert_item(payload))
+                return
+            if path == "/api/groceries/brands":
+                gstore = get_grocery_store(self.data_dir)
+                self._json(200, gstore.upsert_brand(payload))
+                return
+            if path == "/api/groceries/cart":
+                gstore = get_grocery_store(self.data_dir)
+                self._json(200, gstore.add_or_update_cart(payload))
+                return
+            if path == "/api/groceries/cart/clear":
+                gstore = get_grocery_store(self.data_dir)
+                self._json(200, gstore.clear_cart(str(payload.get("store") or "")))
                 return
             if path == "/api/open":
                 self._json(200, open_user_target(str(payload.get("target") or "")))

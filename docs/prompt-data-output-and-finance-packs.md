@@ -34,6 +34,7 @@ Utility Shortcuts connects **AI companions** (Gemini/Copilot) to **local CSV dat
 | Utility `[4]` / `[a]`                        | `PALACE_PACK.txt`      |
 | Utility `[n]`                                | `PLAN_PACK.txt`        |
 | Utility `[k]` / Send dictation `[T]`         | `TASK_PACK.txt`        |
+| Utility `[b]` / Tasks `Shift+5` `[Shift+K]`  | `GROCERY_PACK.txt`     |
 
 - Send still attaches context and submits. `PACK_PIPELINE_AUTO_RETRIEVE` is false, so nothing waits on generation, clicks Download, or copies the last code block / message.
 - You save the pack, then run Import Management (`#!+X` / Utility `[J]`). Clipboard pack text is tried first, then the Desktop file.
@@ -63,7 +64,7 @@ Finance and Memory Palace add a **confirm UI** before save. Memory Palace upsert
 | Full success    | Saved     | Yes → `*/data/imported/` | No                  | Success | Closes (Finance daily still opens transactions)                 |
 | Import rejected | Not saved | No                       | **Yes**             | Error   | Fix copied to clipboard + ≥5s banner; hub closes (reopen after) |
 
-Fix files: `FINANCE_AI_FIX.txt`, `PALACE_AI_FIX.txt`, `TASK_AI_FIX.txt`.
+Fix files: `FINANCE_AI_FIX.txt`, `PALACE_AI_FIX.txt`, `TASK_AI_FIX.txt`, `GROCERY_AI_FIX.txt`.
 
 Finance/Palace/Tasks AI-fix path: clipboard copy + orientation toast via `ImportMgmt_OnAiFixReady`, which **paste+submits once**. Automatic reply retrieval stays off, so the fix is not followed by another download or copy. Watcher after-import sends only if that submit did not already happen, and never pastes the same fix a second time. Fix paths: `FINANCE_AI_FIX.txt`, `TASK_AI_FIX.txt`, `PALACE_AI_FIX.txt`, `PACK_AI_FIX.txt`. Tasks pack import is AHK confirm + Python CLI (`task_pack_import.py preview|commit`).
 
@@ -162,6 +163,7 @@ flowchart LR
 | Study plans        | `#!+X` / Utility `[J]` | `[L]`   | `[n]`         | `PLAN_PACK.txt`        | —                           | [`mnemonic_palace_import.ahk`](../Utils/mnemonic_palace_import.ahk)                                          | Yes           |
 | Palace quick image | `#!+X` / Utility `[J]` | `[Q]`   | —             | Newest Desktop PNG/JPG | —                           | [`Palace_QuickAttachDesktopImage`](../Utils/mnemonic_palace_import.ahk)                                      | Palace picker |
 | Tasks              | `#!+X` / Utility `[J]` | `[T]`   | `[k]`         | `TASK_PACK.txt`        | projects, tasks             | [`task_pack_import.py`](../tasks/python/task_pack_import.py) + [`task_import.ahk`](../Utils/task_import.ahk) | Yes (AHK)     |
+| Groceries          | `#!+X` / Utility `[J]` | `[G]`   | `[b]`         | `GROCERY_PACK.txt`     | grocery_items, grocery_brands | [`grocery_pack_import.py`](../tasks/python/grocery_pack_import.py) + [`grocery_import.ahk`](../Utils/grocery_import.ahk) | Yes (AHK) |
 
 Import Management help: `[H]` in the hub ListView (canonical names, overwrite policy, per-import rules, desktop name registry).
 
@@ -185,6 +187,7 @@ When import fails completely or only some rows apply, importers write a Desktop 
 | Finance       | `FINANCE_AI_FIX.txt` |
 | Memory Palace | `PALACE_AI_FIX.txt`  |
 | Tasks         | `TASK_AI_FIX.txt`    |
+| Groceries     | `GROCERY_AI_FIX.txt` |
 | Generic pack  | `PACK_AI_FIX.txt`    |
 
 Each fix file contains: **IMPORT ERROR**, **EXTRA NOTES** (per-row failures when applicable), **WHAT YOU MUST DO** (tailored guidance), and **DELIVERY RULES**.
@@ -297,6 +300,7 @@ Sole AHK import UI: Char-first ListView (Project Selector chrome). Domain Financ
 | `[P]` | Palace mnemonic pack                                                          |
 | `[L]` | Study plan pack                                                               |
 | `[T]` | Task pack (AHK confirm → Python CLI)                                          |
+| `[G]` | Grocery pack (AHK confirm → Python CLI)                                       |
 | `[Q]` | Palace quick image (newest Desktop PNG/JPG → palace missing `image_rel_path`) |
 | `[N]` | Desktop pack names (CRUD + copy to clipboard)                                 |
 | `[H]` | Help (per-import rules)                                                       |
