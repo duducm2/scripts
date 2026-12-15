@@ -166,7 +166,7 @@ Palace_RebuildBeastThumbManifest() {
     cmd := pyCmd . ' "' . py . '"'
     exitCode := 0
     try {
-        exitCode := RunWait(A_ComSpec . ' /c ' . cmd, Palace_PythonDir(), "Hide")
+        exitCode := RunWait(cmd, Palace_PythonDir(), "Hide")
     } catch {
         return false
     }

@@ -123,7 +123,7 @@ Collectible_ImportFromDesktop(path := "", *) {
     )
     cmd := pyCmd . ' "' . py . '" import-desktop --data-dir "' . Palace_DataDir()
     . '" --pack "' . path . '" --desktop "' . A_Desktop . '" > "' . outPath . '" 2>&1'
-    try RunWait(A_ComSpec . " /c " . cmd, Palace_PythonDir(), "Hide")
+    try RunWait(A_ComSpec . ' /c "' . cmd . '"', Palace_PythonDir(), "Hide")
     catch as e {
         Collectible_Fail("Could not run the collectible importer: " . e.Message, "", fixDir)
         Palace_ReturnAfterImport(hubClosed)

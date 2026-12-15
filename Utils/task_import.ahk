@@ -183,10 +183,14 @@ Task_ImportPackFromDesktop(path := "", *) {
     stamp := A_TickCount
     jsonOut := A_Temp . "\task_import_preview_" . stamp . ".json"
     labelsOut := A_Temp . "\task_import_labels_" . stamp . ".txt"
+    fixPath := (fixDir != "") ? (fixDir . "\TASK_AI_FIX.txt") : Task_ImportAiFixPath()
     try FileDelete(jsonOut)
     catch {
     }
     try FileDelete(labelsOut)
+    catch {
+    }
+    try FileDelete(fixPath)
     catch {
     }
 
@@ -200,7 +204,7 @@ Task_ImportPackFromDesktop(path := "", *) {
     catch {
     }
     exitPrev := 1
-    try exitPrev := RunWait(A_ComSpec . ' /c ' . cmdPrev, Task_PythonDir(), "Hide")
+    try exitPrev := RunWait(cmdPrev, Task_PythonDir(), "Hide")
     catch as e {
         try StandardLoadingBar_Hide(0)
         catch {
@@ -213,7 +217,15 @@ Task_ImportPackFromDesktop(path := "", *) {
     catch {
     }
 
-    if (exitPrev != 0 || !FileExist(jsonOut)) {
+    if (!FileExist(jsonOut)) {
+        ImportMgmt_PlayOutcomeChime(false)
+        Task_Notify("Task preview runner failed (exit " . exitPrev . ")", 3200, BANNER_ACCENT_ERROR)
+        try ImportMgmt_CloseIfOpen()
+        catch {
+        }
+        return false
+    }
+    if (exitPrev != 0) {
         Task_ImportFailAi("TASK_PACK preview failed", fixDir)
         return false
     }
@@ -226,6 +238,9 @@ Task_ImportPackFromDesktop(path := "", *) {
     if (!Task_ImportConfirmPreview(title, labels, &excludeCsv))
         return false
 
+    try FileDelete(fixPath)
+    catch {
+    }
     cmdCommit := pyCmd . ' "' . script . '" --data-dir "' . dataDir
         . '" commit --pack-json "' . jsonOut . '"'
     if (excludeCsv != "")
@@ -234,7 +249,7 @@ Task_ImportPackFromDesktop(path := "", *) {
     catch {
     }
     exitCommit := 1
-    try exitCommit := RunWait(A_ComSpec . ' /c ' . cmdCommit, Task_PythonDir(), "Hide")
+    try exitCommit := RunWait(cmdCommit, Task_PythonDir(), "Hide")
     catch as e {
         try StandardLoadingBar_Hide(0)
         catch {
@@ -261,12 +276,19 @@ Task_ImportPackFromDesktop(path := "", *) {
             3600,
             BANNER_ACCENT_INTERMEDIATE
         )
-        fixPath := (fixDir != "") ? (fixDir . "\TASK_AI_FIX.txt") : Task_ImportAiFixPath()
         if (FileExist(fixPath))
             ImportMgmt_OnAiFixReady(fixPath, "TASK_AI_FIX.txt")
         else
             ImportMgmt_OnImportSuccess()
         return true
+    }
+    if (!FileExist(commitResultPath) && !FileExist(fixPath)) {
+        ImportMgmt_PlayOutcomeChime(false)
+        Task_Notify("Task commit runner failed (exit " . exitCommit . ")", 3200, BANNER_ACCENT_ERROR)
+        try ImportMgmt_CloseIfOpen()
+        catch {
+        }
+        return false
     }
     Task_ImportFailAi("TASK_PACK commit failed", fixDir)
     return false

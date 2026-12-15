@@ -268,7 +268,7 @@ WebWarmup_StartFinanceServer() {
     if (!FileExist(outDir . "\dashboard.html")) {
         chartPy := root . "\finances\python\chart_generator.py"
         if (FileExist(chartPy)) {
-            try RunWait(A_ComSpec . ' /c ' . pyCmd . ' "' . chartPy . '" --data-dir "'
+            try RunWait(pyCmd . ' "' . chartPy . '" --data-dir "'
                 . dataDir . '" --output-dir "' . outDir . '"', root, "Hide")
             catch {
             }

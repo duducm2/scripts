@@ -4011,6 +4011,107 @@
           } catch (_) {}
         }
 
+        const GROCERY_GENERIC_BRANDS = new Set([
+          "granel",
+          "hortifruti",
+          "importada",
+          "importado",
+          "generico",
+          "sem marca",
+          "refil pet",
+          "tira-pelo",
+          "tira pelo",
+          "liquido",
+          "preto",
+          "sem fragrancia",
+          "bucha vegetal",
+          "bobina picotada",
+          "sal rosa",
+          "caixa 400 folhas",
+          "kit 10un",
+          "compativel havaianas",
+        ]);
+
+        function stripDiacritics(str) {
+          return String(str || "")
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "");
+        }
+
+        function searchableGroceryBrand(brand) {
+          const raw = String(brand || "").trim().replace(/\s+/g, " ");
+          if (!raw) return "";
+          const primary = raw.split("/")[0].trim();
+          const cleaned = primary.replace(/\s*\([^)]*\)/g, "").trim();
+          const low = stripDiacritics(cleaned)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+          if (
+            !low ||
+            GROCERY_GENERIC_BRANDS.has(low) ||
+            low.startsWith("kit ") ||
+            low.startsWith("compativel ")
+          ) {
+            return "";
+          }
+          return cleaned;
+        }
+
+        function groceryBrandInQuery(query, brandTerm) {
+          const qLow = stripDiacritics(query).toLowerCase();
+          const bLow = stripDiacritics(brandTerm).toLowerCase();
+          const normQ = qLow.replace(/[^a-z0-9]+/g, " ").trim();
+          const normB = bLow.replace(/[^a-z0-9]+/g, " ").trim();
+          const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          if (
+            normB &&
+            new RegExp(`(^|[^a-z0-9])${escapeRe(normB)}([^a-z0-9]|$)`).test(normQ)
+          ) {
+            return true;
+          }
+          const compQ = qLow.replace(/[^a-z0-9]+/g, "");
+          const compB = bLow.replace(/[^a-z0-9]+/g, "");
+          if (compB.length >= 3 && compQ.includes(compB)) return true;
+          if (bLow.includes("&") || bLow.includes("+")) {
+            const head = bLow
+              .split(/[&+]/)[0]
+              .replace(/[^a-z0-9]+/g, " ")
+              .trim();
+            if (
+              head.length >= 3 &&
+              new RegExp(`(^|[^a-z0-9])${escapeRe(head)}([^a-z0-9]|$)`).test(normQ)
+            ) {
+              return true;
+            }
+          }
+          const firstTok = normB ? normB.split(" ")[0] : "";
+          if (
+            firstTok.length >= 2 &&
+            /\d/.test(firstTok) &&
+            new RegExp(`(^|[^a-z0-9])${escapeRe(firstTok)}([^a-z0-9]|$)`).test(normQ)
+          ) {
+            return true;
+          }
+          return false;
+        }
+
+        function groceryCartCopyQuery(row) {
+          const base =
+            String(row?.search_query || "").trim() ||
+            [row?.item_name, row?.brand_label].filter(Boolean).join(" ");
+          const brandName =
+            (groceryData().brands || []).find((b) => b.id === row?.brand_id)?.brand ||
+            String(row?.brand_label || "")
+              .split("·")[0]
+              .trim();
+          const bterm = searchableGroceryBrand(brandName);
+          if (bterm && base && !groceryBrandInQuery(base, bterm)) {
+            return `${base} ${bterm}`;
+          }
+          return base;
+        }
+
         function renderGroceryCartCard(storeKey, cartRows) {
           const hasItems = cartRows.length > 0;
           let total = 0;
@@ -4026,7 +4127,7 @@
                 .map((c) => {
                   const copied = c.copied === "1";
                   const qty = Math.max(1, Number(c.qty || 1) || 1);
-                  const sq = c.search_query || [c.item_name, c.brand_label].filter(Boolean).join(" ");
+                  const sq = groceryCartCopyQuery(c);
                   return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Click to copy search query: ${esc(sq)}">
                     <span class="groc-cart-icon" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Toggle copied check">${copied ? "✓" : "📋"}</span>
                     <span class="groc-cart-main">
@@ -4512,9 +4613,7 @@
             const cid = actEl.getAttribute("data-cid");
             const row = (groceryData().cart || []).find((c) => c.id === cid);
             if (!row) return;
-            const sq =
-              row.search_query ||
-              [row.item_name, row.brand_label].filter(Boolean).join(" ");
+            const sq = groceryCartCopyQuery(row);
             await writeTextToClipboard(sq);
             toast("Copied: " + sq);
             if (row.copied !== "1") {

@@ -148,7 +148,7 @@ Finance_OpenDashboard() {
     cmd := pyCmd . ' "' . py . '" --data-dir "' . dataDir . '" --output-dir "' . outDir . '"'
     exitCode := 0
     try {
-        exitCode := RunWait(A_ComSpec . ' /c ' . cmd, A_ScriptDir, "Hide")
+        exitCode := RunWait(cmd, A_ScriptDir, "Hide")
     } catch as e {
         try StandardLoadingBar_Hide(0)
         catch {

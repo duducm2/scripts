@@ -1131,7 +1131,7 @@ Palace_EnsurePlanSaveServer(forceRestart := false) {
         . '" --port ' . port
     if (notesRoot != "")
         cmd .= ' --studies-root "' . notesRoot . '"'
-    try Run(A_ComSpec . ' /c ' . cmd, A_ScriptDir, "Hide")
+    try Run(cmd, A_ScriptDir, "Hide")
     catch as e {
         Palace_Notify("Plan save server failed: " . e.Message, 2800, BANNER_ACCENT_ERROR)
         return false
@@ -1177,7 +1177,7 @@ Palace_MigratePlansToCsv(showUi := false) {
         cmd .= ' --studies-root "' . notesRoot . '"'
     exitCode := 0
     try {
-        exitCode := RunWait(A_ComSpec . ' /c ' . cmd, A_ScriptDir, "Hide")
+        exitCode := RunWait(cmd, A_ScriptDir, "Hide")
     } catch as e {
         if (showUi)
             Palace_Notify("Plan migration failed: " . e.Message, 2800, BANNER_ACCENT_ERROR)

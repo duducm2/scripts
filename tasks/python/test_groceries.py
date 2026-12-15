@@ -17,14 +17,21 @@ SCRIPTS_ROOT = PYTHON_DIR.parents[1]
 if str(PYTHON_DIR) not in sys.path:
     sys.path.insert(0, str(PYTHON_DIR))
 
-from grocery_pack_import import commit_pack, exclude_rows, preview_labels, preview_pack  # noqa: E402
+from grocery_pack_import import (  # noqa: E402
+    commit_pack,
+    exclude_rows,
+    preview_labels,
+    preview_pack,
+    validate_pack,
+)
 from grocery_store import (  # noqa: E402
     GROCERY_RECURRENCES,
     GROCERY_STORES,
     GroceryStore,
+    build_search_query,
     normalize_price,
 )
-from task_server import make_handler  # noqa: E402
+from task_server import build_groceries_clipboard, make_handler  # noqa: E402
 
 
 class GroceryStoreTests(unittest.TestCase):
@@ -42,6 +49,92 @@ class GroceryStoreTests(unittest.TestCase):
         self.assertEqual(normalize_price(""), "")
         with self.assertRaises(ValueError):
             normalize_price("abc")
+
+    def test_build_search_query_includes_real_brand(self) -> None:
+        # Missing real brand is appended; slash-separated takes primary brand
+        self.assertEqual(
+            build_search_query(
+                "Dog pee pads",
+                "Lung Pet",
+                "Grande 80x60cm 30un",
+                "tapete higienico cachorro 80x60 30 unidades",
+            ),
+            "tapete higienico cachorro 80x60 30 unidades Lung Pet",
+        )
+        self.assertEqual(
+            build_search_query(
+                "Bread & tortillas",
+                "Wickbold / Pullman",
+                "Pão 100% Integral",
+                "pao de forma 100% integral",
+            ),
+            "pao de forma 100% integral Wickbold",
+        )
+        # Already present brands (exact, compact, compound, or parenthetical) are not duplicated
+        self.assertEqual(
+            build_search_query("Peanut butter", "Maniforce", "1kg", "pasta de amendoim Maniforce crocante 1kg"),
+            "pasta de amendoim Maniforce crocante 1kg",
+        )
+        self.assertEqual(
+            build_search_query("Bar soap", "Johnson's", "80g", "kit 12 sabonete barra Johnsons 80g"),
+            "kit 12 sabonete barra Johnsons 80g",
+        )
+        self.assertEqual(
+            build_search_query("Bread & tortillas", "Rap10", "10un", "pao tortilha Rap 10 integral"),
+            "pao tortilha Rap 10 integral",
+        )
+        self.assertEqual(
+            build_search_query("Nuts bars", "Agtal &Joy", "12un", "barra nuts banana nozes Agtal zero acucar 12un"),
+            "barra nuts banana nozes Agtal zero acucar 12un",
+        )
+        self.assertEqual(
+            build_search_query("Double-sided tape", "3M Scotch", "24mm", "fita dupla face 3M fixa forte 24mm"),
+            "fita dupla face 3M fixa forte 24mm",
+        )
+        self.assertEqual(
+            build_search_query("Dental floss", "Reach (J&J)", "100m", "fio dental Reach essencial 100m"),
+            "fio dental Reach essencial 100m",
+        )
+        # Generic non-brand placeholders are not appended
+        for generic, sq in (
+            ("Granel", "farinha de aveia sem gluten 1kg"),
+            ("Hortifruti", "banana prata kg"),
+            ("Importada", "tamara sem caroco 500g"),
+            ("Kit 10un", "kit 10 flanela microfibra multiuso"),
+        ):
+            self.assertEqual(build_search_query("Item", generic, "", sq), sq)
+
+    def test_all_real_brands_in_catalog_have_brand_in_search_query(self) -> None:
+        real_data = SCRIPTS_ROOT / "tasks" / "data"
+        gstore = GroceryStore(real_data)
+        st = gstore.state()
+        items_by_id = {it["id"]: it for it in st["items"]}
+        for br in st["brands"]:
+            it = items_by_id.get(br["item_id"], {})
+            expected = build_search_query(
+                it.get("name", ""), br["brand"], br["variant"], br["search_query"]
+            )
+            self.assertEqual(
+                br["search_query"],
+                expected,
+                f"Brand {br['id']} ({br['brand']}) missing brand in search_query",
+            )
+        brands_by_id = {br["id"]: br for br in st["brands"]}
+        for cart_row in st["cart"]:
+            br = brands_by_id.get(cart_row.get("brand_id") or "")
+            if not br:
+                continue
+            expected = build_search_query(
+                cart_row.get("item_name", ""),
+                br["brand"],
+                br["variant"],
+                cart_row["search_query"],
+            )
+            self.assertEqual(
+                cart_row["search_query"],
+                expected,
+                f"Cart row {cart_row['id']} ({br['brand']}) missing brand in search_query",
+            )
 
     def test_item_brand_cart_crud_and_sync(self) -> None:
         res = self.store.upsert_item(
@@ -208,6 +301,40 @@ class GroceryPackImportTests(unittest.TestCase):
         self.assertFalse(res_bad["ok"])
         self.assertTrue((Path(self.tmp.name) / "GROCERY_AI_FIX.txt").is_file())
 
+    def test_brand_only_delta_pack_with_quoted_health_note(self) -> None:
+        self.store.upsert_item(
+            {
+                "store": "mercado_livre",
+                "recurrence": "bimonthly",
+                "name": "Paper towels & napkins",
+                "notes": "Bulk",
+            }
+        )
+        pack_file = Path(self.tmp.name) / "GROCERY_PACK.txt"
+        pack_file.write_text(
+            "===PREVIEW===\n"
+            "0 item(s) · 1 brand(s) · Added Elite Professional (Softys) 28g 20x200m (6 rolls) under Paper towels & napkins\n"
+            "===END_PREVIEW===\n\n"
+            "===FILE: GROCERY_BRANDS.csv===\n"
+            "action,store,item_name,brand,variant,price,unit_size,search_query,health_note\n"
+            'upsert,mercado_livre,Paper towels & napkins,Elite Professional,Bobina 20x200m 28g Ref 7235 Cx 6,149.59,6 rolos,papel toalha bobina Elite 7235 200m 6 rolos,"100% celulose virgem, 28g, FSC"\n'
+            "===END_FILE===\n",
+            encoding="utf-8",
+        )
+        prev = preview_pack(self.store, pack_path=pack_file)
+        self.assertTrue(prev["ok"])
+        self.assertEqual(prev["counts"], {"items": 0, "brands": 1})
+        self.assertEqual(validate_pack(prev), [])
+
+        res = commit_pack(self.store, prev)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["added"], {"items": 0, "brands": 1})
+        self.assertEqual(res["errors"], [])
+        brands = self.store.state()["brands"]
+        self.assertEqual(len(brands), 1)
+        self.assertEqual(brands[0]["brand"], "Elite Professional")
+        self.assertEqual(brands[0]["health_note"], "100% celulose virgem, 28g, FSC")
+
 
 class GroceryServerHttpTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -276,6 +403,20 @@ class GroceryServerHttpTests(unittest.TestCase):
         deleted = self._req("DELETE", f"/api/groceries/items/{iid}")
         self.assertTrue(deleted["ok"])
         self.assertEqual(deleted["state"]["items"], [])
+
+
+class GroceryPromptTests(unittest.TestCase):
+    def test_clipboard_prompt_includes_schema_guards_and_examples(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gstore = GroceryStore(Path(tmp))
+            text = build_groceries_clipboard(SCRIPTS_ROOT, gstore)
+        self.assertTrue(text.startswith("DATA OUTPUT CONTRACT"))
+        self.assertIn("GROC_xxxx", text)
+        self.assertIn("item_name", text)
+        self.assertIn("mercado_livre", text)
+        self.assertIn("Example A", text)
+        self.assertIn("Example B", text)
+        self.assertIn("Pre-send self-check", text)
 
 
 class SeededGroceriesIntegrityTest(unittest.TestCase):

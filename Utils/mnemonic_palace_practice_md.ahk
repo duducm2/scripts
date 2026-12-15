@@ -79,7 +79,7 @@ Palace_SyncQuickRecallMd(showUi := false, includeIds := "") {
     }
     exitCode := 0
     try {
-        exitCode := RunWait(A_ComSpec . ' /c ' . cmd, A_ScriptDir, "Hide")
+        exitCode := RunWait(cmd, A_ScriptDir, "Hide")
     } catch {
         return false
     }
@@ -175,7 +175,7 @@ Palace_SyncPracticeMd(studyIds := "", deleteSlugs := "", syncQuickRecall := true
     }
     exitCode := 0
     try {
-        exitCode := RunWait(A_ComSpec . ' /c ' . cmd, A_ScriptDir, "Hide")
+        exitCode := RunWait(cmd, A_ScriptDir, "Hide")
     } catch as e {
         try StandardLoadingBar_Hide(0)
         catch {
@@ -228,7 +228,7 @@ Palace_SyncAllPracticeMd(showUi := true) {
     }
     exitCode := 0
     try {
-        exitCode := RunWait(A_ComSpec . ' /c ' . cmd, A_ScriptDir, "Hide")
+        exitCode := RunWait(cmd, A_ScriptDir, "Hide")
     } catch as e {
         if (showUi) {
             try StandardLoadingBar_Hide(0)
@@ -285,7 +285,7 @@ Palace_SyncAllPlansMd(showUi := true) {
     }
     exitCode := 0
     try {
-        exitCode := RunWait(A_ComSpec . ' /c ' . cmd, A_ScriptDir, "Hide")
+        exitCode := RunWait(cmd, A_ScriptDir, "Hide")
     } catch as e {
         if (showUi) {
             try StandardLoadingBar_Hide(0)
@@ -343,7 +343,7 @@ Palace_SyncPlansMd(studyIds := "") {
         cmd .= ' --studies-root "' . notesRoot . '"'
     for sid in ids
         cmd .= ' --study-id "' . sid . '"'
-    try RunWait(A_ComSpec . ' /c ' . cmd, A_ScriptDir, "Hide")
+    try RunWait(cmd, A_ScriptDir, "Hide")
     catch {
         return false
     }

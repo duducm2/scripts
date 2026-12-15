@@ -107,6 +107,7 @@ Grocery_WriteAiFix(errorMsg, extraNotes := "", fixDir := "") {
         . "- Read the IMPORT ERROR above and reframe as one complete, valid GROCERY_PACK.`r`n"
         . "- store must be mercado_livre or grocery_store.`r`n"
         . "- recurrence must be weekly | biweekly | monthly | bimonthly | quarterly | biannual | yearly.`r`n"
+        . "- price must be a decimal number (e.g. 47.90) or empty.`r`n"
         . "- Prefer download chip; else one marked fence. Never claim a disk save.`r`n`r`n"
         . "DELIVERY RULES (mandatory)`r`n"
         . "- Deliver one complete GROCERY_PACK.txt.`r`n"
@@ -160,10 +161,14 @@ Grocery_ImportPackFromDesktop(path := "", *) {
     stamp := A_TickCount
     jsonOut := A_Temp . "\grocery_import_preview_" . stamp . ".json"
     labelsOut := A_Temp . "\grocery_import_labels_" . stamp . ".txt"
+    fixPath := (fixDir != "") ? (fixDir . "\GROCERY_AI_FIX.txt") : Grocery_ImportAiFixPath()
     try FileDelete(jsonOut)
     catch {
     }
     try FileDelete(labelsOut)
+    catch {
+    }
+    try FileDelete(fixPath)
     catch {
     }
 
@@ -177,7 +182,7 @@ Grocery_ImportPackFromDesktop(path := "", *) {
     catch {
     }
     exitPrev := 1
-    try exitPrev := RunWait(A_ComSpec . ' /c ' . cmdPrev, Task_PythonDir(), "Hide")
+    try exitPrev := RunWait(cmdPrev, Task_PythonDir(), "Hide")
     catch as e {
         try StandardLoadingBar_Hide(0)
         catch {
@@ -190,7 +195,15 @@ Grocery_ImportPackFromDesktop(path := "", *) {
     catch {
     }
 
-    if (exitPrev != 0 || !FileExist(jsonOut)) {
+    if (!FileExist(jsonOut)) {
+        ImportMgmt_PlayOutcomeChime(false)
+        Task_Notify("Grocery preview runner failed (exit " . exitPrev . ")", 3200, BANNER_ACCENT_ERROR)
+        try ImportMgmt_CloseIfOpen()
+        catch {
+        }
+        return false
+    }
+    if (exitPrev != 0) {
         Grocery_ImportFailAi("GROCERY_PACK preview failed", fixDir)
         return false
     }
@@ -202,6 +215,9 @@ Grocery_ImportPackFromDesktop(path := "", *) {
     if (!Grocery_ImportConfirmPreview("Import GROCERY_PACK?", labels, &excludeCsv))
         return false
 
+    try FileDelete(fixPath)
+    catch {
+    }
     cmdCommit := pyCmd . ' "' . script . '" --data-dir "' . dataDir
         . '" commit --pack-json "' . jsonOut . '"'
     if (excludeCsv != "")
@@ -210,7 +226,7 @@ Grocery_ImportPackFromDesktop(path := "", *) {
     catch {
     }
     exitCommit := 1
-    try exitCommit := RunWait(A_ComSpec . ' /c ' . cmdCommit, Task_PythonDir(), "Hide")
+    try exitCommit := RunWait(cmdCommit, Task_PythonDir(), "Hide")
     catch as e {
         try StandardLoadingBar_Hide(0)
         catch {
@@ -235,12 +251,19 @@ Grocery_ImportPackFromDesktop(path := "", *) {
             3600,
             BANNER_ACCENT_INTERMEDIATE
         )
-        fixPath := (fixDir != "") ? (fixDir . "\GROCERY_AI_FIX.txt") : Grocery_ImportAiFixPath()
         if (FileExist(fixPath))
             ImportMgmt_OnAiFixReady(fixPath, "GROCERY_AI_FIX.txt")
         else
             ImportMgmt_OnImportSuccess()
         return true
+    }
+    if (!FileExist(commitResultPath) && !FileExist(fixPath)) {
+        ImportMgmt_PlayOutcomeChime(false)
+        Task_Notify("Grocery commit runner failed (exit " . exitCommit . ")", 3200, BANNER_ACCENT_ERROR)
+        try ImportMgmt_CloseIfOpen()
+        catch {
+        }
+        return false
     }
     Grocery_ImportFailAi("GROCERY_PACK commit failed", fixDir)
     return false

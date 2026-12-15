@@ -16,17 +16,17 @@ GBRD_0014,GROC_0004,Terras de Camões,Extra Virgem Vidro 500ml,37.66,500ml,azeit
 GBRD_0015,GROC_0005,Pilão Gourmet,Espresso em Grãos 1kg,75.29,1kg,cafe em graos espresso Pilao gourmet 1kg,Em grãos,150,1
 GBRD_0016,GROC_0005,Melitta,Intenso / Tradicional 500g,35.90,500g,cafe torrado moido Melitta 500g,A vácuo,160,1
 GBRD_0017,GROC_0005,Melitta,Sabor da Fazenda 500g,30.98,500g,cafe Melitta Sabor da Fazenda 500g,Moído,170,1
-GBRD_0018,GROC_0006,Paitá Alimentos,Flocos Finos 1kg,11.19,1kg,aveia em flocos finos 1kg,Integral,180,1
-GBRD_0019,GROC_0006,Niyati,Flocos Finos Sem Glúten 1kg,17.97,1kg,aveia flocos finos sem gluten 1kg,Sem glúten,190,1
-GBRD_0020,GROC_0006,Drasen,Flocos Grossos 1kg,10.75,1kg,aveia em flocos grossos 1kg,Integral,200,1
+GBRD_0018,GROC_0006,Paitá Alimentos,Flocos Finos 1kg,11.19,1kg,aveia em flocos finos Paita Alimentos 1kg,Integral,180,1
+GBRD_0019,GROC_0006,Niyati,Flocos Finos Sem Glúten 1kg,17.97,1kg,aveia flocos finos sem gluten Niyati 1kg,Sem glúten,190,1
+GBRD_0020,GROC_0006,Drasen,Flocos Grossos 1kg,10.75,1kg,aveia em flocos grossos Drasen 1kg,Integral,200,1
 GBRD_0021,GROC_0006,Granel,Farinha de Aveia 1kg,11.73,1kg,farinha de aveia sem gluten 1kg,Sem glúten,210,1
-GBRD_0022,GROC_0007,Mundo Nutri,W1 Torrada Sem Sal 500g,45.89,500g,castanha de caju W1 torrada sem sal 500g,Sem sal,220,1
-GBRD_0023,GROC_0007,P&P,Torrada Sem Sal 1kg,69.90,1kg,castanha de caju 1kg torrada sem sal,Sem sal,230,1
+GBRD_0022,GROC_0007,Mundo Nutri,W1 Torrada Sem Sal 500g,45.89,500g,castanha de caju W1 torrada sem sal Mundo Nutri 500g,Sem sal,220,1
+GBRD_0023,GROC_0007,P&P,Torrada Sem Sal 1kg,69.90,1kg,castanha de caju P&P 1kg torrada sem sal,Sem sal,230,1
 GBRD_0024,GROC_0007,Granel,Xerém Granulada 500g,28.75,500g,xerem castanha de caju 500g,Granulada,240,1
-GBRD_0025,GROC_0008,Mundo Nutri,Quartz Extra Light 500g,32.99,500g,nozes quartz extra light sem casca 500g,Sem casca,250,1
-GBRD_0026,GROC_0009,Safra Nova,Sem Casca 500g,40.99,500g,castanha do para 500g sem casca,Natural,260,1
-GBRD_0027,GROC_0010,Wenutri,Crua Sem Casca 500g,42.90,500g,amendoa crua sem casca 500g,Crua,270,1
-GBRD_0028,GROC_0010,Wenutri,Laminada Crua 250g,27.90,250g,amendoa laminada crua 250g,Sem sal,280,1
+GBRD_0025,GROC_0008,Mundo Nutri,Quartz Extra Light 500g,32.99,500g,nozes quartz extra light sem casca Mundo Nutri 500g,Sem casca,250,1
+GBRD_0026,GROC_0009,Safra Nova,Sem Casca 500g,40.99,500g,castanha do para Safra Nova 500g sem casca,Natural,260,1
+GBRD_0027,GROC_0010,Wenutri,Crua Sem Casca 500g,42.90,500g,amendoa crua sem casca Wenutri 500g,Crua,270,1
+GBRD_0028,GROC_0010,Wenutri,Laminada Crua 250g,27.90,250g,amendoa laminada crua Wenutri 250g,Sem sal,280,1
 GBRD_0029,GROC_0011,Kodilar,Rice Cracker Queijo / Cebola 84g,10.99,84g,rice cracker Kodilar sem gluten 84g,"Assado, sem glúten",290,1
 GBRD_0030,GROC_0011,Natural Life,Mini Arroz Integral 80g,8.99,80g,biscoito arroz integral Natural Life 80g,Vegano,300,1
 GBRD_0031,GROC_0011,Marilan,Magic Toast Integral 110g,8.90,110g,torrada integral Magic Toast Marilan 110g,Integral,310,1
@@ -39,7 +39,7 @@ GBRD_0037,GROC_0013,Nice Milk,Concentrado Castanha de Caju,65.40,450g,leite vege
 GBRD_0038,GROC_0014,NotCo,NotCreme 200g,13.58,200g,creme de leite vegetal Notco Notcreme 200g,Vegano,380,1
 GBRD_0039,GROC_0014,Nude,Creme de Aveia 200g,13.12,200g,creme de aveia Nude sem gluten 200g,Sem glúten,390,1
 GBRD_0040,GROC_0015,Special Dog,Premium Junior Filhote 15kg,166.90,15kg,racao Special Dog Junior 15kg,15kg,400,1
-GBRD_0041,GROC_0016,Lung Pet,Grande 80x60cm 30un,43.87,30un,tapete higienico cachorro 80x60 30 unidades,Anti-odor,410,1
+GBRD_0041,GROC_0016,Lung Pet,Grande 80x60cm 30un,43.87,30un,tapete higienico cachorro Lung Pet 80x60 30 unidades,Anti-odor,410,1
 GBRD_0042,GROC_0016,Blue Premium,82x60cm 30un,69.00,30un,tapete higienico Blue Premium 82x60 30un,Grande,420,1
 GBRD_0043,GROC_0017,Reforçado Preto,60L 50un,34.95,50un,saco de lixo 60 litros reforcado preto 50 unidades,Reforçado,430,1
 GBRD_0044,GROC_0017,Super Reforçado,50L 100un,107.93,100un,saco de lixo 50 litros super reforcado 100 unidades,100un,440,1
@@ -59,8 +59,8 @@ GBRD_0057,GROC_0026,Vale Fértil,Champignon Inteiro Sachê 100g,8.00,100g,champi
 GBRD_0058,GROC_0026,Vale Fértil,Azeitona Verde Sem Caroço 240g,6.39,240g,azeitona verde sem caroco Vale Fertil,Conserva,580,1
 GBRD_0059,GROC_0026,Hemmer,Pepino Suave Vidro 300g,21.54,300g,pepino em conserva suave Hemmer 300g,Conserva,590,1
 GBRD_0060,GROC_0026,Vale Fértil,Tomate Seco Sachê 145g,9.08,145g,tomate seco conserva Vale Fertil,Conserva,600,1
-GBRD_0061,GROC_0027,Natural do Norte,Alcalino 100% Puro 500g,33.90,500g,cacau em po 100% puro alcalino 500g,Sem açúcar,610,1
-GBRD_0062,GROC_0028,Drasen,Ervilha Torrada Wasabi 500g,22.09,500g,ervilha torrada com wasabi 500g,Crocante,620,1
+GBRD_0061,GROC_0027,Natural do Norte,Alcalino 100% Puro 500g,33.90,500g,cacau em po 100% puro alcalino Natural do Norte 500g,Sem açúcar,610,1
+GBRD_0062,GROC_0028,Drasen,Ervilha Torrada Wasabi 500g,22.09,500g,ervilha torrada com wasabi Drasen 500g,Crocante,620,1
 GBRD_0063,GROC_0028,Granel,Lascas de Coco Sem Açúcar 230g,22.20,230g,lascas de coco natural sem acucar,Zero açúcar,630,1
 GBRD_0064,GROC_0028,Granel,Milho Torrado Mostarda e Mel 500g,24.90,500g,milho torrado mostarda e mel 500g,Snack,640,1
 GBRD_0065,GROC_0029,Dove Men+Care,Sem Perfume 50ml Pack,150.75,50ml pack,desodorante roll on Dove Men Care sem perfume 50ml,Sem perfume,650,1
@@ -75,7 +75,7 @@ GBRD_0073,GROC_0033,Ypê,Neutro / Clear 5L,32.99,5L,detergente Ype neutro 5 litr
 GBRD_0074,GROC_0034,Harcclin,Galão 5L,13.99,5L,agua sanitaria 5 litros Harcclin,5L,740,1
 GBRD_0075,GROC_0034,Barbarex,Galão 5L,22.06,5L,agua sanitaria Barbarex 5l,5L,750,1
 GBRD_0076,GROC_0034,Super Candida,Galão 5L,11.40,5L,agua sanitaria Super Candida 5l,5L,760,1
-GBRD_0077,GROC_0035,Bio Paper,Bobina 20x200m Cx 6,139.99,6 rolos,papel toalha bobina 20x200 6 rolos,Dispenser,770,1
+GBRD_0077,GROC_0035,Bio Paper,Bobina 20x200m Cx 6,139.99,6 rolos,papel toalha bobina Bio Paper 20x200 6 rolos,Dispenser,770,1
 GBRD_0078,GROC_0035,Snob,Guardanapo Folha Dupla 500fls,80.16,500 fls,guardanapo papel folha dupla Snob 500 folhas,Folha dupla,780,1
 GBRD_0079,GROC_0035,Nobby,Guardanapo Folha Dupla 500fls,34.00,500 fls,guardanapo papel folha dupla Nobby 500,Folha dupla,790,1
 GBRD_0080,GROC_0036,Kleenex,Folha Tripla 12 pacotes,19.99,12 pac,lenco de papel Kleenex folha tripla 12 pacotes,Folha tripla,800,1
@@ -95,21 +95,21 @@ GBRD_0093,GROC_0043,Hillo,Extrafino 125m Kit 2x,39.60,2x 125m,fio dental Hillo 1
 GBRD_0094,GROC_0043,Reach (J&J),Essencial Menta 100m,21.68,100m,fio dental Reach essencial 100m,100m,940,1
 GBRD_0095,GROC_0043,Curaprox,Ultramacia Kit 3un,78.99,3un,escova dental ultramacia Curaprox 3 unidades,Ultramacia,950,1
 GBRD_0096,GROC_0044,Granel,Gergelim Branco Despeliculado 1kg,27.90,1kg,gergelim branco sem casca 1kg,Natural,960,1
-GBRD_0097,GROC_0044,Vitalin,Chia Orgânica 120g–500g,13.05,120g,chia organica em graos,Orgânica,970,1
+GBRD_0097,GROC_0044,Vitalin,Chia Orgânica 120g–500g,13.05,120g,chia organica em graos Vitalin,Orgânica,970,1
 GBRD_0098,GROC_0044,Granel,Semente de Abóbora Crua 500g,24.72,500g,semente de abobora sem casca crua 500g,Sem sal,980,1
-GBRD_0099,GROC_0044,Cerealista Galvão,Psyllium 500g,37.49,500g,farinha psyllium sem gluten 500g,Fibras,990,1
+GBRD_0099,GROC_0044,Cerealista Galvão,Psyllium 500g,37.49,500g,farinha psyllium sem gluten Cerealista Galvao 500g,Fibras,990,1
 GBRD_0100,GROC_0045,MN Food,Shoyu Orgânico Natural 500ml,33.28,500ml,molho shoyu organico natural MN Food 500ml,Orgânico,1000,1
 GBRD_0101,GROC_0045,Hinomoto,Missô Shiro 250g–500g,15.42,250g,misso shiro Hinomoto massa de soja,Fermentado,1010,1
-GBRD_0102,GROC_0045,Fazenda São Roque,Vinagre de Maçã Orgânico 500ml,22.51,500ml,vinagre de maca organico 500ml,Orgânico,1020,1
+GBRD_0102,GROC_0045,Fazenda São Roque,Vinagre de Maçã Orgânico 500ml,22.51,500ml,vinagre de maca organico Fazenda Sao Roque 500ml,Orgânico,1020,1
 GBRD_0103,GROC_0045,Tabasco,Molho de Pimenta Original 60ml,19.58,60ml,molho pimenta Tabasco original 60ml,Sem glúten,1030,1
-GBRD_0104,GROC_0046,Niyati,Camomila em Flor 500g,23.75,500g,cha de camomila em flor 500g,Natural,1040,1
-GBRD_0105,GROC_0046,Empório Metas,Erva-doce / Hortelã 250g,13.41,250g,erva doce graos 250g cha,Natural,1050,1
-GBRD_0106,GROC_0046,Atacama,Orégano Peruano 200g,11.30,200g,oregano seco peruano 200g,Tempero,1060,1
+GBRD_0104,GROC_0046,Niyati,Camomila em Flor 500g,23.75,500g,cha de camomila em flor Niyati 500g,Natural,1040,1
+GBRD_0105,GROC_0046,Empório Metas,Erva-doce / Hortelã 250g,13.41,250g,erva doce graos Emporio Metas 250g cha,Natural,1050,1
+GBRD_0106,GROC_0046,Atacama,Orégano Peruano 200g,11.30,200g,oregano seco peruano Atacama 200g,Tempero,1060,1
 GBRD_0107,GROC_0046,Sal Rosa,Sal do Himalaia Fino 1kg,8.45,1kg,sal rosa himalaia fino 1kg,Puro,1070,1
 GBRD_0108,GROC_0047,Veja,Original / Gold 500ml,10.84,500ml,limpador multiuso Veja original 500ml,Limpeza,1080,1
 GBRD_0109,GROC_0047,Esponflora,Esponja Dupla Face Kit 10un,8.00,10un,esponja cozinha Esponflora kit 10 unidades,Kit 10,1090,1
 GBRD_0110,GROC_0047,Bucha Vegetal,Natural Kit 5un,16.97,5un,kit 5 bucha vegetal natural,Biodegradável,1100,1
-GBRD_0111,GROC_0048,Lusafilm / Dispafilm,Filme PVC 28cm x 300m c/ Trilho,31.71,300m,filme pvc 28cm x 300m com trilho,300m,1110,1
+GBRD_0111,GROC_0048,Lusafilm / Dispafilm,Filme PVC 28cm x 300m c/ Trilho,31.71,300m,filme pvc Lusafilm 28cm x 300m com trilho,300m,1110,1
 GBRD_0112,GROC_0048,Bobina Picotada,Saco Plástico 20x30cm 500un,19.68,500un,bobina picotada saco plastico 20x30 500un,500un,1120,1
 GBRD_0113,GROC_0049,Johnson's,Nutri Spa Amêndoas Kit 12x 80g,23.00,12x 80g,kit 12 sabonete barra Johnsons 80g,Kit 12,1130,1
 GBRD_0114,GROC_0049,Dove,Original Kit 6x 90g,20.99,6x 90g,sabonete barra Dove Original 6 unidades,Kit 6,1140,1
@@ -125,13 +125,13 @@ GBRD_0123,GROC_0054,Omo Pro,Lavanderia Profissional 7L,64.90,7L,sabao liquido Om
 GBRD_0124,GROC_0054,Brilhante,Limpeza Total 5L,36.40,5L,lava roupas liquido Brilhante 5 litros,5L,1240,1
 GBRD_0125,GROC_0055,Sem Fragrância,Detergente Pó 1kg,71.38,1kg,sabao detergente po maquina lavar loucas sem fragrancia 1kg,Sem fragrância,1250,1
 GBRD_0126,GROC_0055,Renko Secca,Secante 1L,39.60,1L,secante maquina lavar louca Renko Secca 1l,1L,1260,1
-GBRD_0127,GROC_0056,Topz,Hastes Flexíveis 300un,48.00,300un,hastes flexiveis algodao cotonetes 300 unidades,Algodão,1270,1
+GBRD_0127,GROC_0056,Topz,Hastes Flexíveis 300un,48.00,300un,hastes flexiveis algodao cotonetes Topz 300 unidades,Algodão,1270,1
 GBRD_0128,GROC_0056,Granel,Bicarbonato de Sódio Puro 1kg,11.97,1kg,bicarbonato de sodio puro 1kg,1kg,1280,1
 GBRD_0129,GROC_0057,Duracell,AAA Palito 8un,44.90,8un,pilha alcalina AAA Duracell 8 unidades,AAA,1290,1
 GBRD_0130,GROC_0057,Duracell,AA Pequena 4un,22.21,4un,pilha alcalina AA Duracell 4 unidades,AA,1300,1
 GBRD_0131,GROC_0058,Pet Clean,3 em 1 Banho e Tosa 5L,51.97,5L,shampoo caes Pet Clean 3 em 1 5 litros,5L,1310,1
 GBRD_0132,GROC_0059,Líquido,Álcool 70% Limpeza 6L,57.39,6L,alcool 70 liquido 5 litros limpeza,Desinfecção,1320,1
-GBRD_0133,GROC_0060,Ultra Fitas,Silver Tape Preta 50m,31.97,50m,fita adesiva silver tape preta 50 metros,Uso geral,1330,1
+GBRD_0133,GROC_0060,Ultra Fitas,Silver Tape Preta 50m,31.97,50m,fita adesiva silver tape preta Ultra Fitas 50 metros,Uso geral,1330,1
 GBRD_0134,GROC_0061,3M Scotch,Fixa Forte 24mm x 3m,24.99,24mm x 3m,fita dupla face 3M fixa forte 24mm,Super forte,1340,1
 GBRD_0135,GROC_0062,Preto,"2,5mm x 100mm 1000un",24.43,1000un,"abracadeira nylon preta 2,5x100mm",1000un,1350,1
 GBRD_0136,GROC_0063,Kit 10un,Flanela Microfibra Multiuso,18.78,10un,kit 10 flanela microfibra multiuso,Limpeza,1360,1
@@ -150,12 +150,12 @@ GBRD_0148,GROC_0072,Hortifruti,Cenoura / Abobrinha 1kg,7.50,1kg,cenoura abobrinh
 GBRD_0149,GROC_0073,Hortifruti,Cebola 1kg,7.90,1kg,cebola kg,Tempero fresco,1490,1
 GBRD_0150,GROC_0073,Hortifruti,Alho 200g,8.50,200g,alho nacional 200g,Tempero fresco,1500,1
 GBRD_0151,GROC_0074,Hortifruti,Limão Tahiti 1kg,6.50,1kg,limao tahiti kg,Fresco,1510,1
-GBRD_0152,GROC_0075,Wickbold / Pullman,Pão 100% Integral,11.90,400g,pao de forma 100% integral,Integral,1520,1
+GBRD_0152,GROC_0075,Wickbold / Pullman,Pão 100% Integral,11.90,400g,pao de forma 100% integral Wickbold,Integral,1520,1
 GBRD_0153,GROC_0075,Rap10,Tortilha Integral / Tradicional,11.99,10un,pao tortilha Rap 10 integral,Prático,1530,1
-GBRD_0154,GROC_0076,Agronippo / Sakura,Tofu Firme 500g,14.90,500g,tofu firme 500g,Proteína vegetal,1540,1
-GBRD_0155,GROC_0077,DeMarchi,Frutas Vermelhas / Morango 400g,16.90,400g,frutas vermelhas congeladas 400g,Sem açúcar,1550,1
-GBRD_0156,GROC_0077,Frooty,Açaí Zero Açúcar,24.90,1L,acai zero acucar,Zero açúcar,1560,1
-GBRD_0157,GROC_0078,Daucy / Grano,Brócolis / Couve-flor / Seleta 300g,10.90,300g,legumes congelados 300g,Prático,1570,1
+GBRD_0154,GROC_0076,Agronippo / Sakura,Tofu Firme 500g,14.90,500g,tofu firme Agronippo 500g,Proteína vegetal,1540,1
+GBRD_0155,GROC_0077,DeMarchi,Frutas Vermelhas / Morango 400g,16.90,400g,frutas vermelhas congeladas DeMarchi 400g,Sem açúcar,1550,1
+GBRD_0156,GROC_0077,Frooty,Açaí Zero Açúcar,24.90,1L,acai zero acucar Frooty,Zero açúcar,1560,1
+GBRD_0157,GROC_0078,Daucy / Grano,Brócolis / Couve-flor / Seleta 300g,10.90,300g,legumes congelados Daucy 300g,Prático,1570,1
 GBRD_0158,GROC_0079,Natural One,"Laranja / Laranja e Maçã 1,5L–2L",19.90,"1,5L–2L",suco Natural One laranja integral,100% integral,1580,1
 GBRD_0159,GROC_0079,Aurora,"Uva Tinto Integral 1,5L",22.90,"1,5L","suco de uva integral Aurora 1,5l",Sem açúcar,1590,1
 GBRD_0160,GROC_0080,Hortifruti,Batata Doce 1kg,7.90,1kg,batata doce kg,Carboidrato complexo,1600,1
@@ -163,8 +163,8 @@ GBRD_0161,GROC_0081,Hortifruti,Shimeji / Paris 200g,12.90,200g,cogumelo shimeji 
 GBRD_0162,GROC_0082,Vida Veg,Iogurte Vegetal Natural,14.90,500g,iogurte vegetal Vida Veg,Vegano,1620,1
 GBRD_0163,GROC_0083,Camil,Tipo 1 / Integral 5kg,26.90,5kg,arroz Camil 5kg,5kg,1630,1
 GBRD_0164,GROC_0084,Camil,Feijão Carioca / Preto 1kg,9.50,1kg,feijao Camil 1kg,1kg,1640,1
-GBRD_0165,GROC_0084,Camil / Vapza,Grão-de-bico / Lentilha 500g,11.50,500g,grao de bico lentilha 500g,Proteína vegetal,1650,1
+GBRD_0165,GROC_0084,Camil / Vapza,Grão-de-bico / Lentilha 500g,11.50,500g,grao de bico lentilha Camil 500g,Proteína vegetal,1650,1
 GBRD_0166,GROC_0085,Barilla,Integral 500g,10.90,500g,macarrao integral Barilla 500g,Integral,1660,1
-GBRD_0167,GROC_0086,Mutti / Hemmer,Passata 100% Tomate Vidro,14.90,680g,passata de tomate vidro,100% tomate,1670,1
-GBRD_0168,GROC_0087,Lopes,Goma Hidratada 1kg,11.83,1kg,goma de tapioca hidratada 1kg,Sem glúten,1680,1
-GBRD_0169,GROC_0088,Neve / Personal,Folha Dupla/Tripla 16 rolos,28.90,16 rolos,papel higienico folha dupla 16 rolos,16 rolos,1690,1
+GBRD_0167,GROC_0086,Mutti / Hemmer,Passata 100% Tomate Vidro,14.90,680g,passata de tomate vidro Mutti,100% tomate,1670,1
+GBRD_0168,GROC_0087,Lopes,Goma Hidratada 1kg,11.83,1kg,goma de tapioca hidratada Lopes 1kg,Sem glúten,1680,1
+GBRD_0169,GROC_0088,Neve / Personal,Folha Dupla/Tripla 16 rolos,28.90,16 rolos,papel higienico folha dupla Neve 16 rolos,16 rolos,1690,1

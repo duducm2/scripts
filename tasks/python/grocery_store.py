@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -172,11 +173,75 @@ def normalize_price(raw: Any) -> str:
     return f"{val:.2f}"
 
 
+_GENERIC_BRAND_LABELS = {
+    "granel",
+    "hortifruti",
+    "importada",
+    "importado",
+    "generico",
+    "sem marca",
+    "refil pet",
+    "tira-pelo",
+    "tira pelo",
+    "liquido",
+    "preto",
+    "sem fragrancia",
+    "bucha vegetal",
+    "bobina picotada",
+    "sal rosa",
+    "caixa 400 folhas",
+    "kit 10un",
+    "compativel havaianas",
+}
+
+
+def _strip_diacritics(text: str) -> str:
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+
+
+def _searchable_brand(brand: str) -> str:
+    raw = " ".join((brand or "").split())
+    if not raw:
+        return ""
+    primary = raw.split("/", 1)[0].strip()
+    cleaned = re.sub(r"\s*\([^)]*\)", "", primary).strip()
+    low = " ".join(re.sub(r"[^a-z0-9]+", " ", _strip_diacritics(cleaned).lower()).split())
+    if not low or low in _GENERIC_BRAND_LABELS or low.startswith(("kit ", "compativel ")):
+        return ""
+    return cleaned
+
+
+def _brand_in_query(query: str, brand_term: str) -> bool:
+    q_low = _strip_diacritics(query or "").lower()
+    b_low = _strip_diacritics(brand_term or "").lower()
+    norm_q = " ".join(re.sub(r"[^a-z0-9]+", " ", q_low).split())
+    norm_b = " ".join(re.sub(r"[^a-z0-9]+", " ", b_low).split())
+    if norm_b and re.search(rf"(?<!\w){re.escape(norm_b)}(?!\w)", norm_q):
+        return True
+    comp_q = re.sub(r"[^a-z0-9]+", "", q_low)
+    comp_b = re.sub(r"[^a-z0-9]+", "", b_low)
+    if len(comp_b) >= 3 and comp_b in comp_q:
+        return True
+    if "&" in b_low or "+" in b_low:
+        head_raw = re.split(r"[&+]", b_low, maxsplit=1)[0]
+        head = " ".join(re.sub(r"[^a-z0-9]+", " ", head_raw).split())
+        if len(head) >= 3 and re.search(rf"(?<!\w){re.escape(head)}(?!\w)", norm_q):
+            return True
+    first_tok = norm_b.split(" ", 1)[0] if norm_b else ""
+    if len(first_tok) >= 2 and any(ch.isdigit() for ch in first_tok):
+        if re.search(rf"(?<!\w){re.escape(first_tok)}(?!\w)", norm_q):
+            return True
+    return False
+
+
 def build_search_query(
     item_name: str, brand: str = "", variant: str = "", explicit: str = ""
 ) -> str:
     exp = " ".join((explicit or "").split())
     if exp:
+        bterm = _searchable_brand(brand)
+        if bterm and not _brand_in_query(exp, bterm):
+            return f"{exp} {bterm}"
         return exp
     parts = [p for p in (" ".join((item_name or "").split()), " ".join((brand or "").split()), " ".join((variant or "").split())) if p]
     return " ".join(parts)
