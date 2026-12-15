@@ -1231,9 +1231,26 @@ class D2C_FlowManager {
                     textToSend := clipText
             }
             res := { ok: false, error: "CDP paste failed" }
+            shownUploadBar := false
             try {
+                if (filePaths.Length > 0) {
+                    try {
+                        StandardLoadingBar_Show(
+                            "⏳ Uploading " . filePaths.Length . " file(s) to " . GetGlobalAIProviderLabel() . "…",
+                            BANNER_ACCENT_INTERMEDIATE,
+                            { passive: true, noActivate: true }
+                        )
+                        shownUploadBar := true
+                    } catch {
+                    }
+                }
                 res := AiCompanionCDP_Paste(this.CompanionId, textToSend, autoSubmit, filePaths)
             } finally {
+                if (shownUploadBar) {
+                    try StandardLoadingBar_Hide(0)
+                    catch {
+                    }
+                }
                 for tmp in tempFiles {
                     try {
                         if (FileExist(tmp))

@@ -1059,6 +1059,448 @@ def test_enterprise_lit_adopted_stylesheets_overwrite_and_wrapper_unclamping():
             browser.close()
 
 
+def _setup_mock_enterprise_page(page, mode: str = "complete_with_redraw"):
+    page.set_content(
+        """
+        <style>
+            html, body { margin: 0; width: 100%; height: 100%; }
+            ucs-search-bar { display: block; width: 600px; min-height: 80px; }
+        </style>
+        <ucs-search-bar id="sb"></ucs-search-bar>
+        <div id="resp-host"></div>
+        <script>
+            window.__submitLog = [];
+            const sb = document.getElementById('sb');
+            sb.files = [];
+            sb.blockSubmit = false;
+            const sr = sb.attachShadow({ mode: 'open' });
+            sr.innerHTML = `
+                <style>
+                    .files-container { display: flex; gap: 6px; min-height: 24px; }
+                    ucs-file-chip { display: inline-flex; align-items: center; padding: 4px 8px; }
+                    .send-button { display: inline-block; width: 36px; height: 36px; }
+                    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+                </style>
+                <div class="files-container"></div>
+                <ucs-prosemirror-editor id="agent-search-prosemirror-editor" style="display:block;width:400px;height:40px;"></ucs-prosemirror-editor>
+                <ucs-file-picker-menu style="display:inline-block;width:30px;height:30px;"></ucs-file-picker-menu>
+                <md-filled-tonal-icon-button class="send-button submit" data-aria-label="Submit" aria-label="Submit" disabled>Send</md-filled-tonal-icon-button>
+                <div class="sr-only upload-status" role="status"></div>
+            `;
+
+            const edHost = sr.getElementById('agent-search-prosemirror-editor');
+            const edSr = edHost.attachShadow({ mode: 'open' });
+            edSr.innerHTML = '<div class="ProseMirror" contenteditable="true" style="width:400px;height:40px;"></div>';
+            const pm = edSr.querySelector('.ProseMirror');
+
+            const fpmHost = sr.querySelector('ucs-file-picker-menu');
+            const fpmSr = fpmHost.attachShadow({ mode: 'open' });
+            fpmSr.innerHTML = '<input type="file" class="hidden file-input" multiple />';
+            const fileInput = fpmSr.querySelector('input[type="file"]');
+
+            const filesContainer = sr.querySelector('.files-container');
+            const statusEl = sr.querySelector('.upload-status');
+            const submitBtn = sr.querySelector('md-filled-tonal-icon-button.send-button.submit');
+
+            function syncReadyUi() {
+                const txt = (pm.innerText || '').trim();
+                const allUp = sb.files.length === 0 || sb.files.every(f => f.uploaded && !f.error);
+                if (!sb.blockSubmit && allUp && (txt.length > 0 || sb.files.length > 0)) {
+                    submitBtn.disabled = false;
+                    submitBtn.removeAttribute('disabled');
+                } else {
+                    submitBtn.disabled = true;
+                    submitBtn.setAttribute('disabled', '');
+                }
+            }
+
+            pm.addEventListener('input', syncReadyUi);
+
+            submitBtn.addEventListener('click', () => {
+                if (submitBtn.disabled || submitBtn.hasAttribute('disabled')) return;
+                window.__submitLog.push({
+                    text: (pm.innerText || '').trim(),
+                    files: sb.files.map(f => ({ name: f.name, uploaded: f.uploaded, error: f.error })),
+                    chips: filesContainer.querySelectorAll('ucs-file-chip').length,
+                });
+                const stopBtn = document.createElement('button');
+                stopBtn.className = 'send-button stop';
+                stopBtn.setAttribute('aria-label', 'Stop response');
+                stopBtn.style.width = '36px';
+                stopBtn.style.height = '36px';
+                stopBtn.textContent = 'Stop';
+                document.getElementById('resp-host').appendChild(stopBtn);
+            });
+
+            window.__mode = """ + json.dumps(mode) + """;
+
+            function mountChips(list) {
+                filesContainer.innerHTML = '';
+                for (const f of list) {
+                    const chip = document.createElement('ucs-file-chip');
+                    chip.textContent = f.name;
+                    const rem = document.createElement('button');
+                    rem.setAttribute('aria-label', 'Remove ' + f.name);
+                    rem.textContent = 'x';
+                    chip.appendChild(rem);
+                    filesContainer.appendChild(chip);
+                }
+            }
+
+            fileInput.addEventListener('change', () => {
+                const picked = Array.from(fileInput.files || []);
+                sb.files = picked.map(f => ({ name: f.name, uploaded: false, error: '', id: '' }));
+                sb.blockSubmit = true;
+                statusEl.textContent = 'Uploading: ' + picked.map(f => f.name).join(', ');
+                syncReadyUi();
+
+                if (window.__mode === 'complete_with_redraw') {
+                    setTimeout(() => {
+                        for (let i = 0; i < Math.min(2, sb.files.length); i++) {
+                            sb.files[i].uploaded = true;
+                            sb.files[i].id = 'id-' + i;
+                        }
+                        mountChips(sb.files.slice(0, 2));
+                    }, 150);
+                    setTimeout(() => {
+                        for (let i = 0; i < sb.files.length; i++) {
+                            sb.files[i].uploaded = true;
+                            sb.files[i].id = 'id-' + i;
+                        }
+                        sb.blockSubmit = false;
+                        statusEl.textContent = 'Uploaded: ' + picked.map(f => f.name).join(', ');
+                        mountChips(sb.files);
+                        syncReadyUi();
+                    }, 400);
+                    setTimeout(() => {
+                        // Simulate Enterprise clearing chips briefly during redraw, then restoring
+                        filesContainer.innerHTML = '';
+                        setTimeout(() => {
+                            mountChips(sb.files);
+                            syncReadyUi();
+                        }, 350);
+                    }, 550);
+                } else if (window.__mode === 'partial_timeout') {
+                    setTimeout(() => {
+                        for (let i = 0; i < Math.min(2, sb.files.length); i++) {
+                            sb.files[i].uploaded = true;
+                            sb.files[i].id = 'id-' + i;
+                        }
+                        mountChips(sb.files.slice(0, 2));
+                    }, 150);
+                } else if (window.__mode === 'file_error') {
+                    setTimeout(() => {
+                        if (sb.files.length > 0) {
+                            sb.files[0].error = 'Unsupported file';
+                        }
+                        sb.blockSubmit = false;
+                        syncReadyUi();
+                    }, 150);
+                }
+            });
+        </script>
+        """
+    )
+
+
+def test_enterprise_paste_waits_for_all_files_uploaded_and_chip_redraw(tmp_path):
+    from playwright.sync_api import sync_playwright
+
+    files = []
+    for name in ["categories.txt", "accounts.txt", "credit_cards.txt", "expenses.txt", "income.txt"]:
+        p = tmp_path / name
+        p.write_text(f"data for {name}\n", encoding="utf-8")
+        files.append(str(p))
+
+    bridge = srv.CDPBridge()
+    with sync_playwright() as p:
+        browser = _launch_headless_chromium(p)
+        try:
+            page = browser.new_page(viewport={"width": 1000, "height": 700})
+            _setup_mock_enterprise_page(page, mode="complete_with_redraw")
+
+            with (
+                mock.patch.object(bridge, "_find_or_open_page", return_value=page),
+                mock.patch.object(bridge, "_get_page_target_id", return_value="TID_ENT"),
+                mock.patch.object(bridge, "_find_cdp_chrome_hwnd", return_value=123),
+            ):
+                res = bridge.paste({
+                    "companion": "enterprise",
+                    "text": "Process these daily transactions",
+                    "files": files,
+                    "submit": True,
+                })
+
+            assert res["ok"] is True
+            assert res["started"] is True
+            submit_log = page.evaluate("() => window.__submitLog")
+            assert len(submit_log) == 1
+            entry = submit_log[0]
+            assert "Process these daily transactions" in entry["text"]
+            assert entry["chips"] == 5
+            assert len(entry["files"]) == 5
+            assert all(f["uploaded"] is True for f in entry["files"])
+        finally:
+            browser.close()
+
+
+def test_enterprise_paste_aborts_submit_on_upload_timeout(tmp_path):
+    from playwright.sync_api import sync_playwright
+
+    files = []
+    for name in ["categories.txt", "accounts.txt", "credit_cards.txt", "expenses.txt", "income.txt"]:
+        p = tmp_path / name
+        p.write_text(f"data for {name}\n", encoding="utf-8")
+        files.append(str(p))
+
+    bridge = srv.CDPBridge()
+    orig_wait = srv.CDPBridge._wait_for_upload_ready
+
+    def fast_wait(page, **kwargs):
+        kwargs["timeout_s"] = min(float(kwargs.get("timeout_s") or 1.2), 1.2)
+        return orig_wait(page, **kwargs)
+
+    with sync_playwright() as p:
+        browser = _launch_headless_chromium(p)
+        try:
+            page = browser.new_page(viewport={"width": 1000, "height": 700})
+            _setup_mock_enterprise_page(page, mode="partial_timeout")
+
+            with (
+                mock.patch.object(bridge, "_find_or_open_page", return_value=page),
+                mock.patch.object(bridge, "_get_page_target_id", return_value="TID_ENT"),
+                mock.patch.object(bridge, "_find_cdp_chrome_hwnd", return_value=123),
+                mock.patch.object(srv.CDPBridge, "_wait_for_upload_ready", side_effect=fast_wait),
+            ):
+                res = bridge.paste({
+                    "companion": "enterprise",
+                    "text": "Process these daily transactions",
+                    "files": files,
+                    "submit": True,
+                })
+
+            assert res["ok"] is False
+            assert res["error"].startswith("FILE_UPLOAD_TIMEOUT")
+            assert page.evaluate("() => window.__submitLog") == []
+            composer_txt = page.evaluate(
+                "() => document.getElementById('sb').shadowRoot.getElementById('agent-search-prosemirror-editor').shadowRoot.querySelector('.ProseMirror').innerText.trim()"
+            )
+            assert composer_txt == ""
+        finally:
+            browser.close()
+
+
+def test_enterprise_paste_aborts_immediately_on_file_error(tmp_path):
+    from playwright.sync_api import sync_playwright
+
+    files = []
+    for name in ["bad.txt", "good.txt"]:
+        p = tmp_path / name
+        p.write_text(f"data for {name}\n", encoding="utf-8")
+        files.append(str(p))
+
+    bridge = srv.CDPBridge()
+    with sync_playwright() as p:
+        browser = _launch_headless_chromium(p)
+        try:
+            page = browser.new_page(viewport={"width": 1000, "height": 700})
+            _setup_mock_enterprise_page(page, mode="file_error")
+
+            with (
+                mock.patch.object(bridge, "_find_or_open_page", return_value=page),
+                mock.patch.object(bridge, "_get_page_target_id", return_value="TID_ENT"),
+                mock.patch.object(bridge, "_find_cdp_chrome_hwnd", return_value=123),
+            ):
+                res = bridge.paste({
+                    "companion": "enterprise",
+                    "text": "Should not be pasted or sent",
+                    "files": files,
+                    "submit": True,
+                })
+
+            assert res["ok"] is False
+            assert res["error"].startswith("FILE_UPLOAD_FAILED")
+            assert page.evaluate("() => window.__submitLog") == []
+            composer_txt = page.evaluate(
+                "() => document.getElementById('sb').shadowRoot.getElementById('agent-search-prosemirror-editor').shadowRoot.querySelector('.ProseMirror').innerText.trim()"
+            )
+            assert composer_txt == ""
+        finally:
+            browser.close()
+
+
+def test_consumer_gemini_dom_upload_wait_deduplicates_chips_and_ignores_tool_pills(tmp_path):
+    from playwright.sync_api import sync_playwright
+
+    files = []
+    for name in ["alpha.txt", "beta.txt", "gamma.txt"]:
+        p = tmp_path / name
+        p.write_text(f"content {name}\n", encoding="utf-8")
+        files.append(str(p))
+
+    bridge = srv.CDPBridge()
+    with sync_playwright() as p:
+        browser = _launch_headless_chromium(p)
+        try:
+            page = browser.new_page(viewport={"width": 1000, "height": 700})
+            page.set_content("""
+                <style>
+                    .tool-pill { display: inline-block; width: 120px; height: 30px; }
+                    .file-preview { display: inline-flex; gap: 6px; padding: 4px; }
+                    mat-progress-spinner { display: inline-block; width: 16px; height: 16px; }
+                    .send-button { display: inline-block; width: 36px; height: 36px; }
+                </style>
+                <button class="tool-pill" aria-label="Remove Create image">Create image</button>
+                <div id="chips"></div>
+                <rich-textarea>
+                    <div class="ql-editor" contenteditable="true" style="width:400px;height:40px;"></div>
+                </rich-textarea>
+                <input type="file" multiple style="display:none;" />
+                <button class="send-button" aria-label="Send message">Send</button>
+                <script>
+                    window.__geminiSubmits = [];
+                    const inp = document.querySelector('input[type="file"]');
+                    const chipsHost = document.getElementById('chips');
+                    const sendBtn = document.querySelector('button.send-button');
+                    const editor = document.querySelector('.ql-editor');
+
+                    inp.addEventListener('change', () => {
+                        const picked = Array.from(inp.files || []);
+                        sendBtn.disabled = true;
+                        chipsHost.innerHTML = '';
+                        for (const f of picked) {
+                            const preview = document.createElement('div');
+                            preview.className = 'file-preview';
+                            const nameSpan = document.createElement('span');
+                            nameSpan.textContent = f.name;
+                            const spin = document.createElement('mat-progress-spinner');
+                            const rem = document.createElement('button');
+                            rem.setAttribute('aria-label', 'Remove file ' + f.name);
+                            rem.textContent = 'x';
+                            preview.append(nameSpan, spin, rem);
+                            chipsHost.appendChild(preview);
+                        }
+                        setTimeout(() => {
+                            for (const sp of chipsHost.querySelectorAll('mat-progress-spinner')) {
+                                sp.remove();
+                            }
+                            sendBtn.disabled = false;
+                        }, 450);
+                    });
+
+                    sendBtn.addEventListener('click', () => {
+                        if (sendBtn.disabled) return;
+                        window.__geminiSubmits.push({
+                            text: (editor.innerText || '').trim(),
+                            chips: chipsHost.querySelectorAll('.file-preview').length,
+                            spinners: chipsHost.querySelectorAll('mat-progress-spinner').length,
+                        });
+                        sendBtn.className = 'send-button stop';
+                        sendBtn.setAttribute('aria-label', 'Stop response');
+                    });
+                </script>
+            """)
+
+            init_state = bridge._inspect_upload_state(page, enterprise=False)
+            assert init_state is not None
+            assert init_state["chip_count"] == 0
+
+            with (
+                mock.patch.object(bridge, "_find_or_open_page", return_value=page),
+                mock.patch.object(bridge, "_get_page_target_id", return_value="TID_GEM"),
+                mock.patch.object(bridge, "_find_cdp_chrome_hwnd", return_value=456),
+            ):
+                res = bridge.paste({
+                    "companion": "gemini",
+                    "text": "Hello Gemini",
+                    "files": files,
+                    "submit": True,
+                })
+
+            assert res["ok"] is True
+            assert res["started"] is True
+            after_state = bridge._inspect_upload_state(page, enterprise=False)
+            assert after_state["chip_count"] == 3
+
+            submits = page.evaluate("() => window.__geminiSubmits")
+            assert len(submits) == 1
+            assert submits[0]["text"] == "Hello Gemini"
+            assert submits[0]["chips"] == 3
+            assert submits[0]["spinners"] == 0
+        finally:
+            browser.close()
+
+
+def test_submit_waits_for_in_flight_uploads_and_fast_paths_when_idle():
+    from playwright.sync_api import sync_playwright
+
+    bridge = srv.CDPBridge()
+    with sync_playwright() as p:
+        browser = _launch_headless_chromium(p)
+        try:
+            page = browser.new_page(viewport={"width": 1000, "height": 700})
+            _setup_mock_enterprise_page(page, mode="complete_with_redraw")
+
+            # 1. Active in-flight upload on page before bridge.submit() is called
+            page.evaluate("""() => {
+                const sb = document.getElementById('sb');
+                const pm = sb.shadowRoot.getElementById('agent-search-prosemirror-editor').shadowRoot.querySelector('.ProseMirror');
+                const btn = sb.shadowRoot.querySelector('md-filled-tonal-icon-button.send-button.submit');
+                const statusEl = sb.shadowRoot.querySelector('.upload-status');
+                pm.innerText = 'Submit after upload';
+                sb.files = [{ name: 'a.txt', uploaded: false, error: '', id: '' }];
+                sb.blockSubmit = true;
+                statusEl.textContent = 'Uploading: a.txt';
+                btn.disabled = true;
+                btn.setAttribute('disabled', '');
+                setTimeout(() => {
+                    sb.files[0].uploaded = true;
+                    sb.files[0].id = 'id-0';
+                    sb.blockSubmit = false;
+                    statusEl.textContent = 'Uploaded: a.txt';
+                    btn.disabled = false;
+                    btn.removeAttribute('disabled');
+                }, 450);
+            }""")
+
+            with (
+                mock.patch.object(bridge, "_find_or_open_page", return_value=page),
+                mock.patch.object(bridge, "_get_page_target_id", return_value="TID_ENT"),
+            ):
+                res1 = bridge.submit({"companion": "enterprise"})
+            assert res1["ok"] is True
+            assert res1["started"] is True
+            log1 = page.evaluate("() => window.__submitLog")
+            assert len(log1) == 1 and log1[0]["files"][0]["uploaded"] is True
+
+            # 2. Idle fast-path: use a fresh page in idle state (no uploading files) and verify submit is immediate
+            page2 = browser.new_page(viewport={"width": 1000, "height": 700})
+            _setup_mock_enterprise_page(page2, mode="complete_with_redraw")
+            page2.evaluate("""() => {
+                const sb = document.getElementById('sb');
+                const pm = sb.shadowRoot.getElementById('agent-search-prosemirror-editor').shadowRoot.querySelector('.ProseMirror');
+                const btn = sb.shadowRoot.querySelector('md-filled-tonal-icon-button.send-button.submit');
+                pm.innerText = 'Immediate prompt';
+                sb.files = [];
+                sb.blockSubmit = false;
+                btn.disabled = false;
+                btn.removeAttribute('disabled');
+            }""")
+            t0 = time.monotonic()
+            with (
+                mock.patch.object(bridge, "_find_or_open_page", return_value=page2),
+                mock.patch.object(bridge, "_get_page_target_id", return_value="TID_ENT"),
+            ):
+                res2 = bridge.submit({"companion": "enterprise"})
+            elapsed = time.monotonic() - t0
+            assert res2["ok"] is True
+            assert res2["started"] is True
+            assert elapsed < 1.5
+        finally:
+            browser.close()
+
+
+
 
 
 

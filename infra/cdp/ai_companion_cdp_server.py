@@ -1637,11 +1637,33 @@ class CDPBridge:
                 pass
         return False
 
-    def _attach_files(self, page, files: list[str]) -> bool:
+    def _attach_files(self, page, files: list[str], enterprise: bool = False) -> bool:
         valid = [f for f in files if f and os.path.isfile(f)]
+        if files and not valid:
+            return False
         if not valid:
             return True
-        # 1. Try direct hidden input[type=file] or hidden-local-file-upload-button
+        # 1a. Enterprise: target the visible ucs-search-bar's hidden input[type=file]
+        if enterprise:
+            try:
+                bars = page.locator("ucs-search-bar")
+                bar_count = bars.count()
+                for idx in range(bar_count):
+                    bar = bars.nth(idx)
+                    try:
+                        box = bar.bounding_box()
+                        if not box or box.get("width", 0) <= 0 or box.get("height", 0) <= 0:
+                            continue
+                        inp = bar.locator('input[type="file"]').first
+                        if inp.count() > 0:
+                            inp.set_input_files(valid)
+                            time.sleep(0.4)
+                            return True
+                    except Exception:
+                        continue
+            except Exception:
+                pass
+        # 1b. Try direct hidden input[type=file] or hidden-local-file-upload-button
         try:
             inp = page.locator('input[type="file"]').first
             if inp.count() > 0:
@@ -1650,14 +1672,26 @@ class CDPBridge:
                 return True
         except Exception:
             pass
-        # 2. Try 2-step "Upload & tools" (+) menu -> "Upload files" (Consumer Gemini)
-        for trigger_sel in ['button[aria-label*="Upload & tools" i]', 'button[aria-label*="Open upload" i]', 'button[aria-label*="Add file" i]']:
+        # 2. Try 2-step "Upload & tools" (+) menu -> "Upload files" (Consumer Gemini / Enterprise)
+        for trigger_sel in [
+            'button[aria-label*="Upload & tools" i]',
+            'button[aria-label*="Open upload" i]',
+            'button[aria-label*="Add file" i]',
+            '#file-picker-button',
+        ]:
             try:
                 trig = page.locator(trigger_sel).locator("visible=true").first
                 if trig.count() > 0:
                     trig.click()
                     time.sleep(0.25)
-                    for item_sel in ['button[aria-label*="Upload files" i]', 'button:has-text("Upload files")', '[role="menuitem"]:has-text("Upload files")']:
+                    for item_sel in [
+                        'button[aria-label*="Upload files" i]',
+                        'button:has-text("Upload files")',
+                        '[role="menuitem"]:has-text("Upload files")',
+                        'md-menu-item[data-aria-label*="Upload files" i]',
+                        '[aria-label*="Upload files" i]',
+                        'md-menu-item:has-text("Upload files")',
+                    ]:
                         item = page.locator(item_sel).locator("visible=true").first
                         if item.count() > 0:
                             with page.expect_file_chooser(timeout=3000) as fc_info:
@@ -1682,153 +1716,465 @@ class CDPBridge:
         return False
 
     @staticmethod
-    def _count_attachment_chips(page) -> int:
+    def _inspect_upload_state(page, enterprise: bool = False) -> dict | None:
         try:
-            return int(
-                page.evaluate(
-                    """() => {
-                        function isVisible(el) {
-                            const r = el.getBoundingClientRect();
-                            if (r.width <= 0 || r.height <= 0) return false;
-                            const cs = getComputedStyle(el);
-                            return cs.display !== 'none' && cs.visibility !== 'hidden';
-                        }
-                        const chipSel =
-                            'button[aria-label*="Remove" i], button[aria-label*="Remover" i], ' +
-                            'button[aria-label*="Delete attachment" i], button[aria-label*="Remove file" i], ' +
-                            'ucs-file-chip, ucs-attachment, .file-preview, .attachment-chip, ' +
-                            '[data-test-id*="file-preview" i], [data-test-id*="attachment" i]';
-                        let count = 0;
-                        function scan(root) {
-                            if (!root) return;
-                            for (const el of root.querySelectorAll(chipSel)) {
-                                if (el.closest('conversations-list, [role="navigation"], nav, aside')) continue;
-                                if (isVisible(el)) count++;
-                            }
-                            for (const el of root.querySelectorAll('*')) {
-                                if (el.shadowRoot) scan(el.shadowRoot);
-                            }
-                        }
-                        scan(document);
-                        return count;
-                    }"""
-                )
-            )
-        except Exception:
-            return 0
-
-    @staticmethod
-    def _wait_for_upload_ready(page, before_chips: int = 0, timeout_s: float = 25.0) -> None:
-        # Wait through the initial gap where the web app hasn't mounted the upload chip/spinner yet,
-        # then wait until any upload spinners clear and the Send button is enabled.
-        time.sleep(0.5)
-        deadline = time.time() + timeout_s
-        appear_deadline = time.time() + min(5.0, timeout_s)
-        saw_activity = False
-        stable_since = 0.0
-
-        while time.time() < deadline:
-            state = None
-            try:
-                state = page.evaluate(
-                    """() => {
-                        function isVisible(el) {
-                            const r = el.getBoundingClientRect();
-                            if (r.width <= 0 || r.height <= 0) return false;
-                            const cs = getComputedStyle(el);
-                            return cs.display !== 'none' && cs.visibility !== 'hidden';
-                        }
-                        const busySel =
-                            'mat-progress-spinner, mat-progress-bar, mat-spinner, ' +
-                            'md-circular-progress, md-linear-progress, ' +
-                            '[role="progressbar"], [aria-busy="true"], .uploading, ' +
-                            '[class*="spinner" i], [class*="progressbar" i]';
-                        function hasBusy(root) {
-                            if (!root) return false;
-                            for (const el of root.querySelectorAll(busySel)) {
-                                if (el.closest('conversations-list, [role="navigation"], nav, aside')) continue;
-                                if (isVisible(el)) return true;
-                            }
-                            for (const el of root.querySelectorAll('*')) {
-                                if (el.shadowRoot && hasBusy(el.shadowRoot)) return true;
-                            }
-                            return false;
-                        }
-                        const chipSel =
-                            'button[aria-label*="Remove" i], button[aria-label*="Remover" i], ' +
-                            'button[aria-label*="Delete attachment" i], button[aria-label*="Remove file" i], ' +
-                            'ucs-file-chip, ucs-attachment, .file-preview, .attachment-chip, ' +
-                            '[data-test-id*="file-preview" i], [data-test-id*="attachment" i]';
-                        let chips = 0;
-                        function scanChips(root) {
-                            if (!root) return;
-                            for (const el of root.querySelectorAll(chipSel)) {
-                                if (el.closest('conversations-list, [role="navigation"], nav, aside')) continue;
-                                if (isVisible(el)) chips++;
-                            }
-                            for (const el of root.querySelectorAll('*')) {
-                                if (el.shadowRoot) scanChips(el.shadowRoot);
-                            }
-                        }
-                        scanChips(document);
-
-                        const sendSels = [
-                            'button.send-button:not(.stop)',
-                            'button[aria-label^="Send" i]',
-                            'button[aria-label^="Enviar" i]',
-                            'button[aria-label*="Submit" i]',
-                            'md-icon-button[aria-label*="Submit" i]',
-                            'md-icon-button[aria-label*="Send" i]',
-                            'button[type="submit"]',
-                        ];
-                        let sawSend = false;
-                        let sawDisabledSend = false;
-                        function scanSend(root) {
-                            if (!root) return;
-                            for (const sel of sendSels) {
-                                for (const btn of root.querySelectorAll(sel)) {
-                                    if (!isVisible(btn)) continue;
-                                    sawSend = true;
-                                    if (btn.disabled || btn.getAttribute('aria-disabled') === 'true')
-                                        sawDisabledSend = true;
+            return page.evaluate(
+                """(enterprise) => {
+                    function isVisible(el) {
+                        if (!el || el.nodeType !== 1) return false;
+                        const r = el.getBoundingClientRect();
+                        if (r.width <= 0 || r.height <= 0) return false;
+                        const cs = getComputedStyle(el);
+                        return cs.display !== 'none' && cs.visibility !== 'hidden';
+                    }
+                    function parentAcrossShadow(el) {
+                        if (!el) return null;
+                        if (el.parentElement) return el.parentElement;
+                        const root = el.getRootNode ? el.getRootNode() : null;
+                        return (root && root.host) ? root.host : null;
+                    }
+                    function isInNavOrAside(el) {
+                        let cur = el;
+                        while (cur) {
+                            if (cur.nodeType === 1) {
+                                const tag = (cur.tagName || '').toLowerCase();
+                                const role = (cur.getAttribute && cur.getAttribute('role') || '').toLowerCase();
+                                if (tag === 'conversations-list' || tag === 'nav' || tag === 'aside' || role === 'navigation') {
+                                    return true;
                                 }
                             }
-                            for (const el of root.querySelectorAll('*')) {
-                                if (el.shadowRoot) scanSend(el.shadowRoot);
+                            cur = parentAcrossShadow(cur);
+                        }
+                        return false;
+                    }
+                    function isInComposerScope(el) {
+                        let cur = el;
+                        while (cur) {
+                            if (cur.nodeType === 1) {
+                                const tag = (cur.tagName || '').toLowerCase();
+                                if (tag === 'ucs-search-bar' || tag === 'input-container') return true;
+                                if (cur.classList && (cur.classList.contains('omnibar') || cur.classList.contains('files-container'))) {
+                                    return true;
+                                }
+                            }
+                            cur = parentAcrossShadow(cur);
+                        }
+                        return false;
+                    }
+                    function isElementDisabled(el) {
+                        if (!el) return false;
+                        if (el.disabled === true || el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true') {
+                            return true;
+                        }
+                        const root = el.getRootNode ? el.getRootNode() : null;
+                        const host = root && root.host ? root.host : null;
+                        if (host && (host.disabled === true || host.hasAttribute('disabled') || host.getAttribute('aria-disabled') === 'true')) {
+                            return true;
+                        }
+                        const innerBtn = el.shadowRoot ? el.shadowRoot.querySelector('button') : null;
+                        if (innerBtn && (innerBtn.disabled === true || innerBtn.hasAttribute('disabled') || innerBtn.getAttribute('aria-disabled') === 'true')) {
+                            return true;
+                        }
+                        return false;
+                    }
+
+                    // 1. Enterprise ucs-search-bar API
+                    let enterpriseApi = false;
+                    let sbFiles = [];
+                    let sbBlockSubmit = false;
+                    let uploadStatusText = '';
+                    let chosenSb = null;
+                    let fallbackSb = null;
+                    function findSearchBar(root) {
+                        if (!root) return;
+                        for (const el of root.querySelectorAll('ucs-search-bar')) {
+                            if (!fallbackSb) fallbackSb = el;
+                            if (isVisible(el) && !chosenSb) chosenSb = el;
+                        }
+                        for (const el of root.querySelectorAll('*')) {
+                            if (el.shadowRoot) findSearchBar(el.shadowRoot);
+                        }
+                    }
+                    findSearchBar(document);
+                    const sb = chosenSb || fallbackSb;
+                    if (sb) {
+                        if (Array.isArray(sb.files)) {
+                            enterpriseApi = true;
+                            sbFiles = sb.files.map(f => ({
+                                name: String((f && f.name) || ''),
+                                uploaded: Boolean(f && f.uploaded),
+                                error: (f && f.error) ? String(f.error.message || f.error) : '',
+                                has_id: Boolean(f && f.id),
+                            }));
+                            sbBlockSubmit = Boolean(sb.blockSubmit);
+                        }
+                        if (sb.shadowRoot) {
+                            const stEl = sb.shadowRoot.querySelector('.upload-status');
+                            if (stEl) uploadStatusText = (stEl.textContent || '').trim();
+                        }
+                    }
+
+                    // 2. Busy / progress indicators
+                    const busySel =
+                        'mat-progress-spinner, mat-progress-bar, mat-spinner, ' +
+                        'md-circular-progress, md-linear-progress, ' +
+                        '[role="progressbar"], [aria-busy="true"], .uploading, ' +
+                        '[class*="spinner" i], [class*="progressbar" i]';
+                    let busy = false;
+                    let composerBusy = false;
+                    function scanBusy(root) {
+                        if (!root) return;
+                        for (const el of root.querySelectorAll(busySel)) {
+                            if (isInNavOrAside(el)) continue;
+                            if (isVisible(el)) {
+                                busy = true;
+                                if (isInComposerScope(el)) composerBusy = true;
                             }
                         }
-                        scanSend(document);
-                        return {
-                            busy: hasBusy(document),
-                            chips: chips,
-                            sawSend: sawSend,
-                            sawDisabledSend: sawDisabledSend,
-                        };
-                    }"""
-                )
-            except Exception:
-                return
+                        for (const el of root.querySelectorAll('*')) {
+                            if (el.shadowRoot) scanBusy(el.shadowRoot);
+                        }
+                    }
+                    scanBusy(document);
 
+                    // 3. Deduplicated attachment chips
+                    const containerChipSel =
+                        'ucs-file-chip, ucs-attachment, .files-container > *, ' +
+                        'uploader-file-preview, file-preview, .file-preview, .attachment-chip, ' +
+                        '[data-test-id*="file-preview" i], [data-test-id*="attachment" i], ' +
+                        'button.new-file-preview-file';
+                    const containerMatched = [];
+                    function scanContainerChips(root) {
+                        if (!root) return;
+                        for (const el of root.querySelectorAll(containerChipSel)) {
+                            if (isInNavOrAside(el) || !isVisible(el)) continue;
+                            if (el.parentElement && el.parentElement.classList && el.parentElement.classList.contains('files-container')) {
+                                const lbl = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('data-aria-label') || '')).toLowerCase();
+                                const tag = (el.tagName || '').toLowerCase();
+                                if (lbl.includes('add file') || lbl.includes('scroll') || tag === 'ucs-file-picker-menu') continue;
+                            }
+                            containerMatched.push(el);
+                        }
+                        for (const el of root.querySelectorAll('*')) {
+                            if (el.shadowRoot) scanContainerChips(el.shadowRoot);
+                        }
+                    }
+                    scanContainerChips(document);
+
+                    function dedupNodes(nodes) {
+                        const set = new Set(nodes);
+                        const kept = [];
+                        for (const el of nodes) {
+                            let hasMatchedAncestor = false;
+                            let cur = parentAcrossShadow(el);
+                            while (cur) {
+                                if (set.has(cur)) {
+                                    hasMatchedAncestor = true;
+                                    break;
+                                }
+                                cur = parentAcrossShadow(cur);
+                            }
+                            if (!hasMatchedAncestor) kept.push(el);
+                        }
+                        return kept;
+                    }
+
+                    let finalChips = dedupNodes(containerMatched);
+                    if (finalChips.length === 0) {
+                        const removeSel =
+                            'button[aria-label*="Remove" i], button[aria-label*="Remover" i], ' +
+                            'button[aria-label*="Delete attachment" i], button[aria-label*="Remove file" i]';
+                        const toolPillRe = /create image|criar imagem|deep research|canvas|tools|search|grounding|deselect/i;
+                        const removeMatched = [];
+                        function scanRemoveChips(root) {
+                            if (!root) return;
+                            for (const el of root.querySelectorAll(removeSel)) {
+                                if (isInNavOrAside(el) || !isVisible(el)) continue;
+                                const lbl = (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('data-aria-label') || '');
+                                if (toolPillRe.test(lbl)) continue;
+                                removeMatched.push(el);
+                            }
+                            for (const el of root.querySelectorAll('*')) {
+                                if (el.shadowRoot) scanRemoveChips(el.shadowRoot);
+                            }
+                        }
+                        scanRemoveChips(document);
+                        finalChips = dedupNodes(removeMatched);
+                    }
+
+                    const chipTexts = finalChips.map(el => {
+                        const txt = (el.innerText || el.textContent || '');
+                        const aria = el.getAttribute('aria-label') || '';
+                        const dAria = el.getAttribute('data-aria-label') || '';
+                        const title = el.getAttribute('title') || '';
+                        return (txt + ' ' + aria + ' ' + dAria + ' ' + title).trim().toLowerCase();
+                    });
+
+                    // 4. Send/Submit button state
+                    const sendSels = [
+                        'md-filled-tonal-icon-button.send-button.submit:not(.stop)',
+                        'md-icon-button.send-button.submit:not(.stop)',
+                        'button.send-button:not(.stop)',
+                        'button[aria-label^="Send" i]',
+                        'button[aria-label^="Enviar" i]',
+                        'button[aria-label*="Submit" i]',
+                        'md-icon-button[aria-label*="Submit" i]',
+                        'md-icon-button[aria-label*="Send" i]',
+                        'md-filled-tonal-icon-button[data-aria-label*="Submit" i]',
+                        'button[type="submit"]',
+                    ];
+                    let sawSend = false;
+                    let sawDisabledSend = false;
+                    const seenSend = new Set();
+                    function scanSend(root) {
+                        if (!root) return;
+                        for (const sel of sendSels) {
+                            for (const btn of root.querySelectorAll(sel)) {
+                                if (seenSend.has(btn) || !isVisible(btn)) continue;
+                                seenSend.add(btn);
+                                const cls = (btn.className || '').toString().toLowerCase().split(/\\s+/);
+                                const lbl = ((btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('data-aria-label') || '')).trim().toLowerCase();
+                                if (cls.includes('stop') || lbl.startsWith('stop') || lbl.startsWith('interromper')) continue;
+                                if (cls.includes('microphone') || lbl.includes('microphone')) continue;
+                                if (btn.querySelector('mat-icon[data-mat-icon-name="stop"]')) continue;
+                                sawSend = true;
+                                if (isElementDisabled(btn)) sawDisabledSend = true;
+                            }
+                        }
+                        for (const el of root.querySelectorAll('*')) {
+                            if (el.shadowRoot) scanSend(el.shadowRoot);
+                        }
+                    }
+                    scanSend(document);
+
+                    // 5. Snackbar / alert upload errors
+                    let snackbarError = '';
+                    const errorRe = /fail|error|unable|cannot|couldn't|unsupported|limit|too large|falha|erro|não foi possível/i;
+                    function scanErrors(root) {
+                        if (!root || snackbarError) return;
+                        for (const el of root.querySelectorAll('mwc-snackbar, ucs-luminous-snackbar, [role="alert"], .mdc-snackbar--open')) {
+                            if (!isVisible(el)) continue;
+                            const txt = (el.innerText || el.textContent || '').trim();
+                            if (txt && errorRe.test(txt)) {
+                                snackbarError = txt.slice(0, 200);
+                                return;
+                            }
+                        }
+                        for (const el of root.querySelectorAll('*')) {
+                            if (el.shadowRoot) scanErrors(el.shadowRoot);
+                        }
+                    }
+                    scanErrors(document);
+
+                    return {
+                        enterprise_api: enterpriseApi,
+                        sb_files: sbFiles,
+                        sb_block_submit: sbBlockSubmit,
+                        upload_status_text: uploadStatusText,
+                        busy: busy,
+                        composer_busy: composerBusy,
+                        chip_count: finalChips.length,
+                        chip_texts: chipTexts,
+                        saw_send: sawSend,
+                        saw_disabled_send: sawDisabledSend,
+                        snackbar_error: snackbarError,
+                    };
+                }""",
+                bool(enterprise),
+            )
+        except Exception:
+            return None
+
+    @classmethod
+    def _count_attachment_chips(cls, page) -> int:
+        state = cls._inspect_upload_state(page, False)
+        return int((state or {}).get("chip_count") or 0)
+
+    @classmethod
+    def _wait_for_upload_ready(
+        cls,
+        page,
+        *,
+        enterprise: bool = False,
+        expected_files: list[str] | None = None,
+        before_state: dict | None = None,
+        timeout_s: float = 30.0,
+        require_send_enabled: bool = False,
+        hold_override_s: float | None = None,
+    ) -> tuple[bool, str]:
+        expected_names = [os.path.basename(f).lower() for f in (expected_files or []) if f]
+        expected_count = len(expected_names)
+        if expected_count == 0:
+            return True, "no_files"
+
+        before_sb_files = list((before_state or {}).get("sb_files") or [])
+        before_sb_count = len(before_sb_files)
+        before_sb_uploaded = sum(1 for f in before_sb_files if f.get("uploaded") and not f.get("error"))
+        before_chips = int((before_state or {}).get("chip_count") or 0)
+
+        time.sleep(0.25)
+        start_ts = time.time()
+        deadline = start_ts + timeout_s
+        stable_since = 0.0
+        saw_full_chips = False
+        saw_chip_drop = False
+        last_diag = "no_state"
+
+        while time.time() < deadline:
+            state = cls._inspect_upload_state(page, enterprise)
+            if state is None:
+                stable_since = 0.0
+                time.sleep(0.2)
+                continue
+
+            elapsed = time.time() - start_ts
+            chip_count = int(state.get("chip_count") or 0)
             busy = bool(state.get("busy"))
-            chips = int(state.get("chips") or 0)
-            saw_send = bool(state.get("sawSend"))
-            saw_disabled_send = bool(state.get("sawDisabledSend"))
+            saw_send = bool(state.get("saw_send"))
+            saw_disabled_send = bool(state.get("saw_disabled_send"))
+            send_ok = (not saw_disabled_send) and (not require_send_enabled or saw_send)
+            snackbar_err = str(state.get("snackbar_error") or "").strip()
 
-            if busy or saw_disabled_send or chips > before_chips:
-                saw_activity = True
+            if enterprise and state.get("enterprise_api"):
+                sb_files = list(state.get("sb_files") or [])
+                failed_files = [f.get("name") or "(unnamed)" for f in sb_files if f.get("error")]
+                if failed_files:
+                    return False, f"FILE_UPLOAD_FAILED: {', '.join(failed_files)}"
 
-            if not busy and saw_send and not saw_disabled_send:
-                if chips > before_chips or time.time() >= appear_deadline:
+                delta_total = max(0, len(sb_files) - before_sb_count)
+                all_uploading = sum(1 for f in sb_files if not f.get("uploaded") and not f.get("error"))
+                all_uploaded = sum(1 for f in sb_files if f.get("uploaded") and not f.get("error"))
+                new_uploaded = max(0, all_uploaded - before_sb_uploaded)
+
+                if chip_count >= before_chips + expected_count:
+                    saw_full_chips = True
+                elif saw_full_chips:
+                    saw_chip_drop = True
+                    stable_since = 0.0
+
+                hold_s = hold_override_s if hold_override_s is not None else (1.5 if saw_chip_drop else 0.8)
+                upload_status_busy = (state.get("upload_status_text") or "").strip().lower().startswith("uploading:")
+                sb_block_submit = bool(state.get("sb_block_submit"))
+                chips_redraw_ok = (not saw_chip_drop) or (chip_count >= before_chips + expected_count)
+
+                last_diag = (
+                    f"uploaded={new_uploaded}/{expected_count}, delta={delta_total}, "
+                    f"uploading={all_uploading}, chips={chip_count}, busy={busy}, "
+                    f"block={sb_block_submit}, disabledSend={saw_disabled_send}"
+                )
+
+                is_ready = (
+                    delta_total >= expected_count
+                    and new_uploaded >= expected_count
+                    and all_uploading == 0
+                    and not busy
+                    and not sb_block_submit
+                    and not upload_status_busy
+                    and send_ok
+                    and chips_redraw_ok
+                )
+                if is_ready:
                     if stable_since <= 0.0:
                         stable_since = time.time()
-                    elif time.time() - stable_since >= 0.4:
-                        return
+                    if time.time() - stable_since >= hold_s:
+                        return True, f"uploaded:{new_uploaded}/{expected_count}"
                 else:
                     stable_since = 0.0
+
+                if snackbar_err and delta_total < expected_count and elapsed >= 3.0:
+                    return False, f"FILE_UPLOAD_FAILED: {snackbar_err}"
+            else:
+                chip_texts = [str(t or "").lower() for t in (state.get("chip_texts") or [])]
+                used_idx: set[int] = set()
+                matched_names = 0
+                for name in expected_names:
+                    stem, _ext = os.path.splitext(name)
+                    for idx, txt in enumerate(chip_texts):
+                        if idx in used_idx:
+                            continue
+                        if name in txt or (len(stem) >= 2 and stem in txt):
+                            used_idx.add(idx)
+                            matched_names += 1
+                            break
+
+                chips_ready = (chip_count >= before_chips + expected_count) or (matched_names >= expected_count)
+                hold_s = hold_override_s if hold_override_s is not None else (1.5 if enterprise else 0.5)
+
+                last_diag = (
+                    f"chips={chip_count}/{before_chips + expected_count}, "
+                    f"matched={matched_names}/{expected_count}, busy={busy}, "
+                    f"sawSend={saw_send}, disabledSend={saw_disabled_send}"
+                )
+
+                if chips_ready and not busy and send_ok:
+                    if stable_since <= 0.0:
+                        stable_since = time.time()
+                    if time.time() - stable_since >= hold_s:
+                        return True, f"chips:{max(chip_count - before_chips, matched_names)}/{expected_count}"
+                else:
+                    stable_since = 0.0
+
+                if snackbar_err and not chips_ready and elapsed >= 4.0:
+                    return False, f"FILE_UPLOAD_FAILED: {snackbar_err}"
+
+            time.sleep(0.2)
+
+        return False, f"FILE_UPLOAD_TIMEOUT: {last_diag}"
+
+    @classmethod
+    def _wait_for_active_uploads_idle(cls, page, enterprise: bool, timeout_s: float = 25.0) -> tuple[bool, str]:
+        state = cls._inspect_upload_state(page, enterprise)
+        if state is None:
+            return True, "idle"
+
+        def _is_busy_state(st: dict) -> tuple[bool, str]:
+            sb_files = list(st.get("sb_files") or [])
+            failed = [f.get("name") or "(unnamed)" for f in sb_files if f.get("error")]
+            if failed:
+                return False, f"FILE_UPLOAD_FAILED: {', '.join(failed)}"
+            all_uploading = sum(1 for f in sb_files if not f.get("uploaded") and not f.get("error"))
+            upload_status_busy = (st.get("upload_status_text") or "").strip().lower().startswith("uploading:")
+            active = (
+                all_uploading > 0
+                or bool(st.get("sb_block_submit"))
+                or bool(st.get("composer_busy"))
+                or upload_status_busy
+            )
+            diag = (
+                f"uploading={all_uploading}, composer_busy={bool(st.get('composer_busy'))}, "
+                f"block={bool(st.get('sb_block_submit'))}, disabledSend={bool(st.get('saw_disabled_send'))}"
+            )
+            return active, diag
+
+        active, detail = _is_busy_state(state)
+        if detail.startswith("FILE_UPLOAD_FAILED:"):
+            return False, detail
+        if not active:
+            return True, "idle"
+
+        deadline = time.time() + timeout_s
+        stable_since = 0.0
+        last_diag = detail
+        while time.time() < deadline:
+            st = cls._inspect_upload_state(page, enterprise)
+            if st is None:
+                stable_since = 0.0
+                time.sleep(0.2)
+                continue
+            active, diag = _is_busy_state(st)
+            if diag.startswith("FILE_UPLOAD_FAILED:"):
+                return False, diag
+            last_diag = diag
+            if not active and not bool(st.get("saw_disabled_send")):
+                if stable_since <= 0.0:
+                    stable_since = time.time()
+                if time.time() - stable_since >= 0.6:
+                    return True, "idle"
             else:
                 stable_since = 0.0
+            time.sleep(0.2)
 
-            time.sleep(0.25)
+        return False, f"FILE_UPLOAD_TIMEOUT: {last_diag}"
 
     def _atomic_click_send_if_idle(self, page, enterprise: bool, allow_empty_text: bool = False) -> str:
         """Click Send/Submit atomically in JS only if not already generating and composer/attachments are non-empty."""
@@ -1888,12 +2234,15 @@ class CDPBridge:
                     if (!composerText && !allowEmptyText) return 'composer_empty';
 
                     const sendSels = [
+                        'md-filled-tonal-icon-button.send-button.submit:not(.stop):not([disabled])',
+                        'md-icon-button.send-button.submit:not(.stop):not([disabled])',
                         'button.send-button:not(.stop):not([disabled])',
                         'button[aria-label^="Send" i]:not([disabled])',
                         'button[aria-label^="Enviar" i]:not([disabled])',
                         'button[aria-label*="Submit" i]:not([disabled])',
                         'md-icon-button[aria-label*="Submit" i]:not([disabled])',
                         'md-icon-button[aria-label*="Send" i]:not([disabled])',
+                        'md-filled-tonal-icon-button[data-aria-label*="Submit" i]:not([disabled])',
                         'button[type="submit"]:not([disabled])',
                     ];
                     function findAndClick(root) {
@@ -1901,11 +2250,18 @@ class CDPBridge:
                         for (const sel of sendSels) {
                             for (const btn of root.querySelectorAll(sel)) {
                                 if (!isVisible(btn)) continue;
-                                if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') continue;
+                                if (btn.disabled || btn.hasAttribute('disabled') || btn.getAttribute('aria-disabled') === 'true') continue;
+                                const host = btn.getRootNode && btn.getRootNode().host;
+                                if (host && (host.disabled || host.hasAttribute('disabled') || host.getAttribute('aria-disabled') === 'true')) continue;
+                                const innerBtn = btn.shadowRoot ? btn.shadowRoot.querySelector('button') : null;
+                                if (innerBtn && (innerBtn.disabled || innerBtn.hasAttribute('disabled') || innerBtn.getAttribute('aria-disabled') === 'true')) continue;
                                 const cls = (btn.className || '').toString().toLowerCase().split(/\\s+/);
-                                const lbl = (btn.getAttribute('aria-label') || '').trim().toLowerCase();
+                                const lbl = ((btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('data-aria-label') || '')).trim().toLowerCase();
                                 if (cls.includes('stop') || lbl.startsWith('stop') || lbl.startsWith('interromper')) {
                                     return 'stop_found';
+                                }
+                                if (cls.includes('microphone') || lbl.includes('microphone')) {
+                                    continue;
                                 }
                                 if (btn.querySelector('mat-icon[data-mat-icon-name="stop"]')) {
                                     return 'stop_found';
@@ -2092,20 +2448,50 @@ class CDPBridge:
             self._toggle_image_gen(page, enterprise)
             time.sleep(0.2)
 
-        before_chips = 0
-        if files:
-            before_chips = self._count_attachment_chips(page)
-            if not self._attach_files(page, files):
+        valid_files = [f for f in files if f and os.path.isfile(f)]
+        if files and not valid_files:
+            return {"ok": False, "error": "FILE_NOT_FOUND"}
+
+        before_state = {}
+        if valid_files:
+            before_state = self._inspect_upload_state(page, enterprise) or {}
+            if not self._attach_files(page, valid_files, enterprise=enterprise):
                 return {"ok": False, "error": "FILE_ATTACH_FAILED"}
+            upload_timeout_s = min(60.0, max(25.0, 15.0 + len(valid_files) * 4.0))
+            upload_ok, upload_detail = self._wait_for_upload_ready(
+                page,
+                enterprise=enterprise,
+                expected_files=valid_files,
+                before_state=before_state,
+                timeout_s=upload_timeout_s,
+                require_send_enabled=False,
+            )
+            if not upload_ok:
+                print(f"DEBUG: CDP paste aborted — upload wait failed: {upload_detail}")
+                return {"ok": False, "error": upload_detail}
+            fresh_composer = self._find_composer(page, timeout_s=4.0)
+            if fresh_composer is not None:
+                composer = fresh_composer
 
         inserted = self._insert_text_in_composer(page, composer, text, clear=clear)
         if text.strip() and not inserted:
             return {"ok": False, "error": "PASTE_FAILED"}
 
         if submit:
-            if files:
-                self._wait_for_upload_ready(page, before_chips=before_chips, timeout_s=25.0)
-            started, reply_count_before = self._submit_and_confirm_start(page, enterprise, has_attachments=bool(files))
+            if valid_files:
+                ready_ok, ready_detail = self._wait_for_upload_ready(
+                    page,
+                    enterprise=enterprise,
+                    expected_files=valid_files,
+                    before_state=before_state,
+                    timeout_s=6.0,
+                    require_send_enabled=True,
+                    hold_override_s=0.2,
+                )
+                if not ready_ok:
+                    print(f"DEBUG: CDP submit aborted — post-paste upload check failed: {ready_detail}")
+                    return {"ok": False, "error": ready_detail}
+            started, reply_count_before = self._submit_and_confirm_start(page, enterprise, has_attachments=bool(valid_files))
             print(f"DEBUG: CDP action completed: paste (with submit), took: {time.time() - start_time:.2f}s")
             return {
                 "ok": True,
@@ -2129,6 +2515,9 @@ class CDPBridge:
         composer = self._find_composer(page, timeout_s=5.0)
         if composer is None and self._is_auth_page(page):
             return {"ok": False, "error": "AUTH_REQUIRED"}
+        idle_ok, idle_detail = self._wait_for_active_uploads_idle(page, enterprise, timeout_s=25.0)
+        if not idle_ok:
+            return {"ok": False, "error": idle_detail}
         if composer is not None:
             try:
                 composer.evaluate("el => el.focus()")

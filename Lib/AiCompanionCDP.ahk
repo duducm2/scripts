@@ -540,6 +540,12 @@ AiCompanionCDP_FormatError(rawErr := "", companionId := "") {
         return "Could not start a new chat in " . compLabel . " CDP tab"
     if (InStr(low, "only_one_tab"))
         return "Only 1 " . compLabel . " tab open — keeping it open"
+    if (InStr(low, "file_upload_timeout"))
+        return "Context file(s) did not finish uploading in " . compLabel . " — prompt was NOT sent"
+    if (InStr(low, "file_upload_failed"))
+        return "Context file upload failed in " . compLabel . " — prompt was NOT sent"
+    if (InStr(low, "file_not_found"))
+        return "Context file(s) not found on disk — prompt was NOT sent"
     if (InStr(low, "file_attach_failed"))
         return "Could not attach context file(s) in " . compLabel . " CDP Chrome"
     if (InStr(low, "paste_failed"))
@@ -1139,7 +1145,8 @@ AiCompanionCDP_Paste(companionId, text, submit := false, files := "", enableImag
         payload["active_title"] := Trim(activeTitle)
     if (Trim(targetId) != "")
         payload["target_id"] := Trim(targetId)
-    res := AiCompanionCDP_Post("/paste", payload, 45000, true)
+    pasteTimeoutMs := (fileArr.Length > 0) ? Min(90000, 45000 + fileArr.Length * 4000) : 45000
+    res := AiCompanionCDP_Post("/paste", payload, pasteTimeoutMs, true)
     return {
         ok: res.ok,
         started: _AiCDP_JsonGetBool(res.raw, "started", false),
