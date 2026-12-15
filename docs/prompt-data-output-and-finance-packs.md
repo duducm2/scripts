@@ -34,7 +34,7 @@ Utility Shortcuts connects **AI companions** (Gemini/Copilot) to **local CSV dat
 | Utility `[4]` / `[a]`                        | `PALACE_PACK.txt`      |
 | Utility `[n]`                                | `PLAN_PACK.txt`        |
 | Utility `[k]` / Send dictation `[T]`         | `TASK_PACK.txt`        |
-| Utility `[b]` / Tasks `Shift+5` `[Shift+K]`  | `GROCERY_PACK.txt`     |
+| Utility `[b]` / Tasks `Shift+4` `[Shift+K]`  | `GROCERY_PACK.txt`     |
 
 - Send still attaches context and submits. `PACK_PIPELINE_AUTO_RETRIEVE` is false, so nothing waits on generation, clicks Download, or copies the last code block / message.
 - You save the pack, then run Import Management (`#!+X` / Utility `[J]`). Clipboard pack text is tried first, then the Desktop file.

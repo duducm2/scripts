@@ -1197,8 +1197,8 @@ cheatSheets["Tasks"] := "
     💼 [1] Work column only (toggle)
     👤 [2] Personal column only (toggle)
     🔁 [3] Habits column only (toggle)
-    🗂️ [4] All three columns (Personal, Work, Habits)
-    🛒 [5] Groceries view — Mercado Livre & Grocery Store (toggle)
+    🛒 [4] Groceries view — Mercado Livre & Grocery Store (toggle)
+    🗂️ [5] All three columns (Personal, Work, Habits)
     🎯 [Z] Focus selected project — sections as bento (toggle)
     Default column follows environment (work PC → Work, personal → Personal); Esc Esc returns there
     🎯 [J] First search hit, or first item in the other of Personal/Work
@@ -1225,7 +1225,7 @@ cheatSheets["Tasks"] := "
     📄 [G] Open personal tasks on GitHub (main/punctual.md); habits at main/habits.md (#!+9 1× writes both under tasks/output in scripts; never work)
     ⚡ [Shift+T] Important (⚡) from Personal, Work, and Habits together (toggle; restores the previous column)
 
-    === Groceries (Shift+5) ===
+    === Groceries (Shift+4) ===
     🛒 Click item or brand → add to Cart (persistent; Clear empties a store cart)
     📋 Click cart row → copy search string to clipboard (marks ✓)
     💰 Click price (R$) → inline price edit (syncs catalog & cart)

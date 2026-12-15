@@ -869,7 +869,7 @@ ImportMgmt_HelpText() {
     . "Re-run: #!+X → [T]`r`n`r`n"
     . "========== [G] GROCERY PACK ==========`r`n"
     . "Pack: GROCERY_PACK.txt`r`n"
-    . "Prompt: Utility Prompts [b] Groceries - Update & Research (groceries-pack.txt); or Shift+K on Tasks Shift+5`r`n"
+    . "Prompt: Utility Prompts [b] Groceries - Update & Research (groceries-pack.txt); or Shift+K on Tasks Shift+4`r`n"
     . "Stores: mercado_livre | grocery_store · Recurrences: weekly..yearly`r`n"
     . "Writes: tasks/data/grocery_items.csv & grocery_brands.csv via Python grocery_pack_import.py`r`n"
     . "Confirm: preview ListView before save. Ctrl+click a row to exclude it.`r`n"

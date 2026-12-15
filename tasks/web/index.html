@@ -1565,7 +1565,7 @@
       .hidden {
         display: none !important;
       }
-      /* Groceries view (Shift+5) */
+      /* Groceries view (Shift+4) */
       .groc-toolbar {
         display: flex;
         flex-wrap: wrap;
@@ -6184,12 +6184,12 @@
             return;
           }
           if (k === "4") {
-            applySectionFocus("");
+            applySectionFocus("groceries", { toggle: true });
+            if (state.sectionFocus === "groceries") refreshGroceriesSilent();
             return;
           }
           if (k === "5") {
-            applySectionFocus("groceries", { toggle: true });
-            if (state.sectionFocus === "groceries") refreshGroceriesSilent();
+            applySectionFocus("");
             return;
           }
           if (state.sectionFocus === "groceries") {
