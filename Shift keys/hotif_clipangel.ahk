@@ -95,7 +95,7 @@ ClipAngel_CopyFocusedFilteredContent() {
 ; Shift + E : Edit text (F4)
 +e:: Send "{F4}"
 
-; Shift + O : Copy selected text clip → prepend "OK " at top (F4) → save/exit (F4) → minimize (keeps favorite)
+; Shift + O : Copy selected text clip → prepend "OK " at top (F4) → save/exit (F4) → minimize & paste ^v (keeps favorite)
 $+o:: ClipAngel_HotkeyMarkClipOkOrPassthrough()
 
 ; Shift + S : Save as file (Ctrl+S)
@@ -1075,11 +1075,23 @@ ClipAngel_MarkSelectedClipOk(hwnd := 0) {
 
         g_ClipAngelWasFg := false
         ClipAngel_CloseAndRestoreFocus(priorHwnd)
-        if alreadyOk
-            doneMsg := copied ? "✅ Copied (already marked OK)" : "✅ Clip already marked OK"
-        else
-            doneMsg := copied ? "✅ Copied & marked OK" : "✅ Clip marked OK"
-        ShowCenteredOverlay_Utils(doneMsg, 900, BANNER_ACCENT_SUCCESS)
+        if !copied {
+            ShowCenteredOverlay_Utils(alreadyOk ? "✅ Clip already marked OK (copy failed)" : "✅ Clip marked OK (copy failed)", 1200, BANNER_ACCENT_SUCCESS)
+            return true
+        }
+        if !priorHwnd {
+            ShowCenteredOverlay_Utils(alreadyOk ? "✅ Copied (already marked OK; no paste target)" : "✅ Copied & marked OK (no paste target)", 1200, BANNER_ACCENT_SUCCESS)
+            return true
+        }
+        if !ClipAngel_EnsureWindowActive(priorHwnd, 300) {
+            ShowCenteredOverlay_Utils(alreadyOk ? "✅ Copied (already marked OK; could not focus target)" : "✅ Copied & marked OK (could not focus target)", 1200, BANNER_ACCENT_SUCCESS)
+            return true
+        }
+        priorSendLevel := A_SendLevel
+        SendLevel 0
+        try SendInput("{Shift up}{Ctrl up}^v")
+        finally SendLevel priorSendLevel
+        ShowCenteredOverlay_Utils(alreadyOk ? "✅ Pasted (already marked OK)" : "✅ Pasted & marked OK", 900, BANNER_ACCENT_SUCCESS)
         return true
     } finally {
         ClipAngel_ReleaseAutomationLock()

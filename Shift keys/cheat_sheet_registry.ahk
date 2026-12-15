@@ -729,7 +729,7 @@ cheatSheets["ClipAngel.exe"] := "
     ⭐ [U][U]nmark as favorite
     ⭐ [R][R]emove all favorites (confirm → filter → select all → unmark)
     ✏️ [E][E]dit Text (F4)
-    ✅ [O]Mark clip [O]K (copy clip, prepend "OK ", save & minimize; keep favorite)
+    ✅ [O]Mark clip [O]K (copy, prepend "OK ", save, minimize & paste; keep favorite)
     💾 [S][S]ave as file
     🔗 [M][M]erge clips
     📥 [I][I]mport clips
