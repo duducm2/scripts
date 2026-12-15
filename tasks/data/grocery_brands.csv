@@ -7,7 +7,7 @@ GBRD_0005,GROC_0001,DaColônia,Avelã e Cacau 450g,34.90,450g,pasta de amendoim 
 GBRD_0006,GROC_0002,Grings,Base Castanha Kit 2x 180g,40.95,2x 180g,kit 2 manteiga vegana Grings 180g,"Base castanha, sem glúten",60,1
 GBRD_0007,GROC_0002,Natuterra,Com Aveia 200g,15.29,200g,manteiga vegetal vegana aveia Natuterra 200g,Base aveia,70,1
 GBRD_0008,GROC_0003,Muda,Tradicional 100g,11.90,100g,biscoito aveia Muda oatcake tradicional 100g,Só de aveia,80,1
-GBRD_0009,GROC_0003,Muda,Super Sementes Kit 4x 100g,39.60,4x 100g,biscoito aveia Muda super sementes 100g,Rico em sementes,90,1
+GBRD_0009,GROC_0003,Muda,Super Sementes Kit 4x 100g,36.48,4x 100g,biscoito aveia Muda super sementes 100g,Rico em sementes,90,1
 GBRD_0010,GROC_0003,Muda,Queijo Vegano 100g,12.50,100g,biscoito aveia Muda queijo vegano 100g,Vegano,100,1
 GBRD_0011,GROC_0004,Gallo,Extra Virgem 500ml,27.90,500ml,azeite de oliva extra virgem Gallo 500ml,Extra virgem,110,1
 GBRD_0012,GROC_0004,Cocinero,Extra Virgem 500ml,24.49,500ml,azeite de oliva extra virgem Cocinero 500ml,Extra virgem,120,1
@@ -168,3 +168,9 @@ GBRD_0166,GROC_0085,Barilla,Integral 500g,10.90,500g,macarrao integral Barilla 5
 GBRD_0167,GROC_0086,Mutti / Hemmer,Passata 100% Tomate Vidro,14.90,680g,passata de tomate vidro Mutti,100% tomate,1670,1
 GBRD_0168,GROC_0087,Lopes,Goma Hidratada 1kg,11.83,1kg,goma de tapioca hidratada Lopes 1kg,Sem glúten,1680,1
 GBRD_0169,GROC_0088,Neve / Personal,Folha Dupla/Tripla 16 rolos,28.90,16 rolos,papel higienico folha dupla Neve 16 rolos,16 rolos,1690,1
+GBRD_0170,GROC_0016,Zanapets,80x60cm 30un Branco,47.40,30un,tapete higienico Zanapets 80x60 30 unidades Zanaplast,80x60cm,1700,1
+GBRD_0171,GROC_0026,Greenvitta,Azeitona Gordal Com Caroço 1.1kg,38.00,1.1kg,azeitona gordal grauda com caroco Greenvitta 1.1kg,Conserva,1710,1
+GBRD_0172,GROC_0037,Darrow Actine,Oil Control 400g,64.46,400g,Darrow Actine Oil Control gel limpeza facial 400g,Antioleosidade,1720,1
+GBRD_0173,GROC_0045,Sakura,Missô Aka 500g,25.90,500g,misso aka pasta de soja Sakura 500g,Fermentado,1730,1
+GBRD_0174,GROC_0049,Cliss,Sortidos Kit 12x 85g,23.90,12x 85g,kit 12 sabonetes sortidos Cliss 85g,Kit 12,1740,1
+GBRD_0175,GROC_0035,Elite,Softys Plus Bobina 200m Folha Simples Cx 6,150.00,6 rolos,papel toalha bobina Elite Softys Plus 6 rolos 200m,"100% celulose, folha simples, extra branco",1750,1
