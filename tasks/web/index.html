@@ -1728,7 +1728,7 @@
       }
       .groc-tile:hover,
       .groc-cart-tile:hover {
-        z-index: 40;
+        z-index: 60;
         border-color: rgba(241, 196, 15, 0.72);
         box-shadow:
           0 6px 18px rgba(0, 0, 0, 0.55),
@@ -1736,7 +1736,8 @@
       }
       .groc-tile:hover .groc-tile-img,
       .groc-cart-tile:hover .groc-tile-img {
-        transform: scale(1.7);
+        transform: scale(3.4);
+        filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
       }
       .groc-tile-fallback {
         display: -webkit-box;
@@ -1999,12 +2000,12 @@
       }
       .groc-item-icon:hover,
       .groc-cart-item-icon:hover {
-        transform: scale(1.85);
-        z-index: 40;
+        transform: scale(3.7);
+        z-index: 60;
         background: #1a1a1f;
         box-shadow:
-          0 6px 16px rgba(0, 0, 0, 0.55),
-          0 0 0 1px rgba(241, 196, 15, 0.3);
+          0 10px 24px rgba(0, 0, 0, 0.7),
+          0 0 0 1px rgba(241, 196, 15, 0.35);
       }
       @media (prefers-reduced-motion: reduce) {
         .groc-tile-img,
@@ -2028,10 +2029,15 @@
         gap: 2px;
         flex: 0 0 auto;
         margin-left: auto;
-        opacity: 0.45;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.12s ease;
       }
-      .groc-item:hover .groc-item-acts {
+      .groc-item:hover .groc-item-acts,
+      .groc-item:focus-within .groc-item-acts,
+      .groc-item.kb-selected .groc-item-acts {
         opacity: 1;
+        pointer-events: auto;
       }
       .groc-brands {
         display: flex;
@@ -5066,7 +5072,7 @@
           tip.classList.add("is-visible");
           const rect = el.getBoundingClientRect();
           const tipRect = tip.getBoundingClientRect();
-          const gap = 18;
+          const gap = el.classList.contains("groc-cart-tile") ? 40 : 46;
           let top = rect.top - tipRect.height - gap;
           if (top < 8) top = rect.bottom + gap;
           let left = rect.left + rect.width / 2 - tipRect.width / 2;
