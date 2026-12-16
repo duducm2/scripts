@@ -1620,11 +1620,21 @@
         color: var(--gold);
         font-variant-numeric: tabular-nums;
       }
-      .groc-cart-list,
-      .groc-item-list {
+      .groc-cart-list {
         list-style: none;
         margin: 0;
         padding: 0 12px 10px;
+        overflow: visible;
+      }
+      .groc-item-list {
+        list-style: none;
+        margin: 0;
+        padding: 4px 10px 10px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+        grid-auto-flow: dense;
+        gap: 8px;
+        align-items: stretch;
         overflow: visible;
       }
       .groc-col,
@@ -1641,6 +1651,11 @@
       @media (min-width: 961px) {
         #sec-groceries.is-short .groc-top-row {
           grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+        }
+      }
+      @media (min-width: 1200px) {
+        #sec-groceries.is-extended .groc-top-row {
+          grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
         }
       }
       .groc-cart.is-short > summary,
@@ -1956,17 +1971,34 @@
         font-weight: 400;
       }
       .groc-item {
-        padding: 8px;
-        border-top: 1px solid var(--line);
-        border-radius: 6px;
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 7px 9px 8px;
+        background: #1f1f23;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 8px;
+        min-width: 0;
       }
       .groc-item:hover {
-        background: rgba(255, 255, 255, 0.025);
+        z-index: 50;
+        border-color: rgba(255, 255, 255, 0.16);
+        background: #232328;
+      }
+      .groc-item.groc-span-full {
+        grid-column: 1 / -1;
+      }
+      @media (min-width: 1200px), (min-width: 560px) and (max-width: 900px) {
+        .groc-item.groc-span-2 {
+          grid-column: span 2;
+        }
       }
       .groc-item-head {
         display: flex;
         align-items: center;
         gap: 8px;
+        min-height: 28px;
       }
       .groc-item-icon {
         width: 28px;
@@ -2024,11 +2056,18 @@
         color: var(--gold);
       }
       .groc-item-acts {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        z-index: 20;
         display: inline-flex;
         align-items: center;
         gap: 2px;
-        flex: 0 0 auto;
-        margin-left: auto;
+        background: rgba(24, 24, 27, 0.94);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 1px 3px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.12s ease;
@@ -2040,15 +2079,30 @@
         pointer-events: auto;
       }
       .groc-brands {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: 1fr;
         gap: 6px;
         margin-top: 6px;
+        flex: 1;
+        align-items: stretch;
+      }
+      .groc-item.groc-span-2 .groc-brands {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      @media (max-width: 559px) {
+        .groc-item.groc-span-2 .groc-brands {
+          grid-template-columns: 1fr;
+        }
+      }
+      .groc-item.groc-span-full .groc-brands {
+        grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
       }
       .groc-brand-chip {
-        display: inline-flex;
+        position: relative;
+        display: flex;
         flex-direction: column;
         align-items: flex-start;
+        justify-content: space-between;
         gap: 4px;
         background: #1b1b1e;
         border: 1px solid var(--line);
@@ -2056,11 +2110,14 @@
         padding: 5px 8px;
         font-size: 12px;
         cursor: pointer;
-        max-width: 100%;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
       }
       .groc-brand-top {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 5px;
         width: 100%;
       }
@@ -2072,7 +2129,12 @@
         padding-left: 16px;
       }
       .groc-brand-del {
-        margin-left: auto;
+        position: absolute;
+        top: 3px;
+        right: 4px;
+        z-index: 10;
+        background: rgba(24, 24, 27, 0.92);
+        border-radius: 4px;
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.12s ease;
@@ -5283,7 +5345,13 @@
                     </span>`;
                   })
                   .join("");
-                return `<li class="groc-item" data-iid="${esc(it.id)}" data-search="${esc(searchBlob)}">
+                const spanCls =
+                  brands.length >= 3
+                    ? " groc-span-full"
+                    : brands.length === 2
+                      ? " groc-span-2"
+                      : " groc-span-1";
+                return `<li class="groc-item${spanCls}" data-iid="${esc(it.id)}" data-search="${esc(searchBlob)}">
                   <div class="groc-item-head">
                     ${hasIcon ? `<img class="groc-item-icon" src="/data/attachments/grocery-icons/${esc(it.id)}.png" alt="" decoding="async" data-groc-tip-name="${esc(it.name)}" />` : ""}
                     <span class="groc-item-name${inCartItemIds.has(it.id) ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="" title="Click to toggle highlighted brand for ${esc(it.name)} in cart">${highlightTitle(it.name)}</span>

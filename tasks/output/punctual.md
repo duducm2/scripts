@@ -47,6 +47,8 @@ Missing the scheduled date/time cancels the appointment automatically. If you bo
 
 🔲 Marcar Dental check-up and cleaning (suggest Jan and Jul each year) (2027-02-01)
 
+🔲 Levar a almofada do sofá e a calça na costureira.
+
 ## Job Search
 
 ⏳ Check Job openings
