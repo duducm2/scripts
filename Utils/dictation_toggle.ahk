@@ -1120,7 +1120,7 @@ $#!+0:: Dictation_TriggerWithModel(Dictation_SlotForTapCount(1), "0")
 ; - If currently dictating: stops dictation and runs the standard completion + Send dictation? flow.
 ; - If idle and targetSlot is already active: skips Handy UIA and starts dictation immediately.
 ; - If idle and a different slot is active: switches Handy to targetSlot, then starts dictation.
-Dictation_TriggerWithModel(targetSlot, triggerKey := "0") {
+Dictation_TriggerWithModel(targetSlot, triggerKey := "0", bypassDebounce := false) {
     global g_DictationActive, g_DictationSoundPlayed, g_LastStateTransitionTick, g_DictationStartClipboardText
     global g_ProgrammaticDictationStop, g_ProgrammaticDictationStart, g_PendingGeminiPromptAfterDictation,
         g_D2C_DictationSubmitMenuCycleFinished, g_DictationGeminiConfirmBannerVisible
@@ -1152,7 +1152,7 @@ Dictation_TriggerWithModel(targetSlot, triggerKey := "0") {
         return
 
     currentTick := A_TickCount
-    if (!userStop && currentTick - lastHotkeyTick < 200)
+    if (!userStop && !bypassDebounce && currentTick - lastHotkeyTick < 200)
         return
     lastHotkeyTick := currentTick
     isProcessing := true
@@ -1237,6 +1237,41 @@ Dictation_TriggerWithModel(targetSlot, triggerKey := "0") {
     } finally {
         isProcessing := false
     }
+}
+
+; Send dictation? [J]: start a new Handy dictation take using the active model slot.
+; Runs at SendLevel 0 (deferred from the #InputLevel 10 keys overlay) and bypasses the
+; 7s start-sound cooldown so short back-to-back dictations still play the start cue.
+Dictation_StartAgainFromMenu(triggerKey := "j") {
+    global g_DictationBypassStartSoundCooldown, g_DictationHotkeyIsOwner, g_DictationActive
+    if (!IsSet(g_DictationHotkeyIsOwner) || !g_DictationHotkeyIsOwner)
+        return false
+    if (Dictation_RecordingWindowExists())
+        return true
+    if (triggerKey != "") {
+        try KeyWait(triggerKey, "T0.35")
+        catch {
+        }
+    }
+    targetSlot := 0
+    try targetSlot := Handy_GetPersistedAiModelSlot()
+    catch {
+        targetSlot := 0
+    }
+    if (targetSlot < 1 || targetSlot > 2)
+        targetSlot := Dictation_SlotForTapCount(1)
+
+    priorSendLevel := A_SendLevel
+    SendLevel 0
+    g_DictationBypassStartSoundCooldown := true
+    try {
+        Dictation_TriggerWithModel(targetSlot, triggerKey, true)
+    } finally {
+        if (!g_DictationActive)
+            g_DictationBypassStartSoundCooldown := false
+        SendLevel priorSendLevel
+    }
+    return true
 }
 
 ; After an explicit stop where the monitor already cleared g_DictationActive during KeyWait.

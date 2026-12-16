@@ -458,6 +458,7 @@ class D2C_FlowManager {
             "L", this.OnSubmitL.Bind(this),
             "C", this.OnSubmitC.Bind(this),
             "B", this.OnSubmitB.Bind(this),
+            "J", this.OnSubmitJ.Bind(this),
             "X", this.OnSubmitX.Bind(this),
             "N", cancelCb,
             "Escape", cancelCb
@@ -474,7 +475,7 @@ class D2C_FlowManager {
             0,
             this.OnSubmitTimeout.Bind(this),
             BANNER_ACCENT_INTERMEDIATE, 1000, 17, "", true,
-            "[D] Display  [H] Here  [G] Grammar  [A] AI opt  [T] Tasks pack  [I] Finance daily  [U] Outlook event  [Y] Send  [S] Paste only  [V] Paste dictated  [W] Paste to window  [E] Paste & send  [F] Favorite  [O] Clip Angel  [M] Teams to  [K] Teams paste  [Z] WhatsApp  [P] Spotify  [R] Replay  [B] Model+retranscribe  [L] Email note  [C] Chrome  [X] Expand  [N]/Esc Cancel",
+            "[D] Display  [H] Here  [G] Grammar  [A] AI opt  [T] Tasks pack  [I] Finance daily  [U] Outlook event  [Y] Send  [S] Paste only  [V] Paste dictated  [W] Paste to window  [E] Paste & send  [F] Favorite  [O] Clip Angel  [M] Teams to  [K] Teams paste  [Z] WhatsApp  [P] Spotify  [R] Replay  [B] Model+retranscribe  [J] Dictate again  [L] Email note  [C] Chrome  [X] Expand  [N]/Esc Cancel",
             true,
             true,
             true
@@ -1076,6 +1077,23 @@ class D2C_FlowManager {
         ; Keep origin for paste/send; do not mark cycle finished — menu continues.
         this.OriginHwnd := originHwnd
         this.PromptForGeminiSubmit()
+    }
+
+    ; [J] Close Send dictation? and immediately start Handy dictation again.
+    OnSubmitJ(*) {
+        if (this.CurrentPhase != "PromptingSubmit")
+            return
+
+        StandardLoadingBar_CloseKeysOverlay()
+        StandardLoadingBar_Hide(0)
+        HideDictationIndicator()
+
+        global g_D2C_DictationSubmitMenuCycleFinished
+        g_D2C_DictationSubmitMenuCycleFinished := true
+        this.Reset()
+
+        ; Defer out of the #InputLevel 10 keys-overlay hotkey thread before sending #!+0.
+        SetTimer((*) => Dictation_StartAgainFromMenu("j"), -10)
     }
 
     ; [P] Open Spotify, Ctrl+K search, paste dictation, Enter, then immerse (play + fullscreen).
