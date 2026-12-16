@@ -1658,6 +1658,10 @@
           grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
         }
       }
+      #sec-groceries.is-short .groc-top-row.is-solo,
+      #sec-groceries.is-extended .groc-top-row.is-solo {
+        grid-template-columns: minmax(0, 1fr);
+      }
       .groc-cart.is-short > summary,
       .groc-cart-head {
         display: flex;
@@ -1986,8 +1990,14 @@
         border-color: rgba(255, 255, 255, 0.16);
         background: #232328;
       }
-      .groc-item.groc-span-full {
+      .groc-item.groc-span-full,
+      .groc-item.groc-span-3 {
         grid-column: 1 / -1;
+      }
+      @media (min-width: 960px) {
+        .groc-top-row.is-solo .groc-item.groc-span-3 {
+          grid-column: span 3;
+        }
       }
       @media (min-width: 1200px), (min-width: 560px) and (max-width: 900px) {
         .groc-item.groc-span-2 {
@@ -2094,8 +2104,14 @@
           grid-template-columns: 1fr;
         }
       }
-      .groc-item.groc-span-full .groc-brands {
+      .groc-item.groc-span-full .groc-brands,
+      .groc-item.groc-span-3 .groc-brands {
         grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      }
+      @media (min-width: 960px) {
+        .groc-top-row.is-solo .groc-item.groc-span-3 .groc-brands {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
       }
       .groc-brand-chip {
         position: relative;
@@ -2533,6 +2549,7 @@
           collapsedGroceryGroups: new Set(),
           grocerySortByHealth: true,
           groceryViewMode: "short",
+          groceryStoreFilter: "mercado_livre",
           lastEscAt: 0,
           infoCtx: null, // { parentType, parentId }
           infoUi: "", // "" | list | form
@@ -4845,6 +4862,7 @@
                 </div>
                 <div class="groc-legend-shortcuts">
                   <span><kbd>Shift+V</kbd> Short ↔ Extended</span>
+                  <span><kbd>Shift+G</kbd> Switch store (${esc(GROCERY_STORE_TITLES[state.groceryStoreFilter] || "Both")})</span>
                   <span><kbd>Shift+S</kbd> Brand sort (${state.grocerySortByHealth ? "Health ↓" : "Default"})</span>
                   <span><kbd>Shift+M</kbd> Guide &amp; Score Method</span>
                   <span><kbd>Shift+A</kbd> + Item</span>
@@ -5346,11 +5364,13 @@
                   })
                   .join("");
                 const spanCls =
-                  brands.length >= 3
+                  brands.length >= 4
                     ? " groc-span-full"
-                    : brands.length === 2
-                      ? " groc-span-2"
-                      : " groc-span-1";
+                    : brands.length === 3
+                      ? " groc-span-3"
+                      : brands.length === 2
+                        ? " groc-span-2"
+                        : " groc-span-1";
                 return `<li class="groc-item${spanCls}" data-iid="${esc(it.id)}" data-search="${esc(searchBlob)}">
                   <div class="groc-item-head">
                     ${hasIcon ? `<img class="groc-item-icon" src="/data/attachments/grocery-icons/${esc(it.id)}.png" alt="" decoding="async" data-groc-tip-name="${esc(it.name)}" />` : ""}
@@ -5387,9 +5407,13 @@
 
         function renderGroceriesView() {
           const isShort = state.groceryViewMode === "short";
+          const visibleStores = GROCERY_STORE_ORDER.includes(state.groceryStoreFilter)
+            ? [state.groceryStoreFilter]
+            : GROCERY_STORE_ORDER;
+          const soloCls = visibleStores.length === 1 ? " is-solo" : "";
           return `<section id="sec-groceries" class="${isShort ? "is-short" : "is-extended"}">
-            <div class="top-row groc-top-row">
-              ${GROCERY_STORE_ORDER.map((s) => renderGroceryColumn(s)).join("")}
+            <div class="top-row groc-top-row${soloCls}">
+              ${visibleStores.map((s) => renderGroceryColumn(s)).join("")}
             </div>
           </section>`;
         }
@@ -5400,6 +5424,16 @@
           const scrollY = window.scrollY;
           render();
           window.scrollTo(0, scrollY);
+        }
+
+        function toggleGroceryStore() {
+          state.groceryStoreFilter =
+            state.groceryStoreFilter === "mercado_livre"
+              ? "grocery_store"
+              : "mercado_livre";
+          hideGroceryHoverTip();
+          render();
+          window.scrollTo(0, 0);
         }
 
         function patchGroceryStoreCartUi(storeKey, anchorEl = null) {
@@ -7739,6 +7773,11 @@
               toast(state.groceryViewMode === "short" ? "Short view" : "Extended view");
               return;
             }
+            if (k === "g") {
+              toggleGroceryStore();
+              toast(GROCERY_STORE_TITLES[state.groceryStoreFilter] || state.groceryStoreFilter);
+              return;
+            }
             if (k === "s") {
               state.grocerySortByHealth = !state.grocerySortByHealth;
               const scrollY = window.scrollY;
@@ -7756,7 +7795,14 @@
               return;
             }
             if (k === "a") {
-              groceryItemModal({ store: "mercado_livre", recurrence: "monthly" });
+              const activeStore =
+                state.groceryStoreFilter === "grocery_store"
+                  ? "grocery_store"
+                  : "mercado_livre";
+              groceryItemModal({
+                store: activeStore,
+                recurrence: activeStore === "grocery_store" ? "weekly" : "monthly",
+              });
               return;
             }
             if (k === "k") {

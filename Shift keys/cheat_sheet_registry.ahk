@@ -1231,10 +1231,11 @@ cheatSheets["Tasks"] := "
 cheatSheets["Groceries"] := "
 (
     Groceries
-    Overlay Win+Alt+Shift+A. Open from Tasks with Shift+4. Always starts in Short view.
+    Overlay Win+Alt+Shift+A. Open from Tasks with Shift+4. Always starts in Short view with one store at a time.
 
     === Views & Navigation ===
     👁️ [Shift+V] Toggle Short ↔ Extended view
+    🏪 [Shift+G] Toggle Mercado Livre ↔ Grocery Store (one store at a time)
     💼 [Shift+1] Work · 👤 [Shift+2] Personal · 🔁 [Shift+3] Habits · 🗂️ [Shift+5] All columns
     🛒 [Shift+4] Leave Groceries view (toggle)
     🏠 [Esc] Close modal / search bar, or return to default Tasks column
