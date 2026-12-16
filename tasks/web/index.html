@@ -1680,9 +1680,9 @@
       }
       .groc-short-bento {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
         gap: 10px;
-        align-items: start;
+        align-items: stretch;
       }
       .groc-rec-box {
         background: #252528;
@@ -1700,7 +1700,7 @@
       .groc-icon-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
       }
       .groc-tile,
       .groc-cart-tile {
@@ -1721,16 +1721,17 @@
           background 0.14s ease;
       }
       .groc-tile {
-        width: 44px;
-        height: 44px;
+        width: 88px;
+        height: 88px;
+        border-radius: 10px;
       }
       .groc-cart-tile {
         width: 40px;
         height: 40px;
       }
       .groc-tile-img {
-        width: 34px;
-        height: 34px;
+        width: 68px;
+        height: 68px;
         object-fit: contain;
         pointer-events: none;
         transform: scale(1);
@@ -1753,24 +1754,33 @@
           0 6px 18px rgba(0, 0, 0, 0.55),
           0 0 0 1px rgba(241, 196, 15, 0.22);
       }
-      .groc-tile:hover .groc-tile-img,
+      .groc-tile:hover .groc-tile-img {
+        transform: scale(2.2);
+        filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
+      }
       .groc-cart-tile:hover .groc-tile-img {
         transform: scale(3.4);
         filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
       }
       .groc-tile-fallback {
         display: -webkit-box;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        font-size: 9px;
-        line-height: 1.15;
+        font-size: 11px;
+        line-height: 1.2;
         font-weight: 600;
         text-align: center;
-        padding: 2px 3px;
+        padding: 4px 5px;
         color: var(--muted);
         pointer-events: none;
         word-break: break-word;
+      }
+      .groc-cart-tile .groc-tile-fallback {
+        -webkit-line-clamp: 2;
+        font-size: 9px;
+        line-height: 1.15;
+        padding: 2px 3px;
       }
       .groc-tile:hover .groc-tile-fallback,
       .groc-cart-tile:hover .groc-tile-fallback {
@@ -1788,10 +1798,10 @@
       .groc-tile.in-cart::after {
         content: "";
         position: absolute;
-        right: 3px;
-        bottom: 3px;
-        width: 7px;
-        height: 7px;
+        right: 5px;
+        bottom: 5px;
+        width: 9px;
+        height: 9px;
         border-radius: 50%;
         background: var(--gold);
         box-shadow: 0 0 0 1.5px #18181b;
