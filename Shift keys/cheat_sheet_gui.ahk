@@ -195,9 +195,9 @@ PickChromeAppSheetKey(chromeTitle) {
         key := "Settle Up"
     if InStr(chromeTitle, "Miro")
         key := "Miro"
-    ; Tasks (:8766) — document.title is "Tasks" or "Tasks · …" (Work, Personal, Habits, Important).
+    ; Tasks (:8766) — document.title is "Tasks" or "Tasks · …" (Work, Personal, Habits, Important, Groceries).
     if (chromeTitle = "Tasks" || InStr(chromeTitle, "Tasks") = 1)
-        key := "Tasks"
+        key := InStr(chromeTitle, "Groceries", false) ? "Groceries" : "Tasks"
     ; Memory Palace (:8767) — title stays "Memory Palace" or "Memory Palace · …", including the study picker.
     if (chromeTitle = "Memory Palace" || InStr(chromeTitle, "Memory Palace") = 1)
         key := "Memory Palace"

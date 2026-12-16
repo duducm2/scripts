@@ -1225,12 +1225,33 @@ cheatSheets["Tasks"] := "
     🔍 [S] Show search field (toggle; Esc closes when empty)
     📄 [G] Open personal tasks on GitHub (main/punctual.md); habits at main/habits.md (#!+9 1× writes both under tasks/output in scripts; never work)
     ⚡ [Shift+T] Important (⚡) from Personal, Work, and Habits together (toggle; restores the previous column)
+)"
 
-    === Groceries (Shift+4) ===
-    🛒 Click item or brand → add to Cart (persistent; Clear empties a store cart)
-    📋 Click cart row → copy search string to clipboard (marks ✓)
-    💰 Click price (R$) → inline price edit (syncs catalog & cart)
-    ➕ [Shift+A] Add grocery item · [Shift+K] Copy Groceries AI prompt + catalog · [Shift+E] Expand/collapse sections · [Alt+S] Search items & brands
+; --- Groceries (localhost :8766; Chrome title "Tasks · Groceries") ----------
+cheatSheets["Groceries"] := "
+(
+    Groceries
+    Overlay Win+Alt+Shift+A. Open from Tasks with Shift+4. Always starts in Short view.
+
+    === Views & Navigation ===
+    👁️ [Shift+V] Toggle Short ↔ Extended view
+    💼 [Shift+1] Work · 👤 [Shift+2] Personal · 🔁 [Shift+3] Habits · 🗂️ [Shift+5] All columns
+    🛒 [Shift+4] Leave Groceries view (toggle)
+    🏠 [Esc] Close modal / search bar, or return to default Tasks column
+
+    === Groceries Shortcuts ===
+    ↕️ [Shift+S] Toggle brand sort (Health ↓ ↔ Default)
+    🩺 [Shift+M] Open Guide, Legend & Health Score Method modal
+    ➕ [Shift+A] Add grocery item
+    📋 [Shift+K] Copy Groceries AI prompt + current catalog
+    📂 [Shift+E] Expand/collapse recurrence sections (Extended view)
+    🔍 [Alt+S] Search grocery items & brands (Esc closes when empty)
+    💾 [Ctrl+Enter] Save open item or brand form
+
+    === Mouse & Updates ===
+    🛒 Short view: click item icon → toggle blue-bordered highlighted brand in Cart · hover to enlarge & see name
+    📋 Cart icon / row click → copy item + brand search string & cross out (click ✓ to uncross)
+    🎨 Extended view: click ○/● to pick blue-bordered highlighted brand · ♥ = healthiest · click R$ to edit price · click score badge for breakdown
     🤖 AI updates: Utility Prompts [b] → Import Management [G] (GROCERY_PACK.txt) · Utility Push [G] to persist
 )"
 

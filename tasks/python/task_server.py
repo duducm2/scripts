@@ -256,10 +256,19 @@ class TaskHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _bytes(self, code: int, data: bytes, content_type: str) -> None:
+    def _bytes(
+        self,
+        code: int,
+        data: bytes,
+        content_type: str,
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self._cors()
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -300,6 +309,7 @@ class TaskHandler(BaseHTTPRequestHandler):
                         "groceries",
                         "groceries-prompt",
                         "groceries-health",
+                        "groceries-short-view",
                     ],
                 },
             )
@@ -434,6 +444,19 @@ class TaskHandler(BaseHTTPRequestHandler):
             if not file_path.is_file():
                 self._json(404, {"ok": False, "error": "not found"})
                 return
+            try:
+                st = file_path.stat()
+                etag = f'W/"{st.st_mtime_ns}-{st.st_size}"'
+            except OSError:
+                etag = ""
+            cache_ctrl = "public, max-age=86400"
+            if etag and self.headers.get("If-None-Match", "").strip() == etag:
+                self.send_response(304)
+                self._cors()
+                self.send_header("ETag", etag)
+                self.send_header("Cache-Control", cache_ctrl)
+                self.end_headers()
+                return
             data = file_path.read_bytes()
             ctype = "image/png"
             if file_path.suffix.lower() in {".jpg", ".jpeg"}:
@@ -444,7 +467,10 @@ class TaskHandler(BaseHTTPRequestHandler):
                 ctype = "image/gif"
             elif file_path.suffix.lower() == ".svg":
                 ctype = "image/svg+xml"
-            self._bytes(200, data, ctype)
+            extra = {"Cache-Control": cache_ctrl}
+            if etag:
+                extra["ETag"] = etag
+            self._bytes(200, data, ctype, extra_headers=extra)
             return
 
         export_suffix = "/export.json"

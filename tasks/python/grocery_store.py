@@ -51,6 +51,7 @@ GROCERY_HEADERS = {
         "sort_order",
         "active",
         "created_at",
+        "highlighted_brand_id",
     ],
     "grocery_brands": [
         "id",
@@ -461,12 +462,43 @@ def _sort_key_row(row: dict[str, str]) -> tuple[int, str]:
     return (so, (row.get("id") or ""))
 
 
+def resolve_highlighted_brand(
+    item: dict[str, str] | None, item_brands: list[dict[str, str]]
+) -> dict[str, str] | None:
+    """Pick the explicit highlighted brand, else highest health_score, else first by sort order."""
+    active = [b for b in (item_brands or []) if (b.get("active") or "1") != "0"]
+    if not active:
+        return None
+    active.sort(key=_sort_key_row)
+    hl_id = ((item or {}).get("highlighted_brand_id") or "").strip()
+    if hl_id:
+        for b in active:
+            if (b.get("id") or "").strip() == hl_id:
+                return b
+    best: dict[str, str] | None = None
+    best_score = -1
+    for b in active:
+        try:
+            norm = normalize_health_score(b.get("health_score"))
+        except ValueError:
+            norm = ""
+        if not norm:
+            continue
+        score = int(norm)
+        if score > best_score:
+            best_score = score
+            best = b
+    return best if best is not None else active[0]
+
+
 class GroceryStore:
     def __init__(self, data_dir: Path):
         self.data_dir = Path(data_dir)
         self._row_cache: dict[str, list[dict[str, str]]] = {}
         self._by_id: dict[str, dict[str, dict[str, str]]] = {}
         self._mtime: dict[str, float] = {}
+        self._icon_ids_cache: list[str] | None = None
+        self._icon_dir_mtime: int = -1
         self.ensure_files()
 
     def path(self, kind: str) -> Path:
@@ -520,6 +552,27 @@ class GroceryStore:
         hit = self._by_id.get(kind, {}).get(rid)
         return dict(hit) if hit else None
 
+    def icon_ids(self) -> list[str]:
+        icon_dir = self.data_dir / "attachments" / "grocery-icons"
+        if not icon_dir.is_dir():
+            self._icon_ids_cache = []
+            self._icon_dir_mtime = -1
+            return []
+        try:
+            mt = icon_dir.stat().st_mtime_ns
+        except OSError:
+            mt = -1
+        if self._icon_ids_cache is not None and self._icon_dir_mtime == mt:
+            return list(self._icon_ids_cache)
+        ids = sorted(
+            p.stem
+            for p in icon_dir.iterdir()
+            if p.is_file() and p.suffix.lower() == ".png"
+        )
+        self._icon_ids_cache = ids
+        self._icon_dir_mtime = mt
+        return list(ids)
+
     def state(self) -> dict[str, Any]:
         items = [
             r
@@ -538,6 +591,7 @@ class GroceryStore:
             "items": items,
             "brands": brands,
             "cart": cart,
+            "icon_ids": self.icon_ids(),
             "stores": dict(GROCERY_STORE_LABELS),
             "recurrences": [
                 {"key": k, "label": GROCERY_RECURRENCE_LABELS[k]}
@@ -571,6 +625,20 @@ class GroceryStore:
 
         notes = str(payload.get("notes") if "notes" in payload else (existing.get("notes") if existing else "") or "").strip()
         active = str(payload.get("active") if "active" in payload else (existing.get("active") if existing else "1") or "1").strip()
+        highlighted_brand_id = str(
+            payload.get("highlighted_brand_id")
+            if "highlighted_brand_id" in payload
+            else (existing.get("highlighted_brand_id") if existing else "") or ""
+        ).strip()
+
+        if existing and highlighted_brand_id:
+            hl_brand = self.find("grocery_brands", highlighted_brand_id)
+            if (
+                not hl_brand
+                or (hl_brand.get("item_id") or "").strip() != rid
+                or (hl_brand.get("active") or "1") == "0"
+            ):
+                return {"ok": False, "error": "highlighted brand not found for item"}
 
         if existing:
             updated = {
@@ -580,6 +648,7 @@ class GroceryStore:
                 "name": name,
                 "notes": notes,
                 "active": active,
+                "highlighted_brand_id": highlighted_brand_id,
             }
             out = [updated if r.get("id") == rid else r for r in rows]
             self.save("grocery_items", out)
@@ -595,6 +664,7 @@ class GroceryStore:
                 "sort_order": next_sort(rows),
                 "active": active,
                 "created_at": now_stamp(),
+                "highlighted_brand_id": highlighted_brand_id,
             }
             rows.append(item_row)
             self.save("grocery_items", rows)
@@ -771,6 +841,15 @@ class GroceryStore:
             return {"ok": False, "error": "brand not found"}
         self.save("grocery_brands", kept)
 
+        items = self.load("grocery_items")
+        items_changed = False
+        for it in items:
+            if (it.get("highlighted_brand_id") or "").strip() == bid:
+                it["highlighted_brand_id"] = ""
+                items_changed = True
+        if items_changed:
+            self.save("grocery_items", items)
+
         cart = [r for r in self.load("grocery_cart") if r.get("brand_id") != bid]
         self.save("grocery_cart", cart)
         return {"ok": True, "deleted": bid, "state": self.state()}
@@ -828,9 +907,8 @@ class GroceryStore:
                 for b in self.load("grocery_brands")
                 if b.get("item_id") == item["id"] and (b.get("active") or "1") != "0"
             ]
-            item_brands.sort(key=_sort_key_row)
-            if item_brands:
-                brand = item_brands[0]
+            brand = resolve_highlighted_brand(item, item_brands)
+            if brand:
                 brand_id = brand["id"]
 
         raw_store = payload.get("store") or (item.get("store") if item else "")

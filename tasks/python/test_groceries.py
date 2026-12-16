@@ -242,6 +242,73 @@ class GroceryStoreTests(unittest.TestCase):
         self.assertTrue(d["ok"])
         self.assertEqual(d["state"]["cart"], [])
 
+    def test_highlighted_brand_persistence_resolution_and_delete_cleanup(self) -> None:
+        res = self.store.upsert_item(
+            {
+                "store": "mercado_livre",
+                "recurrence": "monthly",
+                "name": "Olive oil",
+                "brands": [
+                    {"brand": "BasicBrand", "price": "30.00", "health_score": "65"},
+                    {"brand": "CleanBrand", "price": "45.00", "health_score": "92"},
+                ],
+            }
+        )
+        self.assertTrue(res["ok"])
+        item = res["item"]
+        brands = res["state"]["brands"]
+        b_basic = next(b for b in brands if b["brand"] == "BasicBrand")
+        b_clean = next(b for b in brands if b["brand"] == "CleanBrand")
+
+        # Without explicit highlighted_brand_id, adding without brand_id picks highest health_score
+        c_auto = self.store.add_or_update_cart(
+            {"store": "mercado_livre", "item_id": item["id"]}
+        )
+        self.assertTrue(c_auto["ok"])
+        self.assertEqual(c_auto["cart_row"]["brand_id"], b_clean["id"])
+        self.store.clear_cart("mercado_livre")
+
+        # Setting explicit highlighted_brand_id persists and overrides default selection
+        upd = self.store.upsert_item(
+            {"id": item["id"], "highlighted_brand_id": b_basic["id"]}
+        )
+        self.assertTrue(upd["ok"])
+        self.assertEqual(upd["item"]["highlighted_brand_id"], b_basic["id"])
+        c_hl = self.store.add_or_update_cart(
+            {"store": "mercado_livre", "item_id": item["id"]}
+        )
+        self.assertTrue(c_hl["ok"])
+        self.assertEqual(c_hl["cart_row"]["brand_id"], b_basic["id"])
+
+        # Reject invalid / other-item highlighted_brand_id
+        bad = self.store.upsert_item(
+            {"id": item["id"], "highlighted_brand_id": "GBRD_9999"}
+        )
+        self.assertFalse(bad["ok"])
+
+        # Deleting highlighted brand clears highlighted_brand_id on owning item
+        del_res = self.store.delete_brand(b_basic["id"])
+        self.assertTrue(del_res["ok"])
+        fresh_item = self.store.find("grocery_items", item["id"])
+        self.assertIsNotNone(fresh_item)
+        self.assertEqual(fresh_item["highlighted_brand_id"], "")
+
+    def test_icon_ids_inventory_in_state(self) -> None:
+        self.assertEqual(self.store.state()["icon_ids"], [])
+        icon_dir = Path(self.tmp.name) / "attachments" / "grocery-icons"
+        icon_dir.mkdir(parents=True, exist_ok=True)
+        (icon_dir / "GROC_0002.png").write_bytes(b"png2")
+        (icon_dir / "GROC_0001.PNG").write_bytes(b"png1")
+        (icon_dir / "README.txt").write_text("ignore", encoding="utf-8")
+        st = self.store.state()
+        self.assertEqual(st["icon_ids"], ["GROC_0001", "GROC_0002"])
+        (icon_dir / "GROC_0003.png").write_bytes(b"png3")
+        # Force mtime bump or verify refresh works cleanly
+        st2 = self.store.state()
+        self.assertIn("GROC_0001", st2["icon_ids"])
+        self.assertIn("GROC_0002", st2["icon_ids"])
+        self.assertIn("GROC_0003", st2["icon_ids"])
+
 
 class GroceryPackImportTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -482,6 +549,29 @@ class GroceryServerHttpTests(unittest.TestCase):
         deleted = self._req("DELETE", f"/api/groceries/items/{iid}")
         self.assertTrue(deleted["ok"])
         self.assertEqual(deleted["state"]["items"], [])
+
+    def test_attachment_icon_http_caching(self) -> None:
+        icon_dir = self.data_dir / "attachments" / "grocery-icons"
+        icon_dir.mkdir(parents=True, exist_ok=True)
+        icon_path = icon_dir / "GROC_0001.png"
+        icon_bytes = b"\x89PNG\r\n\x1a\nTESTICON"
+        icon_path.write_bytes(icon_bytes)
+
+        url = f"http://127.0.0.1:{self.port}/data/attachments/grocery-icons/GROC_0001.png"
+        with urllib.request.urlopen(url, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.read(), icon_bytes)
+            etag = resp.headers.get("ETag")
+            cache_ctrl = resp.headers.get("Cache-Control")
+            self.assertTrue(etag)
+            self.assertIn("max-age=86400", cache_ctrl or "")
+
+        req2 = urllib.request.Request(url, headers={"If-None-Match": etag})
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(req2, timeout=5)
+        self.assertEqual(ctx.exception.code, 304)
+        self.assertEqual(ctx.exception.headers.get("ETag"), etag)
+        ctx.exception.close()
 
 
 class GroceryPromptTests(unittest.TestCase):
