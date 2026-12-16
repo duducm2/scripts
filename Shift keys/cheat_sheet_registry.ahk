@@ -1251,7 +1251,7 @@ cheatSheets["Groceries"] := "
     === Mouse & Updates ===
     🛒 Short view: click item icon → toggle blue-bordered highlighted brand in Cart · hover to enlarge & see name
     📋 Cart icon / row click → copy item + brand search string & cross out (click ✓ to uncross)
-    🎨 Extended view: click ○/● to pick blue-bordered highlighted brand · ♥ = healthiest · click R$ to edit price · click score badge for breakdown
+    🎨 Extended view: click ○/● to pick blue-bordered highlighted brand · ♥ = healthiest · click price to edit · click score badge for breakdown
     🤖 AI updates: Utility Prompts [b] → Import Management [G] (GROCERY_PACK.txt) · Utility Push [G] to persist
 )"
 
