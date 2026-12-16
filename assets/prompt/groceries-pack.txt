@@ -44,7 +44,7 @@ action,store,recurrence,name,notes
 ===END_FILE===
 
 ===FILE: GROCERY_BRANDS.csv===
-action,store,item_name,brand,variant,price,unit_size,search_query,health_note
+action,store,item_name,brand,variant,price,unit_size,search_query,health_note,health_score,health_domain,health_reason
 ===END_FILE===
 ```
 
@@ -101,16 +101,23 @@ RULES
 - `notes`: short qualifier (e.g. `Sugar-free / 100% peanuts`). Leave empty on update to keep existing notes.
 
 ===FILE: GROCERY_BRANDS.csv===
-COLUMNS (header required)
-action,store,item_name,brand,variant,price,unit_size,search_query,health_note
+COLUMNS (header required; `health_score`, `health_domain`, `health_reason` are optional when updating only price, required when adding new brands)
+action,store,item_name,brand,variant,price,unit_size,search_query,health_note,health_score,health_domain,health_reason
 
 RULES
 - `action`: `upsert` (default) or `delete`.
 - `store`: `mercado_livre` or `grocery_store` ONLY — always populate `store` on every brand row so the importer can disambiguate items and auto-link cleanly.
 - `item_name`: exact parent item `name` from `grocery_items.csv` or `GROCERY_ITEMS.csv` (e.g. `Paper towels & napkins`). CRITICAL: attached `grocery_brands.csv` uses `item_id` (like `GROC_0035`), NOT `item_name` — NEVER write a `GROC_xxxx` ID in `item_name`.
 - `brand`: brand name (e.g. `Maniforce`, `Grings`, `Natural One`).
-- `variant`: short product variant/pack (e.g. `Crocante 1kg`, `Sem Açúcar 450g`). When updating an existing brand's price or notes, keep its exact `brand` and `variant` so it updates instead of creating a duplicate (or leave `variant` empty only if that brand is unique under the item). Blank optional cells (`variant`, `unit_size`, `search_query`, `health_note`, `price`) preserve existing values on update.
+- `variant`: short product variant/pack (e.g. `Crocante 1kg`, `Sem Açúcar 450g`). When updating an existing brand's price or notes, keep its exact `brand` and `variant` so it updates instead of creating a duplicate (or leave `variant` empty only if that brand is unique under the item). Blank optional cells (`variant`, `unit_size`, `search_query`, `health_note`, `health_score`, `health_domain`, `health_reason`, `price`) preserve existing values on update.
 - `price`: plain decimal BRL number like `149.59` (dot decimal preferred; no `R$`, no `~`, no ranges like `149-150`, no text notes). Leave empty if unknown.
 - `unit_size`: pack weight/volume/count (e.g. `1kg`, `500ml`, `12un`).
 - `search_query`: clean Portuguese search string optimized for Mercado Livre or supermarket search (no spam words like "Oferta", "Promo", "Envio Imediato"). MUST include the `brand` name (for real brands, excluding generic labels like `Granel` or `Hortifruti`) so clicking a cart item finds that exact brand. Example: `pasta de amendoim Maniforce crocante 1kg`.
 - `health_note`: short badge for ingredients/health/quality (e.g. `100% amendoim`, `Sem açúcar`, `Orgânico`, `Sem glúten`). Quote it if it contains commas (e.g. `"100% celulose virgem, 28g, FSC"`).
+- `health_score`: integer `0`–`100` (sum of 4 pillars × 0–25 pts each). Grades: A (85–100), B (70–84), C (55–69), D (40–54), E (0–39).
+- `health_domain`: one of `food` | `supplement` | `personal_care` | `household_pet`.
+  - `food`: Processing/NOVA (25) + Sugar/Glycemic (25) + Fats/Sodium/Additives (25) + Nutrient Density (25).
+  - `supplement`: Bioavailable Form (25) + Purity/3rd-Party Testing (25) + Excipients/Carrier (25) + Evidence/Safety Margin (25).
+  - `personal_care`: Ingredient Safety/Tox (25) + Fragrance/Irritants/Barrier (25) + Proven Actives (25) + Exposure Safety (25).
+  - `household_pet`: Human/Pet Tox Risk (25) + Material Quality (25) + Health/Hygiene Impact (25) + Environmental/Secondary Exposure (25).
+- `health_reason`: concise breakdown string formatted as `"<P1> <n> · <P2> <n> · <P3> <n> · <P4> <n> — <key ingredient/safety rationale>"` (double-quote if commas are present).

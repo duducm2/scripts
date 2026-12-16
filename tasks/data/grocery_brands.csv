@@ -1,176 +1,176 @@
-id,item_id,brand,variant,price,unit_size,search_query,health_note,sort_order,active
-GBRD_0001,GROC_0001,Maniforce,Crocante 1kg,47.90,1.01kg,pasta de amendoim Maniforce crocante 1kg,100% amendoim,10,1
-GBRD_0002,GROC_0001,Manicrem,Integral Crocante 1kg,21.11,1kg,pasta de amendoim integral Manicrem crocante 1kg,100% amendoim,20,1
-GBRD_0003,GROC_0001,Power 1 One,Brigadeiro 500g,26.50,500g,pasta de amendoim brigadeiro Power 1 One 500g,Zero açúcar,30,1
-GBRD_0004,GROC_0001,La Ganexa,Zero Açúcar 450g,32.53,450g,pasta de amendoim La Ganexa zero acucar 450g,"Zero açúcar, whey",40,1
-GBRD_0005,GROC_0001,DaColônia,Avelã e Cacau 450g,34.90,450g,pasta de amendoim avela cacau Dacolonia 450g,Zero açúcar,50,1
-GBRD_0006,GROC_0002,Grings,Base Castanha Kit 2x 180g,40.95,2x 180g,kit 2 manteiga vegana Grings 180g,"Base castanha, sem glúten",60,1
-GBRD_0007,GROC_0002,Natuterra,Com Aveia 200g,15.29,200g,manteiga vegetal vegana aveia Natuterra 200g,Base aveia,70,1
-GBRD_0008,GROC_0003,Muda,Tradicional 100g,11.90,100g,biscoito aveia Muda oatcake tradicional 100g,Só de aveia,80,1
-GBRD_0009,GROC_0003,Muda,Super Sementes Kit 4x 100g,36.48,4x 100g,biscoito aveia Muda super sementes 100g,Rico em sementes,90,1
-GBRD_0010,GROC_0003,Muda,Queijo Vegano 100g,12.50,100g,biscoito aveia Muda queijo vegano 100g,Vegano,100,1
-GBRD_0011,GROC_0004,Gallo,Extra Virgem 500ml,27.90,500ml,azeite de oliva extra virgem Gallo 500ml,Extra virgem,110,1
-GBRD_0012,GROC_0004,Cocinero,Extra Virgem 500ml,24.49,500ml,azeite de oliva extra virgem Cocinero 500ml,Extra virgem,120,1
-GBRD_0013,GROC_0004,O-Live,Extra Virgem 450ml,25.45,450ml,azeite O-live extra virgem 450ml,Acidez máx 0.4%,130,1
-GBRD_0014,GROC_0004,Terras de Camões,Extra Virgem Vidro 500ml,37.66,500ml,azeite extra virgem Terras de Camoes 500ml,Português,140,1
-GBRD_0015,GROC_0005,Pilão Gourmet,Espresso em Grãos 1kg,75.29,1kg,cafe em graos espresso Pilao gourmet 1kg,Em grãos,150,1
-GBRD_0016,GROC_0005,Melitta,Intenso / Tradicional 500g,35.90,500g,cafe torrado moido Melitta 500g,A vácuo,160,1
-GBRD_0017,GROC_0005,Melitta,Sabor da Fazenda 500g,30.98,500g,cafe Melitta Sabor da Fazenda 500g,Moído,170,1
-GBRD_0018,GROC_0006,Paitá Alimentos,Flocos Finos 1kg,11.19,1kg,aveia em flocos finos Paita Alimentos 1kg,Integral,180,1
-GBRD_0019,GROC_0006,Niyati,Flocos Finos Sem Glúten 1kg,17.97,1kg,aveia flocos finos sem gluten Niyati 1kg,Sem glúten,190,1
-GBRD_0020,GROC_0006,Drasen,Flocos Grossos 1kg,10.75,1kg,aveia em flocos grossos Drasen 1kg,Integral,200,1
-GBRD_0021,GROC_0006,Granel,Farinha de Aveia 1kg,11.73,1kg,farinha de aveia sem gluten 1kg,Sem glúten,210,1
-GBRD_0022,GROC_0007,Mundo Nutri,W1 Torrada Sem Sal 500g,45.89,500g,castanha de caju W1 torrada sem sal Mundo Nutri 500g,Sem sal,220,1
-GBRD_0023,GROC_0007,P&P,Torrada Sem Sal 1kg,69.90,1kg,castanha de caju P&P 1kg torrada sem sal,Sem sal,230,1
-GBRD_0024,GROC_0007,Granel,Xerém Granulada 500g,28.75,500g,xerem castanha de caju 500g,Granulada,240,1
-GBRD_0025,GROC_0008,Mundo Nutri,Quartz Extra Light 500g,32.99,500g,nozes quartz extra light sem casca Mundo Nutri 500g,Sem casca,250,1
-GBRD_0026,GROC_0009,Safra Nova,Sem Casca 500g,40.99,500g,castanha do para Safra Nova 500g sem casca,Natural,260,1
-GBRD_0027,GROC_0010,Wenutri,Crua Sem Casca 500g,42.90,500g,amendoa crua sem casca Wenutri 500g,Crua,270,1
-GBRD_0028,GROC_0010,Wenutri,Laminada Crua 250g,27.90,250g,amendoa laminada crua Wenutri 250g,Sem sal,280,1
-GBRD_0029,GROC_0011,Kodilar,Rice Cracker Queijo / Cebola 84g,10.99,84g,rice cracker Kodilar sem gluten 84g,"Assado, sem glúten",290,1
-GBRD_0030,GROC_0011,Natural Life,Mini Arroz Integral 80g,8.99,80g,biscoito arroz integral Natural Life 80g,Vegano,300,1
-GBRD_0031,GROC_0011,Marilan,Magic Toast Integral 110g,8.90,110g,torrada integral Magic Toast Marilan 110g,Integral,310,1
-GBRD_0032,GROC_0012,Agtal &Joy,Mixed Nuts Cacau Zero 12x25g,41.90,12x 25g,barra nuts Agtal Joy zero acucar 12 unidades,Zero açúcar,320,1
-GBRD_0033,GROC_0012,Agtal &Joy,Banana e Nozes Zero 12x25g,54.06,12x 25g,barra nuts banana nozes Agtal zero acucar 12un,Zero açúcar,330,1
-GBRD_0034,GROC_0013,Nude,Leite de Aveia 1L,18.60,1L,leite de aveia Nude 1l,Vegano,340,1
-GBRD_0035,GROC_0013,A Tal da Castanha,Castanha e Aveia Barista 1L,16.71,1L,bebida vegetal A Tal da Castanha barista 1l,Vegano,350,1
-GBRD_0036,GROC_0013,Natuterra,Amêndoas Zero Açúcar 1L,15.99,1L,bebida vegetal amendoas Natuterra 1l zero,Zero açúcar,360,1
-GBRD_0037,GROC_0013,Nice Milk,Concentrado Castanha de Caju,65.40,450g,leite vegetal concentrado Nice Milk castanha,Concentrado,370,1
-GBRD_0038,GROC_0014,NotCo,NotCreme 200g,13.58,200g,creme de leite vegetal Notco Notcreme 200g,Vegano,380,1
-GBRD_0039,GROC_0014,Nude,Creme de Aveia 200g,13.12,200g,creme de aveia Nude sem gluten 200g,Sem glúten,390,1
-GBRD_0040,GROC_0015,Special Dog,Premium Junior Filhote 15kg,166.90,15kg,racao Special Dog Junior 15kg,15kg,400,1
-GBRD_0041,GROC_0016,Lung Pet,Grande 80x60cm 30un,43.87,30un,tapete higienico cachorro Lung Pet 80x60 30 unidades,Anti-odor,410,1
-GBRD_0042,GROC_0016,Blue Premium,82x60cm 30un,69.00,30un,tapete higienico Blue Premium 82x60 30un,Grande,420,1
-GBRD_0043,GROC_0017,Reforçado Preto,60L 50un,34.95,50un,saco de lixo 60 litros reforcado preto 50 unidades,Reforçado,430,1
-GBRD_0044,GROC_0017,Super Reforçado,50L 100un,107.93,100un,saco de lixo 50 litros super reforcado 100 unidades,100un,440,1
-GBRD_0045,GROC_0018,Vitafor,Mega DHA 120 cápsulas,190.29,120 cáps,Mega DHA Omega 3 Vitafor 120 capsulas,Ultra concentrado,450,1
-GBRD_0046,GROC_0019,Biogens,D3 2000UI + K2 MK7 Kit 2x 120 cáps,137.64,2x 120 cáps,vitamina D3 2000ui K2 MK7 Biogens azeite,Em azeite de oliva,460,1
-GBRD_0047,GROC_0019,Now Foods,D3 2000UI 120 softgels,58.81,120 cáps,vitamina D3 2000ui Now Foods 120,Importada,470,1
-GBRD_0048,GROC_0020,Bellnutry,Pura 500g,34.90,500g,beterraba em po pura 500g Bellnutry,100% pura,480,1
-GBRD_0049,GROC_0021,DaColônia,Castanha de Caju com Cacau 200g,22.95,200g,pasta castanha de caju cacau Dacolonia 200g,Vegano,490,1
-GBRD_0050,GROC_0022,Importada,Tâmara Sem Caroço 500g,21.90,500g,tamara sem caroco 500g,Natural,500,1
-GBRD_0051,GROC_0022,Biobene,Calda de Tâmaras Medjoul 250g,24.72,250g,calda de tamaras Biobene 250g,Adoçante natural,510,1
-GBRD_0052,GROC_0023,Melbras,Florada Silvestre 1kg,45.03,1kg,mel de abelha puro 1kg Melbras,100% puro,520,1
-GBRD_0053,GROC_0024,Alcafoods,Sem Açúcar 1kg,33.94,1kg,corn flakes sem acucar Alcafoods 1kg,Zero açúcar,530,1
-GBRD_0054,GROC_0024,Granel,Corn Flakes Natural 1kg,29.50,1kg,sucrilhos sem acucar corn flakes 1kg,Zero açúcar,540,1
-GBRD_0055,GROC_0025,Quero,Milho Verde Lata 170g,3.99,170g,milho verde conserva Quero lata 170g,Conserva,550,1
-GBRD_0056,GROC_0025,Predilecta,Ervilha em Conserva 170g,3.84,170g,ervilha em conserva Predilecta lata 170g,Conserva,560,1
-GBRD_0057,GROC_0026,Vale Fértil,Champignon Inteiro Sachê 100g,8.00,100g,champignon inteiro Vale Fertil 100g,Conserva,570,1
-GBRD_0058,GROC_0026,Vale Fértil,Azeitona Verde Sem Caroço 240g,6.39,240g,azeitona verde sem caroco Vale Fertil,Conserva,580,1
-GBRD_0059,GROC_0026,Hemmer,Pepino Suave Vidro 300g,21.54,300g,pepino em conserva suave Hemmer 300g,Conserva,590,1
-GBRD_0060,GROC_0026,Vale Fértil,Tomate Seco Sachê 145g,9.08,145g,tomate seco conserva Vale Fertil,Conserva,600,1
-GBRD_0061,GROC_0027,Natural do Norte,Alcalino 100% Puro 500g,33.90,500g,cacau em po 100% puro alcalino Natural do Norte 500g,Sem açúcar,610,1
-GBRD_0062,GROC_0028,Drasen,Ervilha Torrada Wasabi 500g,22.09,500g,ervilha torrada com wasabi Drasen 500g,Crocante,620,1
-GBRD_0063,GROC_0028,Granel,Lascas de Coco Sem Açúcar 230g,22.20,230g,lascas de coco natural sem acucar,Zero açúcar,630,1
-GBRD_0064,GROC_0028,Granel,Milho Torrado Mostarda e Mel 500g,24.90,500g,milho torrado mostarda e mel 500g,Snack,640,1
-GBRD_0065,GROC_0029,Dove Men+Care,Sem Perfume 50ml Pack,150.75,50ml pack,desodorante roll on Dove Men Care sem perfume 50ml,Sem perfume,650,1
-GBRD_0066,GROC_0029,Dove Men+Care,Cuidado Total 50ml Pack,127.53,50ml pack,desodorante roll on Dove Men Care cuidado total 50ml,Pack,660,1
-GBRD_0067,GROC_0030,Colgate,Luminous White Carvão Ativado Pack 3–4x,98.96,Pack 3-4x,creme dental Colgate Luminous White carvao ativado kit,Pack,670,1
-GBRD_0068,GROC_0031,Colgate Plax,Soft Mint 2L,38.00,2L,enxaguante bucal Colgate Plax Soft Mint 2l,2L,680,1
-GBRD_0069,GROC_0031,Colgate Plax,Odor Control 2L,35.15,2L,enxaguante bucal Colgate Plax Odor Control 2l,2L,690,1
-GBRD_0070,GROC_0032,Dove,Original Galão 5L,87.20,5L,sabonete liquido Dove Original 5 litros,Galão 5L,700,1
-GBRD_0071,GROC_0032,Premisse,Glicerinado Neutro / Morango 5L,55.80,5L,sabonete liquido Premisse 5 litros,Galão 5L,710,1
-GBRD_0072,GROC_0033,Bioz Green,Base Vegetal 5L,137.72,5L,detergente 5l Bioz Green plantas,Biodegradável,720,1
-GBRD_0073,GROC_0033,Ypê,Neutro / Clear 5L,32.99,5L,detergente Ype neutro 5 litros,5L,730,1
-GBRD_0074,GROC_0034,Harcclin,Galão 5L,13.99,5L,agua sanitaria 5 litros Harcclin,5L,740,1
-GBRD_0075,GROC_0034,Barbarex,Galão 5L,22.06,5L,agua sanitaria Barbarex 5l,5L,750,1
-GBRD_0076,GROC_0034,Super Candida,Galão 5L,11.40,5L,agua sanitaria Super Candida 5l,5L,760,1
-GBRD_0077,GROC_0035,Bio Paper,Bobina 20x200m Cx 6,139.99,6 rolos,papel toalha bobina Bio Paper 20x200 6 rolos,Dispenser,770,1
-GBRD_0078,GROC_0035,Snob,Guardanapo Folha Dupla 500fls,80.16,500 fls,guardanapo papel folha dupla Snob 500 folhas,Folha dupla,780,1
-GBRD_0079,GROC_0035,Nobby,Guardanapo Folha Dupla 500fls,34.00,500 fls,guardanapo papel folha dupla Nobby 500,Folha dupla,790,1
-GBRD_0080,GROC_0036,Kleenex,Folha Tripla 12 pacotes,19.99,12 pac,lenco de papel Kleenex folha tripla 12 pacotes,Folha tripla,800,1
-GBRD_0081,GROC_0036,Caixa 400 folhas,Kit 10 Caixas,47.79,10 caixas,kit 10 caixa lenco papel 400 folhas,Econômico,810,1
-GBRD_0082,GROC_0037,Darrow Actine,Dermatológico 400g,199.20,400g,Darrow Actine gel limpeza facial 400g,Antioleosidade,820,1
-GBRD_0083,GROC_0038,Principia,NC-10 Niacinamida 10% + Zinco 30ml,103.80,30ml,Principia serum niacinamida NC-10 30ml,Skincare,830,1
-GBRD_0084,GROC_0039,CeraVe,Loção Sem Perfume 473ml,98.39,473ml,Cerave locao hidratante corporal sem perfume 473ml,Sem fragrância,840,1
-GBRD_0085,GROC_0039,Bepantol Derma,Multirrestaurador Kit 2x 40g,62.67,2x 40g,Bepantol Derma creme hidratante 40g,Reparador,850,1
-GBRD_0086,GROC_0040,Nutriex,FPS 60 Bombona 1L,139.90,1L,protetor solar Nutriex FPS 60 1 litro,Corpo,860,1
-GBRD_0087,GROC_0040,Principia,PS-01 FPS 60 Facial,78.00,40ml,protetor solar Principia PS-01 FPS 60,Facial,870,1
-GBRD_0088,GROC_0040,Isdin,Fusion Water FPS 50 50ml,80.10,50ml,protetor solar Isdin Fusion Water FPS 50,Facial,880,1
-GBRD_0089,GROC_0041,Apse,Crespo Power Condicionador 1L,70.39,1L,Apse Crespo Power condicionador 1 litro,Acidificante,890,1
-GBRD_0090,GROC_0041,Apse,Crespo Power Creme de Pentear 1L,78.00,1L,creme de pentear Apse Crespo Power 1 litro,Cachos,900,1
-GBRD_0091,GROC_0041,Lola Cosmetics,Máscara Morte Súbita 450g,34.99,450g,mascara Morte Subita Lola Cosmetics 450g,Vegana,910,1
-GBRD_0092,GROC_0042,Darrow,Doctar Sensi 120ml Kit,172.29,120ml kit,Darrow Doctar Sensi shampoo anticaspa 120ml,Dermatológico,920,1
-GBRD_0093,GROC_0043,Hillo,Extrafino 125m Kit 2x,39.60,2x 125m,fio dental Hillo 125m kit,Extrafino,930,1
-GBRD_0094,GROC_0043,Reach (J&J),Essencial Menta 100m,21.68,100m,fio dental Reach essencial 100m,100m,940,1
-GBRD_0095,GROC_0043,Curaprox,Ultramacia Kit 3un,78.99,3un,escova dental ultramacia Curaprox 3 unidades,Ultramacia,950,1
-GBRD_0096,GROC_0044,Granel,Gergelim Branco Despeliculado 1kg,27.90,1kg,gergelim branco sem casca 1kg,Natural,960,1
-GBRD_0097,GROC_0044,Vitalin,Chia Orgânica 120g–500g,13.05,120g,chia organica em graos Vitalin,Orgânica,970,1
-GBRD_0098,GROC_0044,Granel,Semente de Abóbora Crua 500g,24.72,500g,semente de abobora sem casca crua 500g,Sem sal,980,1
-GBRD_0099,GROC_0044,Cerealista Galvão,Psyllium 500g,37.49,500g,farinha psyllium sem gluten Cerealista Galvao 500g,Fibras,990,1
-GBRD_0100,GROC_0045,MN Food,Shoyu Orgânico Natural 500ml,33.28,500ml,molho shoyu organico natural MN Food 500ml,Orgânico,1000,1
-GBRD_0101,GROC_0045,Hinomoto,Missô Shiro 250g–500g,15.42,250g,misso shiro Hinomoto massa de soja,Fermentado,1010,1
-GBRD_0102,GROC_0045,Fazenda São Roque,Vinagre de Maçã Orgânico 500ml,22.51,500ml,vinagre de maca organico Fazenda Sao Roque 500ml,Orgânico,1020,1
-GBRD_0103,GROC_0045,Tabasco,Molho de Pimenta Original 60ml,19.58,60ml,molho pimenta Tabasco original 60ml,Sem glúten,1030,1
-GBRD_0104,GROC_0046,Niyati,Camomila em Flor 500g,23.75,500g,cha de camomila em flor Niyati 500g,Natural,1040,1
-GBRD_0105,GROC_0046,Empório Metas,Erva-doce / Hortelã 250g,13.41,250g,erva doce graos Emporio Metas 250g cha,Natural,1050,1
-GBRD_0106,GROC_0046,Atacama,Orégano Peruano 200g,11.30,200g,oregano seco peruano Atacama 200g,Tempero,1060,1
-GBRD_0107,GROC_0046,Sal Rosa,Sal do Himalaia Fino 1kg,8.45,1kg,sal rosa himalaia fino 1kg,Puro,1070,1
-GBRD_0108,GROC_0047,Veja,Original / Gold 500ml,10.84,500ml,limpador multiuso Veja original 500ml,Limpeza,1080,1
-GBRD_0109,GROC_0047,Esponflora,Esponja Dupla Face Kit 10un,8.00,10un,esponja cozinha Esponflora kit 10 unidades,Kit 10,1090,1
-GBRD_0110,GROC_0047,Bucha Vegetal,Natural Kit 5un,16.97,5un,kit 5 bucha vegetal natural,Biodegradável,1100,1
-GBRD_0111,GROC_0048,Lusafilm / Dispafilm,Filme PVC 28cm x 300m c/ Trilho,31.71,300m,filme pvc Lusafilm 28cm x 300m com trilho,300m,1110,1
-GBRD_0112,GROC_0048,Bobina Picotada,Saco Plástico 20x30cm 500un,19.68,500un,bobina picotada saco plastico 20x30 500un,500un,1120,1
-GBRD_0113,GROC_0049,Johnson's,Nutri Spa Amêndoas Kit 12x 80g,23.00,12x 80g,kit 12 sabonete barra Johnsons 80g,Kit 12,1130,1
-GBRD_0114,GROC_0049,Dove,Original Kit 6x 90g,20.99,6x 90g,sabonete barra Dove Original 6 unidades,Kit 6,1140,1
-GBRD_0115,GROC_0050,Refil Pet,Kit 13 Refis Cata-Caca,26.00,13 refis,refil saco cata caca cachorro kit,Passeio,1150,1
-GBRD_0116,GROC_0050,Tira-Pelo,8 Refis Rolo 30 Folhas,33.90,8 refis,refil rolo tira pelo roupa animais 8 unidades,Pets,1160,1
-GBRD_0117,GROC_0051,Electrolux,Refil Acqua Pure PE12A/PE12B,63.57,1un,filtro refil purificador Electrolux PE12B original,Purificador,1170,1
-GBRD_0118,GROC_0051,Electrolux,Filtro Ar TasteGuard,30.90,1un,filtro ar geladeira Electrolux TasteGuard,Geladeira,1180,1
-GBRD_0119,GROC_0052,Philips OneBlade,Refil QP220 2un,166.40,2un,lamina refil Philips OneBlade QP220,2un,1190,1
-GBRD_0120,GROC_0052,Gillette Mach3,Carga 16 Unidades,92.41,16un,Gillette Mach3 carga 16 unidades,16un,1200,1
-GBRD_0121,GROC_0053,Leevre,Coleira Antipulgas 63cm,137.65,63cm,coleira Leevre antipulgas caes 63cm,6–9 meses,1210,1
-GBRD_0122,GROC_0053,Ourofino,Vermífugo Top Dog 30kg,158.61,30kg,vermifugo Top Dog 30kg Ourofino,30kg,1220,1
-GBRD_0123,GROC_0054,Omo Pro,Lavanderia Profissional 7L,64.90,7L,sabao liquido Omo Pro 7 litros,7L,1230,1
-GBRD_0124,GROC_0054,Brilhante,Limpeza Total 5L,36.40,5L,lava roupas liquido Brilhante 5 litros,5L,1240,1
-GBRD_0125,GROC_0055,Sem Fragrância,Detergente Pó 1kg,71.38,1kg,sabao detergente po maquina lavar loucas sem fragrancia 1kg,Sem fragrância,1250,1
-GBRD_0126,GROC_0055,Renko Secca,Secante 1L,39.60,1L,secante maquina lavar louca Renko Secca 1l,1L,1260,1
-GBRD_0127,GROC_0056,Topz,Hastes Flexíveis 300un,48.00,300un,hastes flexiveis algodao cotonetes Topz 300 unidades,Algodão,1270,1
-GBRD_0128,GROC_0056,Granel,Bicarbonato de Sódio Puro 1kg,11.97,1kg,bicarbonato de sodio puro 1kg,1kg,1280,1
-GBRD_0129,GROC_0057,Duracell,AAA Palito 8un,44.90,8un,pilha alcalina AAA Duracell 8 unidades,AAA,1290,1
-GBRD_0130,GROC_0057,Duracell,AA Pequena 4un,22.21,4un,pilha alcalina AA Duracell 4 unidades,AA,1300,1
-GBRD_0131,GROC_0058,Pet Clean,3 em 1 Banho e Tosa 5L,51.97,5L,shampoo caes Pet Clean 3 em 1 5 litros,5L,1310,1
-GBRD_0132,GROC_0059,Líquido,Álcool 70% Limpeza 6L,57.39,6L,alcool 70 liquido 5 litros limpeza,Desinfecção,1320,1
-GBRD_0133,GROC_0060,Ultra Fitas,Silver Tape Preta 50m,31.97,50m,fita adesiva silver tape preta Ultra Fitas 50 metros,Uso geral,1330,1
-GBRD_0134,GROC_0061,3M Scotch,Fixa Forte 24mm x 3m,24.99,24mm x 3m,fita dupla face 3M fixa forte 24mm,Super forte,1340,1
-GBRD_0135,GROC_0062,Preto,"2,5mm x 100mm 1000un",24.43,1000un,"abracadeira nylon preta 2,5x100mm",1000un,1350,1
-GBRD_0136,GROC_0063,Kit 10un,Flanela Microfibra Multiuso,18.78,10un,kit 10 flanela microfibra multiuso,Limpeza,1360,1
-GBRD_0137,GROC_0064,Cremer,Esparadrapo Impermeável Kit 2x,24.99,"2x 4,5m","esparadrapo impermeavel Cremer 2,5cm",Primeiros socorros,1370,1
-GBRD_0138,GROC_0064,Band-Aid,Curativo Transparente 40un,19.99,40un,Band-Aid curativo transparente 40 unidades,40un,1380,1
-GBRD_0139,GROC_0065,WD-40,Spray Multiuso 300ml,33.29,300ml,WD 40 spray 300ml,Manutenção,1390,1
-GBRD_0140,GROC_0066,Compatível Havaianas,Kit 5 Pares Preto,24.69,5 pares,kit 5 pares tiras alcas havaianas preto,Reposição,1400,1
-GBRD_0141,GROC_0067,Wenutri,Flocos Neutro 500g,76.50,500g,levedura nutricional Wenutri 500g,"Vegano, B12",1410,1
-GBRD_0142,GROC_0068,Hortifruti,Banana Prata 1kg,8.50,1kg,banana prata kg,Fruta fresca,1420,1
-GBRD_0143,GROC_0069,Hortifruti,Maçã Fuji 1kg,12.90,1kg,maca fuji kg,Fruta fresca,1430,1
-GBRD_0144,GROC_0069,Hortifruti,Abacate / Mamão 1kg,10.90,1kg,abacate mamao kg,Fruta fresca,1440,1
-GBRD_0145,GROC_0070,Hortifruti,Alface / Rúcula / Espinafre,5.50,1 maço,alface americana rucula,Folhas frescas,1450,1
-GBRD_0146,GROC_0071,Hortifruti,Tomate Italiano 1kg,9.90,1kg,tomate italiano kg,Fresco,1460,1
-GBRD_0147,GROC_0072,Hortifruti,Brócolis Ninja,7.90,1un,brocolis ninja unidade,Vegetal,1470,1
-GBRD_0148,GROC_0072,Hortifruti,Cenoura / Abobrinha 1kg,7.50,1kg,cenoura abobrinha kg,Vegetal,1480,1
-GBRD_0149,GROC_0073,Hortifruti,Cebola 1kg,7.90,1kg,cebola kg,Tempero fresco,1490,1
-GBRD_0150,GROC_0073,Hortifruti,Alho 200g,8.50,200g,alho nacional 200g,Tempero fresco,1500,1
-GBRD_0151,GROC_0074,Hortifruti,Limão Tahiti 1kg,6.50,1kg,limao tahiti kg,Fresco,1510,1
-GBRD_0152,GROC_0075,Wickbold / Pullman,Pão 100% Integral,11.90,400g,pao de forma 100% integral Wickbold,Integral,1520,1
-GBRD_0153,GROC_0075,Rap10,Tortilha Integral / Tradicional,11.99,10un,pao tortilha Rap 10 integral,Prático,1530,1
-GBRD_0154,GROC_0076,Agronippo / Sakura,Tofu Firme 500g,14.90,500g,tofu firme Agronippo 500g,Proteína vegetal,1540,1
-GBRD_0155,GROC_0077,DeMarchi,Frutas Vermelhas / Morango 400g,16.90,400g,frutas vermelhas congeladas DeMarchi 400g,Sem açúcar,1550,1
-GBRD_0156,GROC_0077,Frooty,Açaí Zero Açúcar,24.90,1L,acai zero acucar Frooty,Zero açúcar,1560,1
-GBRD_0157,GROC_0078,Daucy / Grano,Brócolis / Couve-flor / Seleta 300g,10.90,300g,legumes congelados Daucy 300g,Prático,1570,1
-GBRD_0158,GROC_0079,Natural One,"Laranja / Laranja e Maçã 1,5L–2L",19.90,"1,5L–2L",suco Natural One laranja integral,100% integral,1580,1
-GBRD_0159,GROC_0079,Aurora,"Uva Tinto Integral 1,5L",22.90,"1,5L","suco de uva integral Aurora 1,5l",Sem açúcar,1590,1
-GBRD_0160,GROC_0080,Hortifruti,Batata Doce 1kg,7.90,1kg,batata doce kg,Carboidrato complexo,1600,1
-GBRD_0161,GROC_0081,Hortifruti,Shimeji / Paris 200g,12.90,200g,cogumelo shimeji fresco 200g,Fresco,1610,1
-GBRD_0162,GROC_0082,Vida Veg,Iogurte Vegetal Natural,14.90,500g,iogurte vegetal Vida Veg,Vegano,1620,1
-GBRD_0163,GROC_0083,Camil,Tipo 1 / Integral 5kg,26.90,5kg,arroz Camil 5kg,5kg,1630,1
-GBRD_0164,GROC_0084,Camil,Feijão Carioca / Preto 1kg,9.50,1kg,feijao Camil 1kg,1kg,1640,1
-GBRD_0165,GROC_0084,Camil / Vapza,Grão-de-bico / Lentilha 500g,11.50,500g,grao de bico lentilha Camil 500g,Proteína vegetal,1650,1
-GBRD_0166,GROC_0085,Barilla,Integral 500g,10.90,500g,macarrao integral Barilla 500g,Integral,1660,1
-GBRD_0167,GROC_0086,Mutti / Hemmer,Passata 100% Tomate Vidro,14.90,680g,passata de tomate vidro Mutti,100% tomate,1670,1
-GBRD_0168,GROC_0087,Lopes,Goma Hidratada 1kg,11.83,1kg,goma de tapioca hidratada Lopes 1kg,Sem glúten,1680,1
-GBRD_0169,GROC_0088,Neve / Personal,Folha Dupla/Tripla 16 rolos,28.90,16 rolos,papel higienico folha dupla Neve 16 rolos,16 rolos,1690,1
-GBRD_0170,GROC_0016,Zanapets,80x60cm 30un Branco,47.40,30un,tapete higienico Zanapets 80x60 30 unidades Zanaplast,80x60cm,1700,1
-GBRD_0171,GROC_0026,Greenvitta,Azeitona Gordal Com Caroço 1.1kg,38.00,1.1kg,azeitona gordal grauda com caroco Greenvitta 1.1kg,Conserva,1710,1
-GBRD_0172,GROC_0037,Darrow Actine,Oil Control 400g,64.46,400g,Darrow Actine Oil Control gel limpeza facial 400g,Antioleosidade,1720,1
-GBRD_0173,GROC_0045,Sakura,Missô Aka 500g,25.90,500g,misso aka pasta de soja Sakura 500g,Fermentado,1730,1
-GBRD_0174,GROC_0049,Cliss,Sortidos Kit 12x 85g,23.90,12x 85g,kit 12 sabonetes sortidos Cliss 85g,Kit 12,1740,1
-GBRD_0175,GROC_0035,Elite,Softys Plus Bobina 200m Folha Simples Cx 6,150.00,6 rolos,papel toalha bobina Elite Softys Plus 6 rolos 200m,"100% celulose, folha simples, extra branco",1750,1
+id,item_id,brand,variant,price,unit_size,search_query,health_note,health_score,health_domain,health_reason,sort_order,active
+GBRD_0001,GROC_0001,Maniforce,Crocante 1kg,47.90,1.01kg,pasta de amendoim Maniforce crocante 1kg,100% amendoim,94,food,"Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 20 — 100% roasted peanuts; zero sugar, salt, or additives",10,1
+GBRD_0002,GROC_0001,Manicrem,Integral Crocante 1kg,21.11,1kg,pasta de amendoim integral Manicrem crocante 1kg,100% amendoim,94,food,"Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 20 — 100% roasted peanuts; zero sugar, salt, or additives",20,1
+GBRD_0003,GROC_0001,Power 1 One,Brigadeiro 500g,26.50,500g,pasta de amendoim brigadeiro Power 1 One 500g,Zero açúcar,56,food,"Proc 9 · Sugar 13 · Fats/Add 17 · Nutrients 17 — Contains maltodextrin, synthetic sweeteners, and chocolate flavoring",30,1
+GBRD_0004,GROC_0001,La Ganexa,Zero Açúcar 450g,32.53,450g,pasta de amendoim La Ganexa zero acucar 450g,"Zero açúcar, whey",51,food,"Proc 7 · Sugar 12 · Fats/Add 15 · Nutrients 17 — Contains whey/milk powder, maltitol, sucralose, and zero-sugar chocolate",40,1
+GBRD_0005,GROC_0001,DaColônia,Avelã e Cacau 450g,34.90,450g,pasta de amendoim avela cacau Dacolonia 450g,Zero açúcar,71,food,"Proc 15 · Sugar 19 · Fats/Add 19 · Nutrients 18 — Peanuts, hazelnuts, cocoa with xylitol/stevia + synthetic flavoring",50,1
+GBRD_0006,GROC_0002,Grings,Base Castanha Kit 2x 180g,40.95,2x 180g,kit 2 manteiga vegana Grings 180g,"Base castanha, sem glúten",50,food,"Proc 9 · Sugar 23 · Fats/Add 8 · Nutrients 10 — Palm fat + cashew + coconut oil + emulsifiers, sorbate & benzoate",60,1
+GBRD_0007,GROC_0002,Natuterra,Com Aveia 200g,15.29,200g,manteiga vegetal vegana aveia Natuterra 200g,Base aveia,52,food,Proc 10 · Sugar 23 · Fats/Add 11 · Nutrients 8 — Palm fat + veg oil + oat concentrate + aroma; lacks sorbate/benzoate,70,1
+GBRD_0008,GROC_0003,Muda,Tradicional 100g,11.90,100g,biscoito aveia Muda oatcake tradicional 100g,Só de aveia,68,food,"Proc 15 · Sugar 23 · Fats/Add 15 · Nutrients 15 — Oat flour & flakes, palm fat, sunflower oil, xanthan, K-sorbate",80,1
+GBRD_0009,GROC_0003,Muda,Super Sementes Kit 4x 100g,36.48,4x 100g,biscoito aveia Muda super sementes 100g,Rico em sementes,74,food,"Proc 15 · Sugar 23 · Fats/Add 15 · Nutrients 21 — Adds sesame, pumpkin & sunflower seeds for extra fiber/omega-6",90,1
+GBRD_0010,GROC_0003,Muda,Queijo Vegano 100g,12.50,100g,biscoito aveia Muda queijo vegano 100g,Vegano,71,food,Proc 15 · Sugar 23 · Fats/Add 15 · Nutrients 18 — Oats + nutritional yeast (B-vitamins/savory profile); palm fat,100,1
+GBRD_0011,GROC_0004,Gallo,Extra Virgem 500ml,27.90,500ml,azeite de oliva extra virgem Gallo 500ml,Extra virgem,91,food,Proc 22 · Sugar 25 · Fats/Add 22 · Nutrients 22 — Portuguese extra virgin ≤0.5% acidity in protective dark glass,110,1
+GBRD_0012,GROC_0004,Cocinero,Extra Virgem 500ml,24.49,500ml,azeite de oliva extra virgem Cocinero 500ml,Extra virgem,88,food,Proc 21 · Sugar 25 · Fats/Add 21 · Nutrients 21 — Argentine extra virgin ≤0.5% acidity; check glass vs PET batch,120,1
+GBRD_0013,GROC_0004,O-Live,Extra Virgem 450ml,25.45,450ml,azeite O-live extra virgem 450ml,Acidez máx 0.4%,95,food,"Proc 23 · Sugar 25 · Fats/Add 24 · Nutrients 23 — Chilean cold-pressed ≤0.4% acidity (<2h harvest extraction), dark glass",130,1
+GBRD_0014,GROC_0004,Terras de Camões,Extra Virgem Vidro 500ml,37.66,500ml,azeite extra virgem Terras de Camoes 500ml,Português,72,food,"Proc 17 · Sugar 25 · Fats/Add 15 · Nutrients 15 — Labeled 0.4% glass, but flagged in Brazilian MAPA lot-classification audits",140,1
+GBRD_0015,GROC_0005,Pilão Gourmet,Espresso em Grãos 1kg,75.29,1kg,cafe em graos espresso Pilao gourmet 1kg,Em grãos,90,food,"Proc 25 · Sugar 25 · Fats/Add 22 · Nutrients 18 — 100% Arabica whole beans, light-medium roast (higher polyphenols, less acrylamide)",150,1
+GBRD_0016,GROC_0005,Melitta,Intenso / Tradicional 500g,35.90,500g,cafe torrado moido Melitta 500g,A vácuo,77,food,"Proc 21 · Sugar 25 · Fats/Add 18 · Nutrients 13 — Dark-roasted commercial Arabica/Robusta blend (higher acrylamide, lower antioxidants)",160,1
+GBRD_0017,GROC_0005,Melitta,Sabor da Fazenda 500g,30.98,500g,cafe Melitta Sabor da Fazenda 500g,Moído,82,food,Proc 23 · Sugar 25 · Fats/Add 20 · Nutrients 14 — Medium-dark balanced Arabica/Robusta blend; ABIC pure,170,1
+GBRD_0018,GROC_0006,Paitá Alimentos,Flocos Finos 1kg,11.19,1kg,aveia em flocos finos Paita Alimentos 1kg,Integral,94,food,Proc 25 · Sugar 24 · Fats/Add 24 · Nutrients 21 — 100% whole rolled fine oats; beta-glucan soluble fiber,180,1
+GBRD_0019,GROC_0006,Niyati,Flocos Finos Sem Glúten 1kg,17.97,1kg,aveia flocos finos sem gluten Niyati 1kg,Sem glúten,95,food,"Proc 25 · Sugar 24 · Fats/Add 24 · Nutrients 22 — 100% whole rolled oats, certified gluten-free (low cross-contamination)",190,1
+GBRD_0020,GROC_0006,Drasen,Flocos Grossos 1kg,10.75,1kg,aveia em flocos grossos Drasen 1kg,Integral,96,food,Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 22 — Whole thick-cut rolled oats; slowest glycemic absorption,200,1
+GBRD_0021,GROC_0006,Granel,Farinha de Aveia 1kg,11.73,1kg,farinha de aveia sem gluten 1kg,Sem glúten,90,food,"Proc 22 · Sugar 22 · Fats/Add 24 · Nutrients 22 — Whole oat flour, gluten-free; finer particle size slightly raises GI",210,1
+GBRD_0022,GROC_0007,Mundo Nutri,W1 Torrada Sem Sal 500g,45.89,500g,castanha de caju W1 torrada sem sal Mundo Nutri 500g,Sem sal,92,food,Proc 24 · Sugar 24 · Fats/Add 23 · Nutrients 21 — Whole W1 dry-roasted unsalted cashews; clean healthy fats,220,1
+GBRD_0023,GROC_0007,P&P,Torrada Sem Sal 1kg,69.90,1kg,castanha de caju P&P 1kg torrada sem sal,Sem sal,91,food,Proc 24 · Sugar 24 · Fats/Add 22 · Nutrients 21 — Unsalted roasted cashews in bulk pack,230,1
+GBRD_0024,GROC_0007,Granel,Xerém Granulada 500g,28.75,500g,xerem castanha de caju 500g,Granulada,88,food,Proc 22 · Sugar 24 · Fats/Add 21 · Nutrients 21 — Crushed cashew pieces (faster lipid oxidation vs whole kernels),240,1
+GBRD_0025,GROC_0008,Mundo Nutri,Quartz Extra Light 500g,32.99,500g,nozes quartz extra light sem casca Mundo Nutri 500g,Sem casca,97,food,Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 23 — Raw shelled walnuts; rich in plant ALA omega-3 & polyphenols,250,1
+GBRD_0026,GROC_0009,Safra Nova,Sem Casca 500g,40.99,500g,castanha do para Safra Nova 500g sem casca,Natural,96,food,Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 22 — Natural shelled Brazil nuts; potent selenium (limit 1–2/day),260,1
+GBRD_0027,GROC_0010,Wenutri,Crua Sem Casca 500g,42.90,500g,amendoa crua sem casca Wenutri 500g,Crua,96,food,"Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 22 — Raw whole almonds; vitamin E, fiber, monounsaturated fat",270,1
+GBRD_0028,GROC_0010,Wenutri,Laminada Crua 250g,27.90,250g,amendoa laminada crua Wenutri 250g,Sem sal,92,food,Proc 24 · Sugar 25 · Fats/Add 22 · Nutrients 21 — Raw sliced unsalted almonds; slightly higher surface oxidation,280,1
+GBRD_0029,GROC_0011,Kodilar,Rice Cracker Queijo / Cebola 84g,10.99,84g,rice cracker Kodilar sem gluten 84g,"Assado, sem glúten",49,food,"Proc 8 · Sugar 14 · Fats/Add 15 · Nutrients 12 — Rice + cornstarch, sunflower oil, maltodextrin, sugar, soy/cheese seasoning",290,1
+GBRD_0030,GROC_0011,Natural Life,Mini Arroz Integral 80g,8.99,80g,biscoito arroz integral Natural Life 80g,Vegano,82,food,Proc 22 · Sugar 18 · Fats/Add 24 · Nutrients 18 — Minimalist puffed whole brown rice + salt only; moderate-high GI,300,1
+GBRD_0031,GROC_0011,Marilan,Magic Toast Integral 110g,8.90,110g,torrada integral Magic Toast Marilan 110g,Integral,57,food,"Proc 11 · Sugar 14 · Fats/Add 18 · Nutrients 14 — 45% whole wheat + enriched white flour, cornstarch, sugar & invert sugar",310,1
+GBRD_0032,GROC_0012,Agtal &Joy,Mixed Nuts Cacau Zero 12x25g,41.90,12x 25g,barra nuts Agtal Joy zero acucar 12 unidades,Zero açúcar,68,food,"Proc 13 · Sugar 18 · Fats/Add 17 · Nutrients 20 — Nuts, cocoa nibs & raisins, but uses cottonseed oil + maltitol/erythritol",320,1
+GBRD_0033,GROC_0012,Agtal &Joy,Banana e Nozes Zero 12x25g,54.06,12x 25g,barra nuts banana nozes Agtal zero acucar 12un,Zero açúcar,63,food,"Proc 11 · Sugar 16 · Fats/Add 17 · Nutrients 19 — Nuts & dried fruit, but adds maltodextrin, polydextrose, cottonseed oil & maltitol",330,1
+GBRD_0034,GROC_0013,Nude,Leite de Aveia 1L,18.60,1L,leite de aveia Nude 1l,Vegano,88,food,"Proc 22 · Sugar 23 · Fats/Add 24 · Nutrients 19 — Clean 4-ingredient oat milk (water, oats, CaCO3, sea salt); no gums/oils",340,1
+GBRD_0035,GROC_0013,A Tal da Castanha,Castanha e Aveia Barista 1L,16.71,1L,bebida vegetal A Tal da Castanha barista 1l,Vegano,82,food,Proc 19 · Sugar 23 · Fats/Add 21 · Nutrients 19 — Oat + cashew milk with buffer salts & natural aroma; zero gums/oils,350,1
+GBRD_0036,GROC_0013,Natuterra,Amêndoas Zero Açúcar 1L,15.99,1L,bebida vegetal amendoas Natuterra 1l zero,Zero açúcar,78,food,Proc 17 · Sugar 24 · Fats/Add 19 · Nutrients 18 — Almond paste + vitamins D/E/B12 + gellan & guar gums; zero sugar,360,1
+GBRD_0037,GROC_0013,Nice Milk,Concentrado Castanha de Caju,65.40,450g,leite vegetal concentrado Nice Milk castanha,Concentrado,95,food,"Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 21 — 100% pure cashew paste concentrate; zero gums, oils, or preservatives",370,1
+GBRD_0038,GROC_0014,NotCo,NotCreme 200g,13.58,200g,creme de leite vegetal Notco Notcreme 200g,Vegano,58,food,Proc 10 · Sugar 18 · Fats/Add 15 · Nutrients 15 — Veg oil + added sugar + K-phosphate + carrageenan & xanthan gums,380,1
+GBRD_0039,GROC_0014,Nude,Creme de Aveia 200g,13.12,200g,creme de aveia Nude sem gluten 200g,Sem glúten,71,food,Proc 15 · Sugar 23 · Fats/Add 18 · Nutrients 15 — Oat base + canola oil + chicory fiber + xanthan/sunflower lecithin; zero sugar,390,1
+GBRD_0040,GROC_0015,Special Dog,Premium Junior Filhote 15kg,166.90,15kg,racao Special Dog Junior 15kg,15kg,46,household_pet,"Tox 9 · Material 10 · Impact 15 · Env/Sec 12 — Contains synthetic BHA/BHT antioxidants, GMO corn/soy & meat-and-bone meal",400,1
+GBRD_0041,GROC_0016,Lung Pet,Grande 80x60cm 30un,43.87,30un,tapete higienico cachorro Lung Pet 80x60 30 unidades,Anti-odor,73,household_pet,"Tox 19 · Material 18 · Impact 20 · Env/Sec 16 — Disposable super-absorbent pad; odor-control gel, single-use plastic",410,1
+GBRD_0042,GROC_0016,Blue Premium,82x60cm 30un,69.00,30un,tapete higienico Blue Premium 82x60 30un,Grande,73,household_pet,Tox 19 · Material 18 · Impact 20 · Env/Sec 16 — Disposable super-absorbent pad (82x60cm); single-use plastic,420,1
+GBRD_0043,GROC_0017,Reforçado Preto,60L 50un,34.95,50un,saco de lixo 60 litros reforcado preto 50 unidades,Reforçado,70,household_pet,Tox 20 · Material 17 · Impact 19 · Env/Sec 14 — Heavy-duty PE liner for sanitary waste containment,430,1
+GBRD_0044,GROC_0017,Super Reforçado,50L 100un,107.93,100un,saco de lixo 50 litros super reforcado 100 unidades,100un,70,household_pet,Tox 20 · Material 17 · Impact 19 · Env/Sec 14 — Extra-thick PE liner for sanitary waste containment,440,1
+GBRD_0045,GROC_0018,Vitafor,Mega DHA 120 cápsulas,190.29,120 cáps,Mega DHA Omega 3 Vitafor 120 capsulas,Ultra concentrado,94,supplement,Form 24 · Purity 24 · Carrier 22 · Evidence 24 — TG-form concentrated DHA/EPA + IFOS purity & heavy-metal certification,450,1
+GBRD_0046,GROC_0019,Biogens,D3 2000UI + K2 MK7 Kit 2x 120 cáps,137.64,2x 120 cáps,vitamina D3 2000ui K2 MK7 Biogens azeite,Em azeite de oliva,93,supplement,Form 24 · Purity 22 · Carrier 24 · Evidence 23 — D3 + synergistic K2 MK-7 suspended in extra-virgin olive oil,460,1
+GBRD_0047,GROC_0019,Now Foods,D3 2000UI 120 softgels,58.81,120 cáps,vitamina D3 2000ui Now Foods 120,Importada,88,supplement,Form 20 · Purity 23 · Carrier 24 · Evidence 21 — GMP-certified D3 in extra-virgin olive oil; lacks K2 pairing,470,1
+GBRD_0048,GROC_0020,Bellnutry,Pura 500g,34.90,500g,beterraba em po pura 500g Bellnutry,100% pura,91,supplement,"Form 22 · Purity 24 · Carrier 24 · Evidence 21 — 100% pure beetroot powder; dietary nitrates, zero fillers",480,1
+GBRD_0049,GROC_0021,DaColônia,Castanha de Caju com Cacau 200g,22.95,200g,pasta castanha de caju cacau Dacolonia 200g,Vegano,86,food,"Proc 22 · Sugar 22 · Fats/Add 23 · Nutrients 19 — Only 3 ingredients: roasted cashews, cocoa, and xylitol",490,1
+GBRD_0050,GROC_0022,Importada,Tâmara Sem Caroço 500g,21.90,500g,tamara sem caroco 500g,Natural,87,food,Proc 25 · Sugar 17 · Fats/Add 25 · Nutrients 20 — Whole pitted dates; intrinsic fruit fiber moderates glycemic response,500,1
+GBRD_0051,GROC_0022,Biobene,Calda de Tâmaras Medjoul 250g,24.72,250g,calda de tamaras Biobene 250g,Adoçante natural,78,food,Proc 21 · Sugar 16 · Fats/Add 24 · Nutrients 17 — 100% Medjool date syrup; whole-fruit origin but free-sugar liquid,510,1
+GBRD_0052,GROC_0023,Melbras,Florada Silvestre 1kg,45.03,1kg,mel de abelha puro 1kg Melbras,100% puro,76,food,"Proc 23 · Sugar 12 · Fats/Add 24 · Nutrients 17 — 100% pure wildflower honey (NOVA 2); free sugars, trace enzymes/antioxidants",520,1
+GBRD_0053,GROC_0024,Alcafoods,Sem Açúcar 1kg,33.94,1kg,corn flakes sem acucar Alcafoods 1kg,Zero açúcar,62,food,"Proc 14 · Sugar 15 · Fats/Add 16 · Nutrients 17 — Extruded sugar-free corn flakes with B/Fe/Zn fortification, but uses TBHQ",530,1
+GBRD_0054,GROC_0024,Granel,Corn Flakes Natural 1kg,29.50,1kg,sucrilhos sem acucar corn flakes 1kg,Zero açúcar,68,food,Proc 16 · Sugar 15 · Fats/Add 22 · Nutrients 15 — Plain extruded sugar-free corn flakes without synthetic TBHQ antioxidant,540,1
+GBRD_0055,GROC_0025,Quero,Milho Verde Lata 170g,3.99,170g,milho verde conserva Quero lata 170g,Conserva,76,food,Proc 19 · Sugar 22 · Fats/Add 16 · Nutrients 19 — Whole-kernel corn in brine; watch sodium and can-lining BPA exposure,550,1
+GBRD_0056,GROC_0025,Predilecta,Ervilha em Conserva 170g,3.84,170g,ervilha em conserva Predilecta lata 170g,Conserva,79,food,"Proc 20 · Sugar 22 · Fats/Add 17 · Nutrients 20 — Green peas in brine; good fiber/plant protein, moderate sodium",560,1
+GBRD_0057,GROC_0026,Vale Fértil,Champignon Inteiro Sachê 100g,8.00,100g,champignon inteiro Vale Fertil 100g,Conserva,78,food,"Proc 20 · Sugar 23 · Fats/Add 16 · Nutrients 19 — Pouch-packed whole champignons; low calorie, salted brine",570,1
+GBRD_0058,GROC_0026,Vale Fértil,Azeitona Verde Sem Caroço 240g,6.39,240g,azeitona verde sem caroco Vale Fertil,Conserva,73,food,"Proc 20 · Sugar 24 · Fats/Add 13 · Nutrients 16 — Green olives in brine; healthy MUFA fats, high sodium",580,1
+GBRD_0059,GROC_0026,Hemmer,Pepino Suave Vidro 300g,21.54,300g,pepino em conserva suave Hemmer 300g,Conserva,67,food,Proc 17 · Sugar 17 · Fats/Add 16 · Nutrients 17 — Glass-jar pickles; sweet-style brine adds sugar & sodium,590,1
+GBRD_0060,GROC_0026,Vale Fértil,Tomate Seco Sachê 145g,9.08,145g,tomate seco conserva Vale Fertil,Conserva,65,food,Proc 15 · Sugar 18 · Fats/Add 15 · Nutrients 17 — Dried tomatoes in refined vegetable oil & salt; concentrated lycopene,600,1
+GBRD_0061,GROC_0027,Natural do Norte,Alcalino 100% Puro 500g,33.90,500g,cacau em po 100% puro alcalino Natural do Norte 500g,Sem açúcar,92,food,Proc 23 · Sugar 25 · Fats/Add 23 · Nutrients 21 — 100% sugar-free Dutch-process cocoa; high fiber & minerals (alkalized reduces some flavanols),610,1
+GBRD_0062,GROC_0028,Drasen,Ervilha Torrada Wasabi 500g,22.09,500g,ervilha torrada com wasabi Drasen 500g,Crocante,46,food,"Proc 9 · Sugar 15 · Fats/Add 10 · Nutrients 12 — Contains modified starch, palm fat, sugar, and artificial dyes (tartrazine + brilliant blue)",620,1
+GBRD_0063,GROC_0028,Granel,Lascas de Coco Sem Açúcar 230g,22.20,230g,lascas de coco natural sem acucar,Zero açúcar,84,food,"Proc 23 · Sugar 23 · Fats/Add 20 · Nutrients 18 — Unsweetened toasted coconut chips; clean whole coconut, high saturated fat",630,1
+GBRD_0064,GROC_0028,Granel,Milho Torrado Mostarda e Mel 500g,24.90,500g,milho torrado mostarda e mel 500g,Snack,58,food,"Proc 12 · Sugar 15 · Fats/Add 16 · Nutrients 15 — Roasted corn with vegetable oil, sugar/honey seasoning & salt",640,1
+GBRD_0065,GROC_0029,Dove Men+Care,Sem Perfume 50ml Pack,150.75,50ml pack,desodorante roll on Dove Men Care sem perfume 50ml,Sem perfume,73,personal_care,Safety 18 · Gentle 22 · Efficacy 19 · Exposure 14 — Fragrance-free & alcohol-free; aluminum antiperspirant + BHT trace,650,1
+GBRD_0066,GROC_0029,Dove Men+Care,Cuidado Total 50ml Pack,127.53,50ml pack,desodorante roll on Dove Men Care cuidado total 50ml,Pack,65,personal_care,Safety 16 · Gentle 16 · Efficacy 19 · Exposure 14 — Contains parfum/fragrance + aluminum antiperspirant + BHT,660,1
+GBRD_0067,GROC_0030,Colgate,Luminous White Carvão Ativado Pack 3–4x,98.96,Pack 3-4x,creme dental Colgate Luminous White carvao ativado kit,Pack,60,personal_care,"Safety 14 · Gentle 12 · Efficacy 19 · Exposure 15 — Fluoride caries protection, but activated charcoal raises RDA abrasion (70–100+) + SLS",670,1
+GBRD_0068,GROC_0031,Colgate Plax,Soft Mint 2L,38.00,2L,enxaguante bucal Colgate Plax Soft Mint 2l,2L,76,personal_care,"Safety 18 · Gentle 18 · Efficacy 21 · Exposure 19 — Alcohol-free CPC + fluoride; contains saccharin, sucralose & synthetic dyes",680,1
+GBRD_0069,GROC_0031,Colgate Plax,Odor Control 2L,35.15,2L,enxaguante bucal Colgate Plax Odor Control 2l,2L,75,personal_care,Safety 18 · Gentle 17 · Efficacy 21 · Exposure 19 — Alcohol-free CPC + fluoride odor control; synthetic dyes & sweeteners,690,1
+GBRD_0070,GROC_0032,Dove,Original Galão 5L,87.20,5L,sabonete liquido Dove Original 5 litros,Galão 5L,83,personal_care,"Safety 21 · Gentle 21 · Efficacy 21 · Exposure 20 — Mild syndet cleansing base with glycerin/moisturizers, gentle on skin barrier",700,1
+GBRD_0071,GROC_0032,Premisse,Glicerinado Neutro / Morango 5L,55.80,5L,sabonete liquido Premisse 5 litros,Galão 5L,58,personal_care,"Safety 13 · Gentle 14 · Efficacy 16 · Exposure 15 — Uses SLES, Cocamide DEA, added fragrance/colorants & MCI/MI preservatives",710,1
+GBRD_0072,GROC_0033,Bioz Green,Base Vegetal 5L,137.72,5L,detergente 5l Bioz Green plantas,Biodegradável,90,household_pet,"Tox 23 · Material 23 · Impact 21 · Env/Sec 23 — 100% plant-derived RSPO surfactants + aloe vera, biodegradable, dye-free",720,1
+GBRD_0073,GROC_0033,Ypê,Neutro / Clear 5L,32.99,5L,detergente Ype neutro 5 litros,5L,64,household_pet,Tox 16 · Material 14 · Impact 19 · Env/Sec 15 — Petrochemical LAS surfactant + preservatives; strong degreaser,730,1
+GBRD_0074,GROC_0034,Harcclin,Galão 5L,13.99,5L,agua sanitaria 5 litros Harcclin,5L,35,household_pet,"Tox 7 · Material 10 · Impact 12 · Env/Sec 6 — Sodium hypochlorite (bleach): corrosive, respiratory/chlorine fume hazard",740,1
+GBRD_0075,GROC_0034,Barbarex,Galão 5L,22.06,5L,agua sanitaria Barbarex 5l,5L,35,household_pet,"Tox 7 · Material 10 · Impact 12 · Env/Sec 6 — Sodium hypochlorite (bleach): corrosive, respiratory/chlorine fume hazard",750,1
+GBRD_0076,GROC_0034,Super Candida,Galão 5L,11.40,5L,agua sanitaria Super Candida 5l,5L,35,household_pet,"Tox 7 · Material 10 · Impact 12 · Env/Sec 6 — Sodium hypochlorite (bleach): corrosive, respiratory/chlorine fume hazard",760,1
+GBRD_0077,GROC_0035,Bio Paper,Bobina 20x200m Cx 6,139.99,6 rolos,papel toalha bobina Bio Paper 20x200 6 rolos,Dispenser,84,household_pet,Tox 23 · Material 21 · Impact 20 · Env/Sec 20 — Pure cellulose dispenser roll; hygienic single-use drying,770,1
+GBRD_0078,GROC_0035,Snob,Guardanapo Folha Dupla 500fls,80.16,500 fls,guardanapo papel folha dupla Snob 500 folhas,Folha dupla,83,household_pet,Tox 23 · Material 21 · Impact 20 · Env/Sec 19 — Double-ply pure cellulose napkins; fragrance-free,780,1
+GBRD_0079,GROC_0035,Nobby,Guardanapo Folha Dupla 500fls,34.00,500 fls,guardanapo papel folha dupla Nobby 500,Folha dupla,80,household_pet,Tox 22 · Material 20 · Impact 19 · Env/Sec 19 — Standard double-ply cellulose napkins,790,1
+GBRD_0080,GROC_0036,Kleenex,Folha Tripla 12 pacotes,19.99,12 pac,lenco de papel Kleenex folha tripla 12 pacotes,Folha tripla,85,household_pet,Tox 23 · Material 22 · Impact 20 · Env/Sec 20 — Soft 3-ply virgin cellulose facial tissues,800,1
+GBRD_0081,GROC_0036,Caixa 400 folhas,Kit 10 Caixas,47.79,10 caixas,kit 10 caixa lenco papel 400 folhas,Econômico,80,household_pet,Tox 22 · Material 20 · Impact 19 · Env/Sec 19 — Standard multi-box facial tissues,810,1
+GBRD_0082,GROC_0037,Darrow Actine,Dermatológico 400g,199.20,400g,Darrow Actine gel limpeza facial 400g,Antioleosidade,82,personal_care,"Safety 20 · Gentle 19 · Efficacy 23 · Exposure 20 — Salicylic-acid acne gel cleanser; effective pore care, may dry sensitive skin",820,1
+GBRD_0083,GROC_0038,Principia,NC-10 Niacinamida 10% + Zinco 30ml,103.80,30ml,Principia serum niacinamida NC-10 30ml,Skincare,92,personal_care,Safety 24 · Gentle 24 · Efficacy 22 · Exposure 22 — Fragrance-free 10% niacinamide + zinc PCA; barrier & sebum support,830,1
+GBRD_0084,GROC_0039,CeraVe,Loção Sem Perfume 473ml,98.39,473ml,Cerave locao hidratante corporal sem perfume 473ml,Sem fragrância,93,personal_care,Safety 24 · Gentle 24 · Efficacy 23 · Exposure 22 — Fragrance-free 3 essential ceramides + hyaluronic acid (MVE barrier repair),840,1
+GBRD_0085,GROC_0039,Bepantol Derma,Multirrestaurador Kit 2x 40g,62.67,2x 40g,Bepantol Derma creme hidratante 40g,Reparador,84,personal_care,Safety 20 · Gentle 22 · Efficacy 22 · Exposure 20 — Intensive dexpanthenol barrier balm; mineral oil/petrolatum occlusive base,850,1
+GBRD_0086,GROC_0040,Nutriex,FPS 60 Bombona 1L,139.90,1L,protetor solar Nutriex FPS 60 1 litro,Corpo,62,personal_care,"Safety 14 · Gentle 15 · Efficacy 18 · Exposure 15 — Older UV filters (homosalate, octocrylene, avobenzone; check oxybenzone)",860,1
+GBRD_0087,GROC_0040,Principia,PS-01 FPS 60 Facial,78.00,40ml,protetor solar Principia PS-01 FPS 60,Facial,91,personal_care,"Safety 23 · Gentle 23 · Efficacy 23 · Exposure 22 — Modern photostable Tinosorb/Uvinul UV filters + 5% niacinamide, fragrance-free",870,1
+GBRD_0088,GROC_0040,Isdin,Fusion Water FPS 50 50ml,80.10,50ml,protetor solar Isdin Fusion Water FPS 50,Facial,88,personal_care,"Safety 22 · Gentle 21 · Efficacy 23 · Exposure 22 — Modern broad-spectrum UV filters + hyaluronic acid + vitamin E, light fragrance",880,1
+GBRD_0089,GROC_0041,Apse,Crespo Power Condicionador 1L,70.39,1L,Apse Crespo Power condicionador 1 litro,Acidificante,85,personal_care,"Safety 22 · Gentle 21 · Efficacy 21 · Exposure 21 — Vegan No/Low-Poo formula with murumuru, cocoa butter, grape seed & buriti oils",890,1
+GBRD_0090,GROC_0041,Apse,Crespo Power Creme de Pentear 1L,78.00,1L,creme de pentear Apse Crespo Power 1 litro,Cachos,83,personal_care,"Safety 22 · Gentle 20 · Efficacy 21 · Exposure 20 — Vegan No/Low-Poo leave-in; rich plant butters, light fragrance",900,1
+GBRD_0091,GROC_0041,Lola Cosmetics,Máscara Morte Súbita 450g,34.99,450g,mascara Morte Subita Lola Cosmetics 450g,Vegana,80,personal_care,Safety 21 · Gentle 19 · Efficacy 21 · Exposure 19 — Vegan hydrating mask with coconut & aloe; free of heavy sulfates/parabens,910,1
+GBRD_0092,GROC_0042,Darrow,Doctar Sensi 120ml Kit,172.29,120ml kit,Darrow Doctar Sensi shampoo anticaspa 120ml,Dermatológico,88,personal_care,Safety 22 · Gentle 22 · Efficacy 23 · Exposure 21 — Salicylic acid + ichthyol + alpha-bisabolol & aloe; gentle anti-dandruff,920,1
+GBRD_0093,GROC_0043,Hillo,Extrafino 125m Kit 2x,39.60,2x 125m,fio dental Hillo 125m kit,Extrafino,84,personal_care,Safety 22 · Gentle 21 · Efficacy 22 · Exposure 19 — Extra-fine waxed PTFE/nylon floss; gentle interdental plaque removal,930,1
+GBRD_0094,GROC_0043,Reach (J&J),Essencial Menta 100m,21.68,100m,fio dental Reach essencial 100m,100m,81,personal_care,Safety 21 · Gentle 19 · Efficacy 22 · Exposure 19 — Mint-flavored waxed floss; effective interdental cleaning,940,1
+GBRD_0095,GROC_0043,Curaprox,Ultramacia Kit 3un,78.99,3un,escova dental ultramacia Curaprox 3 unidades,Ultramacia,96,personal_care,Safety 25 · Gentle 25 · Efficacy 24 · Exposure 22 — 5460 ultra-soft Curen bristles; prevents gum recession & enamel abrasion,950,1
+GBRD_0096,GROC_0044,Granel,Gergelim Branco Despeliculado 1kg,27.90,1kg,gergelim branco sem casca 1kg,Natural,92,food,"Proc 24 · Sugar 25 · Fats/Add 23 · Nutrients 20 — Hulled white sesame seeds; rich in calcium, healthy fats & lignans",960,1
+GBRD_0097,GROC_0044,Vitalin,Chia Orgânica 120g–500g,13.05,120g,chia organica em graos Vitalin,Orgânica,98,food,"Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 24 — Organic whole chia seeds; top plant omega-3 ALA, soluble fiber & minerals",970,1
+GBRD_0098,GROC_0044,Granel,Semente de Abóbora Crua 500g,24.72,500g,semente de abobora sem casca crua 500g,Sem sal,96,food,"Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 22 — Raw unsalted hulled pumpkin seeds; high magnesium, zinc & plant protein",980,1
+GBRD_0099,GROC_0044,Cerealista Galvão,Psyllium 500g,37.49,500g,farinha psyllium sem gluten Cerealista Galvao 500g,Fibras,94,food,Proc 24 · Sugar 25 · Fats/Add 24 · Nutrients 21 — 100% pure gluten-free psyllium husk; premier prebiotic soluble fiber,990,1
+GBRD_0100,GROC_0045,MN Food,Shoyu Orgânico Natural 500ml,33.28,500ml,molho shoyu organico natural MN Food 500ml,Orgânico,80,food,Proc 22 · Sugar 24 · Fats/Add 14 · Nutrients 20 — Naturally fermented organic shoyu without MSG/caramel color; high sodium,1000,1
+GBRD_0101,GROC_0045,Hinomoto,Missô Shiro 250g–500g,15.42,250g,misso shiro Hinomoto massa de soja,Fermentado,79,food,Proc 21 · Sugar 23 · Fats/Add 13 · Nutrients 22 — Fermented white miso (probiotic/umami enzymes); high sodium,1010,1
+GBRD_0102,GROC_0045,Fazenda São Roque,Vinagre de Maçã Orgânico 500ml,22.51,500ml,vinagre de maca organico Fazenda Sao Roque 500ml,Orgânico,92,food,"Proc 25 · Sugar 24 · Fats/Add 24 · Nutrients 19 — Raw organic apple cider vinegar; acetic acid glycemic support, zero additives",1020,1
+GBRD_0103,GROC_0045,Tabasco,Molho de Pimenta Original 60ml,19.58,60ml,molho pimenta Tabasco original 60ml,Sem glúten,81,food,"Proc 23 · Sugar 25 · Fats/Add 16 · Nutrients 17 — 3 simple ingredients (aged red peppers, vinegar, salt); capsaicin",1030,1
+GBRD_0104,GROC_0046,Niyati,Camomila em Flor 500g,23.75,500g,cha de camomila em flor Niyati 500g,Natural,96,food,"Proc 25 · Sugar 25 · Fats/Add 25 · Nutrients 21 — Pure dried chamomile flowers; zero additives, calming apigenin polyphenols",1040,1
+GBRD_0105,GROC_0046,Empório Metas,Erva-doce / Hortelã 250g,13.41,250g,erva doce graos Emporio Metas 250g cha,Natural,96,food,"Proc 25 · Sugar 25 · Fats/Add 25 · Nutrients 21 — Whole dried fennel seeds; digestive polyphenols, zero additives",1050,1
+GBRD_0106,GROC_0046,Atacama,Orégano Peruano 200g,11.30,200g,oregano seco peruano Atacama 200g,Tempero,96,food,Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 22 — Pure dried oregano; dense antioxidant rosmarinic acid/thymol,1060,1
+GBRD_0107,GROC_0046,Sal Rosa,Sal do Himalaia Fino 1kg,8.45,1kg,sal rosa himalaia fino 1kg,Puro,62,food,"Proc 22 · Sugar 25 · Fats/Add 8 · Nutrients 7 — Unrefined mineral salt, but ~98% NaCl; excessive sodium drives hypertension",1070,1
+GBRD_0108,GROC_0047,Veja,Original / Gold 500ml,10.84,500ml,limpador multiuso Veja original 500ml,Limpeza,56,household_pet,Tox 13 · Material 14 · Impact 16 · Env/Sec 13 — Conventional multi-surface cleaner with synthetic surfactants & fragrance VOCs,1080,1
+GBRD_0109,GROC_0047,Esponflora,Esponja Dupla Face Kit 10un,8.00,10un,esponja cozinha Esponflora kit 10 unidades,Kit 10,74,household_pet,Tox 19 · Material 18 · Impact 20 · Env/Sec 17 — Synthetic polyurethane kitchen sponges; replace frequently to limit bacteria,1090,1
+GBRD_0110,GROC_0047,Bucha Vegetal,Natural Kit 5un,16.97,5un,kit 5 bucha vegetal natural,Biodegradável,93,household_pet,Tox 24 · Material 25 · Impact 21 · Env/Sec 23 — 100% natural biodegradable loofah; zero microplastics,1100,1
+GBRD_0111,GROC_0048,Lusafilm / Dispafilm,Filme PVC 28cm x 300m c/ Trilho,31.71,300m,filme pvc Lusafilm 28cm x 300m com trilho,300m,48,household_pet,Tox 10 · Material 11 · Impact 17 · Env/Sec 10 — PVC cling film: risk of plasticizer migration into fatty/warm foods,1110,1
+GBRD_0112,GROC_0048,Bobina Picotada,Saco Plástico 20x30cm 500un,19.68,500un,bobina picotada saco plastico 20x30 500un,500un,68,household_pet,"Tox 18 · Material 17 · Impact 18 · Env/Sec 15 — Food-contact polyethylene produce bags; inert PE, single-use plastic",1120,1
+GBRD_0113,GROC_0049,Johnson's,Nutri Spa Amêndoas Kit 12x 80g,23.00,12x 80g,kit 12 sabonete barra Johnsons 80g,Kit 12,74,personal_care,"Safety 18 · Gentle 17 · Efficacy 20 · Exposure 19 — Refined saponified soap + glycerin; alkaline pH, mild fragrance",1130,1
+GBRD_0114,GROC_0049,Dove,Original Kit 6x 90g,20.99,6x 90g,sabonete barra Dove Original 6 unidades,Kit 6,86,personal_care,Safety 22 · Gentle 22 · Efficacy 22 · Exposure 20 — pH-neutral syndet bar with 1/4 moisturizing cream; preserves skin barrier,1140,1
+GBRD_0115,GROC_0050,Refil Pet,Kit 13 Refis Cata-Caca,26.00,13 refis,refil saco cata caca cachorro kit,Passeio,76,household_pet,Tox 22 · Material 18 · Impact 20 · Env/Sec 16 — Sanitary pet waste bags for outdoor disposal,1150,1
+GBRD_0116,GROC_0050,Tira-Pelo,8 Refis Rolo 30 Folhas,33.90,8 refis,refil rolo tira pelo roupa animais 8 unidades,Pets,78,household_pet,Tox 22 · Material 20 · Impact 18 · Env/Sec 18 — Adhesive lint roller sheets for allergen/pet-hair removal,1160,1
+GBRD_0117,GROC_0051,Electrolux,Refil Acqua Pure PE12A/PE12B,63.57,1un,filtro refil purificador Electrolux PE12B original,Purificador,96,household_pet,Tox 24 · Material 24 · Impact 25 · Env/Sec 23 — Activated carbon + PP water purifier filter; cuts chlorine & particulates,1170,1
+GBRD_0118,GROC_0051,Electrolux,Filtro Ar TasteGuard,30.90,1un,filtro ar geladeira Electrolux TasteGuard,Geladeira,92,household_pet,Tox 23 · Material 23 · Impact 24 · Env/Sec 22 — Activated carbon fridge air filter; reduces odors and spoilage,1180,1
+GBRD_0119,GROC_0052,Philips OneBlade,Refil QP220 2un,166.40,2un,lamina refil Philips OneBlade QP220,2un,86,personal_care,Safety 23 · Gentle 22 · Efficacy 21 · Exposure 20 — Trimmer blade protects skin barrier with lower razor-burn/ingrown risk,1190,1
+GBRD_0120,GROC_0052,Gillette Mach3,Carga 16 Unidades,92.41,16un,Gillette Mach3 carga 16 unidades,16un,80,personal_care,Safety 21 · Gentle 19 · Efficacy 21 · Exposure 19 — 3-blade razor with lubricating strip (PEG/fragrance); higher nick risk,1200,1
+GBRD_0121,GROC_0053,Leevre,Coleira Antipulgas 63cm,137.65,63cm,coleira Leevre antipulgas caes 63cm,6–9 meses,60,household_pet,"Tox 11 · Material 14 · Impact 21 · Env/Sec 14 — Deltamethrin 4% + propoxur 12% collar; strong leishmaniasis protection, surface contact exposure",1210,1
+GBRD_0122,GROC_0053,Ourofino,Vermífugo Top Dog 30kg,158.61,30kg,vermifugo Top Dog 30kg Ourofino,30kg,78,household_pet,"Tox 17 · Material 19 · Impact 23 · Env/Sec 19 — Oral broad-spectrum vet dewormer; dosed internally, minimal home residue",1220,1
+GBRD_0123,GROC_0054,Omo Pro,Lavanderia Profissional 7L,64.90,7L,sabao liquido Omo Pro 7 litros,7L,62,household_pet,"Tox 15 · Material 14 · Impact 19 · Env/Sec 14 — Institutional enzyme detergent; strong stain removal, scented chemical residue",1230,1
+GBRD_0124,GROC_0054,Brilhante,Limpeza Total 5L,36.40,5L,lava roupas liquido Brilhante 5 litros,5L,65,household_pet,"Tox 16 · Material 15 · Impact 19 · Env/Sec 15 — Biodegradable surfactants + enzyme complex, optical brighteners/fragrance",1240,1
+GBRD_0125,GROC_0055,Sem Fragrância,Detergente Pó 1kg,71.38,1kg,sabao detergente po maquina lavar loucas sem fragrancia 1kg,Sem fragrância,78,household_pet,Tox 20 · Material 20 · Impact 19 · Env/Sec 19 — Fragrance-free dishwasher powder; avoids perfume residue on tableware,1250,1
+GBRD_0126,GROC_0055,Renko Secca,Secante 1L,39.60,1L,secante maquina lavar louca Renko Secca 1l,1L,76,household_pet,Tox 19 · Material 19 · Impact 19 · Env/Sec 19 — Fragrance-free low-toxicity biodegradable acid rinse aid,1260,1
+GBRD_0127,GROC_0056,Topz,Hastes Flexíveis 300un,48.00,300un,hastes flexiveis algodao cotonetes Topz 300 unidades,Algodão,84,household_pet,Tox 22 · Material 22 · Impact 20 · Env/Sec 20 — 100% cotton swabs; use externally only (avoid deep ear canal),1270,1
+GBRD_0128,GROC_0056,Granel,Bicarbonato de Sódio Puro 1kg,11.97,1kg,bicarbonato de sodio puro 1kg,1kg,92,household_pet,Tox 24 · Material 24 · Impact 22 · Env/Sec 22 — Pure food-grade sodium bicarbonate; non-toxic cleaning & deodorizing,1280,1
+GBRD_0129,GROC_0057,Duracell,AAA Palito 8un,44.90,8un,pilha alcalina AAA Duracell 8 unidades,AAA,68,household_pet,Tox 17 · Material 17 · Impact 18 · Env/Sec 16 — Leak-resistant alkaline AAA cells (mercury-free); recycle after use,1290,1
+GBRD_0130,GROC_0057,Duracell,AA Pequena 4un,22.21,4un,pilha alcalina AA Duracell 4 unidades,AA,68,household_pet,Tox 17 · Material 17 · Impact 18 · Env/Sec 16 — Leak-resistant alkaline AA cells (mercury-free); recycle after use,1300,1
+GBRD_0131,GROC_0058,Pet Clean,3 em 1 Banho e Tosa 5L,51.97,5L,shampoo caes Pet Clean 3 em 1 5 litros,5L,68,household_pet,Tox 17 · Material 16 · Impact 18 · Env/Sec 17 — Neutral-pH pet shampoo with silicones & fragrance; rinse thoroughly,1310,1
+GBRD_0132,GROC_0059,Líquido,Álcool 70% Limpeza 6L,57.39,6L,alcool 70 liquido 5 litros limpeza,Desinfecção,54,household_pet,Tox 12 · Material 14 · Impact 18 · Env/Sec 10 — 70% ethanol disinfectant; flammable VOC vapor & skin-drying risk,1320,1
+GBRD_0133,GROC_0060,Ultra Fitas,Silver Tape Preta 50m,31.97,50m,fita adesiva silver tape preta Ultra Fitas 50 metros,Uso geral,73,household_pet,Tox 19 · Material 19 · Impact 18 · Env/Sec 17 — Heavy-duty cloth/PE adhesive tape; minor adhesive/VOC odor,1330,1
+GBRD_0134,GROC_0061,3M Scotch,Fixa Forte 24mm x 3m,24.99,24mm x 3m,fita dupla face 3M fixa forte 24mm,Super forte,73,household_pet,Tox 19 · Material 19 · Impact 18 · Env/Sec 17 — Acrylic foam mounting tape; durable indoor hold,1340,1
+GBRD_0135,GROC_0062,Preto,"2,5mm x 100mm 1000un",24.43,1000un,"abracadeira nylon preta 2,5x100mm",1000un,76,household_pet,"Tox 21 · Material 20 · Impact 18 · Env/Sec 17 — Inert nylon-6,6 cable ties; safe household cord organization",1350,1
+GBRD_0136,GROC_0063,Kit 10un,Flanela Microfibra Multiuso,18.78,10un,kit 10 flanela microfibra multiuso,Limpeza,88,household_pet,Tox 23 · Material 21 · Impact 22 · Env/Sec 22 — Reusable microfiber cloths; trap dust/bacteria with minimal chemicals,1360,1
+GBRD_0137,GROC_0064,Cremer,Esparadrapo Impermeável Kit 2x,24.99,"2x 4,5m","esparadrapo impermeavel Cremer 2,5cm",Primeiros socorros,81,household_pet,Tox 20 · Material 20 · Impact 22 · Env/Sec 19 — Waterproof medical tape; zinc-oxide adhesive may irritate sensitive skin,1370,1
+GBRD_0138,GROC_0064,Band-Aid,Curativo Transparente 40un,19.99,40un,Band-Aid curativo transparente 40 unidades,40un,84,household_pet,Tox 21 · Material 21 · Impact 23 · Env/Sec 19 — Breathable transparent adhesive bandages for wound protection,1380,1
+GBRD_0139,GROC_0065,WD-40,Spray Multiuso 300ml,33.29,300ml,WD 40 spray 300ml,Manutenção,34,household_pet,Tox 6 · Material 9 · Impact 14 · Env/Sec 5 — Petroleum distillates & hydrocarbon aerosol propellant; high VOC/inhalation hazard,1390,1
+GBRD_0140,GROC_0066,Compatível Havaianas,Kit 5 Pares Preto,24.69,5 pares,kit 5 pares tiras alcas havaianas preto,Reposição,79,household_pet,Tox 21 · Material 20 · Impact 19 · Env/Sec 19 — PVC/rubber replacement sandal straps; extends footwear life,1400,1
+GBRD_0141,GROC_0067,Wenutri,Flocos Neutro 500g,76.50,500g,levedura nutricional Wenutri 500g,"Vegano, B12",94,food,"Proc 24 · Sugar 25 · Fats/Add 23 · Nutrients 22 — Inactive yeast fortified with B12 & B-complex; high protein, low sodium",1410,1
+GBRD_0142,GROC_0068,Hortifruti,Banana Prata 1kg,8.50,1kg,banana prata kg,Fruta fresca,95,food,"Proc 25 · Sugar 22 · Fats/Add 25 · Nutrients 23 — Fresh whole bananas; potassium, vitamin B6 & prebiotic fiber",1420,1
+GBRD_0143,GROC_0069,Hortifruti,Maçã Fuji 1kg,12.90,1kg,maca fuji kg,Fruta fresca,96,food,Proc 25 · Sugar 22 · Fats/Add 25 · Nutrients 24 — Fresh whole apples; quercetin polyphenols & pectin fiber,1430,1
+GBRD_0144,GROC_0069,Hortifruti,Abacate / Mamão 1kg,10.90,1kg,abacate mamao kg,Fruta fresca,98,food,"Proc 25 · Sugar 24 · Fats/Add 25 · Nutrients 24 — Fresh avocado/papaya; rich in monounsaturated fats, folate & fiber",1440,1
+GBRD_0145,GROC_0070,Hortifruti,Alface / Rúcula / Espinafre,5.50,1 maço,alface americana rucula,Folhas frescas,99,food,"Proc 25 · Sugar 25 · Fats/Add 25 · Nutrients 24 — Fresh leafy greens; nitrates, folate, vitamin K & lutein",1450,1
+GBRD_0146,GROC_0071,Hortifruti,Tomate Italiano 1kg,9.90,1kg,tomate italiano kg,Fresco,97,food,"Proc 25 · Sugar 24 · Fats/Add 25 · Nutrients 23 — Fresh Italian tomatoes; lycopene, vitamin C & potassium",1460,1
+GBRD_0147,GROC_0072,Hortifruti,Brócolis Ninja,7.90,1un,brocolis ninja unidade,Vegetal,99,food,"Proc 25 · Sugar 25 · Fats/Add 25 · Nutrients 24 — Fresh ninja broccoli; sulforaphane glucosinolates, vitamin C & fiber",1470,1
+GBRD_0148,GROC_0072,Hortifruti,Cenoura / Abobrinha 1kg,7.50,1kg,cenoura abobrinha kg,Vegetal,97,food,Proc 25 · Sugar 24 · Fats/Add 25 · Nutrients 23 — Fresh carrots & zucchini; beta-carotene & soluble fiber,1480,1
+GBRD_0149,GROC_0073,Hortifruti,Cebola 1kg,7.90,1kg,cebola kg,Tempero fresco,97,food,Proc 25 · Sugar 24 · Fats/Add 25 · Nutrients 23 — Fresh onions; quercetin & prebiotic fructans,1490,1
+GBRD_0150,GROC_0073,Hortifruti,Alho 200g,8.50,200g,alho nacional 200g,Tempero fresco,99,food,Proc 25 · Sugar 25 · Fats/Add 25 · Nutrients 24 — Fresh garlic; allicin organosulfur compounds,1500,1
+GBRD_0151,GROC_0074,Hortifruti,Limão Tahiti 1kg,6.50,1kg,limao tahiti kg,Fresco,97,food,Proc 25 · Sugar 24 · Fats/Add 25 · Nutrients 23 — Fresh Tahiti limes; vitamin C & citrus flavonoids,1510,1
+GBRD_0152,GROC_0075,Wickbold / Pullman,Pão 100% Integral,11.90,400g,pao de forma 100% integral Wickbold,Integral,66,food,"Proc 14 · Sugar 17 · Fats/Add 17 · Nutrients 18 — 100% whole wheat flour, but includes gluten, soy oil, sugar & preservatives",1520,1
+GBRD_0153,GROC_0075,Rap10,Tortilha Integral / Tradicional,11.99,10un,pao tortilha Rap 10 integral,Prático,54,food,"Proc 10 · Sugar 15 · Fats/Add 14 · Nutrients 15 — Refined + whole wheat with vegetable fat, emulsifiers & preservatives",1530,1
+GBRD_0154,GROC_0076,Agronippo / Sakura,Tofu Firme 500g,14.90,500g,tofu firme Agronippo 500g,Proteína vegetal,94,food,Proc 23 · Sugar 25 · Fats/Add 23 · Nutrients 23 — Minimally processed soy curd; complete plant protein & calcium,1540,1
+GBRD_0155,GROC_0077,DeMarchi,Frutas Vermelhas / Morango 400g,16.90,400g,frutas vermelhas congeladas DeMarchi 400g,Sem açúcar,96,food,"Proc 25 · Sugar 23 · Fats/Add 25 · Nutrients 23 — IQF frozen berries; unsweetened, peak-harvest anthocyanin antioxidants",1550,1
+GBRD_0156,GROC_0077,Frooty,Açaí Zero Açúcar,24.90,1L,acai zero acucar Frooty,Zero açúcar,66,food,"Proc 14 · Sugar 18 · Fats/Add 17 · Nutrients 17 — Açai + cassava fiber, maltitol/stevia, guar/xanthan gums & natural aroma",1560,1
+GBRD_0157,GROC_0078,Daucy / Grano,Brócolis / Couve-flor / Seleta 300g,10.90,300g,legumes congelados Daucy 300g,Prático,98,food,Proc 25 · Sugar 25 · Fats/Add 25 · Nutrients 23 — Flash-frozen vegetables with zero salt or sauces; nutrient-dense,1570,1
+GBRD_0158,GROC_0079,Natural One,"Laranja / Laranja e Maçã 1,5L–2L",19.90,"1,5L–2L",suco Natural One laranja integral,100% integral,80,food,"Proc 21 · Sugar 15 · Fats/Add 24 · Nutrients 20 — 100% whole fruit juice (no added sugar), but liquid free sugars",1580,1
+GBRD_0159,GROC_0079,Aurora,"Uva Tinto Integral 1,5L",22.90,"1,5L","suco de uva integral Aurora 1,5l",Sem açúcar,82,food,"Proc 21 · Sugar 16 · Fats/Add 24 · Nutrients 21 — 100% whole red grape juice; resveratrol polyphenols, liquid free sugars",1590,1
+GBRD_0160,GROC_0080,Hortifruti,Batata Doce 1kg,7.90,1kg,batata doce kg,Carboidrato complexo,96,food,"Proc 25 · Sugar 23 · Fats/Add 25 · Nutrients 23 — Whole sweet potatoes; complex carbs, beta-carotene & fiber",1600,1
+GBRD_0161,GROC_0081,Hortifruti,Shimeji / Paris 200g,12.90,200g,cogumelo shimeji fresco 200g,Fresco,98,food,"Proc 25 · Sugar 25 · Fats/Add 25 · Nutrients 23 — Fresh shimeji/paris mushrooms; ergothioneine, selenium & B-vitamins",1610,1
+GBRD_0162,GROC_0082,Vida Veg,Iogurte Vegetal Natural,14.90,500g,iogurte vegetal Vida Veg,Vegano,72,food,Proc 16 · Sugar 17 · Fats/Add 19 · Nutrients 20 — Plant yogurt with probiotic cultures & calcium; check added sugar/gums,1620,1
+GBRD_0163,GROC_0083,Camil,Tipo 1 / Integral 5kg,26.90,5kg,arroz Camil 5kg,5kg,84,food,Proc 23 · Sugar 19 · Fats/Add 25 · Nutrients 17 — Unrefined/tipo 1 rice; pick Integral over polished white for extra fiber,1630,1
+GBRD_0164,GROC_0084,Camil,Feijão Carioca / Preto 1kg,9.50,1kg,feijao Camil 1kg,1kg,98,food,"Proc 25 · Sugar 24 · Fats/Add 25 · Nutrients 24 — Whole dry beans; prebiotic fiber, folate, iron & plant protein",1640,1
+GBRD_0165,GROC_0084,Camil / Vapza,Grão-de-bico / Lentilha 500g,11.50,500g,grao de bico lentilha Camil 500g,Proteína vegetal,98,food,"Proc 25 · Sugar 24 · Fats/Add 25 · Nutrients 24 — Whole chickpeas & lentils; top-tier fiber, iron & slow-release protein",1650,1
+GBRD_0166,GROC_0085,Barilla,Integral 500g,10.90,500g,macarrao integral Barilla 500g,Integral,88,food,Proc 22 · Sugar 22 · Fats/Add 24 · Nutrients 20 — 100% whole-wheat durum pasta; higher fiber & lower GI than refined pasta,1660,1
+GBRD_0167,GROC_0086,Mutti / Hemmer,Passata 100% Tomate Vidro,14.90,680g,passata de tomate vidro Mutti,100% tomate,92,food,Proc 23 · Sugar 23 · Fats/Add 24 · Nutrients 22 — 100% crushed tomatoes in glass (BPA-free); bioavailable lycopene,1670,1
+GBRD_0168,GROC_0087,Lopes,Goma Hidratada 1kg,11.83,1kg,goma de tapioca hidratada Lopes 1kg,Sem glúten,68,food,"Proc 18 · Sugar 13 · Fats/Add 25 · Nutrients 12 — Hydrated cassava starch; gluten-free & additive-free, high glycemic index",1680,1
+GBRD_0169,GROC_0088,Neve / Personal,Folha Dupla/Tripla 16 rolos,28.90,16 rolos,papel higienico folha dupla Neve 16 rolos,16 rolos,84,household_pet,Tox 23 · Material 21 · Impact 21 · Env/Sec 19 — Unscented 2/3-ply pure cellulose tissue; gentle for daily hygiene,1690,1
+GBRD_0170,GROC_0016,Zanapets,80x60cm 30un Branco,47.40,30un,tapete higienico Zanapets 80x60 30 unidades Zanaplast,80x60cm,73,household_pet,Tox 19 · Material 18 · Impact 20 · Env/Sec 16 — Disposable super-absorbent pad (80x60cm); single-use plastic,1700,1
+GBRD_0171,GROC_0026,Greenvitta,Azeitona Gordal Com Caroço 1.1kg,38.00,1.1kg,azeitona gordal grauda com caroco Greenvitta 1.1kg,Conserva,76,food,"Proc 21 · Sugar 24 · Fats/Add 14 · Nutrients 17 — Whole pitted-in Gordal olives in brine; less processed, high sodium",1710,1
+GBRD_0172,GROC_0037,Darrow Actine,Oil Control 400g,64.46,400g,Darrow Actine Oil Control gel limpeza facial 400g,Antioleosidade,86,personal_care,Safety 21 · Gentle 21 · Efficacy 23 · Exposure 21 — Glycolic acid + panthenol sebum control; prevents rebound dryness,1720,1
+GBRD_0173,GROC_0045,Sakura,Missô Aka 500g,25.90,500g,misso aka pasta de soja Sakura 500g,Fermentado,77,food,Proc 21 · Sugar 23 · Fats/Add 12 · Nutrients 21 — Long-fermented red miso (probiotic/umami enzymes); higher sodium,1730,1
+GBRD_0174,GROC_0049,Cliss,Sortidos Kit 12x 85g,23.90,12x 85g,kit 12 sabonetes sortidos Cliss 85g,Kit 12,64,personal_care,Safety 16 · Gentle 14 · Efficacy 18 · Exposure 16 — Conventional tallow/palm soap bar with synthetic fragrance & dyes,1740,1
+GBRD_0175,GROC_0035,Elite,Softys Plus Bobina 200m Folha Simples Cx 6,150.00,6 rolos,papel toalha bobina Elite Softys Plus 6 rolos 200m,"100% celulose, folha simples, extra branco",86,household_pet,"Tox 24 · Material 22 · Impact 20 · Env/Sec 20 — 100% virgin cellulose paper towel; fragrance-free, food-safe",1750,1

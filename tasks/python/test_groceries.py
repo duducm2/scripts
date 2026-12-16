@@ -25,10 +25,14 @@ from grocery_pack_import import (  # noqa: E402
     validate_pack,
 )
 from grocery_store import (  # noqa: E402
+    GROCERY_HEALTH_DOMAINS,
     GROCERY_RECURRENCES,
     GROCERY_STORES,
     GroceryStore,
     build_search_query,
+    health_grade_for_score,
+    normalize_health_domain,
+    normalize_health_score,
     normalize_price,
 )
 from task_server import build_groceries_clipboard, make_handler  # noqa: E402
@@ -49,6 +53,30 @@ class GroceryStoreTests(unittest.TestCase):
         self.assertEqual(normalize_price(""), "")
         with self.assertRaises(ValueError):
             normalize_price("abc")
+
+    def test_health_score_and_domain_normalization(self) -> None:
+        self.assertEqual(normalize_health_score("94"), "94")
+        self.assertEqual(normalize_health_score("94/100"), "94")
+        self.assertEqual(normalize_health_score(88.6), "89")
+        self.assertEqual(normalize_health_score(""), "")
+        self.assertEqual(normalize_health_score(None), "")
+        for bad in ("-1", "101", "abc", True):
+            with self.assertRaises(ValueError):
+                normalize_health_score(bad)
+
+        self.assertEqual(normalize_health_domain("food"), "food")
+        self.assertEqual(normalize_health_domain("Personal Care"), "personal_care")
+        self.assertEqual(normalize_health_domain("cleaning"), "household_pet")
+        self.assertEqual(normalize_health_domain(""), "")
+        with self.assertRaises(ValueError):
+            normalize_health_domain("unknown_domain")
+
+        self.assertEqual(health_grade_for_score("95"), "A")
+        self.assertEqual(health_grade_for_score("75"), "B")
+        self.assertEqual(health_grade_for_score("60"), "C")
+        self.assertEqual(health_grade_for_score("46"), "D")
+        self.assertEqual(health_grade_for_score("34"), "E")
+        self.assertEqual(health_grade_for_score(""), "")
 
     def test_build_search_query_includes_real_brand(self) -> None:
         # Missing real brand is appended; slash-separated takes primary brand
@@ -149,6 +177,9 @@ class GroceryStoreTests(unittest.TestCase):
                         "variant": "Crocante 1kg",
                         "price": "R$ 47,90",
                         "health_note": "100% amendoim",
+                        "health_score": "94",
+                        "health_domain": "food",
+                        "health_reason": "Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 20 — 100% peanuts",
                     }
                 ],
             }
@@ -159,6 +190,9 @@ class GroceryStoreTests(unittest.TestCase):
         self.assertEqual(len(brands), 1)
         brand_id = brands[0]["id"]
         self.assertEqual(brands[0]["price"], "47.90")
+        self.assertEqual(brands[0]["health_score"], "94")
+        self.assertEqual(brands[0]["health_domain"], "food")
+        self.assertIn("100% peanuts", brands[0]["health_reason"])
         self.assertEqual(
             brands[0]["search_query"], "Peanut butter Maniforce Crocante 1kg"
         )
@@ -190,6 +224,8 @@ class GroceryStoreTests(unittest.TestCase):
         b_upd = self.store.upsert_brand({"id": brand_id, "price": "42.00"})
         self.assertTrue(b_upd["ok"])
         self.assertEqual(b_upd["brand"]["brand"], "Maniforce")
+        self.assertEqual(b_upd["brand"]["health_score"], "94")
+        self.assertEqual(b_upd["brand"]["health_domain"], "food")
         self.assertEqual(b_upd["state"]["cart"][0]["price"], "42.00")
 
         # Add grocery_store item to cart, clear only mercado_livre
@@ -335,6 +371,43 @@ class GroceryPackImportTests(unittest.TestCase):
         self.assertEqual(brands[0]["brand"], "Elite Professional")
         self.assertEqual(brands[0]["health_note"], "100% celulose virgem, 28g, FSC")
 
+    def test_pack_with_health_scoring_and_validation(self) -> None:
+        pack_file = Path(self.tmp.name) / "GROCERY_PACK.txt"
+        pack_file.write_text(
+            "===PREVIEW===\n0 item(s) · 1 brand(s)\n===END_PREVIEW===\n\n"
+            "===FILE: GROCERY_ITEMS.csv===\n"
+            "action,store,recurrence,name,notes\n"
+            "upsert,mercado_livre,monthly,Tahini,100% sesame\n"
+            "===END_FILE===\n\n"
+            "===FILE: GROCERY_BRANDS.csv===\n"
+            "action,store,item_name,brand,variant,price,unit_size,search_query,health_note,health_score,health_domain,health_reason\n"
+            'upsert,mercado_livre,Tahini,Istambul,Integral 200g,29.90,200g,tahini integral Istambul 200g,100% gergelim,95,food,"Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 21 — 100% sesame paste"\n'
+            "===END_FILE===\n",
+            encoding="utf-8",
+        )
+        prev = preview_pack(self.store, pack_path=pack_file)
+        self.assertTrue(prev["ok"])
+        self.assertEqual(validate_pack(prev), [])
+        res = commit_pack(self.store, prev)
+        self.assertTrue(res["ok"])
+        br = self.store.state()["brands"][0]
+        self.assertEqual(br["health_score"], "95")
+        self.assertEqual(br["health_domain"], "food")
+        self.assertIn("100% sesame paste", br["health_reason"])
+
+        bad_pack = Path(self.tmp.name) / "BAD_HEALTH.txt"
+        bad_pack.write_text(
+            "===FILE: GROCERY_BRANDS.csv===\n"
+            "action,store,item_name,brand,variant,price,unit_size,search_query,health_note,health_score,health_domain,health_reason\n"
+            "upsert,mercado_livre,Tahini,Foo,200g,10.00,200g,tahini,Note,150,invalid_dom,Bad\n"
+            "===END_FILE===\n",
+            encoding="utf-8",
+        )
+        prev_bad = preview_pack(self.store, pack_path=bad_pack)
+        errs = validate_pack(prev_bad)
+        self.assertTrue(any("health_score" in e for e in errs))
+        self.assertTrue(any("health_domain" in e for e in errs))
+
 
 class GroceryServerHttpTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -364,6 +437,12 @@ class GroceryServerHttpTests(unittest.TestCase):
         health = self._req("GET", "/health")
         self.assertIn("groceries", health["features"])
         self.assertIn("groceries-prompt", health["features"])
+        self.assertIn("groceries-health", health["features"])
+
+        groc = self._req("GET", "/api/groceries")
+        self.assertTrue(groc["ok"])
+        self.assertIn("health_methodology", groc)
+        self.assertEqual(groc["health_methodology"]["max_score"], 100)
 
         created = self._req(
             "POST",
@@ -428,6 +507,7 @@ class SeededGroceriesIntegrityTest(unittest.TestCase):
         self.assertGreaterEqual(len(st["brands"]), 80)
         self.assertEqual(len(st["cart"]), 0)
         item_ids = {i["id"] for i in st["items"]}
+        scored_per_item = {iid: 0 for iid in item_ids}
         for it in st["items"]:
             self.assertIn(it["store"], GROCERY_STORES)
             self.assertIn(it["recurrence"], GROCERY_RECURRENCES)
@@ -438,6 +518,15 @@ class SeededGroceriesIntegrityTest(unittest.TestCase):
             self.assertTrue(br["search_query"].strip())
             if br["price"]:
                 self.assertRegex(br["price"], r"^\d+\.\d{2}$")
+            self.assertRegex(br["health_score"], r"^\d+$", f"{br['id']} missing integer health_score")
+            score_val = int(br["health_score"])
+            self.assertGreaterEqual(score_val, 0)
+            self.assertLessEqual(score_val, 100)
+            self.assertIn(br["health_domain"], GROCERY_HEALTH_DOMAINS, f"{br['id']} invalid domain")
+            self.assertTrue(br["health_reason"].strip(), f"{br['id']} missing health_reason")
+            scored_per_item[br["item_id"]] += 1
+        for iid, cnt in scored_per_item.items():
+            self.assertGreaterEqual(cnt, 1, f"Item {iid} has no scored brand")
 
 
 if __name__ == "__main__":

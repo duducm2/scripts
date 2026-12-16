@@ -14,6 +14,8 @@ from grocery_store import (
     GROCERY_RECURRENCES,
     GROCERY_STORES,
     GroceryStore,
+    normalize_health_domain,
+    normalize_health_score,
     normalize_price,
     normalize_recurrence,
     normalize_store,
@@ -94,6 +96,9 @@ def _split_combined_rows(combined: list[dict[str, str]]) -> tuple[list[dict[str,
                     "unit_size": (r.get("unit_size") or "").strip(),
                     "search_query": (r.get("search_query") or "").strip(),
                     "health_note": (r.get("health_note") or "").strip(),
+                    "health_score": (r.get("health_score") or "").strip(),
+                    "health_domain": (r.get("health_domain") or "").strip(),
+                    "health_reason": (r.get("health_reason") or "").strip(),
                     "recurrence": rec,
                 }
             )
@@ -180,6 +185,18 @@ def validate_pack(pack: dict[str, Any]) -> list[str]:
                 normalize_price(raw_price)
             except ValueError:
                 errors.append(f"BRAND invalid price ({raw_price}): {item_name} / {brand}")
+        raw_score = (r.get("health_score") or "").strip()
+        if action == "upsert" and raw_score:
+            try:
+                normalize_health_score(raw_score)
+            except ValueError:
+                errors.append(f"BRAND invalid health_score ({raw_score}): {item_name} / {brand}")
+        raw_domain = (r.get("health_domain") or "").strip()
+        if action == "upsert" and raw_domain:
+            try:
+                normalize_health_domain(raw_domain)
+            except ValueError:
+                errors.append(f"BRAND invalid health_domain ({raw_domain}): {item_name} / {brand}")
     return errors
 
 
@@ -375,6 +392,12 @@ def commit_pack(store: GroceryStore, pack: dict[str, Any] | None = None) -> dict
             payload["search_query"] = (r.get("search_query") or "").strip()
         if (r.get("health_note") or "").strip() or not existing_b:
             payload["health_note"] = (r.get("health_note") or "").strip()
+        if (r.get("health_score") or "").strip() or not existing_b:
+            payload["health_score"] = (r.get("health_score") or "").strip()
+        if (r.get("health_domain") or "").strip() or not existing_b:
+            payload["health_domain"] = (r.get("health_domain") or "").strip()
+        if (r.get("health_reason") or "").strip() or not existing_b:
+            payload["health_reason"] = (r.get("health_reason") or "").strip()
         if (r.get("price") or "").strip() or not existing_b:
             payload["price"] = (r.get("price") or "").strip()
 

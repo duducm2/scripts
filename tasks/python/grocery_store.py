@@ -61,6 +61,9 @@ GROCERY_HEADERS = {
         "unit_size",
         "search_query",
         "health_note",
+        "health_score",
+        "health_domain",
+        "health_reason",
         "sort_order",
         "active",
     ],
@@ -138,6 +141,204 @@ def normalize_store(raw: str) -> str:
 def normalize_recurrence(raw: str) -> str:
     key = " ".join((raw or "").strip().lower().split())
     return _RECURRENCE_ALIASES.get(key, "")
+
+
+GROCERY_HEALTH_DOMAINS = (
+    "food",
+    "supplement",
+    "personal_care",
+    "household_pet",
+)
+
+GROCERY_HEALTH_METHODOLOGY: dict[str, Any] = {
+    "version": "1.0",
+    "title": "Standardized Grocery Health & Safety Score (0–100)",
+    "summary": (
+        "Every brand option is scored 0–100 across 4 domain-specific pillars "
+        "(0–25 pts each). Higher scores always mean cleaner ingredients, lower "
+        "processing/additive load, and lower human, pet, or household exposure risk."
+    ),
+    "max_score": 100,
+    "pillar_max": 25,
+    "grades": [
+        {"grade": "A", "min": 85, "max": 100, "label": "Optimal / Cleanest choice"},
+        {"grade": "B", "min": 70, "max": 84, "label": "Good everyday choice"},
+        {"grade": "C", "min": 55, "max": 69, "label": "Moderate trade-offs"},
+        {"grade": "D", "min": 40, "max": 54, "label": "Caution / ultra-processed or harsher"},
+        {"grade": "E", "min": 0, "max": 39, "label": "Avoid / high toxicity or exposure hazard"},
+    ],
+    "domains": {
+        "food": {
+            "label": "Food & Beverages",
+            "applies_to": "Pantry, fresh produce, spreads, snacks, drinks, condiments",
+            "pillars": [
+                {
+                    "name": "Processing Level (NOVA)",
+                    "max_points": 25,
+                    "criteria": "Whole / single-ingredient foods (23–25) vs culinary extracts (15–20) vs ultra-processed / reconstituted blends (0–14).",
+                },
+                {
+                    "name": "Sugar, Sweeteners & Glycemic Load",
+                    "max_points": 25,
+                    "criteria": "Zero added sugar & whole-food matrix (22–25); natural polyols / stevia (16–20); added sugar, maltodextrin, or sucralose (0–15).",
+                },
+                {
+                    "name": "Fats, Sodium & Additives",
+                    "max_points": 25,
+                    "criteria": "Cold-pressed / virgin oils, low sodium, zero synthetic additives (21–25); palm fat, TBHQ, carrageenan, artificial dyes, or high sodium (0–18).",
+                },
+                {
+                    "name": "Nutrient Density & Functional Value",
+                    "max_points": 25,
+                    "criteria": "Fiber, polyphenols, healthy fats, micronutrients, or fermentation benefits (18–25) vs empty starch / low micronutrient value (5–15).",
+                },
+            ],
+        },
+        "supplement": {
+            "label": "Dietary Supplements",
+            "applies_to": "Omega-3, vitamins, botanical & pre-workout powders",
+            "pillars": [
+                {
+                    "name": "Active Form & Bioavailability",
+                    "max_points": 25,
+                    "criteria": "Superior bioavailable forms (e.g. TG-form DHA, D3 + K2 MK-7 in oil) (21–25) vs basic or poorly absorbed forms (10–18).",
+                },
+                {
+                    "name": "Purity & Third-Party Testing",
+                    "max_points": 25,
+                    "criteria": "Independent purity/potency seals (e.g. IFOS, GMP) or 100% single-ingredient botanical (21–25).",
+                },
+                {
+                    "name": "Excipients & Carrier Quality",
+                    "max_points": 25,
+                    "criteria": "Clean lipid carrier (extra-virgin olive oil) and zero artificial dyes/sweeteners (20–25) vs unnecessary fillers (10–18).",
+                },
+                {
+                    "name": "Clinical Evidence & Safety Margin",
+                    "max_points": 25,
+                    "criteria": "Evidence-backed dosing within safe daily upper limits (20–25).",
+                },
+            ],
+        },
+        "personal_care": {
+            "label": "Personal, Oral & Skin Care",
+            "applies_to": "Skincare, sunscreen, deodorant, toothpaste, mouthwash, soap, hair & oral care",
+            "pillars": [
+                {
+                    "name": "Ingredient Safety & Tox Profile",
+                    "max_points": 25,
+                    "criteria": "Modern UV filters, mild syndets, or non-irritating actives (20–25) vs harsh surfactants (SLES/SLS), cocamide DEA, or older UV filters (8–18).",
+                },
+                {
+                    "name": "Fragrance, Irritants & Barrier Gentleness",
+                    "max_points": 25,
+                    "criteria": "Fragrance-free, alcohol-free, pH-balanced, or soft bristles (20–25) vs heavy fragrance, high RDA charcoal abrasion, or isothiazolinone preservatives (8–18).",
+                },
+                {
+                    "name": "Clinical Efficacy & Proven Actives",
+                    "max_points": 25,
+                    "criteria": "Proven dermatological actives (niacinamide, ceramides, zinc PCA, CPC, fluoride, broad-spectrum SPF) (19–25).",
+                },
+                {
+                    "name": "Exposure Load & Usage Safety",
+                    "max_points": 25,
+                    "criteria": "Leave-on dermal safety, rinse-off brevity, or mechanical safety (18–25).",
+                },
+            ],
+        },
+        "household_pet": {
+            "label": "Household, Pet & Utility",
+            "applies_to": "Cleaning, laundry, paper goods, food wrap, water filters, pet food/care, hardware",
+            "pillars": [
+                {
+                    "name": "Human & Pet Toxicity / Exposure Risk",
+                    "max_points": 25,
+                    "criteria": "Non-toxic / water filtration (22–25) vs mild surfactants (15–20) vs BHA/BHT, pesticides, PVC plasticizers, VOC solvents, or corrosive bleach (0–13).",
+                },
+                {
+                    "name": "Composition & Material Quality",
+                    "max_points": 25,
+                    "criteria": "Plant-based RSPO surfactants, pure cellulose, food-grade materials (19–25) vs petrochemical LAS, heavy metals, or synthetic antioxidants (6–17).",
+                },
+                {
+                    "name": "Health, Hygiene & Utility Impact",
+                    "max_points": 25,
+                    "criteria": "Direct health protection (clean water, sanitation, vet prevention, first aid) (18–25).",
+                },
+                {
+                    "name": "Environmental & Secondary Exposure Safety",
+                    "max_points": 25,
+                    "criteria": "Biodegradable, fragrance-free, low-VOC, low residue on food/skin/pets (18–25) vs persistent vapors or runoff (5–15).",
+                },
+            ],
+        },
+    },
+}
+
+_HEALTH_DOMAIN_ALIASES = {
+    "food": "food",
+    "foods": "food",
+    "beverage": "food",
+    "beverages": "food",
+    "food_beverage": "food",
+    "supplement": "supplement",
+    "supplements": "supplement",
+    "dietary_supplement": "supplement",
+    "personal_care": "personal_care",
+    "personal care": "personal_care",
+    "skincare": "personal_care",
+    "oral_care": "personal_care",
+    "hygiene": "personal_care",
+    "cosmetic": "personal_care",
+    "household_pet": "household_pet",
+    "household": "household_pet",
+    "cleaning": "household_pet",
+    "pet": "household_pet",
+    "utility": "household_pet",
+}
+
+
+def normalize_health_score(raw: Any) -> str:
+    if raw is None:
+        return ""
+    if isinstance(raw, bool):
+        raise ValueError("invalid health_score")
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+    else:
+        text = str(raw).strip()
+        if not text or text in {"-", "—", "N/A", "n/a"}:
+            return ""
+        m = re.fullmatch(r"(\d+(?:[.,]\d+)?)\s*(?:/\s*100)?", text)
+        if not m:
+            raise ValueError(f"invalid health_score: {raw}")
+        val = float(m.group(1).replace(",", "."))
+    if val < 0 or val > 100:
+        raise ValueError(f"health_score out of range (0-100): {raw}")
+    return str(int(round(val)))
+
+
+def normalize_health_domain(raw: Any) -> str:
+    text = " ".join(str(raw or "").strip().lower().replace("-", "_").split())
+    if not text or text in {"-", "—", "n/a"}:
+        return ""
+    if text in _HEALTH_DOMAIN_ALIASES:
+        return _HEALTH_DOMAIN_ALIASES[text]
+    compact = text.replace("_", " ")
+    if compact in _HEALTH_DOMAIN_ALIASES:
+        return _HEALTH_DOMAIN_ALIASES[compact]
+    raise ValueError(f"invalid health_domain: {raw}")
+
+
+def health_grade_for_score(raw: Any) -> str:
+    norm = normalize_health_score(raw)
+    if not norm:
+        return ""
+    score = int(norm)
+    for tier in GROCERY_HEALTH_METHODOLOGY["grades"]:
+        if score >= tier["min"]:
+            return str(tier["grade"])
+    return "E"
 
 
 def normalize_price(raw: Any) -> str:
@@ -342,6 +543,7 @@ class GroceryStore:
                 {"key": k, "label": GROCERY_RECURRENCE_LABELS[k]}
                 for k in GROCERY_RECURRENCES
             ],
+            "health_methodology": GROCERY_HEALTH_METHODOLOGY,
         }
 
     def upsert_item(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -471,6 +673,17 @@ class GroceryStore:
         variant = " ".join(str(payload.get("variant") if "variant" in payload else (existing.get("variant") if existing else "") or "").split())
         unit_size = " ".join(str(payload.get("unit_size") if "unit_size" in payload else (existing.get("unit_size") if existing else "") or "").split())
         health_note = str(payload.get("health_note") if "health_note" in payload else (existing.get("health_note") if existing else "") or "").strip()
+        raw_health_score = payload.get("health_score") if "health_score" in payload else (existing.get("health_score") if existing else "")
+        try:
+            health_score = normalize_health_score(raw_health_score)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        raw_health_domain = payload.get("health_domain") if "health_domain" in payload else (existing.get("health_domain") if existing else "")
+        try:
+            health_domain = normalize_health_domain(raw_health_domain)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        health_reason = " ".join(str(payload.get("health_reason") if "health_reason" in payload else (existing.get("health_reason") if existing else "") or "").split())
         active = str(payload.get("active") if "active" in payload else (existing.get("active") if existing else "1") or "1").strip()
 
         raw_price = payload.get("price") if "price" in payload else (existing.get("price") if existing else "")
@@ -500,6 +713,9 @@ class GroceryStore:
                 "unit_size": unit_size,
                 "search_query": search_query,
                 "health_note": health_note,
+                "health_score": health_score,
+                "health_domain": health_domain,
+                "health_reason": health_reason,
                 "active": active,
             }
             out = [updated if r.get("id") == rid else r for r in rows]
@@ -515,6 +731,9 @@ class GroceryStore:
                 "unit_size": unit_size,
                 "search_query": search_query,
                 "health_note": health_note,
+                "health_score": health_score,
+                "health_domain": health_domain,
+                "health_reason": health_reason,
                 "sort_order": next_sort(rows),
                 "active": active,
             }

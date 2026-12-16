@@ -299,6 +299,7 @@ class TaskHandler(BaseHTTPRequestHandler):
                         "convert-to-task-prompt",
                         "groceries",
                         "groceries-prompt",
+                        "groceries-health",
                     ],
                 },
             )

@@ -1825,6 +1825,163 @@
         padding: 0 5px;
         white-space: nowrap;
       }
+      .groc-score-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        border-radius: 999px;
+        padding: 1px 6px;
+        white-space: nowrap;
+        border: 1px solid transparent;
+        cursor: pointer;
+        line-height: 1.35;
+      }
+      .groc-score-badge:hover {
+        filter: brightness(1.15);
+      }
+      .groc-score-badge.tier-a {
+        color: #86efac;
+        background: rgba(39, 174, 96, 0.16);
+        border-color: rgba(39, 174, 96, 0.55);
+      }
+      .groc-score-badge.tier-b {
+        color: #7dd3fc;
+        background: rgba(41, 128, 185, 0.18);
+        border-color: rgba(56, 189, 248, 0.5);
+      }
+      .groc-score-badge.tier-c {
+        color: #fde047;
+        background: rgba(241, 196, 15, 0.16);
+        border-color: rgba(241, 196, 15, 0.5);
+      }
+      .groc-score-badge.tier-d {
+        color: #fdba74;
+        background: rgba(230, 126, 34, 0.18);
+        border-color: rgba(251, 146, 60, 0.55);
+      }
+      .groc-score-badge.tier-e {
+        color: #fca5a5;
+        background: rgba(192, 57, 43, 0.22);
+        border-color: rgba(248, 113, 113, 0.6);
+      }
+      .groc-score-badge.tier-none {
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.04);
+        border-color: var(--line);
+      }
+      .groc-item-score {
+        flex: 0 0 auto;
+        font-size: 10px;
+        padding: 1px 6px;
+      }
+      .groc-brand-chip.is-healthiest {
+        border-color: rgba(39, 174, 96, 0.55);
+        background: rgba(39, 174, 96, 0.07);
+      }
+      .groc-brand-chip.in-cart.is-healthiest {
+        border-color: rgba(241, 196, 15, 0.78);
+        background: rgba(241, 196, 15, 0.11);
+      }
+      .groc-toolbar-btn-active {
+        border-color: rgba(39, 174, 96, 0.65) !important;
+        color: #86efac !important;
+      }
+      .modal.groc-method-modal {
+        width: min(820px, 100%);
+      }
+      .groc-method-summary {
+        margin: 0 0 12px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--text);
+      }
+      .groc-method-grades {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+      .groc-method-grade-card {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 7px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #17171a;
+        font-size: 11px;
+      }
+      .groc-method-grade-card .groc-score-badge {
+        align-self: flex-start;
+        cursor: default;
+      }
+      .groc-method-domains {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 10px;
+      }
+      .groc-method-domain {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: #17171a;
+      }
+      .groc-method-domain h4 {
+        margin: 0 0 2px;
+        font-size: 13px;
+        color: var(--gold);
+      }
+      .groc-method-applies {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .groc-method-pillars {
+        margin: 0;
+        padding-left: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 11.5px;
+        line-height: 1.38;
+      }
+      .groc-method-pillars strong {
+        color: var(--text);
+      }
+      .groc-detail-reason {
+        margin: 8px 0 12px;
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: #17171a;
+        border: 1px solid var(--line);
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+      .groc-detail-compare {
+        list-style: none;
+        margin: 6px 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .groc-detail-compare li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: #17171a;
+        font-size: 12px;
+      }
+      .groc-detail-compare li.is-current {
+        border-color: var(--gold);
+      }
       .groc-modal-brands {
         margin-top: 10px;
         border-top: 1px solid var(--line);
@@ -1945,6 +2102,7 @@
           collapsedProjects: new Set(),
           collapsedSections: new Set(),
           collapsedGroceryGroups: new Set(),
+          grocerySortByHealth: true,
           lastEscAt: 0,
           infoCtx: null, // { parentType, parentId }
           infoUi: "", // "" | list | form
@@ -4005,6 +4163,331 @@
           window.scrollTo(0, scrollY);
         }
 
+        const GROCERY_HEALTH_METHODOLOGY_FALLBACK = {
+          version: "1.0",
+          title: "Standardized Grocery Health & Safety Score (0–100)",
+          summary:
+            "Every brand option is scored 0–100 across 4 domain-specific pillars (0–25 pts each). Higher scores always mean cleaner ingredients, lower processing/additive load, and lower human, pet, or household exposure risk.",
+          max_score: 100,
+          pillar_max: 25,
+          grades: [
+            { grade: "A", min: 85, max: 100, label: "Optimal / Cleanest choice" },
+            { grade: "B", min: 70, max: 84, label: "Good everyday choice" },
+            { grade: "C", min: 55, max: 69, label: "Moderate trade-offs" },
+            { grade: "D", min: 40, max: 54, label: "Caution / ultra-processed or harsher" },
+            { grade: "E", min: 0, max: 39, label: "Avoid / high toxicity or exposure hazard" },
+          ],
+          domains: {
+            food: {
+              label: "Food & Beverages",
+              applies_to: "Pantry, fresh produce, spreads, snacks, drinks, condiments",
+              pillars: [
+                {
+                  name: "Processing Level (NOVA)",
+                  max_points: 25,
+                  criteria:
+                    "Whole / single-ingredient foods (23–25) vs culinary extracts (15–20) vs ultra-processed / reconstituted blends (0–14).",
+                },
+                {
+                  name: "Sugar, Sweeteners & Glycemic Load",
+                  max_points: 25,
+                  criteria:
+                    "Zero added sugar & whole-food matrix (22–25); natural polyols / stevia (16–20); added sugar, maltodextrin, or sucralose (0–15).",
+                },
+                {
+                  name: "Fats, Sodium & Additives",
+                  max_points: 25,
+                  criteria:
+                    "Cold-pressed / virgin oils, low sodium, zero synthetic additives (21–25); palm fat, TBHQ, carrageenan, artificial dyes, or high sodium (0–18).",
+                },
+                {
+                  name: "Nutrient Density & Functional Value",
+                  max_points: 25,
+                  criteria:
+                    "Fiber, polyphenols, healthy fats, micronutrients, or fermentation benefits (18–25) vs empty starch / low micronutrient value (5–15).",
+                },
+              ],
+            },
+            supplement: {
+              label: "Dietary Supplements",
+              applies_to: "Omega-3, vitamins, botanical & pre-workout powders",
+              pillars: [
+                {
+                  name: "Active Form & Bioavailability",
+                  max_points: 25,
+                  criteria:
+                    "Superior bioavailable forms (e.g. TG-form DHA, D3 + K2 MK-7 in oil) (21–25) vs basic or poorly absorbed forms (10–18).",
+                },
+                {
+                  name: "Purity & Third-Party Testing",
+                  max_points: 25,
+                  criteria:
+                    "Independent purity/potency seals (e.g. IFOS, GMP) or 100% single-ingredient botanical (21–25).",
+                },
+                {
+                  name: "Excipients & Carrier Quality",
+                  max_points: 25,
+                  criteria:
+                    "Clean lipid carrier (extra-virgin olive oil) and zero artificial dyes/sweeteners (20–25) vs unnecessary fillers (10–18).",
+                },
+                {
+                  name: "Clinical Evidence & Safety Margin",
+                  max_points: 25,
+                  criteria: "Evidence-backed dosing within safe daily upper limits (20–25).",
+                },
+              ],
+            },
+            personal_care: {
+              label: "Personal, Oral & Skin Care",
+              applies_to:
+                "Skincare, sunscreen, deodorant, toothpaste, mouthwash, soap, hair & oral care",
+              pillars: [
+                {
+                  name: "Ingredient Safety & Tox Profile",
+                  max_points: 25,
+                  criteria:
+                    "Modern UV filters, mild syndets, or non-irritating actives (20–25) vs harsh surfactants (SLES/SLS), cocamide DEA, or older UV filters (8–18).",
+                },
+                {
+                  name: "Fragrance, Irritants & Barrier Gentleness",
+                  max_points: 25,
+                  criteria:
+                    "Fragrance-free, alcohol-free, pH-balanced, or soft bristles (20–25) vs heavy fragrance, high RDA charcoal abrasion, or isothiazolinone preservatives (8–18).",
+                },
+                {
+                  name: "Clinical Efficacy & Proven Actives",
+                  max_points: 25,
+                  criteria:
+                    "Proven dermatological actives (niacinamide, ceramides, zinc PCA, CPC, fluoride, broad-spectrum SPF) (19–25).",
+                },
+                {
+                  name: "Exposure Load & Usage Safety",
+                  max_points: 25,
+                  criteria:
+                    "Leave-on dermal safety, rinse-off brevity, or mechanical safety (18–25).",
+                },
+              ],
+            },
+            household_pet: {
+              label: "Household, Pet & Utility",
+              applies_to:
+                "Cleaning, laundry, paper goods, food wrap, water filters, pet food/care, hardware",
+              pillars: [
+                {
+                  name: "Human & Pet Toxicity / Exposure Risk",
+                  max_points: 25,
+                  criteria:
+                    "Non-toxic / water filtration (22–25) vs mild surfactants (15–20) vs BHA/BHT, pesticides, PVC plasticizers, VOC solvents, or corrosive bleach (0–13).",
+                },
+                {
+                  name: "Composition & Material Quality",
+                  max_points: 25,
+                  criteria:
+                    "Plant-based RSPO surfactants, pure cellulose, food-grade materials (19–25) vs petrochemical LAS, heavy metals, or synthetic antioxidants (6–17).",
+                },
+                {
+                  name: "Health, Hygiene & Utility Impact",
+                  max_points: 25,
+                  criteria:
+                    "Direct health protection (clean water, sanitation, vet prevention, first aid) (18–25).",
+                },
+                {
+                  name: "Environmental & Secondary Exposure Safety",
+                  max_points: 25,
+                  criteria:
+                    "Biodegradable, fragrance-free, low-VOC, low residue on food/skin/pets (18–25) vs persistent vapors or runoff (5–15).",
+                },
+              ],
+            },
+          },
+        };
+
+        function groceryHealthMethodology() {
+          return groceryData().health_methodology || GROCERY_HEALTH_METHODOLOGY_FALLBACK;
+        }
+
+        function parseGroceryHealthScore(raw) {
+          const s = String(raw ?? "").trim();
+          if (!s) return null;
+          const n = Number(s);
+          if (!Number.isFinite(n) || n < 0 || n > 100) return null;
+          return Math.round(n);
+        }
+
+        function groceryHealthGrade(score) {
+          if (score === null || score === undefined) return "";
+          if (score >= 85) return "A";
+          if (score >= 70) return "B";
+          if (score >= 55) return "C";
+          if (score >= 40) return "D";
+          return "E";
+        }
+
+        function groceryScoreTierClass(score) {
+          const g = groceryHealthGrade(score);
+          return g ? "tier-" + g.toLowerCase() : "tier-none";
+        }
+
+        function groceryScoreBadgeHtml(brand, opts = {}) {
+          const score = parseGroceryHealthScore(brand?.health_score);
+          const grade = groceryHealthGrade(score);
+          const tierCls = groceryScoreTierClass(score);
+          const bestPrefix = opts.isBest ? "★ " : "";
+          const label = score !== null ? `${bestPrefix}${grade} ${score}` : "—";
+          const reason = String(brand?.health_reason || "").trim();
+          const tip =
+            score !== null
+              ? `Health score ${score}/100 (Grade ${grade})${reason ? ": " + reason : ""} — click for details`
+              : "Not scored yet — click to inspect or add score";
+          const actAttr = opts.bid ? `data-groc-act="brand-health-detail" data-bid="${esc(opts.bid)}"` : "";
+          return `<span class="groc-score-badge ${tierCls}" ${actAttr} title="${esc(tip)}">${esc(label)}</span>`;
+        }
+
+        function grocerySortedBrandsForItem(brands) {
+          const list = [...(brands || [])];
+          if (!state.grocerySortByHealth) return list;
+          return list
+            .map((b, idx) => ({ b, idx, s: parseGroceryHealthScore(b.health_score) }))
+            .sort((a, b) => {
+              const sa = a.s === null ? -1 : a.s;
+              const sb = b.s === null ? -1 : b.s;
+              if (sb !== sa) return sb - sa;
+              return a.idx - b.idx;
+            })
+            .map((x) => x.b);
+        }
+
+        function groceryItemBestStats(brands) {
+          let max = null;
+          let min = null;
+          let scoredCount = 0;
+          for (const b of brands || []) {
+            const s = parseGroceryHealthScore(b.health_score);
+            if (s === null) continue;
+            scoredCount += 1;
+            if (max === null || s > max) max = s;
+            if (min === null || s < min) min = s;
+          }
+          return { max, min, scoredCount };
+        }
+
+        function groceryHealthMethodModal() {
+          const meth = groceryHealthMethodology();
+          const grades = meth.grades || [];
+          const domains = meth.domains || {};
+          const domainOrder = ["food", "supplement", "personal_care", "household_pet"];
+          const gradesHtml = grades
+            .map((g) => {
+              const cls = "tier-" + String(g.grade || "").toLowerCase();
+              return `<div class="groc-method-grade-card">
+                <span class="groc-score-badge ${cls}">${esc(g.grade)} · ${esc(g.min)}–${esc(g.max)}</span>
+                <span style="color:var(--muted)">${esc(g.label)}</span>
+              </div>`;
+            })
+            .join("");
+          const domainsHtml = domainOrder
+            .filter((k) => domains[k])
+            .map((k) => {
+              const d = domains[k];
+              const pillarsHtml = (d.pillars || [])
+                .map(
+                  (p) =>
+                    `<li><strong>${esc(p.name)} (0–${esc(p.max_points)})</strong>: ${esc(p.criteria)}</li>`,
+                )
+                .join("");
+              return `<div class="groc-method-domain">
+                <h4>${esc(d.label)}</h4>
+                <div class="groc-method-applies">${esc(d.applies_to)}</div>
+                <ol class="groc-method-pillars">${pillarsHtml}</ol>
+              </div>`;
+            })
+            .join("");
+          modal(`<div class="modal groc-method-modal">
+            <h3>🩺 ${esc(meth.title || "Standardized Health & Safety Score")}</h3>
+            <div class="modal-body">
+              <p class="groc-method-summary">${esc(meth.summary || "")}</p>
+              <p class="groc-method-summary" style="color:var(--muted);font-size:12px">
+                <strong>How to pick fast:</strong> When multiple brands exist for an item, brands are sorted healthiest-first and the top-scoring option is marked <strong>★</strong>. Click any brand's score pill (e.g. <code>★ A 95</code>) to see its 4-pillar breakdown and compare every brand for that item.
+              </p>
+              <div class="groc-method-grades">${gradesHtml}</div>
+              <div class="groc-method-domains">${domainsHtml}</div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn" data-m="close-method">Close</button>
+            </div>
+          </div>`);
+          $("#modalHost").onclick = (e) => {
+            if (
+              e.target.dataset.m === "close-method" ||
+              e.target.classList.contains("modal-bg")
+            ) {
+              closeModal();
+            }
+          };
+        }
+
+        function groceryBrandHealthModal(item, brand) {
+          if (!item || !brand) return;
+          const meth = groceryHealthMethodology();
+          const score = parseGroceryHealthScore(brand.health_score);
+          const grade = groceryHealthGrade(score);
+          const tierCls = groceryScoreTierClass(score);
+          const domKey = String(brand.health_domain || "").trim();
+          const domMeta = (meth.domains || {})[domKey];
+          const allBrands = grocerySortedBrandsForItem(
+            (groceryData().brands || []).filter((b) => b.item_id === item.id),
+          );
+          const stats = groceryItemBestStats(allBrands);
+          const compareHtml = allBrands
+            .map((b) => {
+              const bs = parseGroceryHealthScore(b.health_score);
+              const bg = groceryHealthGrade(bs);
+              const bCls = groceryScoreTierClass(bs);
+              const isBest =
+                stats.max !== null && bs === stats.max && stats.min !== stats.max;
+              return `<li class="${b.id === brand.id ? "is-current" : ""}">
+                <span>
+                  <strong>${esc(b.brand)}</strong>${b.variant ? ` <span style="color:var(--muted)">· ${esc(b.variant)}</span>` : ""}
+                  ${b.price ? ` <span style="color:var(--gold)">· ${esc(formatBrl(b.price))}</span>` : ""}
+                </span>
+                <span class="groc-score-badge ${bCls}" style="cursor:default">${bs !== null ? `${isBest ? "★ " : ""}${bg} ${bs}/100` : "Unscored"}</span>
+              </li>`;
+            })
+            .join("");
+
+          modal(`<div class="modal" style="width:min(600px,100%)">
+            <h3>🩺 ${esc(brand.brand)}${brand.variant ? " · " + esc(brand.variant) : ""}</h3>
+            <div class="modal-body">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                <span class="groc-score-badge ${tierCls}" style="cursor:default;font-size:12px;padding:2px 9px">${score !== null ? `Grade ${esc(grade)} · ${score}/100` : "Unscored"}</span>
+                ${domMeta ? `<span class="groc-health">${esc(domMeta.label)}</span>` : ""}
+                ${brand.health_note ? `<span class="groc-health">${esc(brand.health_note)}</span>` : ""}
+              </div>
+              <div style="font-size:12px;color:var(--muted)">Item: ${esc(item.name)}</div>
+              <div class="groc-detail-reason">
+                ${brand.health_reason ? esc(brand.health_reason) : '<span style="color:var(--muted)">No breakdown recorded yet. Click Edit Brand to add a 0–100 score and rationale.</span>'}
+              </div>
+              <div style="font-size:12px;font-weight:600;color:var(--muted);margin-top:4px">All options for ${esc(item.name)} (${allBrands.length})</div>
+              <ul class="groc-detail-compare">${compareHtml}</ul>
+            </div>
+            <div class="modal-actions">
+              <button class="btn" data-m="open-method">🩺 Scoring Method</button>
+              <button class="btn" data-m="edit-brand">Edit Brand</button>
+              <button class="btn" data-m="close-detail">Close</button>
+            </div>
+          </div>`);
+          $("#modalHost").onclick = (e) => {
+            const m = e.target.dataset.m;
+            if (m === "close-detail" || e.target.classList.contains("modal-bg")) {
+              closeModal();
+            } else if (m === "open-method") {
+              groceryHealthMethodModal();
+            } else if (m === "edit-brand") {
+              groceryBrandModal(item, brand);
+            }
+          };
+        }
+
         async function refreshGroceriesSilent() {
           try {
             const res = await api("/api/groceries");
@@ -4015,6 +4498,7 @@
                 cart: res.cart || [],
                 stores: res.stores,
                 recurrences: res.recurrences,
+                health_methodology: res.health_methodology,
               };
               if (state.sectionFocus === "groceries") {
                 const scrollY = window.scrollY;
@@ -4195,12 +4679,20 @@
             const openAttr = state.collapsedGroceryGroups.has(groupKey) ? "" : " open";
             const itemsHtml = items
               .map((it) => {
-                const brands = brandsByItem.get(it.id) || [];
+                const rawBrands = brandsByItem.get(it.id) || [];
+                const brands = grocerySortedBrandsForItem(rawBrands);
+                const stats = groceryItemBestStats(rawBrands);
+                const hasSpread =
+                  stats.scoredCount >= 2 && stats.max !== null && stats.min !== stats.max;
                 const brandsHtml = brands
                   .map((b) => {
                     const inCart = inCartBrandIds.has(b.id);
+                    const bScore = parseGroceryHealthScore(b.health_score);
+                    const isBest =
+                      hasSpread && bScore !== null && bScore === stats.max;
                     const labelParts = [b.brand, b.variant].filter(Boolean);
-                    return `<span class="groc-brand-chip${inCart ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(b.id)}" title="Click to add ${esc(b.brand)} to cart">
+                    return `<span class="groc-brand-chip${inCart ? " in-cart" : ""}${isBest ? " is-healthiest" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(b.id)}" title="Click to add ${esc(b.brand)} to cart">
+                      ${groceryScoreBadgeHtml(b, { isBest, bid: b.id })}
                       <span class="groc-brand-text">${esc(b.brand)}</span>
                       ${b.variant ? `<span class="groc-brand-var">${esc(b.variant)}</span>` : ""}
                       <span class="groc-price" data-groc-act="inline-price" data-bid="${esc(b.id)}" data-price="${esc(b.price || "")}" title="Click to edit price">${esc(formatBrl(b.price))}</span>
@@ -4209,10 +4701,15 @@
                     </span>`;
                   })
                   .join("");
+                const itemScorePill =
+                  stats.max !== null
+                    ? `<span class="groc-score-badge groc-item-score ${groceryScoreTierClass(stats.max)}" data-groc-act="item-health-detail" data-iid="${esc(it.id)}" title="${esc(hasSpread ? `Best brand score: ${stats.max}/100 (range ${stats.min}–${stats.max})` : `Health score: ${stats.max}/100`)} — click to compare">${esc(groceryHealthGrade(stats.max) + " " + stats.max)}</span>`
+                    : "";
                 return `<li class="groc-item" data-iid="${esc(it.id)}">
                   <div class="groc-item-head">
                     <img class="groc-item-icon" src="/data/attachments/grocery-icons/${esc(it.id)}.png" alt="" loading="lazy" onerror="this.style.display='none'" />
                     <span class="groc-item-name${inCartItemIds.has(it.id) ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="" title="Click to add ${esc(it.name)} to cart">${highlightTitle(it.name)}</span>
+                    ${itemScorePill}
                     ${it.notes ? `<span class="groc-item-notes" title="${esc(it.notes)}">${esc(it.notes)}</span>` : ""}
                     <span class="groc-item-acts">
                       <button type="button" class="groc-mini-btn" data-groc-act="add-brand" data-iid="${esc(it.id)}" title="Add brand">+ Brand</button>
@@ -4250,9 +4747,11 @@
             <div class="groc-toolbar">
               <div class="groc-toolbar-title">
                 <h1>🛒 Groceries</h1>
-                <span class="sub">Click item or brand → Cart · Click Cart item → Copy search query · Click R$ → Edit price</span>
+                <span class="sub">★ = Healthiest option · Click score badge for breakdown · Click item/brand → Cart · Click R$ → Edit price</span>
               </div>
               <div class="groc-toolbar-actions">
+                <button type="button" class="btn${state.grocerySortByHealth ? " groc-toolbar-btn-active" : ""}" data-groc-act="toggle-health-sort" title="Sort brands by health score (highest first)">${state.grocerySortByHealth ? "Sort: Health ↓" : "Sort: Default"}</button>
+                <button type="button" class="btn" data-groc-act="health-method" title="How every item and brand health score (0–100) is calculated">🩺 Score Method</button>
                 <button type="button" class="btn" data-groc-act="add-item" data-store="mercado_livre" data-rec="monthly" title="Add grocery item (Shift+A)">+ Item</button>
                 <button type="button" class="btn" data-groc-act="copy-groc-prompt" title="Copy Groceries AI prompt + current catalog (Shift+K)">AI Prompt</button>
               </div>
@@ -4343,6 +4842,7 @@
 
         function groceryBrandModal(item, existing) {
           if (!item) return;
+          const domVal = existing?.health_domain || "";
           modal(`<div class="modal"><h3>${existing ? "Edit" : "Add"} brand · ${esc(item.name)}</h3>
             <div class="modal-body">
               <label>Brand</label>
@@ -4357,6 +4857,18 @@
               <input id="mGrocSq" value="${esc(existing?.search_query || "")}" placeholder="Auto-generated from item + brand + variant if empty" />
               <label>Health / quality note</label>
               <input id="mGrocHealth" value="${esc(existing?.health_note || "")}" placeholder="e.g. 100% amendoim, sem açúcar" />
+              <label>Health Score (0–100)</label>
+              <input id="mGrocHealthScore" type="number" min="0" max="100" value="${esc(existing?.health_score || "")}" placeholder="0–100 (4 pillars × 25 pts)" />
+              <label>Health Domain</label>
+              <select id="mGrocHealthDomain">
+                <option value="" ${domVal === "" ? "selected" : ""}>— Unspecified —</option>
+                <option value="food" ${domVal === "food" ? "selected" : ""}>Food & Beverages</option>
+                <option value="supplement" ${domVal === "supplement" ? "selected" : ""}>Dietary Supplements</option>
+                <option value="personal_care" ${domVal === "personal_care" ? "selected" : ""}>Personal, Oral & Skin Care</option>
+                <option value="household_pet" ${domVal === "household_pet" ? "selected" : ""}>Household, Pet & Utility</option>
+              </select>
+              <label>Health Score Rationale</label>
+              <input id="mGrocHealthReason" value="${esc(existing?.health_reason || "")}" placeholder="e.g. Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 20 — 100% peanuts" />
             </div>
             <div class="modal-actions">
               <button class="btn" data-m="cancel">Cancel</button>
@@ -4390,6 +4902,9 @@
                     price: $("#mGrocPrice")?.value || "",
                     search_query: $("#mGrocSq")?.value || "",
                     health_note: $("#mGrocHealth")?.value || "",
+                    health_score: $("#mGrocHealthScore")?.value || "",
+                    health_domain: $("#mGrocHealthDomain")?.value || "",
+                    health_reason: $("#mGrocHealthReason")?.value || "",
                   }),
                 });
                 closeModal();
@@ -4429,7 +4944,7 @@
                     ? `<ul class="plain-list" style="padding:0">${existingBrands
                         .map(
                           (b) => `<li class="plain-row" style="padding:6px 4px">
-                            <span class="title" style="cursor:default">${esc(b.brand)}${b.variant ? " · " + esc(b.variant) : ""} <span class="groc-price">${esc(formatBrl(b.price))}</span></span>
+                            <span class="title" style="cursor:default">${groceryScoreBadgeHtml(b)} ${esc(b.brand)}${b.variant ? " · " + esc(b.variant) : ""} <span class="groc-price">${esc(formatBrl(b.price))}</span></span>
                             <button type="button" class="btn" data-m="modal-edit-brand" data-bid="${esc(b.id)}" style="padding:2px 7px;font-size:11px">Edit</button>
                             <button type="button" class="btn danger" data-m="modal-del-brand" data-bid="${esc(b.id)}" style="padding:2px 7px;font-size:11px">Del</button>
                           </li>`,
@@ -4561,6 +5076,33 @@
 
           if (act === "inline-price") {
             startInlinePriceEdit(actEl);
+            return;
+          }
+          if (act === "health-method") {
+            groceryHealthMethodModal();
+            return;
+          }
+          if (act === "toggle-health-sort") {
+            state.grocerySortByHealth = !state.grocerySortByHealth;
+            render();
+            return;
+          }
+          if (act === "brand-health-detail") {
+            const bid = actEl.getAttribute("data-bid");
+            const brand = (groceryData().brands || []).find((x) => x.id === bid);
+            const item = brand
+              ? (groceryData().items || []).find((x) => x.id === brand.item_id)
+              : null;
+            if (item && brand) groceryBrandHealthModal(item, brand);
+            return;
+          }
+          if (act === "item-health-detail") {
+            const iid = actEl.getAttribute("data-iid");
+            const item = (groceryData().items || []).find((x) => x.id === iid);
+            const brands = grocerySortedBrandsForItem(
+              (groceryData().brands || []).filter((x) => x.item_id === iid),
+            );
+            if (item && brands.length) groceryBrandHealthModal(item, brands[0]);
             return;
           }
           if (act === "copy-groc-prompt") {
