@@ -1685,9 +1685,11 @@
       }
       .groc-short-bento {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
         gap: 10px;
         align-items: stretch;
+        min-width: 0;
+        max-width: 100%;
       }
       @media (min-width: 1100px) {
         .groc-top-row.is-solo .groc-short-bento {
@@ -1702,6 +1704,8 @@
         border: 1px solid var(--line);
         border-radius: 8px;
         padding: 8px 10px 10px;
+        min-width: 0;
+        max-width: 100%;
       }
       .groc-rec-box-head {
         font-size: 12px;
@@ -1719,6 +1723,8 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
+        min-width: 0;
+        max-width: 100%;
       }
       .groc-icon-shelf {
         display: flex;
@@ -1726,17 +1732,23 @@
         align-items: flex-start;
         column-gap: 14px;
         row-gap: 12px;
+        min-width: 0;
+        max-width: 100%;
       }
       .groc-icon-cluster {
-        display: grid;
-        grid-template-columns: repeat(var(--cl-cols, 1), 88px);
+        display: flex;
+        flex-wrap: wrap;
         gap: 4px;
         padding: 5px;
         border-radius: 11px;
         background: rgba(255, 255, 255, 0.024);
         border: 1px solid rgba(255, 255, 255, 0.05);
         width: fit-content;
-        max-width: 100%;
+        max-width: min(
+          100%,
+          calc(var(--cl-cols, 1) * 88px + (var(--cl-cols, 1) - 1) * 4px + 14px)
+        );
+        min-width: 0;
       }
       .groc-cat-groups {
         display: flex;
@@ -1745,6 +1757,8 @@
         column-gap: 20px;
         row-gap: 16px;
         padding: 8px 10px 12px;
+        min-width: 0;
+        max-width: 100%;
       }
       .groc-item-list.groc-cat-group {
         display: flex;
@@ -1756,10 +1770,13 @@
         border-radius: 10px;
         background: rgba(255, 255, 255, 0.018);
         border: 1px solid rgba(255, 255, 255, 0.045);
+        min-width: 0;
+        max-width: 100%;
       }
       .groc-cat-group > .groc-item {
         flex: var(--item-span, 1) 1 calc(var(--item-span, 1) * 205px);
         min-width: min(100%, 205px);
+        max-width: 100%;
       }
       .groc-cat-group > .groc-item.groc-span-full {
         flex: 1 0 100%;
@@ -1788,6 +1805,7 @@
           background 0.14s ease;
       }
       .groc-tile {
+        flex: 0 0 88px;
         width: 88px;
         height: 88px;
         border-radius: 10px;
@@ -2183,7 +2201,7 @@
       }
       .groc-item.groc-span-full .groc-brands,
       .groc-item.groc-span-3 .groc-brands {
-        grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
       }
       @media (min-width: 960px) {
         .groc-top-row.is-solo .groc-item.groc-span-3 .groc-brands {
@@ -5424,24 +5442,38 @@
           return out;
         }
 
-        let lastGrocPackWidth = window.innerWidth || 1440;
-        function packShortClustersIntoShelves(clusters, boxSpan, isSolo) {
-          const vw = window.innerWidth || 1440;
-          lastGrocPackWidth = vw;
-          const usableW = Math.max(320, vw - 68);
-          const colsGrid = isSolo && vw >= 1100 ? 12 : vw >= 961 && !isSolo ? 2.55 : 1;
-          let boxInnerW;
-          if (colsGrid === 12) {
-            boxInnerW = (usableW * boxSpan) / 12 - 34;
-          } else if (!isSolo && vw >= 961) {
-            boxInnerW = (usableW * 0.5) - 36;
+        let lastGrocPackWidth =
+          document.documentElement?.clientWidth || window.innerWidth || 1440;
+        function packShortClustersIntoShelves(clusters, boxSpan, isSolo, storeKey) {
+          const mediaW = window.innerWidth || 1440;
+          const docW = document.documentElement?.clientWidth || mediaW;
+          lastGrocPackWidth = docW;
+          const viewEl = document.getElementById("view");
+          const contentW =
+            viewEl && viewEl.clientWidth > 0 ? viewEl.clientWidth - 32 : docW - 32;
+          let boxOuterW;
+          if (isSolo) {
+            const bentoW = Math.max(240, contentW - 34);
+            if (mediaW >= 1100) {
+              const trackW = (bentoW - 110) / 12;
+              boxOuterW = boxSpan * trackW + Math.max(0, boxSpan - 1) * 10;
+            } else {
+              const autoCols = Math.max(1, Math.floor((bentoW + 10) / 330));
+              boxOuterW = (bentoW - (autoCols - 1) * 10) / autoCols;
+            }
           } else {
-            boxInnerW = usableW - 34;
+            const colW =
+              mediaW >= 961
+                ? (contentW - 16) * (storeKey === "mercado_livre" ? 1.55 / 2.55 : 1 / 2.55)
+                : contentW;
+            const bentoW = Math.max(240, colW - 34);
+            const autoCols = Math.max(1, Math.floor((bentoW + 10) / 330));
+            boxOuterW = (bentoW - (autoCols - 1) * 10) / autoCols;
           }
-          boxInnerW = Math.max(220, boxInnerW);
-          const clusterPx = (cols) => cols * 88 + Math.max(0, cols - 1) * 4 + 12;
+          const boxInnerW = Math.max(100, Math.floor(boxOuterW - 24));
+          const clusterPx = (cols) => cols * 88 + Math.max(0, cols - 1) * 4 + 14;
           const GAP = 14;
-          const maxCols = Math.max(2, Math.floor((boxInnerW - 12 + 4) / 92));
+          const maxCols = Math.max(1, Math.floor((boxInnerW - 14 + 4) / 92));
 
           function bestFitPack(entries) {
             const shelves = [];
@@ -5453,7 +5485,7 @@
               for (let i = 0; i < shelves.length; i++) {
                 const sh = shelves[i];
                 const needed = ew + GAP;
-                if (sh.usedW + needed <= boxInnerW + 1) {
+                if (sh.usedW + needed <= boxInnerW) {
                   const rem = boxInnerW - (sh.usedW + needed);
                   if (rem < bestRem) {
                     bestRem = rem;
@@ -5492,9 +5524,9 @@
           if (leftover.length) {
             const foldedEntries = leftover.map((cl) => {
               const n = cl.items.length;
-              let cols = n;
+              let cols = Math.min(maxCols, n);
               if (n >= 4) cols = Math.min(maxCols, Math.ceil(n / 2));
-              else if (n === 3 && maxCols <= 5) cols = 2;
+              else if (n === 3 && maxCols <= 5) cols = Math.min(maxCols, 2);
               return { cat: cl.cat, items: cl.items, cols: Math.max(1, cols) };
             });
             const foldedShelves = bestFitPack(foldedEntries);
@@ -5532,7 +5564,12 @@
                 const meta = GROCERY_RECURRENCE_META[rec] || { label: rec };
                 const groupKey = `${storeKey}:${rec}`;
                 const clusters = groceryClusterItems(items);
-                const shelves = packShortClustersIntoShelves(clusters, span, isSolo);
+                const shelves = packShortClustersIntoShelves(
+                  clusters,
+                  span,
+                  isSolo,
+                  storeKey,
+                );
                 const shelvesHtml = shelves
                   .map((shelf) => {
                     const clHtml = shelf
@@ -11441,7 +11478,8 @@
           "resize",
           () => {
             if (state.sectionFocus !== "groceries" || state.groceryViewMode !== "short") return;
-            if (Math.abs((window.innerWidth || 0) - lastGrocPackWidth) <= 40) return;
+            const curW = document.documentElement?.clientWidth || window.innerWidth || 0;
+            if (Math.abs(curW - lastGrocPackWidth) <= 12) return;
             clearTimeout(grocResizeTimer);
             grocResizeTimer = setTimeout(() => {
               if (state.sectionFocus === "groceries" && state.groceryViewMode === "short") {
