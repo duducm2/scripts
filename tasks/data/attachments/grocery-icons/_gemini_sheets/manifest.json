@@ -1,0 +1,670 @@
+{
+  "style_reference": "C:\\Users\\fie7ca\\Documents\\scripts\\tasks\\data\\attachments\\grocery-icons\\_gemini_sheets\\style_reference.png",
+  "sheets": [
+    {
+      "key": "sheet_01",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0130",
+          "name": "Peanut butter (chocolate)",
+          "store": "mercado_livre",
+          "category": "spreads_fats",
+          "desc": "Glass jar of rich dark-chocolate peanut butter with melted chocolate swirl and whole peanuts at the base"
+        },
+        {
+          "id": "GROC_0131",
+          "name": "Peanut butter (hazelnut & cocoa)",
+          "store": "mercado_livre",
+          "category": "spreads_fats",
+          "desc": "Glass jar of creamy hazelnut-cocoa nut butter with two whole hazelnuts and cacao nibs beside it"
+        },
+        {
+          "id": "GROC_0134",
+          "name": "Ground coffee",
+          "store": "mercado_livre",
+          "category": "coffee",
+          "desc": "Kraft coffee pouch beside a small ceramic scoop overflowing with finely ground dark-roast coffee"
+        },
+        {
+          "id": "GROC_0135",
+          "name": "Rolled oats (thick flakes)",
+          "store": "mercado_livre",
+          "category": "oats_grains",
+          "desc": "Rustic ceramic bowl heaped with large, thick whole rolled oat flakes and a wooden spoon"
+        },
+        {
+          "id": "GROC_0089",
+          "name": "Oat flour",
+          "store": "mercado_livre",
+          "category": "oats_grains",
+          "desc": "Small linen sack and wooden scoop filled with fine pale-cream stone-ground oat flour"
+        },
+        {
+          "id": "GROC_0136",
+          "name": "Granulated cashew nuts (Xerém)",
+          "store": "mercado_livre",
+          "category": "nuts",
+          "desc": "Small wooden bowl heaped with crunchy golden crushed and granulated roasted cashew bits (xerem)"
+        },
+        {
+          "id": "GROC_0009",
+          "name": "Brazil nuts",
+          "store": "mercado_livre",
+          "category": "nuts",
+          "desc": "Cluster of 4 large peeled creamy-white crescent Brazil nuts with dark brown papery skin patches"
+        },
+        {
+          "id": "GROC_0137",
+          "name": "Sliced almonds (raw)",
+          "store": "mercado_livre",
+          "category": "nuts",
+          "desc": "Small stoneware dish filled with thin papery-white raw sliced almond flakes with tan edges"
+        },
+        {
+          "id": "GROC_0132",
+          "name": "Oatcakes (super seeds)",
+          "store": "mercado_livre",
+          "category": "snacks_crackers",
+          "desc": "Stack of 4 golden-baked round crispy oatcakes visibly studded with flax, pumpkin, and sesame seeds"
+        }
+      ]
+    },
+    {
+      "key": "sheet_02",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0133",
+          "name": "Oatcakes (vegan cheese)",
+          "store": "mercado_livre",
+          "category": "snacks_crackers",
+          "desc": "Stack of 4 golden cheddar-tinted savory round oatcake biscuits with a wedge of vegan cheese beside them"
+        },
+        {
+          "id": "GROC_0138",
+          "name": "Rice crackers (cheese)",
+          "store": "mercado_livre",
+          "category": "snacks_crackers",
+          "desc": "Small pile of round puffed white-rice crackers dusted in warm golden cheddar cheese seasoning"
+        },
+        {
+          "id": "GROC_0163",
+          "name": "Rice crackers (onion)",
+          "store": "mercado_livre",
+          "category": "snacks_crackers",
+          "desc": "Small pile of round puffed whole-grain rice crackers flecked with dried green scallion and herb bits"
+        },
+        {
+          "id": "GROC_0090",
+          "name": "Light toast",
+          "store": "mercado_livre",
+          "category": "snacks_crackers",
+          "desc": "Neat stack of 4 crisp rectangular golden-toasted light melba toast slices"
+        },
+        {
+          "id": "GROC_0139",
+          "name": "Nuts bar (banana & walnuts)",
+          "store": "mercado_livre",
+          "category": "snacks_crackers",
+          "desc": "Half-unwrapped chewy whole-nut granola bar showing walnuts, almonds, and dried banana chunks"
+        },
+        {
+          "id": "GROC_0140",
+          "name": "Cashew & oat barista milk",
+          "store": "mercado_livre",
+          "category": "plant_dairy",
+          "desc": "Tall matte-cream barista carton and steamed glass cup topped with silky cashew-oat milk microfoam"
+        },
+        {
+          "id": "GROC_0141",
+          "name": "Almond milk",
+          "store": "mercado_livre",
+          "category": "plant_dairy",
+          "desc": "Tall sleek carton of almond milk beside a clear glass of white almond milk and two whole almonds"
+        },
+        {
+          "id": "GROC_0142",
+          "name": "Concentrated cashew milk",
+          "store": "mercado_livre",
+          "category": "plant_dairy",
+          "desc": "Stout apothecary-style glass bottle of thick velvety concentrated cashew milk with two cashew nuts"
+        },
+        {
+          "id": "GROC_0016",
+          "name": "Dog pee pads",
+          "store": "mercado_livre",
+          "category": "pet",
+          "desc": "Neatly folded square light-blue and white quilted puppy training pee pad beside a tidy folded stack"
+        }
+      ]
+    },
+    {
+      "key": "sheet_03",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0019",
+          "name": "Vitamin D3 + K2",
+          "store": "mercado_livre",
+          "category": "supplements",
+          "desc": "Amber glass supplement bottle with gold cap labeled subtly by two golden oil softgels and sun emblem"
+        },
+        {
+          "id": "GROC_0143",
+          "name": "Vitamin D3 (standalone)",
+          "store": "mercado_livre",
+          "category": "supplements",
+          "desc": "Small amber glass dropper/softgel vitamin bottle with golden translucent oil softgel capsules beside it"
+        },
+        {
+          "id": "GROC_0091",
+          "name": "Date syrup",
+          "store": "mercado_livre",
+          "category": "sweeteners_cocoa",
+          "desc": "Ribbed glass squeeze bottle pouring dark caramel-amber date syrup beside two shiny brown dates"
+        },
+        {
+          "id": "GROC_0028",
+          "name": "Wasabi roasted peas",
+          "store": "mercado_livre",
+          "category": "crunchy_snacks",
+          "desc": "Small ceramic bowl filled with bright matte wasabi-green crunchy roasted green peas"
+        },
+        {
+          "id": "GROC_0096",
+          "name": "Unsweetened coconut flakes",
+          "store": "mercado_livre",
+          "category": "crunchy_snacks",
+          "desc": "Wooden bowl piled with large ribbons of crisp toasted snowy-white unsweetened coconut flakes"
+        },
+        {
+          "id": "GROC_0097",
+          "name": "Roasted corn (Mustard & honey)",
+          "store": "mercado_livre",
+          "category": "crunchy_snacks",
+          "desc": "Small ceramic dish heaped with golden-yellow crunchy roasted corn kernels glazed in warm honey-mustard tone"
+        },
+        {
+          "id": "GROC_0092",
+          "name": "Canned peas",
+          "store": "mercado_livre",
+          "category": "canned_pantry",
+          "desc": "Classic tin can with open ring-pull lid revealing bright green sweet peas in clear brine"
+        },
+        {
+          "id": "GROC_0144",
+          "name": "Whole Gordal olives (with pit)",
+          "store": "mercado_livre",
+          "category": "canned_pantry",
+          "desc": "Glass brine jar packed with plump whole bright-green Gordal olives"
+        },
+        {
+          "id": "GROC_0145",
+          "name": "Deodorant roll-on (scented)",
+          "store": "mercado_livre",
+          "category": "personal_hygiene",
+          "desc": "Sleek matte-silver and navy roll-on deodorant bottle with smooth spherical roller applicator at top"
+        }
+      ]
+    },
+    {
+      "key": "sheet_04",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0035",
+          "name": "Paper towels",
+          "store": "mercado_livre",
+          "category": "paper_goods",
+          "desc": "Pair of fluffy embossed white kitchen paper towel rolls standing upright with a soft fluttering sheet"
+        },
+        {
+          "id": "GROC_0036",
+          "name": "Facial tissues (pocket packs)",
+          "store": "mercado_livre",
+          "category": "paper_goods",
+          "desc": "Two neat compact folded travel-size pocket packs of soft white facial tissues"
+        },
+        {
+          "id": "GROC_0146",
+          "name": "Facial tissues (boxes)",
+          "store": "mercado_livre",
+          "category": "paper_goods",
+          "desc": "Clean minimalist teal-and-white rectangular facial tissue dispenser box with one soft white tissue pulled up"
+        },
+        {
+          "id": "GROC_0037",
+          "name": "Facial cleanser",
+          "store": "mercado_livre",
+          "category": "skincare",
+          "desc": "Clean white-and-blue dermatological pump bottle of gentle gel facial cleanser with a clear soap droplet"
+        },
+        {
+          "id": "GROC_0100",
+          "name": "Body sunscreen",
+          "store": "mercado_livre",
+          "category": "skincare",
+          "desc": "Tall sunny-yellow and white flip-top lotion bottle of body sunscreen"
+        },
+        {
+          "id": "GROC_0101",
+          "name": "Leave-in styling cream",
+          "store": "mercado_livre",
+          "category": "hair_care",
+          "desc": "Curvy pearl-white pump bottle of glossy leave-in hair styling cream"
+        },
+        {
+          "id": "GROC_0102",
+          "name": "Hair mask",
+          "store": "mercado_livre",
+          "category": "hair_care",
+          "desc": "Wide round matte terracotta-and-cream screw-top tub of rich nourishing hair mask"
+        },
+        {
+          "id": "GROC_0104",
+          "name": "Chia seeds",
+          "store": "mercado_livre",
+          "category": "seeds_fiber",
+          "desc": "Small white porcelain dish mounded with glossy black and grey speckled whole chia seeds and a wooden scoop"
+        },
+        {
+          "id": "GROC_0105",
+          "name": "Pumpkin seeds",
+          "store": "mercado_livre",
+          "category": "seeds_fiber",
+          "desc": "Small bowl heaped with flat oval emerald-green hulled raw pepita pumpkin seeds"
+        }
+      ]
+    },
+    {
+      "key": "sheet_05",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0106",
+          "name": "Psyllium husk",
+          "store": "mercado_livre",
+          "category": "seeds_fiber",
+          "desc": "Wooden bowl and brass scoop filled with fluffy pale-beige fibrous psyllium husk flakes"
+        },
+        {
+          "id": "GROC_0045",
+          "name": "Soy sauce (Shoyu)",
+          "store": "mercado_livre",
+          "category": "condiments",
+          "desc": "Iconic tabletop glass dispenser bottle of deep dark-amber soy sauce (shoyu) with a small ceramic dipping dish"
+        },
+        {
+          "id": "GROC_0107",
+          "name": "White miso (Shiro)",
+          "store": "mercado_livre",
+          "category": "condiments",
+          "desc": "Traditional ceramic pot filled with smooth pale golden-beige fermented white shiro miso paste and wooden paddle"
+        },
+        {
+          "id": "GROC_0147",
+          "name": "Red miso (Aka)",
+          "store": "mercado_livre",
+          "category": "condiments",
+          "desc": "Traditional stoneware crock filled with rich dark terracotta-brown fermented red aka miso paste"
+        },
+        {
+          "id": "GROC_0046",
+          "name": "Chamomile tea",
+          "store": "mercado_livre",
+          "category": "teas_spices",
+          "desc": "Clear glass mug of golden herbal chamomile tea beside dried white-and-yellow chamomile flower blossoms"
+        },
+        {
+          "id": "GROC_0110",
+          "name": "Fennel tea",
+          "store": "mercado_livre",
+          "category": "teas_spices",
+          "desc": "Glass teacup of pale straw-gold herbal tea beside feathery green fennel seeds"
+        },
+        {
+          "id": "GROC_0153",
+          "name": "Mint tea",
+          "store": "mercado_livre",
+          "category": "teas_spices",
+          "desc": "Glass cup of emerald-tinted herbal infusion with fresh crinkled green peppermint leaves beside it"
+        },
+        {
+          "id": "GROC_0111",
+          "name": "Oregano",
+          "store": "mercado_livre",
+          "category": "teas_spices",
+          "desc": "Small glass spice jar with cork/metal lid filled with fragrant dried green Mediterranean oregano leaves"
+        },
+        {
+          "id": "GROC_0112",
+          "name": "Himalayan pink salt",
+          "store": "mercado_livre",
+          "category": "teas_spices",
+          "desc": "Clear crystal-glass shaker and chunky rose-coral mineral salt crystals on a wooden spoon"
+        }
+      ]
+    },
+    {
+      "key": "sheet_06",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0113",
+          "name": "Synthetic dish sponges",
+          "store": "mercado_livre",
+          "category": "kitchen_cleaning",
+          "desc": "Neat stack of 3 classic rectangular two-tone yellow foam and dark-green scouring kitchen dish sponges"
+        },
+        {
+          "id": "GROC_0148",
+          "name": "Natural loofah sponges (Bucha vegetal)",
+          "store": "mercado_livre",
+          "category": "kitchen_cleaning",
+          "desc": "Two fibrous cream-tan cylindrical natural dried loofah sponges (bucha vegetal) cut to hand size"
+        },
+        {
+          "id": "GROC_0114",
+          "name": "Produce plastic bags",
+          "store": "mercado_livre",
+          "category": "kitchen_cleaning",
+          "desc": "Crisp perforated roll of translucent pale frosted-white plastic produce grocery bags"
+        },
+        {
+          "id": "GROC_0115",
+          "name": "Lint roller refills",
+          "store": "mercado_livre",
+          "category": "pet",
+          "desc": "Stack of 3 white sticky spiral-wound adhesive lint roller replacement refills next to one roller handle"
+        },
+        {
+          "id": "GROC_0116",
+          "name": "Fridge air filter",
+          "store": "mercado_livre",
+          "category": "appliance_filters",
+          "desc": "Rectangular dark-charcoal pleated HEPA and activated-carbon refrigerator air filter cartridge"
+        },
+        {
+          "id": "GROC_0117",
+          "name": "Mach3 razor blades",
+          "store": "mercado_livre",
+          "category": "personal_grooming",
+          "desc": "Sleek blue-and-silver pack holding four triple-blade Mach-style razor cartridge heads"
+        },
+        {
+          "id": "GROC_0118",
+          "name": "Dog dewormer",
+          "store": "mercado_livre",
+          "category": "pet",
+          "desc": "Clean crisp white-and-teal veterinary chewable tablet box with a subtle paw silhouette emblem and two bone-shaped tablets"
+        },
+        {
+          "id": "GROC_0054",
+          "name": "Laundry detergent (5L–7L)",
+          "store": "mercado_livre",
+          "category": "cleaning",
+          "desc": "Large ergonomic sky-blue 5-liter laundry detergent jug with handle and translucent measuring cap"
+        },
+        {
+          "id": "GROC_0119",
+          "name": "Dishwasher rinse aid",
+          "store": "mercado_livre",
+          "category": "cleaning",
+          "desc": "Curved translucent-blue bottle of crystal-clear dishwasher rinse aid"
+        }
+      ]
+    },
+    {
+      "key": "sheet_07",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0120",
+          "name": "Baking soda",
+          "store": "mercado_livre",
+          "category": "cleaning",
+          "desc": "Cozy matte box and open ceramic ramekin heaped with pure fine snow-white baking soda powder"
+        },
+        {
+          "id": "GROC_0059",
+          "name": "Alcohol 70% (5L–6L)",
+          "store": "mercado_livre",
+          "category": "cleaning",
+          "desc": "Large sturdy milky-white 5-liter jerrycan jug with teal handle and clean medical cross emblem"
+        },
+        {
+          "id": "GROC_0121",
+          "name": "AA batteries",
+          "store": "mercado_livre",
+          "category": "batteries",
+          "desc": "Tidy pack of 4 copper-top metallic black AA alkaline cylindrical batteries standing upright"
+        },
+        {
+          "id": "GROC_0060",
+          "name": "Black duct tape",
+          "store": "mercado_livre",
+          "category": "hardware_tapes",
+          "desc": "Heavy glossy black cloth-backed duct tape roll seated flat beside a peeled tape tab"
+        },
+        {
+          "id": "GROC_0061",
+          "name": "Double-sided heavy-duty tape",
+          "store": "mercado_livre",
+          "category": "hardware_tapes",
+          "desc": "Roll of crystal-clear acrylic heavy-duty double-sided mounting tape with signature red peel liner"
+        },
+        {
+          "id": "GROC_0062",
+          "name": "Nylon cable ties (zip ties)",
+          "store": "mercado_livre",
+          "category": "hardware_tapes",
+          "desc": "Fan bundle of sleek matte-black self-locking nylon zip cable ties neatly gathered"
+        },
+        {
+          "id": "GROC_0122",
+          "name": "Adhesive bandages",
+          "store": "mercado_livre",
+          "category": "first_aid",
+          "desc": "Clean first-aid tin box alongside 3 neat tan fabric adhesive Band-Aid strips"
+        },
+        {
+          "id": "GROC_0123",
+          "name": "Avocado",
+          "store": "grocery_store",
+          "category": "fruits",
+          "desc": "One whole dark pebbly Haas avocado alongside a ripe halved avocado showing creamy pale-green flesh and glossy brown pit"
+        },
+        {
+          "id": "GROC_0151",
+          "name": "Papaya",
+          "store": "grocery_store",
+          "category": "fruits",
+          "desc": "One halved elongated Brazilian Formoso/Papaia papaya revealing bright coral-orange flesh and glossy black seeds"
+        }
+      ]
+    },
+    {
+      "key": "sheet_08",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0149",
+          "name": "Arugula",
+          "store": "grocery_store",
+          "category": "leafy_greens",
+          "desc": "Fresh crisp tied bunch of deeply lobed dark-green wild arugula (roquette) leaves"
+        },
+        {
+          "id": "GROC_0150",
+          "name": "Spinach",
+          "store": "grocery_store",
+          "category": "leafy_greens",
+          "desc": "Lush fresh bunched bouquet of glossy oval dark-green baby and mature spinach leaves"
+        },
+        {
+          "id": "GROC_0072",
+          "name": "Broccoli",
+          "store": "grocery_store",
+          "category": "vegetables",
+          "desc": "Two crisp vibrant emerald-green tree-shaped broccoli crowns with sturdy pale-green stalks"
+        },
+        {
+          "id": "GROC_0124",
+          "name": "Carrots",
+          "store": "grocery_store",
+          "category": "vegetables",
+          "desc": "Bunch of 3 vibrant orange tapered fresh carrots topped with feathery green leafy stems"
+        },
+        {
+          "id": "GROC_0152",
+          "name": "Zucchini",
+          "store": "grocery_store",
+          "category": "vegetables",
+          "desc": "Pair of glossy dark-green cylindrical courgette zucchinis, one sliced in crisp rounds"
+        },
+        {
+          "id": "GROC_0073",
+          "name": "Onions",
+          "store": "grocery_store",
+          "category": "aromatics",
+          "desc": "Three golden papery-skinned yellow onions, one sliced in half showing crisp white concentric rings"
+        },
+        {
+          "id": "GROC_0125",
+          "name": "Garlic",
+          "store": "grocery_store",
+          "category": "aromatics",
+          "desc": "Two plump ivory-white papery garlic bulbs surrounded by 3 peeled cream cloves"
+        },
+        {
+          "id": "GROC_0126",
+          "name": "Whole-wheat tortillas",
+          "store": "grocery_store",
+          "category": "bakery_wraps",
+          "desc": "Tidy stacked pile of soft warm speckled-brown whole-wheat flour tortillas"
+        },
+        {
+          "id": "GROC_0162",
+          "name": "Classic tortillas",
+          "store": "grocery_store",
+          "category": "bakery_wraps",
+          "desc": "Tidy stacked pile of soft pale-golden classic white-flour tortillas with subtle toasted blister spots"
+        }
+      ]
+    },
+    {
+      "key": "sheet_09",
+      "rows": 3,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0154",
+          "name": "Frozen strawberries",
+          "store": "grocery_store",
+          "category": "frozen_fruit",
+          "desc": "Small frosted ceramic bowl of bright red frozen whole strawberries lightly dusted with icy frost crystals"
+        },
+        {
+          "id": "GROC_0127",
+          "name": "Frozen açaí",
+          "store": "grocery_store",
+          "category": "frozen_fruit",
+          "desc": "Small frosted bowl heaped with rich deep dark-indigo-berry acai sorbet chunks with icy sheen"
+        },
+        {
+          "id": "GROC_0155",
+          "name": "Frozen cauliflower",
+          "store": "grocery_store",
+          "category": "frozen_veg",
+          "desc": "Small frosted ceramic bowl of crisp ivory-white frozen cauliflower florets covered in light frost"
+        },
+        {
+          "id": "GROC_0156",
+          "name": "Frozen vegetable medley (Seleta)",
+          "store": "grocery_store",
+          "category": "frozen_veg",
+          "desc": "Small frosted bowl of colorful diced carrots, golden corn kernels, and green peas coated in light frost"
+        },
+        {
+          "id": "GROC_0157",
+          "name": "Orange & apple juice",
+          "store": "grocery_store",
+          "category": "juices",
+          "desc": "Clear glass bottle and poured tumbler of bright sunny-gold orange-and-apple juice with orange slice and apple wedge"
+        },
+        {
+          "id": "GROC_0128",
+          "name": "Grape juice",
+          "store": "grocery_store",
+          "category": "juices",
+          "desc": "Clear glass bottle and tumbler of deep ruby-burgundy whole grape juice with a cluster of dark wine grapes"
+        },
+        {
+          "id": "GROC_0080",
+          "name": "Sweet potatoes",
+          "store": "grocery_store",
+          "category": "fresh_produce",
+          "desc": "Three elongated purplish-rose-skinned sweet potatoes, one halved showing creamy golden flesh"
+        },
+        {
+          "id": "GROC_0158",
+          "name": "Fresh button mushrooms (Paris)",
+          "store": "grocery_store",
+          "category": "fresh_produce",
+          "desc": "Cluster of 5 plump fresh white Paris button mushrooms with smooth caps and earthy stems"
+        },
+        {
+          "id": "GROC_0159",
+          "name": "Brown rice (Integral)",
+          "store": "grocery_store",
+          "category": "grains",
+          "desc": "Woven small sack and ceramic bowl overflowing with nutty light-tan unpolished whole brown rice grains"
+        }
+      ]
+    },
+    {
+      "key": "sheet_10",
+      "rows": 2,
+      "cols": 2,
+      "slots": [
+        {
+          "id": "GROC_0160",
+          "name": "Black beans (Feijão preto)",
+          "store": "grocery_store",
+          "category": "legumes",
+          "desc": "Linen scoop bag and bowl heaped with glossy jet-black dried turtle black beans (feijao preto)"
+        },
+        {
+          "id": "GROC_0129",
+          "name": "Chickpeas",
+          "store": "grocery_store",
+          "category": "legumes",
+          "desc": "Burlap-lined bowl overflowing with plump round creamy-beige dried chickpeas (garbanzo beans)"
+        },
+        {
+          "id": "GROC_0161",
+          "name": "Lentils",
+          "store": "grocery_store",
+          "category": "legumes",
+          "desc": "Small ceramic dish heaped with flat disc-shaped earthy green-brown dried lentils"
+        },
+        {
+          "id": "GROC_0086",
+          "name": "Tomato passata",
+          "store": "grocery_store",
+          "category": "pasta_pantry",
+          "desc": "Tall clear glass pantry bottle filled with velvety bright crimson Italian tomato passata puree and basil leaf"
+        }
+      ]
+    }
+  ]
+}

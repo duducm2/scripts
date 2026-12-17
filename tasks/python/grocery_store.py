@@ -499,6 +499,7 @@ class GroceryStore:
         self._by_id: dict[str, dict[str, dict[str, str]]] = {}
         self._mtime: dict[str, float] = {}
         self._icon_ids_cache: list[str] | None = None
+        self._icon_ver_cache: str = "0"
         self._icon_dir_mtime: int = -1
         self.ensure_files()
 
@@ -553,26 +554,41 @@ class GroceryStore:
         hit = self._by_id.get(kind, {}).get(rid)
         return dict(hit) if hit else None
 
-    def icon_ids(self) -> list[str]:
+    def _refresh_icon_cache(self) -> None:
         icon_dir = self.data_dir / "attachments" / "grocery-icons"
         if not icon_dir.is_dir():
             self._icon_ids_cache = []
+            self._icon_ver_cache = "0"
             self._icon_dir_mtime = -1
-            return []
+            return
         try:
             mt = icon_dir.stat().st_mtime_ns
         except OSError:
             mt = -1
         if self._icon_ids_cache is not None and self._icon_dir_mtime == mt:
-            return list(self._icon_ids_cache)
-        ids = sorted(
-            p.stem
-            for p in icon_dir.iterdir()
-            if p.is_file() and p.suffix.lower() == ".png"
+            return
+        pngs = sorted(
+            (p for p in icon_dir.iterdir() if p.is_file() and p.suffix.lower() == ".png"),
+            key=lambda p: p.stem,
         )
+        ids = [p.stem for p in pngs]
+        max_mtime = 0
+        for p in pngs:
+            try:
+                max_mtime = max(max_mtime, p.stat().st_mtime_ns)
+            except OSError:
+                pass
         self._icon_ids_cache = ids
+        self._icon_ver_cache = f"{len(ids)}-{max_mtime}" if ids else "0"
         self._icon_dir_mtime = mt
-        return list(ids)
+
+    def icon_ids(self) -> list[str]:
+        self._refresh_icon_cache()
+        return list(self._icon_ids_cache or [])
+
+    def icon_version(self) -> str:
+        self._refresh_icon_cache()
+        return self._icon_ver_cache
 
     def state(self) -> dict[str, Any]:
         items = [
@@ -593,6 +609,7 @@ class GroceryStore:
             "brands": brands,
             "cart": cart,
             "icon_ids": self.icon_ids(),
+            "icon_version": self.icon_version(),
             "stores": dict(GROCERY_STORE_LABELS),
             "recurrences": [
                 {"key": k, "label": GROCERY_RECURRENCE_LABELS[k]}

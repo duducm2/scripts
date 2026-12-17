@@ -5174,6 +5174,7 @@
             g.brands || [],
             g.cart || [],
             g.icon_ids || [],
+            g.icon_version || "",
           ]);
         }
 
@@ -5187,6 +5188,7 @@
                 brands: res.brands || [],
                 cart: res.cart || [],
                 icon_ids: res.icon_ids || [],
+                icon_version: res.icon_version || "",
                 stores: res.stores,
                 recurrences: res.recurrences,
                 health_methodology: res.health_methodology,
@@ -5285,6 +5287,12 @@
             return true;
           }
           return false;
+        }
+
+        const GROC_ICON_FALLBACK_VER = String(Date.now());
+        function groceryIconSrc(itemId) {
+          const ver = groceryData().icon_version || GROC_ICON_FALLBACK_VER;
+          return `/data/attachments/grocery-icons/${esc(itemId)}.png?v=${encodeURIComponent(ver)}`;
         }
 
         let grocIconCacheRef = null;
@@ -5418,7 +5426,7 @@
                     const copied = c.copied === "1";
                     const hasIcon = !!(c.item_id && iconSet.has(c.item_id));
                     const iconHtml = hasIcon
-                      ? `<img class="groc-tile-img" src="/data/attachments/grocery-icons/${esc(c.item_id)}.png" alt="" decoding="async" />`
+                      ? `<img class="groc-tile-img" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" />`
                       : `<span class="groc-tile-fallback">${esc(c.item_name)}</span>`;
                     return `<div class="groc-cart-tile${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" data-groc-tip-name="${esc(c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" data-groc-tip-status="${esc(copied ? "Copied · click to copy again" : "Click to copy")}" role="button" tabindex="0">
                       ${iconHtml}
@@ -5448,7 +5456,7 @@
                   const hasIcon = !!(c.item_id && iconSet.has(c.item_id));
                   return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Click to copy search query: ${esc(sq)}">
                     <span class="groc-cart-icon" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Toggle copied check">${copied ? "✓" : "📋"}</span>
-                    ${hasIcon ? `<img class="groc-cart-item-icon" src="/data/attachments/grocery-icons/${esc(c.item_id)}.png" alt="" decoding="async" data-groc-tip-name="${esc(c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" />` : ""}
+                    ${hasIcon ? `<img class="groc-cart-item-icon" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" data-groc-tip-name="${esc(c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" />` : ""}
                     <span class="groc-cart-main">
                       <span class="groc-cart-name">${esc(c.item_name)}</span>
                       ${c.brand_label ? `<span class="groc-cart-brand">${esc(c.brand_label)}</span>` : ""}
@@ -5874,7 +5882,7 @@
                               .join(" ")
                               .toLowerCase();
                             return `<button type="button" class="groc-tile groc-item${inCart ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(hlBrand?.id || "")}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(it.name)}" data-groc-tip-brand="${esc(hlLabel)}">
-                              ${hasIcon ? `<img class="groc-tile-img" src="/data/attachments/grocery-icons/${esc(it.id)}.png" alt="" decoding="async" />` : `<span class="groc-tile-fallback">${esc(it.name)}</span>`}
+                              ${hasIcon ? `<img class="groc-tile-img" src="${groceryIconSrc(it.id)}" alt="" decoding="async" />` : `<span class="groc-tile-fallback">${esc(it.name)}</span>`}
                             </button>`;
                           })
                           .join("");
@@ -5928,7 +5936,7 @@
                     .toLowerCase();
                   return `<li class="groc-item${parts.otherCount ? " has-more-brands" : ""}" data-iid="${esc(it.id)}" data-search="${esc(searchBlob)}">
                     <div class="groc-item-head">
-                      ${hasIcon ? `<img class="groc-item-icon" src="/data/attachments/grocery-icons/${esc(it.id)}.png" alt="" decoding="async" data-groc-tip-name="${esc(it.name)}" />` : ""}
+                      ${hasIcon ? `<img class="groc-item-icon" src="${groceryIconSrc(it.id)}" alt="" decoding="async" data-groc-tip-name="${esc(it.name)}" />` : ""}
                       <span class="groc-item-name${inCartItemIds.has(it.id) ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="" title="Click to toggle highlighted brand for ${esc(it.name)} in cart">${highlightTitle(it.name)}</span>
                       ${parts.moreBadgeHtml}
                       <span class="groc-item-acts">
