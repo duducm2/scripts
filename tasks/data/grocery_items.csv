@@ -53,7 +53,6 @@ GROC_0093,mercado_livre,bimonthly,Canned mushrooms (Champignon),Pantry pouch,510
 GROC_0094,mercado_livre,bimonthly,Pickles,Pantry jar,520,1,2026-12-14 21:00:20,GBRD_0059,canned_pantry
 GROC_0095,mercado_livre,bimonthly,Sun-dried tomatoes,Pantry pouch,530,1,2026-12-14 21:00:20,GBRD_0060,canned_pantry
 GROC_0029,mercado_livre,bimonthly,Deodorant roll-on (fragrance-free),Multipack,540,1,2026-12-14 21:00:20,GBRD_0065,personal_hygiene
-GROC_0145,mercado_livre,bimonthly,Deodorant roll-on (scented),Multipack,550,1,2026-12-14 21:00:20,GBRD_0066,personal_hygiene
 GROC_0030,mercado_livre,bimonthly,Toothpaste,Multipack,560,1,2026-12-14 21:00:20,GBRD_0067,personal_hygiene
 GROC_0031,mercado_livre,bimonthly,Mouthwash (2L),Refill bottle,570,1,2026-12-14 21:00:20,GBRD_0068,personal_hygiene
 GROC_0032,mercado_livre,bimonthly,Liquid soap (5L),Refill gallon,580,1,2026-12-14 21:00:20,GBRD_0070,personal_hygiene
@@ -76,7 +75,8 @@ GROC_0042,mercado_livre,quarterly,Anti-dandruff shampoo,Dermatological,740,1,202
 GROC_0103,mercado_livre,quarterly,Toothbrushes,Ultra-soft,750,1,2026-12-14 21:00:20,GBRD_0095,oral_bath
 GROC_0043,mercado_livre,quarterly,Dental floss,Oral care,760,1,2026-12-14 21:00:20,GBRD_0093,oral_bath
 GROC_0049,mercado_livre,quarterly,Bar soap,Multipack,770,1,2026-12-14 21:00:20,GBRD_0114,oral_bath
-GROC_0044,mercado_livre,quarterly,Sesame seeds,Hulled white sesame,780,1,2026-12-14 21:00:20,GBRD_0096,seeds_fiber
+GROC_0044,mercado_livre,quarterly,Sesame seeds (white),Hulled white sesame,780,1,2026-12-14 21:00:20,GBRD_0096,seeds_fiber
+GROC_0174,mercado_livre,quarterly,Sesame seeds (black),Unhulled black sesame,785,1,2026-12-17 20:01:40,GBRD_0380,seeds_fiber
 GROC_0104,mercado_livre,quarterly,Chia seeds,Organic seeds,790,1,2026-12-14 21:00:20,GBRD_0097,seeds_fiber
 GROC_0105,mercado_livre,quarterly,Pumpkin seeds,Raw shelled,800,1,2026-12-14 21:00:20,GBRD_0098,seeds_fiber
 GROC_0106,mercado_livre,quarterly,Psyllium husk,Soluble fiber,810,1,2026-12-14 21:00:20,GBRD_0099,seeds_fiber
@@ -125,7 +125,6 @@ GROC_0064,mercado_livre,yearly,Medical tape,First aid,1180,1,2026-12-14 21:00:20
 GROC_0122,mercado_livre,yearly,Adhesive bandages,First aid,1190,1,2026-12-14 21:00:20,GBRD_0138,first_aid
 GROC_0063,mercado_livre,yearly,Microfiber cloths,Cleaning,1200,1,2026-12-14 21:00:20,GBRD_0136,home_misc
 GROC_0066,mercado_livre,yearly,Flip-flop replacement straps,Spare parts,1210,1,2026-12-14 21:00:20,GBRD_0140,home_misc
-GROC_0067,mercado_livre,yearly,Nutritional yeast,B12 / cheesy flavor,1220,1,2026-12-14 21:00:20,GBRD_0141,pantry
 GROC_0068,grocery_store,every_3d,Bananas,Fresh fruit,1230,1,2026-12-14 21:00:20,GBRD_0142,fruits
 GROC_0123,grocery_store,every_3d,Avocado,Fresh fruit,1240,1,2026-12-14 21:00:20,GBRD_0144,fruits
 GROC_0166,grocery_store,every_3d,Pre-washed salad mix,Washed ready-to-eat bag,1250,1,2026-12-17 11:55:00,GBRD_0368,leafy_greens
