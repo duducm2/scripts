@@ -7871,10 +7871,23 @@
           tip.style.left = `${Math.round(left)}px`;
         }
 
+        function stripGroceryWeightTokens(query) {
+          const s = String(query || "").trim();
+          if (!s) return "";
+          return s
+            .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|mg|ml|l|un|unidades?|pct|cx|dz)\b/gi, " ")
+            .replace(/\b(?:kg|unidades?|gramas?|litros?)\b/gi, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+        }
+
         function groceryCartCopyQuery(row) {
-          const base =
+          let base =
             String(row?.search_query || "").trim() ||
             [row?.item_name, row?.brand_label].filter(Boolean).join(" ");
+          if (row?.store === "grocery_store") {
+            base = stripGroceryWeightTokens(base) || String(row?.item_name || "").trim();
+          }
           const brandName =
             groceryIndex().brandsById.get(row?.brand_id)?.brand ||
             String(row?.brand_label || "")
@@ -7889,7 +7902,10 @@
 
         function groceryCartCopyQueryWithoutBrand(row) {
           const itemFallback = String(row?.item_name || "").trim();
-          const base = String(row?.search_query || "").trim();
+          let base = String(row?.search_query || "").trim();
+          if (row?.store === "grocery_store") {
+            base = stripGroceryWeightTokens(base);
+          }
           if (!base) return itemFallback;
           const brandName =
             groceryIndex().brandsById.get(row?.brand_id)?.brand ||
