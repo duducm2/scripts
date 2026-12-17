@@ -1,37 +1,37 @@
 id,store,recurrence,name,notes,sort_order,active,created_at,highlighted_brand_id,category
-GROC_0001,mercado_livre,monthly,Peanut butter (natural crunchy),Sugar-free / 100% peanuts,10,1,2026-12-14 21:00:20,GBRD_0001,spreads_fats
-GROC_0130,mercado_livre,monthly,Peanut butter (chocolate),Sugar-free / 100% peanuts,20,1,2026-12-14 21:00:20,GBRD_0003,spreads_fats
-GROC_0131,mercado_livre,monthly,Peanut butter (hazelnut & cocoa),Sugar-free / 100% peanuts,30,1,2026-12-14 21:00:20,GBRD_0005,spreads_fats
-GROC_0002,mercado_livre,monthly,Vegan butter,Plant-based,40,1,2026-12-14 21:00:20,GBRD_0007,spreads_fats
-GROC_0004,mercado_livre,monthly,Olive oil (Extra virgin),Extra virgin,50,1,2026-12-14 21:00:20,GBRD_0013,spreads_fats
-GROC_0005,mercado_livre,monthly,Coffee beans (espresso),Beans & ground,60,1,2026-12-14 21:00:20,GBRD_0015,coffee
-GROC_0134,mercado_livre,monthly,Ground coffee,Beans & ground,70,1,2026-12-14 21:00:20,GBRD_0017,coffee
-GROC_0006,mercado_livre,monthly,Rolled oats (fine flakes),Rolled oats,80,1,2026-12-14 21:00:20,GBRD_0019,oats_grains
-GROC_0135,mercado_livre,monthly,Rolled oats (thick flakes),Rolled oats,90,1,2026-12-14 21:00:20,GBRD_0020,oats_grains
-GROC_0089,mercado_livre,monthly,Oat flour,Oat flour,100,1,2026-12-14 21:00:20,GBRD_0021,oats_grains
-GROC_0007,mercado_livre,monthly,Whole cashew nuts (roasted unsalted),Unsalted roasted,110,1,2026-12-14 21:00:20,GBRD_0022,nuts
-GROC_0136,mercado_livre,monthly,Granulated cashew nuts (Xerém),Unsalted roasted,120,1,2026-12-14 21:00:20,GBRD_0024,nuts
-GROC_0008,mercado_livre,monthly,Walnuts,Shelled,130,1,2026-12-14 21:00:20,GBRD_0025,nuts
-GROC_0009,mercado_livre,monthly,Brazil nuts,Shelled,140,1,2026-12-14 21:00:20,GBRD_0026,nuts
-GROC_0010,mercado_livre,monthly,Whole almonds (raw),Raw & sliced,150,1,2026-12-14 21:00:20,GBRD_0027,nuts
-GROC_0137,mercado_livre,monthly,Sliced almonds (raw),Raw & sliced,160,1,2026-12-14 21:00:20,GBRD_0028,nuts
-GROC_0003,mercado_livre,monthly,Oatcakes (traditional),Oat biscuits,170,1,2026-12-14 21:00:20,GBRD_0008,snacks_crackers
-GROC_0132,mercado_livre,monthly,Oatcakes (super seeds),Oat biscuits,180,1,2026-12-14 21:00:20,GBRD_0009,snacks_crackers
-GROC_0133,mercado_livre,monthly,Oatcakes (vegan cheese),Oat biscuits,190,1,2026-12-14 21:00:20,GBRD_0010,snacks_crackers
-GROC_0011,mercado_livre,monthly,Rice crackers (plain whole-grain),Rice snacks,200,1,2026-12-14 21:00:20,GBRD_0030,snacks_crackers
-GROC_0138,mercado_livre,monthly,Rice crackers (cheese),Rice snacks,210,1,2026-12-14 21:00:20,GBRD_0029,snacks_crackers
-GROC_0163,mercado_livre,monthly,Rice crackers (onion),Rice snacks,220,1,2026-12-14 21:00:20,GBRD_0195,snacks_crackers
-GROC_0090,mercado_livre,monthly,Light toast,Integral toast,230,1,2026-12-14 21:00:20,GBRD_0031,snacks_crackers
-GROC_0012,mercado_livre,monthly,Nuts bar (cocoa),Zero sugar,240,1,2026-12-14 21:00:20,GBRD_0032,snacks_crackers
-GROC_0139,mercado_livre,monthly,Nuts bar (banana & walnuts),Zero sugar,250,1,2026-12-14 21:00:20,GBRD_0033,snacks_crackers
-GROC_0013,mercado_livre,monthly,Oat milk,Oat / almond / cashew,260,1,2026-12-14 21:00:20,GBRD_0034,plant_dairy
-GROC_0140,mercado_livre,monthly,Cashew & oat barista milk,Oat / almond / cashew,270,1,2026-12-14 21:00:20,GBRD_0035,plant_dairy
-GROC_0141,mercado_livre,monthly,Almond milk,Oat / almond / cashew,280,1,2026-12-14 21:00:20,GBRD_0036,plant_dairy
-GROC_0142,mercado_livre,monthly,Concentrated cashew milk,Oat / almond / cashew,290,1,2026-12-14 21:00:20,GBRD_0037,plant_dairy
-GROC_0014,mercado_livre,monthly,Plant-based cream,Cooking cream,300,1,2026-12-14 21:00:20,GBRD_0039,plant_dairy
-GROC_0015,mercado_livre,monthly,Dog dry food,15kg bag,310,1,2026-12-14 21:00:20,GBRD_0040,pet
-GROC_0016,mercado_livre,monthly,Dog pee pads,80x60cm,320,1,2026-12-14 21:00:20,GBRD_0041,pet
-GROC_0017,mercado_livre,monthly,Trash bags (50L–60L),Heavy duty,330,1,2026-12-14 21:00:20,GBRD_0043,household_bags
+GROC_0001,mercado_livre,bimonthly,Peanut butter (natural crunchy),Sugar-free / 100% peanuts,10,1,2026-12-14 21:00:20,GBRD_0001,spreads_fats
+GROC_0130,mercado_livre,bimonthly,Peanut butter (chocolate),Sugar-free / 100% peanuts,20,1,2026-12-14 21:00:20,GBRD_0003,spreads_fats
+GROC_0131,mercado_livre,bimonthly,Peanut butter (hazelnut & cocoa),Sugar-free / 100% peanuts,30,1,2026-12-14 21:00:20,GBRD_0005,spreads_fats
+GROC_0002,mercado_livre,bimonthly,Vegan butter,Plant-based,40,1,2026-12-14 21:00:20,GBRD_0007,spreads_fats
+GROC_0004,mercado_livre,bimonthly,Olive oil (Extra virgin),Extra virgin,50,1,2026-12-14 21:00:20,GBRD_0013,spreads_fats
+GROC_0005,mercado_livre,bimonthly,Coffee beans (espresso),Beans & ground,60,1,2026-12-14 21:00:20,GBRD_0015,coffee
+GROC_0134,mercado_livre,bimonthly,Ground coffee,Beans & ground,70,1,2026-12-14 21:00:20,GBRD_0017,coffee
+GROC_0006,mercado_livre,bimonthly,Rolled oats (fine flakes),Rolled oats,80,1,2026-12-14 21:00:20,GBRD_0019,oats_grains
+GROC_0135,mercado_livre,bimonthly,Rolled oats (thick flakes),Rolled oats,90,1,2026-12-14 21:00:20,GBRD_0020,oats_grains
+GROC_0089,mercado_livre,bimonthly,Oat flour,Oat flour,100,1,2026-12-14 21:00:20,GBRD_0021,oats_grains
+GROC_0007,mercado_livre,bimonthly,Whole cashew nuts (roasted unsalted),Unsalted roasted,110,1,2026-12-14 21:00:20,GBRD_0022,nuts
+GROC_0136,mercado_livre,bimonthly,Granulated cashew nuts (Xerém),Unsalted roasted,120,1,2026-12-14 21:00:20,GBRD_0024,nuts
+GROC_0008,mercado_livre,bimonthly,Walnuts,Shelled,130,1,2026-12-14 21:00:20,GBRD_0025,nuts
+GROC_0009,mercado_livre,bimonthly,Brazil nuts,Shelled,140,1,2026-12-14 21:00:20,GBRD_0026,nuts
+GROC_0010,mercado_livre,bimonthly,Whole almonds (raw),Raw & sliced,150,1,2026-12-14 21:00:20,GBRD_0027,nuts
+GROC_0137,mercado_livre,bimonthly,Sliced almonds (raw),Raw & sliced,160,1,2026-12-14 21:00:20,GBRD_0028,nuts
+GROC_0003,mercado_livre,bimonthly,Oatcakes (traditional),Oat biscuits,170,1,2026-12-14 21:00:20,GBRD_0008,snacks_crackers
+GROC_0132,mercado_livre,bimonthly,Oatcakes (super seeds),Oat biscuits,180,1,2026-12-14 21:00:20,GBRD_0009,snacks_crackers
+GROC_0133,mercado_livre,bimonthly,Oatcakes (vegan cheese),Oat biscuits,190,1,2026-12-14 21:00:20,GBRD_0010,snacks_crackers
+GROC_0011,mercado_livre,bimonthly,Rice crackers (plain whole-grain),Rice snacks,200,1,2026-12-14 21:00:20,GBRD_0030,snacks_crackers
+GROC_0138,mercado_livre,bimonthly,Rice crackers (cheese),Rice snacks,210,1,2026-12-14 21:00:20,GBRD_0029,snacks_crackers
+GROC_0163,mercado_livre,bimonthly,Rice crackers (onion),Rice snacks,220,1,2026-12-14 21:00:20,GBRD_0195,snacks_crackers
+GROC_0090,mercado_livre,bimonthly,Light toast,Integral toast,230,1,2026-12-14 21:00:20,GBRD_0031,snacks_crackers
+GROC_0012,mercado_livre,bimonthly,Nuts bar (cocoa),Zero sugar,240,1,2026-12-14 21:00:20,GBRD_0032,snacks_crackers
+GROC_0139,mercado_livre,bimonthly,Nuts bar (banana & walnuts),Zero sugar,250,1,2026-12-14 21:00:20,GBRD_0033,snacks_crackers
+GROC_0013,mercado_livre,bimonthly,Oat milk,Oat / almond / cashew,260,1,2026-12-14 21:00:20,GBRD_0034,plant_dairy
+GROC_0140,mercado_livre,bimonthly,Cashew & oat barista milk,Oat / almond / cashew,270,1,2026-12-14 21:00:20,GBRD_0035,plant_dairy
+GROC_0141,mercado_livre,bimonthly,Almond milk,Oat / almond / cashew,280,1,2026-12-14 21:00:20,GBRD_0036,plant_dairy
+GROC_0142,mercado_livre,bimonthly,Concentrated cashew milk,Oat / almond / cashew,290,1,2026-12-14 21:00:20,GBRD_0037,plant_dairy
+GROC_0014,mercado_livre,bimonthly,Plant-based cream,Cooking cream,300,1,2026-12-14 21:00:20,GBRD_0039,plant_dairy
+GROC_0015,mercado_livre,bimonthly,Dog dry food,15kg bag,310,1,2026-12-14 21:00:20,GBRD_0040,pet
+GROC_0016,mercado_livre,bimonthly,Dog pee pads,80x60cm,320,1,2026-12-14 21:00:20,GBRD_0041,pet
+GROC_0017,mercado_livre,bimonthly,Trash bags (50L–60L),Heavy duty,330,1,2026-12-14 21:00:20,GBRD_0043,household_bags
 GROC_0018,mercado_livre,bimonthly,Omega 3 (Mega DHA),Supplement,340,1,2026-12-14 21:00:20,GBRD_0045,supplements
 GROC_0019,mercado_livre,bimonthly,Vitamin D3 + K2,Supplement,350,1,2026-12-14 21:00:20,GBRD_0046,supplements
 GROC_0143,mercado_livre,bimonthly,Vitamin D3 (standalone),Supplement,360,1,2026-12-14 21:00:20,GBRD_0047,supplements
@@ -171,4 +171,4 @@ GROC_0161,mercado_livre,biannual,Lentils,Legumes,1630,1,2026-12-14 21:00:21,GBRD
 GROC_0085,mercado_livre,bimonthly,Whole-wheat pasta,Pantry,1640,1,2026-12-14 21:00:21,GBRD_0166,pasta_pantry
 GROC_0086,mercado_livre,bimonthly,Tomato passata,Glass jar,1650,1,2026-12-14 21:00:21,GBRD_0167,pasta_pantry
 GROC_0087,mercado_livre,biannual,Tapioca starch,Pantry,1660,1,2026-12-14 21:00:21,GBRD_0168,pasta_pantry
-GROC_0088,mercado_livre,monthly,Toilet paper,Bathroom,1670,1,2026-12-14 21:00:21,GBRD_0169,paper_goods
+GROC_0088,mercado_livre,bimonthly,Toilet paper,Bathroom,1670,1,2026-12-14 21:00:21,GBRD_0169,paper_goods
