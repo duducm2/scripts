@@ -2815,9 +2815,69 @@
         overflow: hidden;
       }
       .groc-smkt-min,
+      .groc-smkt-free,
       .groc-ifood-club-pill,
       .groc-smkt-meta .groc-score-badge {
         flex: 0 0 auto;
+      }
+      .groc-smkt-free {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        line-height: 1;
+        padding: 0 6px;
+        border-radius: 5px;
+        font-size: 10.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #99f6e4;
+        background: rgba(20, 184, 166, 0.08);
+        border: 1px solid rgba(45, 212, 191, 0.32);
+        cursor: text;
+        white-space: nowrap;
+      }
+      .groc-smkt-free:hover {
+        border-color: rgba(94, 234, 212, 0.72);
+      }
+      .groc-smkt-fee-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 17px;
+        padding: 0 5px;
+        border-radius: 5px;
+        font-size: 9.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        white-space: nowrap;
+        color: #fed7aa;
+        background: rgba(234, 88, 12, 0.28);
+        border: 1px solid rgba(251, 146, 60, 0.78);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+        transition: opacity 0.12s ease;
+      }
+      .groc-smkt-tile > .groc-smkt-fee-badge {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        z-index: 3;
+        pointer-events: none;
+        background: rgba(28, 18, 14, 0.92);
+      }
+      .groc-smkt-tile:hover > .groc-smkt-fee-badge {
+        opacity: 0;
+      }
+      .groc-smkt-head > .groc-smkt-fee-badge {
+        margin-left: auto;
+        flex: 0 0 auto;
+        height: 18px;
+        font-size: 10px;
+        padding: 0 6px;
+      }
+      .groc-smkt-item:hover .groc-smkt-fee-badge,
+      .groc-smkt-item:focus-within .groc-smkt-fee-badge {
+        opacity: 0;
       }
       .groc-ifood-club-pill {
         display: inline-flex;
@@ -2975,11 +3035,16 @@
         z-index: 2;
       }
       .groc-item.groc-smkt-item.is-min-reached .groc-smkt-min {
-        color: #5eead4;
-        border-color: rgba(52, 211, 153, 0.72);
-        background: rgba(16, 185, 129, 0.18);
+        color: #99f6e4;
+        border-color: rgba(45, 212, 191, 0.52);
+        background: rgba(16, 185, 129, 0.12);
       }
-      .groc-item.groc-smkt-item.is-min-reached .groc-smkt-min:not(:has(input))::before {
+      .groc-item.groc-smkt-item.is-min-reached .groc-smkt-free {
+        color: #5eead4;
+        border-color: rgba(52, 211, 153, 0.8);
+        background: rgba(16, 185, 129, 0.22);
+      }
+      .groc-item.groc-smkt-item.is-min-reached .groc-smkt-free:not(:has(input))::before {
         content: "✓ ";
         font-weight: 800;
       }
@@ -5533,19 +5598,81 @@
           return Number.isFinite(val) && val > 0 ? val : null;
         }
 
-        function isSupermarketMinReached(sm, cartTotal) {
+        function parseSupermarketFreeDeliveryMin(sm) {
+          const raw = String(sm?.free_delivery_min ?? "").trim();
+          if (!raw) return null;
+          const val = Number(raw.replace(",", "."));
+          return Number.isFinite(val) && val >= 0 ? val : null;
+        }
+
+        function parseSupermarketDeliveryFee(sm) {
+          const raw = String(sm?.delivery_fee ?? "").trim();
+          if (!raw) return null;
+          const val = Number(raw.replace(",", "."));
+          return Number.isFinite(val) && val >= 0 ? val : null;
+        }
+
+        function isSupermarketPaidOnly(sm) {
+          return parseSupermarketFreeDeliveryMin(sm) === null;
+        }
+
+        function supermarketPaidFeeBadgeText(sm, { compact = false } = {}) {
+          if (!isSupermarketPaidOnly(sm)) return "";
+          const fee = parseSupermarketDeliveryFee(sm);
+          if (fee !== null && fee > 0) {
+            return compact
+              ? formatBrl(sm.delivery_fee)
+              : `Fee ${formatBrl(sm.delivery_fee)}`;
+          }
+          return "Fee";
+        }
+
+        function supermarketFreeDeliveryTarget(sm) {
+          const freeMin = parseSupermarketFreeDeliveryMin(sm);
+          if (freeMin === null) return null;
+          const minVal = parseSupermarketMinOrder(sm) || 0;
+          return Math.max(minVal, freeMin);
+        }
+
+        function supermarketFreeLabel(sm) {
+          const freeMin = parseSupermarketFreeDeliveryMin(sm);
+          if (freeMin === null) return "";
           const minVal = parseSupermarketMinOrder(sm);
-          if (minVal === null || !(cartTotal > 0)) return false;
-          return cartTotal + 1e-9 >= minVal;
+          if (freeMin === 0 || (minVal !== null && freeMin <= minVal)) {
+            return "Free";
+          }
+          return `Free ≥ ${formatBrl(sm.free_delivery_min)}`;
+        }
+
+        function isSupermarketMinReached(sm, cartTotal) {
+          const target = supermarketFreeDeliveryTarget(sm);
+          if (target === null || !(cartTotal > 0)) return false;
+          return cartTotal + 1e-9 >= target;
         }
 
         function supermarketTipStatus(sm, cartTotal) {
           const minVal = parseSupermarketMinOrder(sm);
+          const target = supermarketFreeDeliveryTarget(sm);
+          const fee = parseSupermarketDeliveryFee(sm);
+          const paidText =
+            fee !== null && fee > 0
+              ? `Fee ${formatBrl(sm.delivery_fee)}`
+              : "Paid delivery";
           const parts = [];
           if (isSupermarketMinReached(sm, cartTotal)) {
-            parts.push("✓ Min reached");
-          } else if (cartTotal > 0 && minVal !== null) {
-            parts.push(`Missing ${formatBrl((minVal - cartTotal).toFixed(2))}`);
+            parts.push("✓ Free delivery unlocked");
+          } else if (cartTotal > 0 && target !== null) {
+            if (minVal !== null && cartTotal + 1e-9 >= minVal) {
+              parts.push(`Min OK · Free in ${formatBrl((target - cartTotal).toFixed(2))}`);
+            } else {
+              parts.push(`Free in ${formatBrl((target - cartTotal).toFixed(2))}`);
+            }
+          } else if (cartTotal > 0 && target === null) {
+            if (minVal !== null && cartTotal + 1e-9 >= minVal) {
+              parts.push(`Min OK · ${paidText}`);
+            } else if (minVal !== null) {
+              parts.push(`Min in ${formatBrl((minVal - cartTotal).toFixed(2))} · ${paidText}`);
+            }
           }
           if (sm?.ifood_club === "1") parts.push("Clube iFood");
           if (sm?.delivery_note) parts.push(sm.delivery_note);
@@ -5700,7 +5827,9 @@
                   <div class="groc-legend-swatches" style="margin-bottom:10px">
                     <span class="groc-score-badge tier-a" style="cursor:default">★ Cheapest overall</span>
                     <span class="groc-price" style="cursor:default">Min 40,00 · Minimum order</span>
-                    <span class="groc-legend-pill is-min-reached">✓ Min reached (cart ≥ store min)</span>
+                    <span class="groc-smkt-free" style="cursor:default">Free ≥ 150,00 · Free delivery threshold</span>
+                    <span class="groc-smkt-fee-badge" style="height:20px;font-size:10.5px;padding:0 7px">Fee 4,50 · Paid delivery only</span>
+                    <span class="groc-legend-pill is-min-reached">✓ Free delivery unlocked (cart ≥ min &amp; free-delivery threshold)</span>
                     <span class="groc-ifood-club-pill">Clube iFood · Free delivery club</span>
                   </div>
                   <div class="groc-method-grades">${cGradesHtml}</div>
@@ -6543,9 +6672,19 @@
               const score = parseGroceryHealthScore(sm.cheap_score);
               const reached = isSupermarketMinReached(sm, cartTotal);
               const minTxt = sm.min_order ? `Min ${formatBrl(sm.min_order)}` : "";
+              const freeTxt = supermarketFreeLabel(sm);
+              const feeBadge = supermarketPaidFeeBadgeText(sm, { compact: true });
+              const feeVal = parseSupermarketDeliveryFee(sm);
+              const tipFee =
+                feeVal !== null && feeVal > 0 && isSupermarketPaidOnly(sm)
+                  ? `Fee ${formatBrl(sm.delivery_fee)}`
+                  : isSupermarketPaidOnly(sm)
+                    ? "Paid delivery"
+                    : "";
               const tipBrandParts = [
                 score !== null ? `Cheapness ${score}` : "",
                 minTxt,
+                freeTxt || tipFee,
               ].filter(Boolean);
               const tipStatus = supermarketTipStatus(sm, cartTotal);
               const searchBlob = [
@@ -6559,6 +6698,7 @@
                 .toLowerCase();
               return `<button type="button" class="groc-tile groc-item groc-smkt-tile${reached ? " is-min-reached" : ""}" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(sm.name)}" data-groc-tip-brand="${esc(tipBrandParts.join(" · "))}" data-groc-tip-status="${esc(tipStatus)}">
                 ${logoSrc ? `<img class="groc-tile-img" src="${logoSrc}" alt="" decoding="async" />` : `<span class="groc-tile-fallback">${esc(sm.name)}</span>`}
+                ${feeBadge ? `<span class="groc-smkt-fee-badge" title="Paid delivery (no free delivery)">${esc(feeBadge)}</span>` : ""}
               </button>`;
             })
             .join("");
@@ -6603,9 +6743,12 @@
                 .filter(Boolean)
                 .join(" ")
                 .toLowerCase();
+              const freeLbl = supermarketFreeLabel(sm);
+              const feeBadge = supermarketPaidFeeBadgeText(sm, { compact: false });
               const tipBrand = [
                 score !== null ? `Cheapness ${score}` : "",
                 sm.min_order ? `Min ${formatBrl(sm.min_order)}` : "",
+                freeLbl || feeBadge,
               ]
                 .filter(Boolean)
                 .join(" · ");
@@ -6620,10 +6763,12 @@
                   <div class="groc-smkt-head">
                     <span class="groc-smkt-name" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" title="Click to edit ${esc(sm.name)}">${highlightTitle(sm.name)}</span>
                     ${sm.branch ? `<span class="groc-smkt-branch" title="${esc(sm.branch)}">${esc(sm.branch)}</span>` : ""}
+                    ${feeBadge ? `<span class="groc-smkt-fee-badge" title="Paid delivery (no free delivery)">${esc(feeBadge)}</span>` : ""}
                   </div>
                   <div class="groc-smkt-meta">
                     <span class="groc-score-badge ${tierCls}" data-groc-act="smkt-cheap-detail" data-sid="${esc(sm.id)}" title="${esc(scoreTip)}">${esc(scoreLabel)}</span>
                     <span class="groc-price groc-smkt-min" data-groc-act="inline-smkt-min" data-sid="${esc(sm.id)}" data-price="${esc(sm.min_order || "")}" title="Minimum order — click to edit inline">Min ${esc(formatBrl(sm.min_order))}</span>
+                    ${freeLbl ? `<span class="groc-smkt-free" data-groc-act="inline-smkt-free" data-sid="${esc(sm.id)}" data-price="${esc(sm.free_delivery_min || "")}" title="Free delivery threshold — click to edit inline (clear for paid-only)">${esc(freeLbl)}</span>` : ""}
                     ${sm.ifood_club === "1" ? `<span class="groc-ifood-club-pill" title="Participates in Clube iFood (free delivery club)">Clube iFood</span>` : ""}
                     ${sm.delivery_note ? `<span class="groc-health groc-smkt-deliv" title="${esc(sm.delivery_note)}">${esc(sm.delivery_note)}</span>` : ""}
                   </div>
@@ -7016,14 +7161,21 @@
           const bid = priceEl.getAttribute("data-bid") || "";
           const cid = priceEl.getAttribute("data-cid") || "";
           const sid = priceEl.getAttribute("data-sid") || "";
+          const isSmktFree = priceEl.getAttribute("data-groc-act") === "inline-smkt-free";
           const initial = priceEl.getAttribute("data-price") || "";
-          const renderDisplay = (val) =>
-            sid ? `Min ${formatBrl(val)}` : formatBrl(val);
+          const renderDisplay = (val) => {
+            if (!sid) return formatBrl(val);
+            if (isSmktFree) {
+              const sm = supermarketById(sid);
+              return supermarketFreeLabel({ ...(sm || {}), free_delivery_min: val }) || "Free";
+            }
+            return `Min ${formatBrl(val)}`;
+          };
           const inp = document.createElement("input");
           inp.type = "text";
           inp.className = "groc-price-input";
           inp.value = initial;
-          inp.placeholder = "0,00";
+          inp.placeholder = isSmktFree ? "0,00" : "0,00";
           priceEl.textContent = "";
           priceEl.appendChild(inp);
           inp.focus();
@@ -7044,8 +7196,13 @@
             }
             try {
               if (sid) {
-                await saveSupermarketRecord({ id: sid, min_order: nextVal });
-                toast("Minimum order updated");
+                if (isSmktFree) {
+                  await saveSupermarketRecord({ id: sid, free_delivery_min: nextVal });
+                  toast("Free delivery threshold updated");
+                } else {
+                  await saveSupermarketRecord({ id: sid, min_order: nextVal });
+                  toast("Minimum order updated");
+                }
                 return;
               }
               let res;
@@ -7116,6 +7273,20 @@
                     .trim()
                     .replace(",", ".")
                 : prev.min_order || "";
+            const normFree =
+              payload.free_delivery_min !== undefined
+                ? String(payload.free_delivery_min ?? "")
+                    .replace(/r\$/gi, "")
+                    .trim()
+                    .replace(",", ".")
+                : prev.free_delivery_min || "";
+            const normFee =
+              payload.delivery_fee !== undefined
+                ? String(payload.delivery_fee ?? "")
+                    .replace(/r\$/gi, "")
+                    .trim()
+                    .replace(",", ".")
+                : prev.delivery_fee || "";
             const row = {
               ...prev,
               id: sid,
@@ -7129,6 +7300,14 @@
                 normMin && Number.isFinite(Number(normMin))
                   ? Number(normMin).toFixed(2)
                   : normMin,
+              free_delivery_min:
+                normFree !== "" && Number.isFinite(Number(normFree))
+                  ? Number(normFree).toFixed(2)
+                  : normFree,
+              delivery_fee:
+                normFee !== "" && Number.isFinite(Number(normFee))
+                  ? Number(normFee).toFixed(2)
+                  : normFee,
               ifood_club:
                 payload.ifood_club !== undefined
                   ? payload.ifood_club === true ||
@@ -7212,17 +7391,23 @@
               const xs = parseGroceryHealthScore(x.cheap_score);
               const xCls = groceryScoreTierClass(xs);
               const isBest = xs !== null && maxScore !== null && xs === maxScore;
+              const xFreeLbl = supermarketFreeLabel(x);
+              const xFeeBadge = supermarketPaidFeeBadgeText(x, { compact: false });
               return `<li class="${x.id === sm.id ? "is-current" : ""}">
                 <span>
                   <span style="color:var(--muted);font-variant-numeric:tabular-nums;margin-right:4px">#${idx + 1}</span>
                   <strong>${esc(x.name)}</strong>${x.branch ? ` <span style="color:var(--muted)">· ${esc(x.branch)}</span>` : ""}
                   ${x.min_order ? ` <span style="color:var(--gold)">· Min ${esc(formatBrl(x.min_order))}</span>` : ""}
+                  ${xFreeLbl ? ` <span class="groc-smkt-free" style="cursor:default;margin-left:4px">${esc(xFreeLbl)}</span>` : ""}
+                  ${xFeeBadge ? ` <span class="groc-smkt-fee-badge" style="margin-left:4px">${esc(xFeeBadge)}</span>` : ""}
                   ${x.ifood_club === "1" ? ` <span class="groc-ifood-club-pill" style="margin-left:4px">Clube iFood</span>` : ""}
                 </span>
                 <span class="groc-score-badge ${xCls}" style="cursor:default">${xs !== null ? `${isBest ? "★ " : ""}${xs}` : "Unscored"}</span>
               </li>`;
             })
             .join("");
+          const smFreeLbl = supermarketFreeLabel(sm);
+          const smFeeBadge = supermarketPaidFeeBadgeText(sm, { compact: false });
 
           modal(`<div class="modal" style="width:min(640px,100%)">
             <h3>🏪 ${esc(sm.name)}${sm.branch ? " · " + esc(sm.branch) : ""}</h3>
@@ -7230,6 +7415,8 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
                 <span class="groc-score-badge ${tierCls}" style="cursor:default;font-size:12px;height:auto;padding:3px 9px">${score !== null ? `Cheapness ${score}/100` : "Unscored"}</span>
                 ${sm.min_order ? `<span class="groc-price" style="cursor:default">Min ${esc(formatBrl(sm.min_order))}</span>` : ""}
+                ${smFreeLbl ? `<span class="groc-smkt-free" style="cursor:default">${esc(smFreeLbl)}</span>` : ""}
+                ${smFeeBadge ? `<span class="groc-smkt-fee-badge" style="height:20px;font-size:10.5px;padding:0 7px">${esc(smFeeBadge)}</span>` : ""}
                 ${sm.ifood_club === "1" ? `<span class="groc-ifood-club-pill">Clube iFood</span>` : ""}
                 ${sm.delivery_note ? `<span class="groc-health">${esc(sm.delivery_note)}</span>` : ""}
               </div>
@@ -7276,8 +7463,16 @@
                   <input id="mSmktMin" value="${esc(existing?.min_order || "")}" placeholder="e.g. 60.00" />
                 </div>
                 <div>
-                  <label>Cheapness Score (0–100 · higher = cheaper)</label>
-                  <input id="mSmktScore" type="number" min="0" max="100" value="${esc(existing?.cheap_score || "")}" placeholder="0–100 (4 pillars × 25)" />
+                  <label>Free delivery ≥ (R$)</label>
+                  <input id="mSmktFreeMin" value="${esc(existing?.free_delivery_min ?? "")}" placeholder="Empty = paid · 0 = free" />
+                </div>
+                <div>
+                  <label>Delivery fee (R$)</label>
+                  <input id="mSmktFee" value="${esc(existing?.delivery_fee ?? "")}" placeholder="e.g. 4.50" />
+                </div>
+                <div>
+                  <label>Cheapness Score (0–100)</label>
+                  <input id="mSmktScore" type="number" min="0" max="100" value="${esc(existing?.cheap_score || "")}" placeholder="0–100" />
                 </div>
               </div>
               <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
@@ -7394,6 +7589,8 @@
                 name,
                 branch: ($("#mSmktBranch")?.value || "").trim(),
                 min_order: ($("#mSmktMin")?.value || "").trim(),
+                free_delivery_min: ($("#mSmktFreeMin")?.value || "").trim(),
+                delivery_fee: ($("#mSmktFee")?.value || "").trim(),
                 ifood_club: $("#mSmktClub")?.checked ? "1" : "0",
                 delivery_note: ($("#mSmktDeliv")?.value || "").trim(),
                 cheap_score: ($("#mSmktScore")?.value || "").trim(),
@@ -7717,7 +7914,11 @@
             await setHighlightedBrand(iid, bid);
             return;
           }
-          if (act === "inline-price" || act === "inline-smkt-min") {
+          if (
+            act === "inline-price" ||
+            act === "inline-smkt-min" ||
+            act === "inline-smkt-free"
+          ) {
             startInlinePriceEdit(actEl);
             return;
           }

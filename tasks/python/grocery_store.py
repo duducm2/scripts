@@ -90,6 +90,8 @@ GROCERY_HEADERS = {
         "name",
         "branch",
         "min_order",
+        "free_delivery_min",
+        "delivery_fee",
         "ifood_club",
         "delivery_note",
         "cheap_score",
@@ -1257,6 +1259,26 @@ class GroceryStore:
         except ValueError as exc:
             return {"ok": False, "error": f"invalid min_order: {exc}"}
 
+        raw_free = (
+            payload.get("free_delivery_min")
+            if "free_delivery_min" in payload
+            else (existing.get("free_delivery_min") if existing else "")
+        )
+        try:
+            free_delivery_min = normalize_price(raw_free)
+        except ValueError as exc:
+            return {"ok": False, "error": f"invalid free_delivery_min: {exc}"}
+
+        raw_fee = (
+            payload.get("delivery_fee")
+            if "delivery_fee" in payload
+            else (existing.get("delivery_fee") if existing else "")
+        )
+        try:
+            delivery_fee = normalize_price(raw_fee)
+        except ValueError as exc:
+            return {"ok": False, "error": f"invalid delivery_fee: {exc}"}
+
         if "ifood_club" in payload:
             raw_club = payload.get("ifood_club")
             if isinstance(raw_club, bool):
@@ -1306,6 +1328,8 @@ class GroceryStore:
                 "name": name,
                 "branch": branch,
                 "min_order": min_order,
+                "free_delivery_min": free_delivery_min,
+                "delivery_fee": delivery_fee,
                 "ifood_club": ifood_club,
                 "delivery_note": delivery_note,
                 "cheap_score": cheap_score,
@@ -1322,6 +1346,8 @@ class GroceryStore:
                 "name": name,
                 "branch": branch,
                 "min_order": min_order,
+                "free_delivery_min": free_delivery_min,
+                "delivery_fee": delivery_fee,
                 "ifood_club": ifood_club,
                 "delivery_note": delivery_note,
                 "cheap_score": cheap_score,

@@ -317,6 +317,7 @@ class GroceryStoreTests(unittest.TestCase):
                 "name": "São Vicente",
                 "branch": "Nova Odessa",
                 "min_order": "R$ 40,00",
+                "delivery_fee": "4,50",
                 "ifood_club": False,
                 "delivery_note": "4,50 · 36-46m",
                 "cheap_score": "72",
@@ -329,6 +330,7 @@ class GroceryStoreTests(unittest.TestCase):
                 "name": "Assaí Atacadista",
                 "branch": "Sumaré",
                 "min_order": "70.00",
+                "free_delivery_min": "R$ 150,00",
                 "ifood_club": "1",
                 "delivery_note": "Grátis ≥ 150",
                 "cheap_score": "90",
@@ -341,6 +343,7 @@ class GroceryStoreTests(unittest.TestCase):
                 "name": "Pague Menos",
                 "branch": "Nova Odessa",
                 "min_order": "60,00",
+                "free_delivery_min": "0",
                 "ifood_club": "0",
                 "cheap_score": "84",
             }
@@ -354,16 +357,33 @@ class GroceryStoreTests(unittest.TestCase):
         )
         self.assertEqual(ordered[0]["ifood_club"], "1")
         self.assertEqual(ordered[0]["min_order"], "70.00")
+        self.assertEqual(ordered[0]["free_delivery_min"], "150.00")
+        self.assertEqual(ordered[1]["free_delivery_min"], "0.00")
         self.assertEqual(ordered[2]["min_order"], "40.00")
+        self.assertEqual(ordered[2]["free_delivery_min"], "")
+        self.assertEqual(ordered[2]["delivery_fee"], "4.50")
 
-        # Partial update preserves fields and re-orders when score changes
+        # Partial update preserves free_delivery_min and delivery_fee and re-orders when score changes
         upd = self.store.upsert_supermarket(
-            {"id": s1["supermarket"]["id"], "cheap_score": "95", "min_order": "35,00"}
+            {"id": s2["supermarket"]["id"], "cheap_score": "92"}
         )
         self.assertTrue(upd["ok"])
-        self.assertEqual(upd["supermarket"]["branch"], "Nova Odessa")
-        self.assertEqual(upd["supermarket"]["min_order"], "35.00")
-        self.assertEqual(upd["state"]["supermarkets"][0]["name"], "São Vicente")
+        self.assertEqual(upd["supermarket"]["free_delivery_min"], "150.00")
+        upd_cleared = self.store.upsert_supermarket(
+            {"id": s2["supermarket"]["id"], "free_delivery_min": ""}
+        )
+        self.assertTrue(upd_cleared["ok"])
+        self.assertEqual(upd_cleared["supermarket"]["free_delivery_min"], "")
+
+        # Partial update on São Vicente preserves delivery_fee
+        upd2 = self.store.upsert_supermarket(
+            {"id": s1["supermarket"]["id"], "cheap_score": "95", "min_order": "35,00"}
+        )
+        self.assertTrue(upd2["ok"])
+        self.assertEqual(upd2["supermarket"]["branch"], "Nova Odessa")
+        self.assertEqual(upd2["supermarket"]["min_order"], "35.00")
+        self.assertEqual(upd2["supermarket"]["delivery_fee"], "4.50")
+        self.assertEqual(upd2["state"]["supermarkets"][0]["name"], "São Vicente")
 
         # Save logo bytes and check snapshot + delete cleanup
         sid = s1["supermarket"]["id"]
@@ -636,12 +656,14 @@ class GroceryServerHttpTests(unittest.TestCase):
             {
                 "name": "São Vicente",
                 "min_order": "40,00",
+                "delivery_fee": "4,50",
                 "ifood_club": "0",
                 "cheap_score": "72",
                 "logo_base64": f"data:image/png;base64,{b64_logo}",
             },
         )
         self.assertTrue(sm1["ok"])
+        self.assertEqual(sm1["supermarket"]["delivery_fee"], "4.50")
         sid1 = sm1["supermarket"]["id"]
         self.assertIn(sid1, sm1["state"]["supermarket_logo_ids"])
 
@@ -651,17 +673,20 @@ class GroceryServerHttpTests(unittest.TestCase):
             {
                 "name": "Assaí Atacadista",
                 "min_order": "70.00",
+                "free_delivery_min": "150,00",
                 "ifood_club": True,
                 "cheap_score": "90",
             },
         )
         self.assertTrue(sm2["ok"])
+        self.assertEqual(sm2["supermarket"]["free_delivery_min"], "150.00")
         listed = self._req("GET", "/api/groceries/supermarkets")
         self.assertTrue(listed["ok"])
         self.assertEqual(
             [s["name"] for s in listed["supermarkets"]],
             ["Assaí Atacadista", "São Vicente"],
         )
+        self.assertEqual(listed["supermarkets"][0]["free_delivery_min"], "150.00")
 
         cleared_logo = self._req(
             "POST",
@@ -805,8 +830,20 @@ class SeededGroceriesIntegrityTest(unittest.TestCase):
             scores_by_name[sm["name"]] = sc
         self.assertEqual(GROCERY_CHEAPNESS_METHODOLOGY["max_score"], 100)
         self.assertGreater(scores_by_name["Assaí Atacadista"], scores_by_name["São Vicente"])
-        assai = next(s for s in smkts if s["name"] == "Assaí Atacadista")
-        self.assertEqual(assai["ifood_club"], "1")
+        by_name = {s["name"]: s for s in smkts}
+        self.assertEqual(by_name["Assaí Atacadista"]["ifood_club"], "1")
+        self.assertEqual(by_name["Assaí Atacadista"]["min_order"], "70.00")
+        self.assertEqual(by_name["Assaí Atacadista"]["free_delivery_min"], "150.00")
+        self.assertEqual(by_name["Pague Menos"]["min_order"], "60.00")
+        self.assertEqual(by_name["Pague Menos"]["free_delivery_min"], "60.00")
+        self.assertEqual(by_name["Oba Hortifruti"]["min_order"], "60.00")
+        self.assertEqual(by_name["Oba Hortifruti"]["free_delivery_min"], "100.00")
+        self.assertEqual(by_name["São Vicente"]["free_delivery_min"], "")
+        self.assertEqual(by_name["São Vicente"]["delivery_fee"], "4.50")
+        self.assertEqual(by_name["Atacadão"]["delivery_fee"], "12.49")
+        self.assertEqual(by_name["Savegnago"]["delivery_fee"], "14.99")
+        self.assertEqual(by_name["Comercial Esperança"]["delivery_fee"], "16.99")
+        self.assertEqual(by_name["Oxxo Express"]["delivery_fee"], "")
 
 
 if __name__ == "__main__":
