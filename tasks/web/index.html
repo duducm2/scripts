@@ -1729,6 +1729,11 @@
         max-width: 100%;
       }
       .groc-rec-box-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
         font-size: 12px;
         font-weight: 700;
         color: var(--gold);
@@ -1759,16 +1764,29 @@
       .groc-icon-cluster {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px;
-        padding: 4px;
+        align-items: center;
+        gap: 10px;
+        padding: 5px;
         border-radius: 11px;
         background: rgba(255, 255, 255, 0.024);
         border: 1px solid rgba(255, 255, 255, 0.05);
         width: fit-content;
         max-width: min(
           100%,
-          calc(var(--cl-cols, 1) * 88px + (var(--cl-cols, 1) - 1) * 4px + 12px)
+          calc(var(--cl-cols, 1) * 88px + (var(--cl-cols, 1) - 1) * 10px + 64px)
         );
+        min-width: 0;
+      }
+      .groc-icon-subcluster {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        width: fit-content;
+        max-width: 100%;
         min-width: 0;
       }
       .groc-cat-groups {
@@ -5196,6 +5214,11 @@
             return;
           }
           const view = focusViewLabel(state.sectionFocus);
+          if (state.sectionFocus === "groceries") {
+            const storeTitle = GROCERY_STORE_TITLES[state.groceryStoreFilter];
+            document.title = storeTitle ? `Tasks · ${storeTitle}` : "Tasks · Groceries";
+            return;
+          }
           document.title = view ? `Tasks · ${view}` : "Tasks";
         }
 
@@ -8067,6 +8090,46 @@
           return "other";
         }
 
+        function groceryItemSubcategory(it) {
+          const base = String(it?.name || "")
+            .replace(/\s*\([^)]*\)\s*/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .toLowerCase();
+          if (!base) return "";
+          if (/\bmilk\b/.test(base)) return "milk";
+          if (/\btea\b/.test(base)) return "tea";
+          if (/\bmiso\b/.test(base)) return "miso";
+          if (/\bsunscreen\b/.test(base)) return "sunscreen";
+          if (/\bjuice\b/.test(base)) return "juice";
+          if (/\btortillas?\b/.test(base)) return "tortillas";
+          if (/\bbread\b/.test(base)) return "bread";
+          if (/\bmushrooms?\b/.test(base)) return "mushrooms";
+          if (/\bbeans\b/.test(base)) return "beans";
+          if (/\brice\b/.test(base) && !/crackers|chips/.test(base)) return "rice";
+          if (/\bolives\b/.test(base)) return "olives";
+          if (/\bcashew nuts\b/.test(base)) return "cashew_nuts";
+          if (/\balmonds\b/.test(base)) return "almonds";
+          if (/\bsponges\b/.test(base)) return "sponges";
+          return base;
+        }
+
+        function grocerySubclusterItems(items) {
+          const groups = [];
+          const byKey = new Map();
+          for (const it of items || []) {
+            const sub = groceryItemSubcategory(it);
+            let grp = byKey.get(sub);
+            if (!grp) {
+              grp = { sub, items: [] };
+              byKey.set(sub, grp);
+              groups.push(grp);
+            }
+            grp.items.push(it);
+          }
+          return groups;
+        }
+
         function groceryClusterItems(items) {
           const groups = [];
           const byKey = new Map();
@@ -8596,24 +8659,30 @@
                   .map((shelf) => {
                     const clHtml = shelf
                       .map((cl) => {
-                        const tilesHtml = cl.items
-                          .map((it) => {
-                            const rawBrands = idx.brandsByItem.get(it.id) || [];
-                            const hlBrand = groceryHighlightedBrand(it, rawBrands);
-                            const hlLabel = hlBrand ? groceryBrandLabel(hlBrand) : "";
-                            const inCart = inCartItemIds.has(it.id);
-                            const hasIcon = iconSet.has(it.id);
-                            const searchBlob = [
-                              it.name,
-                              it.notes,
-                              ...rawBrands.flatMap((b) => [b.brand, b.variant]),
-                            ]
-                              .filter(Boolean)
-                              .join(" ")
-                              .toLowerCase();
-                            return `<button type="button" class="groc-tile groc-item${inCart ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(hlBrand?.id || "")}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(it.name)}" data-groc-tip-brand="${esc(hlLabel)}">
+                        const renderTile = (it) => {
+                          const rawBrands = idx.brandsByItem.get(it.id) || [];
+                          const hlBrand = groceryHighlightedBrand(it, rawBrands);
+                          const hlLabel = hlBrand ? groceryBrandLabel(hlBrand) : "";
+                          const inCart = inCartItemIds.has(it.id);
+                          const hasIcon = iconSet.has(it.id);
+                          const searchBlob = [
+                            it.name,
+                            it.notes,
+                            ...rawBrands.flatMap((b) => [b.brand, b.variant]),
+                          ]
+                            .filter(Boolean)
+                            .join(" ")
+                            .toLowerCase();
+                          return `<button type="button" class="groc-tile groc-item${inCart ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(hlBrand?.id || "")}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(it.name)}" data-groc-tip-brand="${esc(hlLabel)}">
                               ${hasIcon ? `<img class="groc-tile-img" src="${groceryIconSrc(it.id)}" alt="" decoding="async" />` : `<span class="groc-tile-fallback">${esc(it.name)}</span>`}
                             </button>`;
+                        };
+                        const tilesHtml = grocerySubclusterItems(cl.items)
+                          .map((sub) => {
+                            const inner = sub.items.map(renderTile).join("");
+                            return sub.items.length >= 2
+                              ? `<div class="groc-icon-subcluster">${inner}</div>`
+                              : inner;
                           })
                           .join("");
                         return `<div class="groc-icon-cluster" data-groc-cat="${esc(cl.cat)}" style="--cl-cols:${cl.cols}">${tilesHtml}</div>`;
@@ -8623,7 +8692,7 @@
                   })
                   .join("");
                 return `<div class="groc-rec-box" data-groc-group="${esc(groupKey)}" style="--bento-span:${span}">
-                  <div class="groc-rec-box-head">${esc(meta.label)}</div>
+                  <div class="groc-rec-box-head"><span>${esc(meta.label)}</span>${grocerySpanHtml(rec)}</div>
                   <div class="groc-icon-clusters">${shelvesHtml}</div>
                 </div>`;
               })
@@ -8632,9 +8701,6 @@
             const smktShortHtml =
               storeKey === "grocery_store" ? renderSupermarketsShortBox(cartTotal) : "";
             return `<section class="column panel groc-col" id="groc-col-${esc(storeKey)}" data-store="${esc(storeKey)}">
-              <div class="groc-col-head">
-                <h2>${esc(storeTitle)}</h2>
-              </div>
               ${renderGroceryCartCard(storeKey, cartRows, true)}
               <div class="groc-short-bento">${(boxesHtml || '<p class="empty">No items yet.</p>') + smktShortHtml}</div>
             </section>`;
@@ -8721,9 +8787,6 @@
           const smktExtendedHtml =
             storeKey === "grocery_store" ? renderSupermarketsExtendedCard(cartTotal) : "";
           return `<section class="column panel groc-col" id="groc-col-${esc(storeKey)}" data-store="${esc(storeKey)}">
-            <div class="groc-col-head">
-              <h2>${esc(storeTitle)}</h2>
-            </div>
             ${renderGroceryCartCard(storeKey, cartRows, false)}
             ${groupsHtml || '<p class="empty">No items yet — press Shift+A to add one.</p>'}
             ${smktExtendedHtml}
@@ -10714,7 +10777,7 @@
                     colMatches += 1;
                   }
                 });
-                card.querySelectorAll(".groc-icon-cluster, .groc-cat-group").forEach((grp) => {
+                card.querySelectorAll(".groc-icon-cluster, .groc-icon-subcluster, .groc-cat-group").forEach((grp) => {
                   const visibleInGrp = grp.querySelectorAll(".groc-item:not(.search-hidden)").length;
                   grp.classList.toggle("search-hidden", !!q && visibleInGrp === 0);
                 });
