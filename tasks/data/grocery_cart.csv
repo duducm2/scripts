@@ -1,10 +1,1 @@
 id,store,item_id,brand_id,item_name,brand_label,price,search_query,qty,copied,added_at
-GCART_0001,grocery_store,GROC_0123,GBRD_0144,Avocado,Hortifruti · Abacate 1kg · 1kg,10.90,abacate kg,1,0,2026-12-17 12:47:01
-GCART_0002,grocery_store,GROC_0166,GBRD_0368,Pre-washed salad mix,Hortifruti · Mix de Folhas Higienizadas 150g · 150g,9.90,salada mix folhas higienizadas pronta para consumo 150g,1,0,2026-12-17 12:47:03
-GCART_0003,grocery_store,GROC_0068,GBRD_0142,Bananas,Hortifruti · Banana Prata 1kg · 1kg,8.50,banana prata kg,1,0,2026-12-17 12:47:05
-GCART_0004,grocery_store,GROC_0164,GBRD_0364,French bread,Padaria · Pão Francês Fresco 500g · 500g,7.90,pao frances fresco Padaria 500g,1,0,2026-12-17 12:47:07
-GCART_0005,grocery_store,GROC_0078,GBRD_0157,Frozen broccoli,Daucy · Brócolis 300g · 300g,10.90,brocolis congelado Daucy 300g,1,0,2026-12-17 12:47:15
-GCART_0006,grocery_store,GROC_0155,GBRD_0183,Frozen cauliflower,Daucy · Couve-flor 300g · 300g,10.90,couve flor congelada Daucy 300g,1,0,2026-12-17 12:47:15
-GCART_0007,grocery_store,GROC_0156,GBRD_0185,Frozen vegetable medley (Seleta),Daucy · Seleta de Legumes 300g · 300g,10.90,seleta de legumes congelada Daucy 300g,1,0,2026-12-17 12:47:16
-GCART_0008,grocery_store,GROC_0152,GBRD_0179,Zucchini,Hortifruti · Abobrinha 1kg · 1kg,7.50,abobrinha kg,1,0,2026-12-17 12:47:32
-GCART_0009,grocery_store,GROC_0076,GBRD_0154,Tofu (fresh),Agronippo · Tofu Firme 500g · 500g,14.90,tofu firme Agronippo 500g,1,0,2026-12-17 12:47:38
