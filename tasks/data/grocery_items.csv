@@ -1,164 +1,164 @@
-id,store,recurrence,name,notes,sort_order,active,created_at,highlighted_brand_id
-GROC_0001,mercado_livre,monthly,Peanut butter (natural crunchy),Sugar-free / 100% peanuts,10,1,2026-12-14 21:00:20,GBRD_0001
-GROC_0130,mercado_livre,monthly,Peanut butter (chocolate),Sugar-free / 100% peanuts,20,1,2026-12-14 21:00:20,GBRD_0003
-GROC_0131,mercado_livre,monthly,Peanut butter (hazelnut & cocoa),Sugar-free / 100% peanuts,30,1,2026-12-14 21:00:20,GBRD_0005
-GROC_0002,mercado_livre,monthly,Vegan butter,Plant-based,40,1,2026-12-14 21:00:20,GBRD_0007
-GROC_0003,mercado_livre,monthly,Oatcakes (traditional),Oat biscuits,50,1,2026-12-14 21:00:20,GBRD_0008
-GROC_0132,mercado_livre,monthly,Oatcakes (super seeds),Oat biscuits,60,1,2026-12-14 21:00:20,GBRD_0009
-GROC_0133,mercado_livre,monthly,Oatcakes (vegan cheese),Oat biscuits,70,1,2026-12-14 21:00:20,GBRD_0010
-GROC_0004,mercado_livre,monthly,Olive oil (Extra virgin),Extra virgin,80,1,2026-12-14 21:00:20,GBRD_0013
-GROC_0005,mercado_livre,monthly,Coffee beans (espresso),Beans & ground,90,1,2026-12-14 21:00:20,GBRD_0015
-GROC_0134,mercado_livre,monthly,Ground coffee,Beans & ground,100,1,2026-12-14 21:00:20,GBRD_0017
-GROC_0006,mercado_livre,monthly,Rolled oats (fine flakes),Rolled oats,110,1,2026-12-14 21:00:20,GBRD_0019
-GROC_0135,mercado_livre,monthly,Rolled oats (thick flakes),Rolled oats,120,1,2026-12-14 21:00:20,GBRD_0020
-GROC_0089,mercado_livre,monthly,Oat flour,Oat flour,130,1,2026-12-14 21:00:20,GBRD_0021
-GROC_0007,mercado_livre,monthly,Whole cashew nuts (roasted unsalted),Unsalted roasted,140,1,2026-12-14 21:00:20,GBRD_0022
-GROC_0136,mercado_livre,monthly,Granulated cashew nuts (Xerém),Unsalted roasted,150,1,2026-12-14 21:00:20,GBRD_0024
-GROC_0008,mercado_livre,monthly,Walnuts,Shelled,160,1,2026-12-14 21:00:20,GBRD_0025
-GROC_0009,mercado_livre,monthly,Brazil nuts,Shelled,170,1,2026-12-14 21:00:20,GBRD_0026
-GROC_0010,mercado_livre,monthly,Whole almonds (raw),Raw & sliced,180,1,2026-12-14 21:00:20,GBRD_0027
-GROC_0137,mercado_livre,monthly,Sliced almonds (raw),Raw & sliced,190,1,2026-12-14 21:00:20,GBRD_0028
-GROC_0011,mercado_livre,monthly,Rice crackers (plain whole-grain),Rice snacks,200,1,2026-12-14 21:00:20,GBRD_0030
-GROC_0138,mercado_livre,monthly,Rice crackers (cheese),Rice snacks,210,1,2026-12-14 21:00:20,GBRD_0029
-GROC_0163,mercado_livre,monthly,Rice crackers (onion),Rice snacks,220,1,2026-12-14 21:00:20,GBRD_0195
-GROC_0090,mercado_livre,monthly,Light toast,Integral toast,230,1,2026-12-14 21:00:20,GBRD_0031
-GROC_0012,mercado_livre,monthly,Nuts bar (cocoa),Zero sugar,240,1,2026-12-14 21:00:20,GBRD_0032
-GROC_0139,mercado_livre,monthly,Nuts bar (banana & walnuts),Zero sugar,250,1,2026-12-14 21:00:20,GBRD_0033
-GROC_0013,mercado_livre,monthly,Oat milk,Oat / almond / cashew,260,1,2026-12-14 21:00:20,GBRD_0034
-GROC_0140,mercado_livre,monthly,Cashew & oat barista milk,Oat / almond / cashew,270,1,2026-12-14 21:00:20,GBRD_0035
-GROC_0141,mercado_livre,monthly,Almond milk,Oat / almond / cashew,280,1,2026-12-14 21:00:20,GBRD_0036
-GROC_0142,mercado_livre,monthly,Concentrated cashew milk,Oat / almond / cashew,290,1,2026-12-14 21:00:20,GBRD_0037
-GROC_0014,mercado_livre,monthly,Plant-based cream,Cooking cream,300,1,2026-12-14 21:00:20,GBRD_0039
-GROC_0015,mercado_livre,monthly,Dog dry food,15kg bag,310,1,2026-12-14 21:00:20,GBRD_0040
-GROC_0016,mercado_livre,monthly,Dog pee pads,80x60cm,320,1,2026-12-14 21:00:20,GBRD_0041
-GROC_0017,mercado_livre,monthly,Trash bags (50L–60L),Heavy duty,330,1,2026-12-14 21:00:20,GBRD_0043
-GROC_0018,mercado_livre,bimonthly,Omega 3 (Mega DHA),Supplement,340,1,2026-12-14 21:00:20,GBRD_0045
-GROC_0019,mercado_livre,bimonthly,Vitamin D3 + K2,Supplement,350,1,2026-12-14 21:00:20,GBRD_0046
-GROC_0143,mercado_livre,bimonthly,Vitamin D3 (standalone),Supplement,360,1,2026-12-14 21:00:20,GBRD_0047
-GROC_0020,mercado_livre,bimonthly,Beetroot powder,Pre-workout / nitrate,370,1,2026-12-14 21:00:20,GBRD_0048
-GROC_0021,mercado_livre,bimonthly,Cashew cocoa butter,Sweet spread,380,1,2026-12-14 21:00:20,GBRD_0049
-GROC_0022,mercado_livre,bimonthly,Dates,Pitted dried dates,390,1,2026-12-14 21:00:20,GBRD_0050
-GROC_0091,mercado_livre,bimonthly,Date syrup,Natural liquid sweetener,400,1,2026-12-14 21:00:20,GBRD_0051
-GROC_0023,mercado_livre,bimonthly,Pure honey,Silvestre,410,1,2026-12-14 21:00:20,GBRD_0052
-GROC_0024,mercado_livre,bimonthly,Sugar-free corn flakes,Breakfast cereal,420,1,2026-12-14 21:00:20,GBRD_0054
-GROC_0025,mercado_livre,bimonthly,Canned corn,Pantry can,430,1,2026-12-14 21:00:20,GBRD_0055
-GROC_0092,mercado_livre,bimonthly,Canned peas,Pantry can,440,1,2026-12-14 21:00:20,GBRD_0056
-GROC_0026,mercado_livre,bimonthly,Pitted green olives,Green & Gordal olives,450,1,2026-12-14 21:00:20,GBRD_0058
-GROC_0144,mercado_livre,bimonthly,Whole Gordal olives (with pit),Green & Gordal olives,460,1,2026-12-14 21:00:20,GBRD_0171
-GROC_0093,mercado_livre,bimonthly,Canned mushrooms (Champignon),Pantry pouch,470,1,2026-12-14 21:00:20,GBRD_0057
-GROC_0094,mercado_livre,bimonthly,Pickles,Pantry jar,480,1,2026-12-14 21:00:20,GBRD_0059
-GROC_0095,mercado_livre,bimonthly,Sun-dried tomatoes,Pantry pouch,490,1,2026-12-14 21:00:20,GBRD_0060
-GROC_0027,mercado_livre,bimonthly,Cocoa powder (100%),Sugar-free alkaline,500,1,2026-12-14 21:00:20,GBRD_0061
-GROC_0028,mercado_livre,bimonthly,Wasabi roasted peas,Crunchy snack,510,1,2026-12-14 21:00:20,GBRD_0062
-GROC_0096,mercado_livre,bimonthly,Unsweetened coconut flakes,Sugar-free coconut,520,1,2026-12-14 21:00:20,GBRD_0063
-GROC_0097,mercado_livre,bimonthly,Roasted corn (Mustard & honey),Crunchy snack,530,1,2026-12-14 21:00:20,GBRD_0064
-GROC_0029,mercado_livre,bimonthly,Deodorant roll-on (fragrance-free),Multipack,540,1,2026-12-14 21:00:20,GBRD_0065
-GROC_0145,mercado_livre,bimonthly,Deodorant roll-on (scented),Multipack,550,1,2026-12-14 21:00:20,GBRD_0066
-GROC_0030,mercado_livre,bimonthly,Toothpaste,Multipack,560,1,2026-12-14 21:00:20,GBRD_0067
-GROC_0031,mercado_livre,bimonthly,Mouthwash (2L),Refill bottle,570,1,2026-12-14 21:00:20,GBRD_0068
-GROC_0032,mercado_livre,bimonthly,Liquid soap (5L),Refill gallon,580,1,2026-12-14 21:00:20,GBRD_0070
-GROC_0033,mercado_livre,bimonthly,Dish detergent (5L),Refill gallon,590,1,2026-12-14 21:00:20,GBRD_0072
-GROC_0034,mercado_livre,bimonthly,Bleach (5L),Cleaning,600,1,2026-12-14 21:00:20,GBRD_0074
-GROC_0035,mercado_livre,bimonthly,Paper towels,Bulk rolls,610,1,2026-12-14 21:00:20,GBRD_0175
-GROC_0098,mercado_livre,bimonthly,Napkins,Double-ply bulk,620,1,2026-12-14 21:00:20,GBRD_0078
-GROC_0036,mercado_livre,bimonthly,Facial tissues (pocket packs),Soft packs,630,1,2026-12-14 21:00:20,GBRD_0080
-GROC_0146,mercado_livre,bimonthly,Facial tissues (boxes),Soft packs,640,1,2026-12-14 21:00:20,GBRD_0081
-GROC_0037,mercado_livre,quarterly,Facial cleanser,Skincare,650,1,2026-12-14 21:00:20,GBRD_0172
-GROC_0038,mercado_livre,quarterly,Facial serum,Skincare,660,1,2026-12-14 21:00:20,GBRD_0083
-GROC_0039,mercado_livre,quarterly,Body moisturizer,Fragrance-free lotion,670,1,2026-12-14 21:00:20,GBRD_0084
-GROC_0099,mercado_livre,quarterly,Skin repair ointment,Multipurpose repair cream,680,1,2026-12-14 21:00:20,GBRD_0085
-GROC_0040,mercado_livre,quarterly,Facial sunscreen,Daily facial SPF,690,1,2026-12-14 21:00:20,GBRD_0087
-GROC_0100,mercado_livre,quarterly,Body sunscreen,Bulk body SPF,700,1,2026-12-14 21:00:20,GBRD_0086
-GROC_0041,mercado_livre,quarterly,Hair conditioner,Curly hair,710,1,2026-12-14 21:00:20,GBRD_0089
-GROC_0101,mercado_livre,quarterly,Leave-in styling cream,Curly hair,720,1,2026-12-14 21:00:20,GBRD_0090
-GROC_0102,mercado_livre,quarterly,Hair mask,Deep conditioning,730,1,2026-12-14 21:00:20,GBRD_0091
-GROC_0042,mercado_livre,quarterly,Anti-dandruff shampoo,Dermatological,740,1,2026-12-14 21:00:20,GBRD_0092
-GROC_0043,mercado_livre,quarterly,Dental floss,Oral care,750,1,2026-12-14 21:00:20,GBRD_0093
-GROC_0103,mercado_livre,quarterly,Toothbrushes,Ultra-soft,760,1,2026-12-14 21:00:20,GBRD_0095
-GROC_0044,mercado_livre,quarterly,Sesame seeds,Hulled white sesame,770,1,2026-12-14 21:00:20,GBRD_0096
-GROC_0104,mercado_livre,quarterly,Chia seeds,Organic seeds,780,1,2026-12-14 21:00:20,GBRD_0097
-GROC_0105,mercado_livre,quarterly,Pumpkin seeds,Raw shelled,790,1,2026-12-14 21:00:20,GBRD_0098
-GROC_0106,mercado_livre,quarterly,Psyllium husk,Soluble fiber,800,1,2026-12-14 21:00:20,GBRD_0099
-GROC_0045,mercado_livre,quarterly,Soy sauce (Shoyu),Organic naturally fermented,810,1,2026-12-14 21:00:20,GBRD_0100
-GROC_0107,mercado_livre,quarterly,White miso (Shiro),Fermented soybean paste,820,1,2026-12-14 21:00:20,GBRD_0101
-GROC_0147,mercado_livre,quarterly,Red miso (Aka),Fermented soybean paste,830,1,2026-12-14 21:00:20,GBRD_0173
-GROC_0108,mercado_livre,quarterly,Apple cider vinegar,Organic,840,1,2026-12-14 21:00:20,GBRD_0102
-GROC_0109,mercado_livre,quarterly,Hot sauce,Pepper sauce,850,1,2026-12-14 21:00:20,GBRD_0103
-GROC_0046,mercado_livre,quarterly,Chamomile tea,Dried flowers,860,1,2026-12-14 21:00:20,GBRD_0104
-GROC_0110,mercado_livre,quarterly,Fennel tea,Bulk dried herbs,870,1,2026-12-14 21:00:20,GBRD_0105
-GROC_0153,mercado_livre,quarterly,Mint tea,Bulk dried herbs,880,1,2026-12-14 21:00:20,GBRD_0180
-GROC_0111,mercado_livre,quarterly,Oregano,Dried spice,890,1,2026-12-14 21:00:20,GBRD_0106
-GROC_0112,mercado_livre,quarterly,Himalayan pink salt,Fine salt,900,1,2026-12-14 21:00:20,GBRD_0107
-GROC_0047,mercado_livre,quarterly,Multi-purpose cleaner,Kitchen & home,910,1,2026-12-14 21:00:20,GBRD_0108
-GROC_0113,mercado_livre,quarterly,Synthetic dish sponges,Kitchen sponges,920,1,2026-12-14 21:00:20,GBRD_0109
-GROC_0148,mercado_livre,quarterly,Natural loofah sponges (Bucha vegetal),Kitchen sponges,930,1,2026-12-14 21:00:20,GBRD_0110
-GROC_0048,mercado_livre,quarterly,Plastic wrap (PVC film),Kitchen roll,940,1,2026-12-14 21:00:20,GBRD_0111
-GROC_0114,mercado_livre,quarterly,Produce plastic bags,Perforated roll,950,1,2026-12-14 21:00:20,GBRD_0112
-GROC_0049,mercado_livre,quarterly,Bar soap,Multipack,960,1,2026-12-14 21:00:20,GBRD_0114
-GROC_0050,mercado_livre,quarterly,Dog poop bags,Pet refills,970,1,2026-12-14 21:00:20,GBRD_0115
-GROC_0115,mercado_livre,quarterly,Lint roller refills,Clothes care,980,1,2026-12-14 21:00:20,GBRD_0116
-GROC_0051,mercado_livre,biannual,Water purifier filter,Electrolux,990,1,2026-12-14 21:00:20,GBRD_0117
-GROC_0116,mercado_livre,biannual,Fridge air filter,Electrolux,1000,1,2026-12-14 21:00:20,GBRD_0118
-GROC_0052,mercado_livre,biannual,OneBlade refills,Electric trimmer blades,1010,1,2026-12-14 21:00:20,GBRD_0119
-GROC_0117,mercado_livre,biannual,Mach3 razor blades,Manual razor cartridges,1020,1,2026-12-14 21:00:20,GBRD_0120
-GROC_0053,mercado_livre,biannual,Dog flea collar,Vet prevention,1030,1,2026-12-14 21:00:20,GBRD_0121
-GROC_0118,mercado_livre,biannual,Dog dewormer,Vet prevention,1040,1,2026-12-14 21:00:20,GBRD_0122
-GROC_0054,mercado_livre,biannual,Laundry detergent (5L–7L),Large refill,1050,1,2026-12-14 21:00:20,GBRD_0124
-GROC_0055,mercado_livre,biannual,Dishwasher detergent,Fragrance-free powder,1060,1,2026-12-14 21:00:20,GBRD_0125
-GROC_0119,mercado_livre,biannual,Dishwasher rinse aid,Drying aid,1070,1,2026-12-14 21:00:20,GBRD_0126
-GROC_0056,mercado_livre,biannual,Cotton swabs,Personal care,1080,1,2026-12-14 21:00:20,GBRD_0127
-GROC_0120,mercado_livre,biannual,Baking soda,Pure utility / kitchen,1090,1,2026-12-14 21:00:20,GBRD_0128
-GROC_0057,mercado_livre,biannual,AAA batteries,Palito,1100,1,2026-12-14 21:00:20,GBRD_0129
-GROC_0121,mercado_livre,biannual,AA batteries,Pequena,1110,1,2026-12-14 21:00:20,GBRD_0130
-GROC_0058,mercado_livre,biannual,Dog shampoo (5L),5L gallon,1120,1,2026-12-14 21:00:20,GBRD_0131
-GROC_0059,mercado_livre,biannual,Alcohol 70% (5L–6L),Disinfection,1130,1,2026-12-14 21:00:20,GBRD_0132
-GROC_0060,mercado_livre,yearly,Black duct tape,Utility tape,1140,1,2026-12-14 21:00:20,GBRD_0133
-GROC_0061,mercado_livre,yearly,Double-sided heavy-duty tape,Mounting,1150,1,2026-12-14 21:00:20,GBRD_0134
-GROC_0062,mercado_livre,yearly,Nylon cable ties (zip ties),Organization,1160,1,2026-12-14 21:00:20,GBRD_0135
-GROC_0063,mercado_livre,yearly,Microfiber cloths,Cleaning,1170,1,2026-12-14 21:00:20,GBRD_0136
-GROC_0064,mercado_livre,yearly,Medical tape,First aid,1180,1,2026-12-14 21:00:20,GBRD_0137
-GROC_0122,mercado_livre,yearly,Adhesive bandages,First aid,1190,1,2026-12-14 21:00:20,GBRD_0138
-GROC_0065,mercado_livre,yearly,WD-40 lubricant,Maintenance,1200,1,2026-12-14 21:00:20,GBRD_0139
-GROC_0066,mercado_livre,yearly,Flip-flop replacement straps,Spare parts,1210,1,2026-12-14 21:00:20,GBRD_0140
-GROC_0067,mercado_livre,yearly,Nutritional yeast,B12 / cheesy flavor,1220,1,2026-12-14 21:00:20,GBRD_0141
-GROC_0068,grocery_store,weekly,Bananas,Fresh fruit,1230,1,2026-12-14 21:00:20,GBRD_0142
-GROC_0069,grocery_store,weekly,Apples,Fresh fruit,1240,1,2026-12-14 21:00:20,GBRD_0143
-GROC_0123,grocery_store,weekly,Avocado,Fresh fruit,1250,1,2026-12-14 21:00:20,GBRD_0144
-GROC_0151,grocery_store,weekly,Papaya,Fresh fruit,1260,1,2026-12-14 21:00:20,GBRD_0178
-GROC_0070,grocery_store,weekly,Lettuce,Fresh greens,1270,1,2026-12-14 21:00:20,GBRD_0145
-GROC_0149,grocery_store,weekly,Arugula,Fresh greens,1280,1,2026-12-14 21:00:20,GBRD_0176
-GROC_0150,grocery_store,weekly,Spinach,Fresh greens,1290,1,2026-12-14 21:00:20,GBRD_0177
-GROC_0071,grocery_store,weekly,Tomatoes,Fresh produce,1300,1,2026-12-14 21:00:20,GBRD_0146
-GROC_0072,grocery_store,weekly,Broccoli,Fresh produce,1310,1,2026-12-14 21:00:20,GBRD_0147
-GROC_0124,grocery_store,weekly,Carrots,Fresh produce,1320,1,2026-12-14 21:00:20,GBRD_0148
-GROC_0152,grocery_store,weekly,Zucchini,Fresh produce,1330,1,2026-12-14 21:00:20,GBRD_0179
-GROC_0073,grocery_store,weekly,Onions,Aromatics,1340,1,2026-12-14 21:00:20,GBRD_0149
-GROC_0125,grocery_store,weekly,Garlic,Aromatics,1350,1,2026-12-14 21:00:20,GBRD_0150
-GROC_0074,grocery_store,weekly,Tahiti limes,Fresh citrus,1360,1,2026-12-14 21:00:20,GBRD_0151
-GROC_0075,grocery_store,weekly,Whole-wheat bread,Bakery,1370,1,2026-12-14 21:00:20,GBRD_0152
-GROC_0126,grocery_store,weekly,Whole-wheat tortillas,Bakery wraps,1380,1,2026-12-14 21:00:20,GBRD_0153
-GROC_0162,grocery_store,weekly,Classic tortillas,Bakery wraps,1390,1,2026-12-14 21:00:20,GBRD_0194
-GROC_0076,grocery_store,weekly,Tofu (fresh),Refrigerated,1400,1,2026-12-14 21:00:20,GBRD_0154
-GROC_0077,grocery_store,biweekly,Frozen mixed berries,Freezer,1410,1,2026-12-14 21:00:20,GBRD_0155
-GROC_0154,grocery_store,biweekly,Frozen strawberries,Freezer,1420,1,2026-12-14 21:00:20,GBRD_0181
-GROC_0127,grocery_store,biweekly,Frozen açaí,Sugar-free freezer,1430,1,2026-12-14 21:00:20,GBRD_0156
-GROC_0078,grocery_store,biweekly,Frozen broccoli,Freezer,1440,1,2026-12-14 21:00:21,GBRD_0157
-GROC_0155,grocery_store,biweekly,Frozen cauliflower,Freezer,1450,1,2026-12-14 21:00:21,GBRD_0183
-GROC_0156,grocery_store,biweekly,Frozen vegetable medley (Seleta),Freezer,1460,1,2026-12-14 21:00:21,GBRD_0185
-GROC_0079,grocery_store,biweekly,Orange juice,100% juice,1470,1,2026-12-14 21:00:21,GBRD_0158
-GROC_0157,grocery_store,biweekly,Orange & apple juice,100% juice,1480,1,2026-12-14 21:00:21,GBRD_0187
-GROC_0128,grocery_store,biweekly,Grape juice,100% whole grape,1490,1,2026-12-14 21:00:21,GBRD_0159
-GROC_0080,grocery_store,biweekly,Sweet potatoes,Roots,1500,1,2026-12-14 21:00:21,GBRD_0160
-GROC_0081,grocery_store,biweekly,Fresh shimeji mushrooms,Produce,1510,1,2026-12-14 21:00:21,GBRD_0161
-GROC_0158,grocery_store,biweekly,Fresh button mushrooms (Paris),Produce,1520,1,2026-12-14 21:00:21,GBRD_0188
-GROC_0082,grocery_store,biweekly,Plant yogurt,Refrigerated,1530,1,2026-12-14 21:00:21,GBRD_0162
-GROC_0083,grocery_store,monthly,White rice (Tipo 1),Grains,1540,1,2026-12-14 21:00:21,GBRD_0163
-GROC_0159,grocery_store,monthly,Brown rice (Integral),Whole grain,1550,1,2026-12-14 21:00:21,GBRD_0189
-GROC_0084,grocery_store,monthly,Pinto beans (Feijão carioca),Legumes,1560,1,2026-12-14 21:00:21,GBRD_0164
-GROC_0160,grocery_store,monthly,Black beans (Feijão preto),Legumes,1570,1,2026-12-14 21:00:21,GBRD_0190
-GROC_0129,grocery_store,monthly,Chickpeas,Legumes,1580,1,2026-12-14 21:00:21,GBRD_0165
-GROC_0161,grocery_store,monthly,Lentils,Legumes,1590,1,2026-12-14 21:00:21,GBRD_0192
-GROC_0085,grocery_store,monthly,Whole-wheat pasta,Pantry,1600,1,2026-12-14 21:00:21,GBRD_0166
-GROC_0086,grocery_store,monthly,Tomato passata,Glass jar,1610,1,2026-12-14 21:00:21,GBRD_0167
-GROC_0087,grocery_store,monthly,Tapioca starch,Pantry,1620,1,2026-12-14 21:00:21,GBRD_0168
-GROC_0088,grocery_store,monthly,Toilet paper,Bathroom,1630,1,2026-12-14 21:00:21,GBRD_0169
+id,store,recurrence,name,notes,sort_order,active,created_at,highlighted_brand_id,category
+GROC_0001,mercado_livre,monthly,Peanut butter (natural crunchy),Sugar-free / 100% peanuts,10,1,2026-12-14 21:00:20,GBRD_0001,spreads_fats
+GROC_0130,mercado_livre,monthly,Peanut butter (chocolate),Sugar-free / 100% peanuts,20,1,2026-12-14 21:00:20,GBRD_0003,spreads_fats
+GROC_0131,mercado_livre,monthly,Peanut butter (hazelnut & cocoa),Sugar-free / 100% peanuts,30,1,2026-12-14 21:00:20,GBRD_0005,spreads_fats
+GROC_0002,mercado_livre,monthly,Vegan butter,Plant-based,40,1,2026-12-14 21:00:20,GBRD_0007,spreads_fats
+GROC_0004,mercado_livre,monthly,Olive oil (Extra virgin),Extra virgin,50,1,2026-12-14 21:00:20,GBRD_0013,spreads_fats
+GROC_0005,mercado_livre,monthly,Coffee beans (espresso),Beans & ground,60,1,2026-12-14 21:00:20,GBRD_0015,coffee
+GROC_0134,mercado_livre,monthly,Ground coffee,Beans & ground,70,1,2026-12-14 21:00:20,GBRD_0017,coffee
+GROC_0006,mercado_livre,monthly,Rolled oats (fine flakes),Rolled oats,80,1,2026-12-14 21:00:20,GBRD_0019,oats_grains
+GROC_0135,mercado_livre,monthly,Rolled oats (thick flakes),Rolled oats,90,1,2026-12-14 21:00:20,GBRD_0020,oats_grains
+GROC_0089,mercado_livre,monthly,Oat flour,Oat flour,100,1,2026-12-14 21:00:20,GBRD_0021,oats_grains
+GROC_0007,mercado_livre,monthly,Whole cashew nuts (roasted unsalted),Unsalted roasted,110,1,2026-12-14 21:00:20,GBRD_0022,nuts
+GROC_0136,mercado_livre,monthly,Granulated cashew nuts (Xerém),Unsalted roasted,120,1,2026-12-14 21:00:20,GBRD_0024,nuts
+GROC_0008,mercado_livre,monthly,Walnuts,Shelled,130,1,2026-12-14 21:00:20,GBRD_0025,nuts
+GROC_0009,mercado_livre,monthly,Brazil nuts,Shelled,140,1,2026-12-14 21:00:20,GBRD_0026,nuts
+GROC_0010,mercado_livre,monthly,Whole almonds (raw),Raw & sliced,150,1,2026-12-14 21:00:20,GBRD_0027,nuts
+GROC_0137,mercado_livre,monthly,Sliced almonds (raw),Raw & sliced,160,1,2026-12-14 21:00:20,GBRD_0028,nuts
+GROC_0003,mercado_livre,monthly,Oatcakes (traditional),Oat biscuits,170,1,2026-12-14 21:00:20,GBRD_0008,snacks_crackers
+GROC_0132,mercado_livre,monthly,Oatcakes (super seeds),Oat biscuits,180,1,2026-12-14 21:00:20,GBRD_0009,snacks_crackers
+GROC_0133,mercado_livre,monthly,Oatcakes (vegan cheese),Oat biscuits,190,1,2026-12-14 21:00:20,GBRD_0010,snacks_crackers
+GROC_0011,mercado_livre,monthly,Rice crackers (plain whole-grain),Rice snacks,200,1,2026-12-14 21:00:20,GBRD_0030,snacks_crackers
+GROC_0138,mercado_livre,monthly,Rice crackers (cheese),Rice snacks,210,1,2026-12-14 21:00:20,GBRD_0029,snacks_crackers
+GROC_0163,mercado_livre,monthly,Rice crackers (onion),Rice snacks,220,1,2026-12-14 21:00:20,GBRD_0195,snacks_crackers
+GROC_0090,mercado_livre,monthly,Light toast,Integral toast,230,1,2026-12-14 21:00:20,GBRD_0031,snacks_crackers
+GROC_0012,mercado_livre,monthly,Nuts bar (cocoa),Zero sugar,240,1,2026-12-14 21:00:20,GBRD_0032,snacks_crackers
+GROC_0139,mercado_livre,monthly,Nuts bar (banana & walnuts),Zero sugar,250,1,2026-12-14 21:00:20,GBRD_0033,snacks_crackers
+GROC_0013,mercado_livre,monthly,Oat milk,Oat / almond / cashew,260,1,2026-12-14 21:00:20,GBRD_0034,plant_dairy
+GROC_0140,mercado_livre,monthly,Cashew & oat barista milk,Oat / almond / cashew,270,1,2026-12-14 21:00:20,GBRD_0035,plant_dairy
+GROC_0141,mercado_livre,monthly,Almond milk,Oat / almond / cashew,280,1,2026-12-14 21:00:20,GBRD_0036,plant_dairy
+GROC_0142,mercado_livre,monthly,Concentrated cashew milk,Oat / almond / cashew,290,1,2026-12-14 21:00:20,GBRD_0037,plant_dairy
+GROC_0014,mercado_livre,monthly,Plant-based cream,Cooking cream,300,1,2026-12-14 21:00:20,GBRD_0039,plant_dairy
+GROC_0015,mercado_livre,monthly,Dog dry food,15kg bag,310,1,2026-12-14 21:00:20,GBRD_0040,pet
+GROC_0016,mercado_livre,monthly,Dog pee pads,80x60cm,320,1,2026-12-14 21:00:20,GBRD_0041,pet
+GROC_0017,mercado_livre,monthly,Trash bags (50L–60L),Heavy duty,330,1,2026-12-14 21:00:20,GBRD_0043,household_bags
+GROC_0018,mercado_livre,bimonthly,Omega 3 (Mega DHA),Supplement,340,1,2026-12-14 21:00:20,GBRD_0045,supplements
+GROC_0019,mercado_livre,bimonthly,Vitamin D3 + K2,Supplement,350,1,2026-12-14 21:00:20,GBRD_0046,supplements
+GROC_0143,mercado_livre,bimonthly,Vitamin D3 (standalone),Supplement,360,1,2026-12-14 21:00:20,GBRD_0047,supplements
+GROC_0020,mercado_livre,bimonthly,Beetroot powder,Pre-workout / nitrate,370,1,2026-12-14 21:00:20,GBRD_0048,supplements
+GROC_0021,mercado_livre,bimonthly,Cashew cocoa butter,Sweet spread,380,1,2026-12-14 21:00:20,GBRD_0049,sweeteners_cocoa
+GROC_0022,mercado_livre,bimonthly,Dates,Pitted dried dates,390,1,2026-12-14 21:00:20,GBRD_0050,sweeteners_cocoa
+GROC_0091,mercado_livre,bimonthly,Date syrup,Natural liquid sweetener,400,1,2026-12-14 21:00:20,GBRD_0051,sweeteners_cocoa
+GROC_0023,mercado_livre,bimonthly,Pure honey,Silvestre,410,1,2026-12-14 21:00:20,GBRD_0052,sweeteners_cocoa
+GROC_0027,mercado_livre,bimonthly,Cocoa powder (100%),Sugar-free alkaline,420,1,2026-12-14 21:00:20,GBRD_0061,sweeteners_cocoa
+GROC_0024,mercado_livre,bimonthly,Sugar-free corn flakes,Breakfast cereal,430,1,2026-12-14 21:00:20,GBRD_0054,crunchy_snacks
+GROC_0028,mercado_livre,bimonthly,Wasabi roasted peas,Crunchy snack,440,1,2026-12-14 21:00:20,GBRD_0062,crunchy_snacks
+GROC_0096,mercado_livre,bimonthly,Unsweetened coconut flakes,Sugar-free coconut,450,1,2026-12-14 21:00:20,GBRD_0063,crunchy_snacks
+GROC_0097,mercado_livre,bimonthly,Roasted corn (Mustard & honey),Crunchy snack,460,1,2026-12-14 21:00:20,GBRD_0064,crunchy_snacks
+GROC_0025,mercado_livre,bimonthly,Canned corn,Pantry can,470,1,2026-12-14 21:00:20,GBRD_0055,canned_pantry
+GROC_0092,mercado_livre,bimonthly,Canned peas,Pantry can,480,1,2026-12-14 21:00:20,GBRD_0056,canned_pantry
+GROC_0026,mercado_livre,bimonthly,Pitted green olives,Green & Gordal olives,490,1,2026-12-14 21:00:20,GBRD_0058,canned_pantry
+GROC_0144,mercado_livre,bimonthly,Whole Gordal olives (with pit),Green & Gordal olives,500,1,2026-12-14 21:00:20,GBRD_0171,canned_pantry
+GROC_0093,mercado_livre,bimonthly,Canned mushrooms (Champignon),Pantry pouch,510,1,2026-12-14 21:00:20,GBRD_0057,canned_pantry
+GROC_0094,mercado_livre,bimonthly,Pickles,Pantry jar,520,1,2026-12-14 21:00:20,GBRD_0059,canned_pantry
+GROC_0095,mercado_livre,bimonthly,Sun-dried tomatoes,Pantry pouch,530,1,2026-12-14 21:00:20,GBRD_0060,canned_pantry
+GROC_0029,mercado_livre,bimonthly,Deodorant roll-on (fragrance-free),Multipack,540,1,2026-12-14 21:00:20,GBRD_0065,personal_hygiene
+GROC_0145,mercado_livre,bimonthly,Deodorant roll-on (scented),Multipack,550,1,2026-12-14 21:00:20,GBRD_0066,personal_hygiene
+GROC_0030,mercado_livre,bimonthly,Toothpaste,Multipack,560,1,2026-12-14 21:00:20,GBRD_0067,personal_hygiene
+GROC_0031,mercado_livre,bimonthly,Mouthwash (2L),Refill bottle,570,1,2026-12-14 21:00:20,GBRD_0068,personal_hygiene
+GROC_0032,mercado_livre,bimonthly,Liquid soap (5L),Refill gallon,580,1,2026-12-14 21:00:20,GBRD_0070,personal_hygiene
+GROC_0033,mercado_livre,bimonthly,Dish detergent (5L),Refill gallon,590,1,2026-12-14 21:00:20,GBRD_0072,cleaning
+GROC_0034,mercado_livre,bimonthly,Bleach (5L),Cleaning,600,1,2026-12-14 21:00:20,GBRD_0074,cleaning
+GROC_0035,mercado_livre,bimonthly,Paper towels,Bulk rolls,610,1,2026-12-14 21:00:20,GBRD_0175,paper_goods
+GROC_0098,mercado_livre,bimonthly,Napkins,Double-ply bulk,620,1,2026-12-14 21:00:20,GBRD_0078,paper_goods
+GROC_0036,mercado_livre,bimonthly,Facial tissues (pocket packs),Soft packs,630,1,2026-12-14 21:00:20,GBRD_0080,paper_goods
+GROC_0146,mercado_livre,bimonthly,Facial tissues (boxes),Soft packs,640,1,2026-12-14 21:00:20,GBRD_0081,paper_goods
+GROC_0037,mercado_livre,quarterly,Facial cleanser,Skincare,650,1,2026-12-14 21:00:20,GBRD_0172,skincare
+GROC_0038,mercado_livre,quarterly,Facial serum,Skincare,660,1,2026-12-14 21:00:20,GBRD_0083,skincare
+GROC_0039,mercado_livre,quarterly,Body moisturizer,Fragrance-free lotion,670,1,2026-12-14 21:00:20,GBRD_0084,skincare
+GROC_0099,mercado_livre,quarterly,Skin repair ointment,Multipurpose repair cream,680,1,2026-12-14 21:00:20,GBRD_0085,skincare
+GROC_0040,mercado_livre,quarterly,Facial sunscreen,Daily facial SPF,690,1,2026-12-14 21:00:20,GBRD_0087,skincare
+GROC_0100,mercado_livre,quarterly,Body sunscreen,Bulk body SPF,700,1,2026-12-14 21:00:20,GBRD_0086,skincare
+GROC_0041,mercado_livre,quarterly,Hair conditioner,Curly hair,710,1,2026-12-14 21:00:20,GBRD_0089,hair_care
+GROC_0101,mercado_livre,quarterly,Leave-in styling cream,Curly hair,720,1,2026-12-14 21:00:20,GBRD_0090,hair_care
+GROC_0102,mercado_livre,quarterly,Hair mask,Deep conditioning,730,1,2026-12-14 21:00:20,GBRD_0091,hair_care
+GROC_0042,mercado_livre,quarterly,Anti-dandruff shampoo,Dermatological,740,1,2026-12-14 21:00:20,GBRD_0092,hair_care
+GROC_0103,mercado_livre,quarterly,Toothbrushes,Ultra-soft,750,1,2026-12-14 21:00:20,GBRD_0095,oral_bath
+GROC_0043,mercado_livre,quarterly,Dental floss,Oral care,760,1,2026-12-14 21:00:20,GBRD_0093,oral_bath
+GROC_0049,mercado_livre,quarterly,Bar soap,Multipack,770,1,2026-12-14 21:00:20,GBRD_0114,oral_bath
+GROC_0044,mercado_livre,quarterly,Sesame seeds,Hulled white sesame,780,1,2026-12-14 21:00:20,GBRD_0096,seeds_fiber
+GROC_0104,mercado_livre,quarterly,Chia seeds,Organic seeds,790,1,2026-12-14 21:00:20,GBRD_0097,seeds_fiber
+GROC_0105,mercado_livre,quarterly,Pumpkin seeds,Raw shelled,800,1,2026-12-14 21:00:20,GBRD_0098,seeds_fiber
+GROC_0106,mercado_livre,quarterly,Psyllium husk,Soluble fiber,810,1,2026-12-14 21:00:20,GBRD_0099,seeds_fiber
+GROC_0045,mercado_livre,quarterly,Soy sauce (Shoyu),Organic naturally fermented,820,1,2026-12-14 21:00:20,GBRD_0100,condiments
+GROC_0107,mercado_livre,quarterly,White miso (Shiro),Fermented soybean paste,830,1,2026-12-14 21:00:20,GBRD_0101,condiments
+GROC_0147,mercado_livre,quarterly,Red miso (Aka),Fermented soybean paste,840,1,2026-12-14 21:00:20,GBRD_0173,condiments
+GROC_0108,mercado_livre,quarterly,Apple cider vinegar,Organic,850,1,2026-12-14 21:00:20,GBRD_0102,condiments
+GROC_0109,mercado_livre,quarterly,Hot sauce,Pepper sauce,860,1,2026-12-14 21:00:20,GBRD_0103,condiments
+GROC_0046,mercado_livre,quarterly,Chamomile tea,Dried flowers,870,1,2026-12-14 21:00:20,GBRD_0104,teas_spices
+GROC_0110,mercado_livre,quarterly,Fennel tea,Bulk dried herbs,880,1,2026-12-14 21:00:20,GBRD_0105,teas_spices
+GROC_0153,mercado_livre,quarterly,Mint tea,Bulk dried herbs,890,1,2026-12-14 21:00:20,GBRD_0180,teas_spices
+GROC_0111,mercado_livre,quarterly,Oregano,Dried spice,900,1,2026-12-14 21:00:20,GBRD_0106,teas_spices
+GROC_0112,mercado_livre,quarterly,Himalayan pink salt,Fine salt,910,1,2026-12-14 21:00:20,GBRD_0107,teas_spices
+GROC_0047,mercado_livre,quarterly,Multi-purpose cleaner,Kitchen & home,920,1,2026-12-14 21:00:20,GBRD_0108,kitchen_cleaning
+GROC_0113,mercado_livre,quarterly,Synthetic dish sponges,Kitchen sponges,930,1,2026-12-14 21:00:20,GBRD_0109,kitchen_cleaning
+GROC_0148,mercado_livre,quarterly,Natural loofah sponges (Bucha vegetal),Kitchen sponges,940,1,2026-12-14 21:00:20,GBRD_0110,kitchen_cleaning
+GROC_0048,mercado_livre,quarterly,Plastic wrap (PVC film),Kitchen roll,950,1,2026-12-14 21:00:20,GBRD_0111,kitchen_cleaning
+GROC_0114,mercado_livre,quarterly,Produce plastic bags,Perforated roll,960,1,2026-12-14 21:00:20,GBRD_0112,kitchen_cleaning
+GROC_0050,mercado_livre,quarterly,Dog poop bags,Pet refills,970,1,2026-12-14 21:00:20,GBRD_0115,pet
+GROC_0115,mercado_livre,quarterly,Lint roller refills,Clothes care,980,1,2026-12-14 21:00:20,GBRD_0116,pet
+GROC_0051,mercado_livre,biannual,Water purifier filter,Electrolux,990,1,2026-12-14 21:00:20,GBRD_0117,appliance_filters
+GROC_0116,mercado_livre,biannual,Fridge air filter,Electrolux,1000,1,2026-12-14 21:00:20,GBRD_0118,appliance_filters
+GROC_0052,mercado_livre,biannual,OneBlade refills,Electric trimmer blades,1010,1,2026-12-14 21:00:20,GBRD_0119,personal_grooming
+GROC_0117,mercado_livre,biannual,Mach3 razor blades,Manual razor cartridges,1020,1,2026-12-14 21:00:20,GBRD_0120,personal_grooming
+GROC_0056,mercado_livre,biannual,Cotton swabs,Personal care,1030,1,2026-12-14 21:00:20,GBRD_0127,personal_grooming
+GROC_0053,mercado_livre,biannual,Dog flea collar,Vet prevention,1040,1,2026-12-14 21:00:20,GBRD_0121,pet
+GROC_0118,mercado_livre,biannual,Dog dewormer,Vet prevention,1050,1,2026-12-14 21:00:20,GBRD_0122,pet
+GROC_0058,mercado_livre,biannual,Dog shampoo (5L),5L gallon,1060,1,2026-12-14 21:00:20,GBRD_0131,pet
+GROC_0054,mercado_livre,biannual,Laundry detergent (5L–7L),Large refill,1070,1,2026-12-14 21:00:20,GBRD_0124,cleaning
+GROC_0055,mercado_livre,biannual,Dishwasher detergent,Fragrance-free powder,1080,1,2026-12-14 21:00:20,GBRD_0125,cleaning
+GROC_0119,mercado_livre,biannual,Dishwasher rinse aid,Drying aid,1090,1,2026-12-14 21:00:20,GBRD_0126,cleaning
+GROC_0120,mercado_livre,biannual,Baking soda,Pure utility / kitchen,1100,1,2026-12-14 21:00:20,GBRD_0128,cleaning
+GROC_0059,mercado_livre,biannual,Alcohol 70% (5L–6L),Disinfection,1110,1,2026-12-14 21:00:20,GBRD_0132,cleaning
+GROC_0057,mercado_livre,biannual,AAA batteries,Palito,1120,1,2026-12-14 21:00:20,GBRD_0129,batteries
+GROC_0121,mercado_livre,biannual,AA batteries,Pequena,1130,1,2026-12-14 21:00:20,GBRD_0130,batteries
+GROC_0060,mercado_livre,yearly,Black duct tape,Utility tape,1140,1,2026-12-14 21:00:20,GBRD_0133,hardware_tapes
+GROC_0061,mercado_livre,yearly,Double-sided heavy-duty tape,Mounting,1150,1,2026-12-14 21:00:20,GBRD_0134,hardware_tapes
+GROC_0062,mercado_livre,yearly,Nylon cable ties (zip ties),Organization,1160,1,2026-12-14 21:00:20,GBRD_0135,hardware_tapes
+GROC_0065,mercado_livre,yearly,WD-40 lubricant,Maintenance,1170,1,2026-12-14 21:00:20,GBRD_0139,hardware_tapes
+GROC_0064,mercado_livre,yearly,Medical tape,First aid,1180,1,2026-12-14 21:00:20,GBRD_0137,first_aid
+GROC_0122,mercado_livre,yearly,Adhesive bandages,First aid,1190,1,2026-12-14 21:00:20,GBRD_0138,first_aid
+GROC_0063,mercado_livre,yearly,Microfiber cloths,Cleaning,1200,1,2026-12-14 21:00:20,GBRD_0136,home_misc
+GROC_0066,mercado_livre,yearly,Flip-flop replacement straps,Spare parts,1210,1,2026-12-14 21:00:20,GBRD_0140,home_misc
+GROC_0067,mercado_livre,yearly,Nutritional yeast,B12 / cheesy flavor,1220,1,2026-12-14 21:00:20,GBRD_0141,pantry
+GROC_0068,grocery_store,weekly,Bananas,Fresh fruit,1230,1,2026-12-14 21:00:20,GBRD_0142,fruits
+GROC_0069,grocery_store,weekly,Apples,Fresh fruit,1240,1,2026-12-14 21:00:20,GBRD_0143,fruits
+GROC_0123,grocery_store,weekly,Avocado,Fresh fruit,1250,1,2026-12-14 21:00:20,GBRD_0144,fruits
+GROC_0151,grocery_store,weekly,Papaya,Fresh fruit,1260,1,2026-12-14 21:00:20,GBRD_0178,fruits
+GROC_0074,grocery_store,weekly,Tahiti limes,Fresh citrus,1270,1,2026-12-14 21:00:20,GBRD_0151,fruits
+GROC_0070,grocery_store,weekly,Lettuce,Fresh greens,1280,1,2026-12-14 21:00:20,GBRD_0145,leafy_greens
+GROC_0149,grocery_store,weekly,Arugula,Fresh greens,1290,1,2026-12-14 21:00:20,GBRD_0176,leafy_greens
+GROC_0150,grocery_store,weekly,Spinach,Fresh greens,1300,1,2026-12-14 21:00:20,GBRD_0177,leafy_greens
+GROC_0071,grocery_store,weekly,Tomatoes,Fresh produce,1310,1,2026-12-14 21:00:20,GBRD_0146,vegetables
+GROC_0072,grocery_store,weekly,Broccoli,Fresh produce,1320,1,2026-12-14 21:00:20,GBRD_0147,vegetables
+GROC_0124,grocery_store,weekly,Carrots,Fresh produce,1330,1,2026-12-14 21:00:20,GBRD_0148,vegetables
+GROC_0152,grocery_store,weekly,Zucchini,Fresh produce,1340,1,2026-12-14 21:00:20,GBRD_0179,vegetables
+GROC_0073,grocery_store,weekly,Onions,Aromatics,1350,1,2026-12-14 21:00:20,GBRD_0149,aromatics
+GROC_0125,grocery_store,weekly,Garlic,Aromatics,1360,1,2026-12-14 21:00:20,GBRD_0150,aromatics
+GROC_0076,grocery_store,weekly,Tofu (fresh),Refrigerated,1370,1,2026-12-14 21:00:20,GBRD_0154,plant_protein
+GROC_0075,grocery_store,weekly,Whole-wheat bread,Bakery,1380,1,2026-12-14 21:00:20,GBRD_0152,bakery_wraps
+GROC_0126,grocery_store,weekly,Whole-wheat tortillas,Bakery wraps,1390,1,2026-12-14 21:00:20,GBRD_0153,bakery_wraps
+GROC_0162,grocery_store,weekly,Classic tortillas,Bakery wraps,1400,1,2026-12-14 21:00:20,GBRD_0194,bakery_wraps
+GROC_0077,grocery_store,biweekly,Frozen mixed berries,Freezer,1410,1,2026-12-14 21:00:20,GBRD_0155,frozen_fruit
+GROC_0154,grocery_store,biweekly,Frozen strawberries,Freezer,1420,1,2026-12-14 21:00:20,GBRD_0181,frozen_fruit
+GROC_0127,grocery_store,biweekly,Frozen açaí,Sugar-free freezer,1430,1,2026-12-14 21:00:20,GBRD_0156,frozen_fruit
+GROC_0078,grocery_store,biweekly,Frozen broccoli,Freezer,1440,1,2026-12-14 21:00:21,GBRD_0157,frozen_veg
+GROC_0155,grocery_store,biweekly,Frozen cauliflower,Freezer,1450,1,2026-12-14 21:00:21,GBRD_0183,frozen_veg
+GROC_0156,grocery_store,biweekly,Frozen vegetable medley (Seleta),Freezer,1460,1,2026-12-14 21:00:21,GBRD_0185,frozen_veg
+GROC_0079,grocery_store,biweekly,Orange juice,100% juice,1470,1,2026-12-14 21:00:21,GBRD_0158,juices
+GROC_0157,grocery_store,biweekly,Orange & apple juice,100% juice,1480,1,2026-12-14 21:00:21,GBRD_0187,juices
+GROC_0128,grocery_store,biweekly,Grape juice,100% whole grape,1490,1,2026-12-14 21:00:21,GBRD_0159,juices
+GROC_0080,grocery_store,biweekly,Sweet potatoes,Roots,1500,1,2026-12-14 21:00:21,GBRD_0160,fresh_produce
+GROC_0081,grocery_store,biweekly,Fresh shimeji mushrooms,Produce,1510,1,2026-12-14 21:00:21,GBRD_0161,fresh_produce
+GROC_0158,grocery_store,biweekly,Fresh button mushrooms (Paris),Produce,1520,1,2026-12-14 21:00:21,GBRD_0188,fresh_produce
+GROC_0082,grocery_store,biweekly,Plant yogurt,Refrigerated,1530,1,2026-12-14 21:00:21,GBRD_0162,plant_dairy
+GROC_0083,grocery_store,monthly,White rice (Tipo 1),Grains,1540,1,2026-12-14 21:00:21,GBRD_0163,grains
+GROC_0159,grocery_store,monthly,Brown rice (Integral),Whole grain,1550,1,2026-12-14 21:00:21,GBRD_0189,grains
+GROC_0084,grocery_store,monthly,Pinto beans (Feijão carioca),Legumes,1560,1,2026-12-14 21:00:21,GBRD_0164,legumes
+GROC_0160,grocery_store,monthly,Black beans (Feijão preto),Legumes,1570,1,2026-12-14 21:00:21,GBRD_0190,legumes
+GROC_0129,grocery_store,monthly,Chickpeas,Legumes,1580,1,2026-12-14 21:00:21,GBRD_0165,legumes
+GROC_0161,grocery_store,monthly,Lentils,Legumes,1590,1,2026-12-14 21:00:21,GBRD_0192,legumes
+GROC_0085,grocery_store,monthly,Whole-wheat pasta,Pantry,1600,1,2026-12-14 21:00:21,GBRD_0166,pasta_pantry
+GROC_0086,grocery_store,monthly,Tomato passata,Glass jar,1610,1,2026-12-14 21:00:21,GBRD_0167,pasta_pantry
+GROC_0087,grocery_store,monthly,Tapioca starch,Pantry,1620,1,2026-12-14 21:00:21,GBRD_0168,pasta_pantry
+GROC_0088,grocery_store,monthly,Toilet paper,Bathroom,1630,1,2026-12-14 21:00:21,GBRD_0169,paper_goods

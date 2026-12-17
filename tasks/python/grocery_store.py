@@ -52,6 +52,7 @@ GROCERY_HEADERS = {
         "active",
         "created_at",
         "highlighted_brand_id",
+        "category",
     ],
     "grocery_brands": [
         "id",
@@ -630,6 +631,11 @@ class GroceryStore:
             if "highlighted_brand_id" in payload
             else (existing.get("highlighted_brand_id") if existing else "") or ""
         ).strip()
+        category = str(
+            payload.get("category")
+            if "category" in payload
+            else (existing.get("category") if existing else "") or ""
+        ).strip()
 
         if existing and highlighted_brand_id:
             hl_brand = self.find("grocery_brands", highlighted_brand_id)
@@ -649,6 +655,7 @@ class GroceryStore:
                 "notes": notes,
                 "active": active,
                 "highlighted_brand_id": highlighted_brand_id,
+                "category": category,
             }
             out = [updated if r.get("id") == rid else r for r in rows]
             self.save("grocery_items", out)
@@ -665,6 +672,7 @@ class GroceryStore:
                 "active": active,
                 "created_at": now_stamp(),
                 "highlighted_brand_id": highlighted_brand_id,
+                "category": category,
             }
             rows.append(item_row)
             self.save("grocery_items", rows)
