@@ -1243,6 +1243,7 @@ cheatSheets["Groceries"] := "
     === Groceries Shortcuts ===
     ↕️ [Shift+S] Toggle brand sort (Health ↓ ↔ Default)
     🩺 [Shift+M] Open Guide, Legend & Health Score Method modal
+    ✨ [Shift+D] Open Healthy & Yummy Item Discovery modal (tailored picks + add to catalog)
     ➕ [Shift+A] Add grocery item
     📋 [Shift+K] Copy Groceries AI prompt + current catalog
     📂 [Shift+E] Expand/collapse recurrence sections (Extended view)
