@@ -5065,7 +5065,7 @@
                   <span class="groc-legend-pill">♥ Healthiest option</span>
                 </div>
                 <div style="color:var(--muted)">
-                  <strong>How it works:</strong> In <strong>Short view</strong>, hover an icon to enlarge &amp; see its name, click an item icon to toggle its <span style="color:#38bdf8;font-weight:600">● highlighted brand</span> in the cart, and click a cart icon to copy its search string &amp; cross it out. Switch to <strong>Extended view</strong> to see each item's highlighted brand at a glance, hover an item card to reveal all alternative brands, select the highlighted brand (blue border), edit prices inline, or inspect score breakdowns.
+                  <strong>How it works:</strong> In <strong>Short view</strong>, hover an icon to enlarge &amp; see its name, click an item icon to toggle its <span style="color:#38bdf8;font-weight:600">● highlighted brand</span> in the cart, left-click a cart item to copy item + brand &amp; cross it out, or right-click a cart item to copy only the item (no brand). Switch to <strong>Extended view</strong> to see each item's highlighted brand at a glance, hover an item card to reveal all alternative brands, select the highlighted brand (blue border), edit prices inline, or inspect score breakdowns.
                 </div>
                 <div class="groc-legend-shortcuts">
                   <span><kbd>Shift+V</kbd> Short ↔ Extended</span>
@@ -5410,6 +5410,73 @@
           return base;
         }
 
+        function groceryCartCopyQueryWithoutBrand(row) {
+          const itemFallback = String(row?.item_name || "").trim();
+          const base = String(row?.search_query || "").trim();
+          if (!base) return itemFallback;
+          const brandName =
+            groceryIndex().brandsById.get(row?.brand_id)?.brand ||
+            String(row?.brand_label || "")
+              .split("·")[0]
+              .trim();
+          const bterm = searchableGroceryBrand(brandName);
+          if (!bterm) return base;
+
+          const low = stripDiacritics(bterm).toLowerCase();
+          const normWords = low.replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+          const compact = low.replace(/[^a-z0-9]+/g, "");
+          const candidates = [];
+          const pushCand = (arr) => {
+            if (!arr || !arr.length) return;
+            const k = arr.join(" ");
+            if (!candidates.some((c) => c.join(" ") === k)) candidates.push(arr);
+          };
+          pushCand(normWords);
+          if (compact.length >= 2) pushCand([compact]);
+          const splitAlphaNum = compact.match(/[a-z]+|\d+/g);
+          if (splitAlphaNum && splitAlphaNum.length >= 2) pushCand(splitAlphaNum);
+          if (low.includes("&") || low.includes("+")) {
+            const headWords = low
+              .split(/[&+]/)[0]
+              .replace(/[^a-z0-9]+/g, " ")
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean);
+            const headStr = headWords.join("");
+            if (headStr.length >= 3) pushCand(headWords);
+          }
+          if (normWords.length >= 2 && normWords[0].length >= 2) {
+            pushCand([normWords[0]]);
+          }
+          candidates.sort((a, b) => b.length - a.length);
+
+          const rawTokens = base.split(/\s+/).filter(Boolean);
+          const normTokens = rawTokens.map((t) =>
+            stripDiacritics(t).toLowerCase().replace(/[^a-z0-9]+/g, ""),
+          );
+          for (const cand of candidates) {
+            const len = cand.length;
+            for (let i = 0; i <= normTokens.length - len; i++) {
+              let ok = true;
+              for (let j = 0; j < len; j++) {
+                if (normTokens[i + j] !== cand[j]) {
+                  ok = false;
+                  break;
+                }
+              }
+              if (ok) {
+                const stripped = rawTokens
+                  .slice(0, i)
+                  .concat(rawTokens.slice(i + len))
+                  .join(" ")
+                  .trim();
+                return stripped || itemFallback;
+              }
+            }
+          }
+          return base;
+        }
+
         function renderGroceryCartCard(storeKey, cartRows, isShort = state.groceryViewMode === "short") {
           const hasItems = cartRows.length > 0;
           const iconSet = groceryIconSet();
@@ -5428,7 +5495,7 @@
                     const iconHtml = hasIcon
                       ? `<img class="groc-tile-img" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" />`
                       : `<span class="groc-tile-fallback">${esc(c.item_name)}</span>`;
-                    return `<div class="groc-cart-tile${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" data-groc-tip-name="${esc(c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" data-groc-tip-status="${esc(copied ? "Copied · click to copy again" : "Click to copy")}" role="button" tabindex="0">
+                    return `<div class="groc-cart-tile${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" data-groc-tip-name="${esc(c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" data-groc-tip-status="${esc(copied ? "Copied · L-click: +brand · R-click: item only" : "L-click: copy +brand · R-click: item only")}" role="button" tabindex="0">
                       ${iconHtml}
                       ${copied ? `<span class="groc-cart-tile-check" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Mark not copied">✓</span>` : ""}
                       <button type="button" class="groc-cart-tile-del" data-groc-act="del-cart-item" data-cid="${esc(c.id)}" title="Remove from cart">×</button>
@@ -5453,8 +5520,9 @@
                 .map((c) => {
                   const copied = c.copied === "1";
                   const sq = groceryCartCopyQuery(c);
+                  const sqNoBrand = groceryCartCopyQueryWithoutBrand(c);
                   const hasIcon = !!(c.item_id && iconSet.has(c.item_id));
-                  return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Click to copy search query: ${esc(sq)}">
+                  return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Left-click: ${esc(sq)} · Right-click: ${esc(sqNoBrand)}">
                     <span class="groc-cart-icon" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Toggle copied check">${copied ? "✓" : "📋"}</span>
                     ${hasIcon ? `<img class="groc-cart-item-icon" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" data-groc-tip-name="${esc(c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" />` : ""}
                     <span class="groc-cart-main">
@@ -6475,6 +6543,39 @@
           };
         }
 
+        async function copyGroceryCartItem(cid, { includeBrand = true } = {}) {
+          const prevGroc = state.data.groceries;
+          const row = (prevGroc.cart || []).find((c) => c.id === cid);
+          if (!row) return;
+          const sq = includeBrand
+            ? groceryCartCopyQuery(row)
+            : groceryCartCopyQueryWithoutBrand(row);
+          await writeTextToClipboard(sq);
+          toast((includeBrand ? "Copied: " : "Copied (item only): ") + sq);
+          if (row.copied !== "1") {
+            const nextCart = (prevGroc.cart || []).map((c) =>
+              c.id === cid ? { ...c, copied: "1" } : c,
+            );
+            state.data.groceries = { ...prevGroc, cart: nextCart };
+            patchGroceryStoreCartUi(row.store);
+            if (String(cid).startsWith("temp_")) return;
+            try {
+              const r = await api("/api/groceries/cart", {
+                method: "POST",
+                body: JSON.stringify({ id: cid, copied: "1" }),
+              });
+              if (r?.state) {
+                state.data.groceries = r.state;
+                patchGroceryStoreCartUi(row.store);
+              }
+            } catch (err) {
+              state.data.groceries = prevGroc;
+              patchGroceryStoreCartUi(row.store);
+              toast(err.message || String(err));
+            }
+          }
+        }
+
         async function handleGroceryAction(actEl, e) {
           const act = actEl.getAttribute("data-groc-act");
           if (!act) return;
@@ -6646,35 +6747,9 @@
             return;
           }
           if (act === "copy-cart-item") {
-            const cid = actEl.getAttribute("data-cid");
-            const prevGroc = state.data.groceries;
-            const row = (prevGroc.cart || []).find((c) => c.id === cid);
-            if (!row) return;
-            const sq = groceryCartCopyQuery(row);
-            await writeTextToClipboard(sq);
-            toast("Copied: " + sq);
-            if (row.copied !== "1") {
-              const nextCart = (prevGroc.cart || []).map((c) =>
-                c.id === cid ? { ...c, copied: "1" } : c,
-              );
-              state.data.groceries = { ...prevGroc, cart: nextCart };
-              patchGroceryStoreCartUi(row.store);
-              if (String(cid).startsWith("temp_")) return;
-              try {
-                const r = await api("/api/groceries/cart", {
-                  method: "POST",
-                  body: JSON.stringify({ id: cid, copied: "1" }),
-                });
-                if (r?.state) {
-                  state.data.groceries = r.state;
-                  patchGroceryStoreCartUi(row.store);
-                }
-              } catch (err) {
-                state.data.groceries = prevGroc;
-                patchGroceryStoreCartUi(row.store);
-                toast(err.message || String(err));
-              }
-            }
+            await copyGroceryCartItem(actEl.getAttribute("data-cid"), {
+              includeBrand: true,
+            });
             return;
           }
           if (act === "toggle-cart-copied") {
@@ -11773,6 +11848,14 @@
             return;
           }
           hideGroceryHoverTip();
+        });
+        document.addEventListener("contextmenu", (e) => {
+          const actEl = e.target.closest?.("[data-groc-act]");
+          if (!actEl || actEl.getAttribute("data-groc-act") !== "copy-cart-item") return;
+          e.preventDefault();
+          void copyGroceryCartItem(actEl.getAttribute("data-cid"), {
+            includeBrand: false,
+          });
         });
         window.addEventListener("scroll", hideGroceryHoverTip, { passive: true });
         let grocResizeTimer = 0;
