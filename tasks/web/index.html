@@ -1646,6 +1646,7 @@
       .groc-icon-shelf,
       .groc-icon-cluster,
       .groc-cat-groups,
+      .groc-cat-shelf,
       .groc-cat-group,
       .groc-other-brands,
       .groc-cart-icons,
@@ -1756,11 +1757,17 @@
       }
       .groc-cat-groups {
         display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
-        column-gap: 14px;
-        row-gap: 14px;
+        flex-direction: column;
+        gap: 12px;
         padding: 8px 10px 12px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .groc-cat-shelf {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 12px;
         min-width: 0;
         max-width: 100%;
       }
@@ -1768,19 +1775,26 @@
         display: flex;
         flex-wrap: wrap;
         align-items: stretch;
-        flex: 0 1 auto;
+        align-content: stretch;
+        flex: 0 0 auto;
         width: fit-content;
+        max-width: min(
+          100%,
+          calc(
+            var(--cl-cols, 1) * var(--groc-card-w, 244px) +
+              (var(--cl-cols, 1) - 1) * 7px + 18px
+          )
+        );
         padding: 7px;
         gap: 7px;
         border-radius: 10px;
-        background: rgba(255, 255, 255, 0.018);
-        border: 1px solid rgba(255, 255, 255, 0.045);
+        background: rgba(255, 255, 255, 0.022);
+        border: 1px solid rgba(255, 255, 255, 0.055);
         min-width: 0;
-        max-width: 100%;
       }
       .groc-cat-group > .groc-item {
-        flex: 0 0 min(100%, 244px);
-        width: min(100%, 244px);
+        flex: 0 0 min(100%, var(--groc-card-w, 244px));
+        width: min(100%, var(--groc-card-w, 244px));
         min-width: 0;
         max-width: 100%;
       }
@@ -5646,7 +5660,7 @@
           };
         }
 
-        function orderExtendedClustersForRows(clusters, isSolo, storeKey) {
+        function packExtendedClustersIntoShelves(clusters, isSolo, storeKey) {
           const mediaW = window.innerWidth || 1440;
           const docW = document.documentElement?.clientWidth || mediaW;
           lastGrocPackWidth = docW;
@@ -5661,29 +5675,44 @@
                 ? (contentW - 16) * 0.5
                 : contentW;
           const rowInnerW = Math.max(260, Math.floor(colW - 58));
-          const CARD_W = 244;
           const CARD_GAP = 7;
-          const CL_CHROME = 16;
-          const ROW_GAP = 14;
-          const clusterW = (n) => n * CARD_W + Math.max(0, n - 1) * CARD_GAP + CL_CHROME;
+          const CL_CHROME = 18;
+          const ROW_GAP = 12;
+          const maxRowCards = Math.max(
+            1,
+            Math.floor((rowInnerW - CL_CHROME + CARD_GAP) / (244 + CARD_GAP)),
+          );
+          const extraClusters = maxRowCards >= 6 ? 2 : maxRowCards >= 2 ? 1 : 0;
+          const overhead =
+            (1 + extraClusters) * CL_CHROME +
+            extraClusters * ROW_GAP +
+            Math.max(0, maxRowCards - 1 - extraClusters) * CARD_GAP;
+          const cardW = Math.min(
+            284,
+            Math.max(228, Math.floor((rowInnerW - overhead) / maxRowCards)),
+          );
+          const clusterW = (cols) => cols * cardW + Math.max(0, cols - 1) * CARD_GAP + CL_CHROME;
 
-          const multiRow = [];
+          const multiRowShelves = [];
           const singleRow = [];
           for (const cl of clusters) {
-            if (clusterW(cl.totalCols) > rowInnerW) multiRow.push(cl);
-            else singleRow.push(cl);
+            if (cl.totalCols > maxRowCards) {
+              multiRowShelves.push([{ ...cl, cols: maxRowCards }]);
+            } else {
+              singleRow.push({ ...cl, cols: Math.max(1, cl.totalCols) });
+            }
           }
 
-          const rows = [];
-          const sorted = [...singleRow].sort((a, b) => b.totalCols - a.totalCols);
-          for (const cl of sorted) {
-            const cw = clusterW(cl.totalCols);
+          const singleShelves = [];
+          const sorted = [...singleRow].sort((a, b) => b.cols - a.cols);
+          for (const entry of sorted) {
+            const cw = clusterW(entry.cols);
             let bestIdx = -1;
             let bestRem = Infinity;
-            for (let i = 0; i < rows.length; i++) {
+            for (let i = 0; i < singleShelves.length; i++) {
               const needed = ROW_GAP + cw;
-              if (rows[i].usedW + needed <= rowInnerW) {
-                const rem = rowInnerW - (rows[i].usedW + needed);
+              if (singleShelves[i].usedW + needed <= rowInnerW) {
+                const rem = rowInnerW - (singleShelves[i].usedW + needed);
                 if (rem < bestRem) {
                   bestRem = rem;
                   bestIdx = i;
@@ -5691,13 +5720,16 @@
               }
             }
             if (bestIdx >= 0) {
-              rows[bestIdx].items.push(cl);
-              rows[bestIdx].usedW += ROW_GAP + cw;
+              singleShelves[bestIdx].items.push(entry);
+              singleShelves[bestIdx].usedW += ROW_GAP + cw;
             } else {
-              rows.push({ items: [cl], usedW: cw });
+              singleShelves.push({ items: [entry], usedW: cw });
             }
           }
-          return [...multiRow, ...rows.flatMap((r) => r.items)];
+          return {
+            cardW,
+            shelves: [...multiRowShelves, ...singleShelves.map((r) => r.items)],
+          };
         }
 
         function renderGroceryColumn(storeKey) {
@@ -5821,16 +5853,21 @@
               return { cat: cl.cat, totalCols, html: clusterItemsHtml };
             });
 
-            const orderedClusters = orderExtendedClustersForRows(
+            const packed = packExtendedClustersIntoShelves(
               builtClusters,
               isSolo,
               storeKey,
             );
 
-            const catGroupsHtml = orderedClusters
+            const catGroupsHtml = packed.shelves
               .map(
-                (cl) =>
-                  `<ul class="groc-item-list groc-cat-group" data-groc-cat="${esc(cl.cat)}">${cl.html}</ul>`,
+                (shelf) =>
+                  `<div class="groc-cat-shelf">${shelf
+                    .map(
+                      (cl) =>
+                        `<ul class="groc-item-list groc-cat-group" data-groc-cat="${esc(cl.cat)}" style="--cl-cols:${cl.cols}">${cl.html}</ul>`,
+                    )
+                    .join("")}</div>`,
               )
               .join("");
 
@@ -5840,7 +5877,7 @@
                 ${grocerySpanHtml(rec)}
                 <button type="button" class="groc-mini-btn" data-groc-act="add-item" data-store="${esc(storeKey)}" data-rec="${esc(rec)}" title="Add ${esc(meta.label)} item">+</button>
               </summary>
-              <div class="groc-cat-groups">${catGroupsHtml}</div>
+              <div class="groc-cat-groups" style="--groc-card-w:${packed.cardW}px">${catGroupsHtml}</div>
             </details>`;
           }).join("");
 
@@ -7275,8 +7312,10 @@
                   const visibleInGrp = grp.querySelectorAll(".groc-item:not(.search-hidden)").length;
                   grp.classList.toggle("search-hidden", !!q && visibleInGrp === 0);
                 });
-                card.querySelectorAll(".groc-icon-shelf").forEach((sh) => {
-                  const visibleClusters = sh.querySelectorAll(".groc-icon-cluster:not(.search-hidden)").length;
+                card.querySelectorAll(".groc-icon-shelf, .groc-cat-shelf").forEach((sh) => {
+                  const visibleClusters = sh.querySelectorAll(
+                    ".groc-icon-cluster:not(.search-hidden), .groc-cat-group:not(.search-hidden)",
+                  ).length;
                   sh.classList.toggle("search-hidden", !!q && visibleClusters === 0);
                 });
                 card.classList.toggle("search-hidden", !!q && cardMatches === 0);
