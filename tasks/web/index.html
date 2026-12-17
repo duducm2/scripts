@@ -290,6 +290,7 @@
         width: 120px;
       }
       .habit-span.is-daily .habit-span-track,
+      .habit-span.is-every-3d .habit-span-track,
       .habit-span.is-weekly .habit-span-track,
       .habit-span.is-biweekly .habit-span-track,
       .habit-span.is-monthly .habit-span-track,
@@ -309,6 +310,13 @@
       }
       .habit-span.is-daily .habit-span-marks {
         background: var(--gold);
+      }
+      .habit-span.is-every-3d .habit-span-marks {
+        background: repeating-linear-gradient(
+          90deg,
+          var(--gold) 0 1px,
+          transparent 1px 1.5px
+        );
       }
       .habit-span.is-weekly .habit-span-marks {
         background: repeating-linear-gradient(
@@ -4726,6 +4734,7 @@
           grocery_store: "Grocery Store",
         };
         const GROCERY_RECURRENCE_LIST = [
+          "every_3d",
           "weekly",
           "biweekly",
           "monthly",
@@ -4735,6 +4744,12 @@
           "yearly",
         ];
         const GROCERY_RECURRENCE_META = {
+          every_3d: {
+            label: "Every 3 days",
+            badge: "3d",
+            mode: "is-every-3d",
+            tip: "Every 3 days (~122× per year).",
+          },
           weekly: {
             label: "Weekly",
             badge: "52w",

@@ -23,6 +23,7 @@ GROCERY_STORE_LABELS = {
 }
 
 GROCERY_RECURRENCES = (
+    "every_3d",
     "weekly",
     "biweekly",
     "monthly",
@@ -32,6 +33,7 @@ GROCERY_RECURRENCES = (
     "yearly",
 )
 GROCERY_RECURRENCE_LABELS = {
+    "every_3d": "Every 3 days",
     "weekly": "Weekly",
     "biweekly": "Every 2 weeks",
     "monthly": "Monthly",
@@ -100,6 +102,12 @@ _STORE_ALIASES = {
 }
 
 _RECURRENCE_ALIASES = {
+    "every_3d": "every_3d",
+    "every 3 days": "every_3d",
+    "3 days": "every_3d",
+    "3d": "every_3d",
+    "a cada 3 dias": "every_3d",
+    "3 dias": "every_3d",
     "weekly": "weekly",
     "semanal": "weekly",
     "every week": "weekly",

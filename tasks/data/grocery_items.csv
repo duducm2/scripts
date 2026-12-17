@@ -121,44 +121,48 @@ GROC_0122,mercado_livre,yearly,Adhesive bandages,First aid,1190,1,2026-12-14 21:
 GROC_0063,mercado_livre,yearly,Microfiber cloths,Cleaning,1200,1,2026-12-14 21:00:20,GBRD_0136,home_misc
 GROC_0066,mercado_livre,yearly,Flip-flop replacement straps,Spare parts,1210,1,2026-12-14 21:00:20,GBRD_0140,home_misc
 GROC_0067,mercado_livre,yearly,Nutritional yeast,B12 / cheesy flavor,1220,1,2026-12-14 21:00:20,GBRD_0141,pantry
-GROC_0068,grocery_store,weekly,Bananas,Fresh fruit,1230,1,2026-12-14 21:00:20,GBRD_0142,fruits
-GROC_0069,grocery_store,weekly,Apples,Fresh fruit,1240,1,2026-12-14 21:00:20,GBRD_0143,fruits
-GROC_0123,grocery_store,weekly,Avocado,Fresh fruit,1250,1,2026-12-14 21:00:20,GBRD_0144,fruits
-GROC_0151,grocery_store,weekly,Papaya,Fresh fruit,1260,1,2026-12-14 21:00:20,GBRD_0178,fruits
-GROC_0074,grocery_store,weekly,Tahiti limes,Fresh citrus,1270,1,2026-12-14 21:00:20,GBRD_0151,fruits
-GROC_0070,grocery_store,weekly,Lettuce,Fresh greens,1280,1,2026-12-14 21:00:20,GBRD_0145,leafy_greens
-GROC_0149,grocery_store,weekly,Arugula,Fresh greens,1290,1,2026-12-14 21:00:20,GBRD_0176,leafy_greens
-GROC_0150,grocery_store,weekly,Spinach,Fresh greens,1300,1,2026-12-14 21:00:20,GBRD_0177,leafy_greens
-GROC_0071,grocery_store,weekly,Tomatoes,Fresh produce,1310,1,2026-12-14 21:00:20,GBRD_0146,vegetables
-GROC_0072,grocery_store,weekly,Broccoli,Fresh produce,1320,1,2026-12-14 21:00:20,GBRD_0147,vegetables
-GROC_0124,grocery_store,weekly,Carrots,Fresh produce,1330,1,2026-12-14 21:00:20,GBRD_0148,vegetables
-GROC_0152,grocery_store,weekly,Zucchini,Fresh produce,1340,1,2026-12-14 21:00:20,GBRD_0179,vegetables
-GROC_0073,grocery_store,weekly,Onions,Aromatics,1350,1,2026-12-14 21:00:20,GBRD_0149,aromatics
-GROC_0125,grocery_store,weekly,Garlic,Aromatics,1360,1,2026-12-14 21:00:20,GBRD_0150,aromatics
-GROC_0076,grocery_store,weekly,Tofu (fresh),Refrigerated,1370,1,2026-12-14 21:00:20,GBRD_0154,plant_protein
-GROC_0075,grocery_store,weekly,Whole-wheat bread,Bakery,1380,1,2026-12-14 21:00:20,GBRD_0152,bakery_wraps
-GROC_0126,grocery_store,weekly,Whole-wheat tortillas,Bakery wraps,1390,1,2026-12-14 21:00:20,GBRD_0153,bakery_wraps
-GROC_0162,grocery_store,weekly,Classic tortillas,Bakery wraps,1400,1,2026-12-14 21:00:20,GBRD_0194,bakery_wraps
-GROC_0077,grocery_store,biweekly,Frozen mixed berries,Freezer,1410,1,2026-12-14 21:00:20,GBRD_0155,frozen_fruit
-GROC_0154,grocery_store,biweekly,Frozen strawberries,Freezer,1420,1,2026-12-14 21:00:20,GBRD_0181,frozen_fruit
-GROC_0127,grocery_store,biweekly,Frozen açaí,Sugar-free freezer,1430,1,2026-12-14 21:00:20,GBRD_0156,frozen_fruit
-GROC_0078,grocery_store,biweekly,Frozen broccoli,Freezer,1440,1,2026-12-14 21:00:21,GBRD_0157,frozen_veg
-GROC_0155,grocery_store,biweekly,Frozen cauliflower,Freezer,1450,1,2026-12-14 21:00:21,GBRD_0183,frozen_veg
-GROC_0156,grocery_store,biweekly,Frozen vegetable medley (Seleta),Freezer,1460,1,2026-12-14 21:00:21,GBRD_0185,frozen_veg
-GROC_0079,grocery_store,biweekly,Orange juice,100% juice,1470,1,2026-12-14 21:00:21,GBRD_0158,juices
-GROC_0157,grocery_store,biweekly,Orange & apple juice,100% juice,1480,1,2026-12-14 21:00:21,GBRD_0187,juices
-GROC_0128,grocery_store,biweekly,Grape juice,100% whole grape,1490,1,2026-12-14 21:00:21,GBRD_0159,juices
-GROC_0080,grocery_store,biweekly,Sweet potatoes,Roots,1500,1,2026-12-14 21:00:21,GBRD_0160,fresh_produce
-GROC_0081,grocery_store,biweekly,Fresh shimeji mushrooms,Produce,1510,1,2026-12-14 21:00:21,GBRD_0161,fresh_produce
-GROC_0158,grocery_store,biweekly,Fresh button mushrooms (Paris),Produce,1520,1,2026-12-14 21:00:21,GBRD_0188,fresh_produce
-GROC_0082,grocery_store,biweekly,Plant yogurt,Refrigerated,1530,1,2026-12-14 21:00:21,GBRD_0162,plant_dairy
-GROC_0083,grocery_store,monthly,White rice (Tipo 1),Grains,1540,1,2026-12-14 21:00:21,GBRD_0163,grains
-GROC_0159,grocery_store,monthly,Brown rice (Integral),Whole grain,1550,1,2026-12-14 21:00:21,GBRD_0189,grains
-GROC_0084,grocery_store,monthly,Pinto beans (Feijão carioca),Legumes,1560,1,2026-12-14 21:00:21,GBRD_0164,legumes
-GROC_0160,grocery_store,monthly,Black beans (Feijão preto),Legumes,1570,1,2026-12-14 21:00:21,GBRD_0190,legumes
-GROC_0129,grocery_store,monthly,Chickpeas,Legumes,1580,1,2026-12-14 21:00:21,GBRD_0165,legumes
-GROC_0161,grocery_store,monthly,Lentils,Legumes,1590,1,2026-12-14 21:00:21,GBRD_0192,legumes
-GROC_0085,grocery_store,monthly,Whole-wheat pasta,Pantry,1600,1,2026-12-14 21:00:21,GBRD_0166,pasta_pantry
-GROC_0086,grocery_store,monthly,Tomato passata,Glass jar,1610,1,2026-12-14 21:00:21,GBRD_0167,pasta_pantry
-GROC_0087,grocery_store,monthly,Tapioca starch,Pantry,1620,1,2026-12-14 21:00:21,GBRD_0168,pasta_pantry
-GROC_0088,grocery_store,monthly,Toilet paper,Bathroom,1630,1,2026-12-14 21:00:21,GBRD_0169,paper_goods
+GROC_0068,grocery_store,every_3d,Bananas,Fresh fruit,1230,1,2026-12-14 21:00:20,GBRD_0142,fruits
+GROC_0123,grocery_store,every_3d,Avocado,Fresh fruit,1240,1,2026-12-14 21:00:20,GBRD_0144,fruits
+GROC_0166,grocery_store,every_3d,Pre-washed salad mix,Washed ready-to-eat bag,1250,1,2026-12-17 11:55:00,GBRD_0368,leafy_greens
+GROC_0164,grocery_store,every_3d,French bread,Fresh bakery / pão francês,1260,1,2026-12-17 11:55:00,GBRD_0364,bakery_wraps
+GROC_0165,grocery_store,every_3d,Italian bread,Artisan loaf / pão italiano,1270,1,2026-12-17 11:55:00,GBRD_0366,bakery_wraps
+GROC_0069,grocery_store,weekly,Apples,Fresh fruit,1280,1,2026-12-14 21:00:20,GBRD_0143,fruits
+GROC_0151,grocery_store,weekly,Papaya,Fresh fruit,1290,1,2026-12-14 21:00:20,GBRD_0178,fruits
+GROC_0074,grocery_store,weekly,Tahiti limes,Fresh citrus,1300,1,2026-12-14 21:00:20,GBRD_0151,fruits
+GROC_0070,grocery_store,weekly,Lettuce,Fresh greens,1310,1,2026-12-14 21:00:20,GBRD_0145,leafy_greens
+GROC_0149,grocery_store,weekly,Arugula,Fresh greens,1320,1,2026-12-14 21:00:20,GBRD_0176,leafy_greens
+GROC_0150,grocery_store,weekly,Spinach,Fresh greens,1330,1,2026-12-14 21:00:20,GBRD_0177,leafy_greens
+GROC_0071,grocery_store,weekly,Tomatoes,Fresh produce,1340,1,2026-12-14 21:00:20,GBRD_0146,vegetables
+GROC_0072,grocery_store,weekly,Broccoli,Fresh produce,1350,1,2026-12-14 21:00:20,GBRD_0147,vegetables
+GROC_0124,grocery_store,weekly,Carrots,Fresh produce,1360,1,2026-12-14 21:00:20,GBRD_0148,vegetables
+GROC_0152,grocery_store,weekly,Zucchini,Fresh produce,1370,1,2026-12-14 21:00:20,GBRD_0179,vegetables
+GROC_0073,grocery_store,weekly,Onions,Aromatics,1380,1,2026-12-14 21:00:20,GBRD_0149,aromatics
+GROC_0125,grocery_store,weekly,Garlic,Aromatics,1390,1,2026-12-14 21:00:20,GBRD_0150,aromatics
+GROC_0076,grocery_store,weekly,Tofu (fresh),Refrigerated,1400,1,2026-12-14 21:00:20,GBRD_0154,plant_protein
+GROC_0075,grocery_store,weekly,Whole-wheat bread,Bakery,1410,1,2026-12-14 21:00:20,GBRD_0152,bakery_wraps
+GROC_0167,grocery_store,weekly,Pullman bread (sliced loaf),Square sliced loaf / pão de forma,1420,1,2026-12-17 11:55:00,GBRD_0371,bakery_wraps
+GROC_0126,grocery_store,weekly,Whole-wheat tortillas,Bakery wraps,1430,1,2026-12-14 21:00:20,GBRD_0153,bakery_wraps
+GROC_0162,grocery_store,weekly,Classic tortillas,Bakery wraps,1440,1,2026-12-14 21:00:20,GBRD_0194,bakery_wraps
+GROC_0077,grocery_store,biweekly,Frozen mixed berries,Freezer,1450,1,2026-12-14 21:00:20,GBRD_0155,frozen_fruit
+GROC_0154,grocery_store,biweekly,Frozen strawberries,Freezer,1460,1,2026-12-14 21:00:20,GBRD_0181,frozen_fruit
+GROC_0127,grocery_store,biweekly,Frozen açaí,Sugar-free freezer,1470,1,2026-12-14 21:00:20,GBRD_0156,frozen_fruit
+GROC_0078,grocery_store,biweekly,Frozen broccoli,Freezer,1480,1,2026-12-14 21:00:21,GBRD_0157,frozen_veg
+GROC_0155,grocery_store,biweekly,Frozen cauliflower,Freezer,1490,1,2026-12-14 21:00:21,GBRD_0183,frozen_veg
+GROC_0156,grocery_store,biweekly,Frozen vegetable medley (Seleta),Freezer,1500,1,2026-12-14 21:00:21,GBRD_0185,frozen_veg
+GROC_0079,grocery_store,biweekly,Orange juice,100% juice,1510,1,2026-12-14 21:00:21,GBRD_0158,juices
+GROC_0157,grocery_store,biweekly,Orange & apple juice,100% juice,1520,1,2026-12-14 21:00:21,GBRD_0187,juices
+GROC_0128,grocery_store,biweekly,Grape juice,100% whole grape,1530,1,2026-12-14 21:00:21,GBRD_0159,juices
+GROC_0080,grocery_store,biweekly,Sweet potatoes,Roots,1540,1,2026-12-14 21:00:21,GBRD_0160,fresh_produce
+GROC_0081,grocery_store,biweekly,Fresh shimeji mushrooms,Produce,1550,1,2026-12-14 21:00:21,GBRD_0161,fresh_produce
+GROC_0158,grocery_store,biweekly,Fresh button mushrooms (Paris),Produce,1560,1,2026-12-14 21:00:21,GBRD_0188,fresh_produce
+GROC_0082,grocery_store,biweekly,Plant yogurt,Refrigerated,1570,1,2026-12-14 21:00:21,GBRD_0162,plant_dairy
+GROC_0083,grocery_store,monthly,White rice (Tipo 1),Grains,1580,1,2026-12-14 21:00:21,GBRD_0163,grains
+GROC_0159,grocery_store,monthly,Brown rice (Integral),Whole grain,1590,1,2026-12-14 21:00:21,GBRD_0189,grains
+GROC_0084,grocery_store,monthly,Pinto beans (Feijão carioca),Legumes,1600,1,2026-12-14 21:00:21,GBRD_0164,legumes
+GROC_0160,grocery_store,monthly,Black beans (Feijão preto),Legumes,1610,1,2026-12-14 21:00:21,GBRD_0190,legumes
+GROC_0129,grocery_store,monthly,Chickpeas,Legumes,1620,1,2026-12-14 21:00:21,GBRD_0165,legumes
+GROC_0161,grocery_store,monthly,Lentils,Legumes,1630,1,2026-12-14 21:00:21,GBRD_0192,legumes
+GROC_0085,grocery_store,monthly,Whole-wheat pasta,Pantry,1640,1,2026-12-14 21:00:21,GBRD_0166,pasta_pantry
+GROC_0086,grocery_store,monthly,Tomato passata,Glass jar,1650,1,2026-12-14 21:00:21,GBRD_0167,pasta_pantry
+GROC_0087,grocery_store,monthly,Tapioca starch,Pantry,1660,1,2026-12-14 21:00:21,GBRD_0168,pasta_pantry
+GROC_0088,grocery_store,monthly,Toilet paper,Bathroom,1670,1,2026-12-14 21:00:21,GBRD_0169,paper_goods

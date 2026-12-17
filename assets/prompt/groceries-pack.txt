@@ -84,7 +84,7 @@ upsert,mercado_livre,Tahini,Istambul,Integral 200g,29.90,200g,tahini integral Is
 Pre-send self-check (all must pass):
 1. Output matches any prepended `DATA OUTPUT CONTRACT` (one fenced `text`/unlabeled block when `code` contract is active, or download chip when file contract applies).
 2. Body starts with `===PREVIEW===` … `===END_PREVIEW===` and includes `===FILE: GROCERY_ITEMS.csv===` / `===FILE: GROCERY_BRANDS.csv===` … `===END_FILE===` for every non-empty section.
-3. Exact column headers; `item_name` uses the human-readable item `name` (never `GROC_xxxx`); `store` is `mercado_livre` or `grocery_store`; `recurrence` is one of the 7 allowed keys; `price` is a single decimal number or empty; fields with commas are double-quoted.
+3. Exact column headers; `item_name` uses the human-readable item `name` (never `GROC_xxxx`); `store` is `mercado_livre` or `grocery_store`; `recurrence` is one of the 8 allowed keys; `price` is a single decimal number or empty; fields with commas are double-quoted.
 4. Every new or health-evaluated brand row includes `health_score` (integer `0`–`100`), `health_domain` (`food`, `supplement`, `personal_care`, or `household_pet`), and `health_reason` using that domain's 4 canonical short tags whose 4 pillar numbers (`0`–`25` each) sum **exactly** to `health_score`.
 5. No unchanged catalog rows copied; no disk-save claims.
 
@@ -101,7 +101,7 @@ action,store,recurrence,name,notes[,category]
 RULES
 - `action`: `upsert` (default) or `delete`.
 - `store`: `mercado_livre` or `grocery_store` ONLY (always required).
-- `recurrence`: MUST be one of: `weekly` | `biweekly` | `monthly` | `bimonthly` | `quarterly` | `biannual` | `yearly`.
+- `recurrence`: MUST be one of: `every_3d` | `weekly` | `biweekly` | `monthly` | `bimonthly` | `quarterly` | `biannual` | `yearly`.
 - `name`: primary English or clean generic item name matching the catalog style (e.g. `Peanut butter`, `Vegan butter`, `Olive oil (Extra virgin)`).
 - `notes`: short qualifier (e.g. `Sugar-free / 100% peanuts`). Leave empty on update to keep existing notes.
 - `category` (optional): snake_case group key matching `grocery_items.csv` for silent Gestalt proximity grouping in the UI (e.g. `nut_butters_spreads`, `nuts_seeds`, `fresh_fruit`, `oral_care`). Omit this column when unchanged or unsure.

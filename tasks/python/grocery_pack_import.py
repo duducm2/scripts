@@ -49,7 +49,7 @@ def write_fix_file(error: str, extra: str = "", fix_dir: Path | None = None) -> 
         "WHAT YOU MUST DO\r\n"
         "- Read the IMPORT ERROR above and reframe as one complete, valid GROCERY_PACK.\r\n"
         "- store must be mercado_livre or grocery_store.\r\n"
-        "- recurrence must be one of: weekly, biweekly, monthly, bimonthly, quarterly, biannual, yearly.\r\n"
+        "- recurrence must be one of: every_3d, weekly, biweekly, monthly, bimonthly, quarterly, biannual, yearly.\r\n"
         "- price must be a decimal number (e.g. 47.90 or R$ 47,90) or empty.\r\n"
         "- health_score must be an integer 0-100 equal to the sum of the 4 domain pillars (0-25 pts each).\r\n"
         "- health_domain must be one of: food, supplement, personal_care, household_pet.\r\n"
