@@ -161,6 +161,7 @@ GROC_0080,grocery_store,biweekly,Sweet potatoes,Roots,1540,1,2026-12-14 21:00:21
 GROC_0081,grocery_store,biweekly,Fresh shimeji mushrooms,Produce,1550,1,2026-12-14 21:00:21,GBRD_0161,fresh_produce
 GROC_0158,grocery_store,biweekly,Fresh button mushrooms (Paris),Produce,1560,1,2026-12-14 21:00:21,GBRD_0188,fresh_produce
 GROC_0082,grocery_store,biweekly,Plant yogurt,Refrigerated,1570,1,2026-12-14 21:00:21,GBRD_0162,plant_dairy
+GROC_0173,grocery_store,biweekly,Rice chips (onion & parsley),Chips de arroz integral & milho,1575,1,2026-12-17 17:00:04,GBRD_0379,snacks_crackers
 GROC_0083,mercado_livre,quarterly,White rice (Tipo 1),Grains,1580,1,2026-12-14 21:00:21,GBRD_0163,grains
 GROC_0159,mercado_livre,quarterly,Brown rice (Integral),Whole grain,1590,1,2026-12-14 21:00:21,GBRD_0189,grains
 GROC_0084,mercado_livre,quarterly,Pinto beans (Feijão carioca),Legumes,1600,1,2026-12-14 21:00:21,GBRD_0164,legumes
