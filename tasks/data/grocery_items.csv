@@ -156,13 +156,13 @@ GROC_0080,grocery_store,biweekly,Sweet potatoes,Roots,1540,1,2026-12-14 21:00:21
 GROC_0081,grocery_store,biweekly,Fresh shimeji mushrooms,Produce,1550,1,2026-12-14 21:00:21,GBRD_0161,fresh_produce
 GROC_0158,grocery_store,biweekly,Fresh button mushrooms (Paris),Produce,1560,1,2026-12-14 21:00:21,GBRD_0188,fresh_produce
 GROC_0082,grocery_store,biweekly,Plant yogurt,Refrigerated,1570,1,2026-12-14 21:00:21,GBRD_0162,plant_dairy
-GROC_0083,grocery_store,monthly,White rice (Tipo 1),Grains,1580,1,2026-12-14 21:00:21,GBRD_0163,grains
-GROC_0159,grocery_store,monthly,Brown rice (Integral),Whole grain,1590,1,2026-12-14 21:00:21,GBRD_0189,grains
-GROC_0084,grocery_store,monthly,Pinto beans (Feijão carioca),Legumes,1600,1,2026-12-14 21:00:21,GBRD_0164,legumes
-GROC_0160,grocery_store,monthly,Black beans (Feijão preto),Legumes,1610,1,2026-12-14 21:00:21,GBRD_0190,legumes
-GROC_0129,grocery_store,monthly,Chickpeas,Legumes,1620,1,2026-12-14 21:00:21,GBRD_0165,legumes
-GROC_0161,grocery_store,monthly,Lentils,Legumes,1630,1,2026-12-14 21:00:21,GBRD_0192,legumes
-GROC_0085,grocery_store,monthly,Whole-wheat pasta,Pantry,1640,1,2026-12-14 21:00:21,GBRD_0166,pasta_pantry
-GROC_0086,grocery_store,monthly,Tomato passata,Glass jar,1650,1,2026-12-14 21:00:21,GBRD_0167,pasta_pantry
-GROC_0087,grocery_store,monthly,Tapioca starch,Pantry,1660,1,2026-12-14 21:00:21,GBRD_0168,pasta_pantry
-GROC_0088,grocery_store,monthly,Toilet paper,Bathroom,1670,1,2026-12-14 21:00:21,GBRD_0169,paper_goods
+GROC_0083,mercado_livre,quarterly,White rice (Tipo 1),Grains,1580,1,2026-12-14 21:00:21,GBRD_0163,grains
+GROC_0159,mercado_livre,quarterly,Brown rice (Integral),Whole grain,1590,1,2026-12-14 21:00:21,GBRD_0189,grains
+GROC_0084,mercado_livre,quarterly,Pinto beans (Feijão carioca),Legumes,1600,1,2026-12-14 21:00:21,GBRD_0164,legumes
+GROC_0160,mercado_livre,quarterly,Black beans (Feijão preto),Legumes,1610,1,2026-12-14 21:00:21,GBRD_0190,legumes
+GROC_0129,mercado_livre,biannual,Chickpeas,Legumes,1620,1,2026-12-14 21:00:21,GBRD_0165,legumes
+GROC_0161,mercado_livre,biannual,Lentils,Legumes,1630,1,2026-12-14 21:00:21,GBRD_0192,legumes
+GROC_0085,mercado_livre,bimonthly,Whole-wheat pasta,Pantry,1640,1,2026-12-14 21:00:21,GBRD_0166,pasta_pantry
+GROC_0086,mercado_livre,bimonthly,Tomato passata,Glass jar,1650,1,2026-12-14 21:00:21,GBRD_0167,pasta_pantry
+GROC_0087,mercado_livre,biannual,Tapioca starch,Pantry,1660,1,2026-12-14 21:00:21,GBRD_0168,pasta_pantry
+GROC_0088,mercado_livre,monthly,Toilet paper,Bathroom,1670,1,2026-12-14 21:00:21,GBRD_0169,paper_goods
