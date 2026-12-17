@@ -6,12 +6,13 @@
       "branch": "Sumaré · Jd. Primavera",
       "min_order": "70.00",
       "free_delivery_min": "150.00",
-      "delivery_fee": "12.49",
+      "delivery_fee": "0.00",
       "ifood_club": "1",
       "delivery_note": "Grátis ≥ 150 · 12,49 (203-213m)",
       "cheap_score": "90",
       "cheap_reason": "Shelf 25 · Bulk 25 · Deliv 23 · Min 17 — Two-tier atacarejo wholesale pricing (Sazón R$ 2,31, Alho 900g R$ 14,66) + Clube iFood free delivery ≥ R$ 150.",
       "logo_url": "https://www.assai.com.br",
+      "favorite": "0",
       "sort_order": "10",
       "active": "1"
     },
@@ -27,6 +28,7 @@
       "cheap_score": "87",
       "cheap_reason": "Shelf 25 · Bulk 25 · Deliv 16 · Min 21 — Cash-and-carry atacarejo wholesale tiers (Royal R$ 2,08 atacado, Nivea R$ 13,30 atacado) with accessible R$ 50 min order.",
       "logo_url": "https://www.atacadao.com.br",
+      "favorite": "0",
       "sort_order": "20",
       "active": "1"
     },
@@ -42,6 +44,7 @@
       "cheap_score": "86",
       "cheap_reason": "Shelf 23 · Bulk 23 · Deliv 16 · Min 24 — Grupo São Vicente atacarejo banner with aggressive unit & pack pricing and a low R$ 30 minimum basket.",
       "logo_url": "https://www.arenaatacado.com.br",
+      "favorite": "0",
       "sort_order": "30",
       "active": "1"
     },
@@ -57,6 +60,7 @@
       "cheap_score": "84",
       "cheap_reason": "Shelf 19 · Bulk 20 · Deliv 25 · Min 20 — Competitive regional chain with Cliente Pague Menos promos and free scheduled iFood delivery.",
       "logo_url": "https://www.supermercadospaguemenos.com.br",
+      "favorite": "0",
       "sort_order": "40",
       "active": "1"
     },
@@ -72,6 +76,7 @@
       "cheap_score": "76",
       "cheap_reason": "Shelf 23 · Bulk 23 · Deliv 14 · Min 16 — Regional atacadista-varejista with strong pantry & pet prices (Whiskas R$ 2,63), tempered by R$ 90 min and R$ 16,99 fee.",
       "logo_url": "https://www.comercialesperanca.com.br",
+      "favorite": "0",
       "sort_order": "50",
       "active": "1"
     },
@@ -87,6 +92,7 @@
       "cheap_score": "74",
       "cheap_reason": "Shelf 21 · Bulk 21 · Deliv 21 · Min 11 — Warehouse online grocery with strong pantry/cleaning prices (Urca 2L R$ 11,09), best for big R$ 150+ monthly restocks.",
       "logo_url": "https://www.shopper.com.br",
+      "favorite": "0",
       "sort_order": "60",
       "active": "1"
     },
@@ -102,6 +108,7 @@
       "cheap_score": "72",
       "cheap_reason": "Shelf 15 · Bulk 16 · Deliv 20 · Min 21 — Pricier everyday shelf than Assaí/Atacadão, but fast 40-min local delivery (R$ 4,50) and low R$ 40 min order.",
       "logo_url": "https://www.svicente.com.br",
+      "favorite": "0",
       "sort_order": "70",
       "active": "1"
     },
@@ -117,6 +124,7 @@
       "cheap_score": "69",
       "cheap_reason": "Shelf 16 · Bulk 18 · Deliv 15 · Min 20 — Full-service regional chain with good weekly promos, moderate regular shelf prices, and R$ 14,99 delivery.",
       "logo_url": "https://www.savegnago.com.br",
+      "favorite": "0",
       "sort_order": "80",
       "active": "1"
     },
@@ -132,6 +140,7 @@
       "cheap_score": "67",
       "cheap_reason": "Shelf 14 · Bulk 15 · Deliv 15 · Min 23 — Full-service supermarket with mid-upper & imported assortment and low R$ 30 minimum order.",
       "logo_url": "https://www.deltasuper.com.br",
+      "favorite": "0",
       "sort_order": "90",
       "active": "1"
     },
@@ -147,6 +156,7 @@
       "cheap_score": "66",
       "cheap_reason": "Shelf 16 · Bulk 12 · Deliv 15 · Min 23 — Fairly priced neighborhood market on produce & spices (Alho Roxo R$ 3,50, Kitano R$ 4,01) with R$ 30 min.",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "100",
       "active": "1"
     },
@@ -162,6 +172,7 @@
       "cheap_score": "65",
       "cheap_reason": "Shelf 17 · Bulk 13 · Deliv 12 · Min 23 — Local cleaning specialist with cheap bulk regional detergents/disposables (Triex 1kg R$ 8,00); national brands pricier.",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "110",
       "active": "1"
     },
@@ -177,6 +188,7 @@
       "cheap_score": "63",
       "cheap_reason": "Shelf 15 · Bulk 14 · Deliv 11 · Min 23 — Variety store with sharp promo candy/snacks (Snickers R$ 3,25, Bis R$ 6,79) but limited full-grocery basket.",
       "logo_url": "https://www.americanas.com.br",
+      "favorite": "0",
       "sort_order": "120",
       "active": "1"
     },
@@ -192,6 +204,7 @@
       "cheap_score": "59",
       "cheap_reason": "Shelf 13 · Bulk 10 · Deliv 13 · Min 23 — BBQ & drinks specialist with cheap bottled water (R$ 2,60) and specialty grilling salts/charcoal.",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "130",
       "active": "1"
     },
@@ -207,6 +220,7 @@
       "cheap_score": "57",
       "cheap_reason": "Shelf 12 · Bulk 10 · Deliv 12 · Min 23 — Local natural & fit shop for spices, teas, and portioned healthy snacks with R$ 30 min order.",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "140",
       "active": "1"
     },
@@ -222,6 +236,7 @@
       "cheap_score": "55",
       "cheap_reason": "Shelf 10 · Bulk 9 · Deliv 13 · Min 23 — Proximity convenience chain with convenience shelf markups (Sucrilhos 110g R$ 7,99) for urgent small items.",
       "logo_url": "https://www.oxxo.com.br",
+      "favorite": "0",
       "sort_order": "150",
       "active": "1"
     },
@@ -237,6 +252,7 @@
       "cheap_score": "53",
       "cheap_reason": "Shelf 11 · Bulk 8 · Deliv 11 · Min 23 — Local beverage adega with fairer drink prices (Smirnoff Ice R$ 7,00 vs R$ 11,00 at pricier adegas).",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "160",
       "active": "1"
     },
@@ -252,6 +268,7 @@
       "cheap_score": "50",
       "cheap_reason": "Shelf 9 · Bulk 7 · Deliv 11 · Min 23 — Specialty imported Asian grocery for niche sauces, noodles, and snacks at imported specialty prices.",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "170",
       "active": "1"
     },
@@ -267,6 +284,7 @@
       "cheap_score": "48",
       "cheap_reason": "Shelf 8 · Bulk 9 · Deliv 11 · Min 20 — Premium gourmet produce & butcher chain with high shelf prices and R$ 21,49 base fee (store free shipping ≥ R$ 100).",
       "logo_url": "https://www.obahortifruti.com.br",
+      "favorite": "0",
       "sort_order": "180",
       "active": "1"
     },
@@ -282,6 +300,7 @@
       "cheap_score": "45",
       "cheap_reason": "Shelf 6 · Bulk 6 · Deliv 10 · Min 23 — Convenience liquor & beverage shop with steep markups (Smirnoff Ice R$ 11,00, Absolut 1L R$ 120,00).",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "190",
       "active": "1"
     },
@@ -297,6 +316,7 @@
       "cheap_score": "44",
       "cheap_reason": "Shelf 4 · Bulk 5 · Deliv 10 · Min 25 — Very low R$ 20 min order, but heavy iFood staple markups (Feijão 1kg R$ 20,99, Óleo R$ 13,99, Ovo dz R$ 22,00).",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "200",
       "active": "1"
     },
@@ -312,6 +332,7 @@
       "cheap_score": "38",
       "cheap_reason": "Shelf 2 · Bulk 4 · Deliv 9 · Min 23 — Neighborhood minimarket with steep convenience markups (Farinha Láctea 600g R$ 61,00, Pipoca R$ 18–19).",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "210",
       "active": "1"
     },
@@ -327,6 +348,7 @@
       "cheap_score": "35",
       "cheap_reason": "Shelf 1 · Bulk 3 · Deliv 8 · Min 23 — 24-hour emergency convenience market with heavy late-night markups (Cheetos 105g R$ 25,00, Água 500ml R$ 6,99).",
       "logo_url": "",
+      "favorite": "0",
       "sort_order": "220",
       "active": "1"
     }

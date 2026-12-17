@@ -1651,6 +1651,9 @@
       .groc-rec-box,
       .groc-smkt-card,
       .groc-smkt-box,
+      .groc-smkt-groups,
+      .groc-smkt-ext-groups,
+      .groc-smkt-fav-group,
       .groc-smkt-grid,
       .groc-smkt-item,
       .groc-smkt-tiles,
@@ -1987,6 +1990,37 @@
       .groc-cart-tile-del:hover {
         border-color: var(--danger);
         color: var(--danger);
+      }
+      .groc-cart-qty-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        color: var(--gold);
+        background: #26200f;
+        border: 1px solid rgba(250, 204, 21, 0.82);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+        pointer-events: none;
+      }
+      .groc-cart-tile > .groc-cart-qty-badge {
+        position: absolute;
+        right: -5px;
+        bottom: -5px;
+        z-index: 46;
+      }
+      .groc-cart-row .groc-cart-qty-badge {
+        flex: 0 0 auto;
+        height: 18px;
+        font-size: 10px;
+        padding: 0 6px;
+        margin-left: 4px;
       }
       .groc-hover-tip {
         position: fixed;
@@ -2546,6 +2580,11 @@
         background: rgba(241, 196, 15, 0.12);
         color: var(--gold);
       }
+      .groc-legend-pill.is-fav {
+        border-color: rgba(250, 204, 21, 0.48);
+        background: rgba(250, 204, 21, 0.1);
+        color: var(--gold);
+      }
       .groc-legend-shortcuts {
         display: flex;
         flex-wrap: wrap;
@@ -2941,6 +2980,130 @@
         border-radius: 11px;
         background: rgba(255, 255, 255, 0.024);
         border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .groc-smkt-groups {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .groc-smkt-ext-groups {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 8px 10px 12px;
+      }
+      .groc-smkt-fav-group {
+        border-radius: 12px;
+        border: 1px solid rgba(250, 204, 21, 0.34);
+        background: linear-gradient(
+          155deg,
+          rgba(250, 204, 21, 0.085) 0%,
+          rgba(250, 204, 21, 0.022) 100%
+        );
+        box-shadow:
+          inset 0 1px 0 rgba(253, 224, 71, 0.14),
+          0 6px 18px -10px rgba(0, 0, 0, 0.65);
+      }
+      .groc-smkt-fav-group.is-short {
+        padding: 6px;
+        width: fit-content;
+        max-width: 100%;
+      }
+      .groc-smkt-tiles.groc-smkt-tiles-fav {
+        padding: 0;
+        border: none;
+        background: transparent;
+      }
+      .groc-smkt-fav-group.is-extended {
+        padding: 8px;
+        border-radius: 10px;
+      }
+      .groc-smkt-grid.groc-smkt-grid-fav,
+      .groc-smkt-grid.groc-smkt-grid-rest {
+        padding: 0;
+      }
+      .groc-smkt-tile.is-favorite:not(.is-min-reached) {
+        border-color: rgba(250, 204, 21, 0.44);
+      }
+      .groc-item.groc-smkt-item.is-favorite:not(.is-min-reached) {
+        border-color: rgba(250, 204, 21, 0.28);
+        background: linear-gradient(
+          155deg,
+          rgba(250, 204, 21, 0.05) 0%,
+          #1f1f23 100%
+        );
+      }
+      .groc-smkt-tile > .groc-smkt-fav-btn {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        z-index: 45;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        font-size: 10px;
+        line-height: 1;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(20, 20, 24, 0.9);
+        color: var(--muted);
+        filter: grayscale(1);
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.12s ease,
+          border-color 0.12s ease,
+          background 0.12s ease,
+          filter 0.12s ease;
+      }
+      .groc-smkt-tile:hover > .groc-smkt-fav-btn,
+      .groc-smkt-tile:focus-within > .groc-smkt-fav-btn {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 75;
+      }
+      .groc-smkt-tile > .groc-smkt-fav-btn.is-active {
+        opacity: 0.96;
+        pointer-events: auto;
+        border-color: rgba(250, 204, 21, 0.68);
+        background: rgba(28, 23, 12, 0.92);
+        color: var(--gold);
+        filter: none;
+      }
+      .groc-smkt-tile > .groc-smkt-fav-btn:hover {
+        border-color: var(--gold);
+        background: rgba(38, 30, 12, 0.96);
+        filter: none;
+      }
+      .groc-smkt-tile:has(.groc-smkt-fav-btn:hover) .groc-tile-img {
+        transform: scale(1.06);
+      }
+      .groc-smkt-fav-inline {
+        border: none;
+        background: transparent;
+        padding: 0;
+        margin: 0;
+        font-size: 11px;
+        line-height: 1;
+        cursor: pointer;
+        flex: 0 0 auto;
+        transition: opacity 0.12s ease, transform 0.12s ease;
+      }
+      .groc-smkt-fav-inline:hover {
+        transform: scale(1.15);
+      }
+      .groc-mini-btn.groc-smkt-fav-act:not(.is-active) {
+        filter: grayscale(1);
+        opacity: 0.72;
+      }
+      .groc-mini-btn.groc-smkt-fav-act.is-active {
+        border-color: rgba(250, 204, 21, 0.65);
+        color: var(--gold);
+        background: rgba(250, 204, 21, 0.12);
       }
       .groc-smkt-tile .groc-tile-img {
         width: 70px;
@@ -5479,6 +5642,7 @@
 
         function setGroceriesState(newGroc) {
           if (!state.data) return;
+          applySmktFavFallback(newGroc);
           state.data.groceries = newGroc;
           const scrollY = window.scrollY;
           render();
@@ -5682,6 +5846,46 @@
         }
 
         const SMKT_PENDING_STORAGE_KEY = "tasks_smkt_pending_v1";
+        const SMKT_FAV_FALLBACK_KEY = "tasks_smkt_fav_v1";
+        function readSmktFavFallback() {
+          try {
+            const raw = localStorage.getItem(SMKT_FAV_FALLBACK_KEY);
+            if (!raw) return {};
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === "object" ? parsed : {};
+          } catch (_) {
+            return {};
+          }
+        }
+
+        function writeSmktFavFallback(map) {
+          try {
+            if (!map || !Object.keys(map).length) {
+              localStorage.removeItem(SMKT_FAV_FALLBACK_KEY);
+            } else {
+              localStorage.setItem(SMKT_FAV_FALLBACK_KEY, JSON.stringify(map));
+            }
+          } catch (_) {}
+        }
+
+        function applySmktFavFallback(grocObj) {
+          if (!grocObj || !Array.isArray(grocObj.supermarkets)) return;
+          const favMap = readSmktFavFallback();
+          let changedMap = false;
+          for (const sm of grocObj.supermarkets) {
+            if (!sm || !sm.id) continue;
+            if (Object.prototype.hasOwnProperty.call(sm, "favorite")) {
+              if (Object.prototype.hasOwnProperty.call(favMap, sm.id)) {
+                delete favMap[sm.id];
+                changedMap = true;
+              }
+            } else if (Object.prototype.hasOwnProperty.call(favMap, sm.id)) {
+              sm.favorite = favMap[sm.id] === "1" ? "1" : "0";
+            }
+          }
+          if (changedMap) writeSmktFavFallback(favMap);
+        }
+
         function readPendingSmktOverlay() {
           try {
             const raw = localStorage.getItem(SMKT_PENDING_STORAGE_KEY);
@@ -5719,6 +5923,7 @@
                 writePendingSmktOverlay(null);
               } catch (_) {}
             }
+            applySmktFavFallback(grocObj);
             return;
           }
           try {
@@ -5755,6 +5960,7 @@
             }
             grocObj.supermarkets = [...map.values()];
           }
+          applySmktFavFallback(grocObj);
         }
 
         function supermarketLogoSrc(sm) {
@@ -5797,11 +6003,18 @@
           return (words[0][0] + words[1][0]).toUpperCase();
         }
 
+        function isSupermarketFavorite(sm) {
+          return String(sm?.favorite || "0") === "1";
+        }
+
         function grocerySortedSupermarkets() {
           const raw = (groceryData().supermarkets || []).filter(
             (s) => (s.active || "1") !== "0",
           );
           return [...raw].sort((a, b) => {
+            const fa = isSupermarketFavorite(a) ? 0 : 1;
+            const fb = isSupermarketFavorite(b) ? 0 : 1;
+            if (fa !== fb) return fa - fb;
             const sa = parseGroceryHealthScore(a.cheap_score);
             const sb = parseGroceryHealthScore(b.cheap_score);
             const hasA = sa !== null ? 0 : 1;
@@ -5824,11 +6037,16 @@
           );
         }
 
+        function parseCartQty(row) {
+          const n = parseInt(String(row?.qty ?? "1"), 10);
+          return Number.isFinite(n) && n > 1 ? n : 1;
+        }
+
         function groceryCartTotal(cartRows) {
           let total = 0;
           for (const c of cartRows || []) {
             const p = Number(String(c.price || "").replace(",", "."));
-            if (Number.isFinite(p) && p > 0) total += p;
+            if (Number.isFinite(p) && p > 0) total += p * parseCartQty(c);
           }
           return total;
         }
@@ -5847,15 +6065,29 @@
           return Number.isFinite(val) && val >= 0 ? val : null;
         }
 
+        function isSupermarketIfoodClub(sm) {
+          return String(sm?.ifood_club || "0") === "1";
+        }
+
         function parseSupermarketDeliveryFee(sm) {
+          if (isSupermarketIfoodClub(sm)) return 0;
           const raw = String(sm?.delivery_fee ?? "").trim();
           if (!raw) return null;
           const val = Number(raw.replace(",", "."));
           return Number.isFinite(val) && val >= 0 ? val : null;
         }
 
+        function isSupermarketAlwaysFreeDelivery(sm) {
+          if (isSupermarketIfoodClub(sm)) return true;
+          const fee = parseSupermarketDeliveryFee(sm);
+          return fee !== null && fee === 0;
+        }
+
         function isSupermarketPaidOnly(sm) {
-          return parseSupermarketFreeDeliveryMin(sm) === null;
+          return (
+            !isSupermarketAlwaysFreeDelivery(sm) &&
+            parseSupermarketFreeDeliveryMin(sm) === null
+          );
         }
 
         function supermarketPaidFeeBadgeText(sm, { compact = false } = {}) {
@@ -5871,19 +6103,23 @@
 
         function supermarketFreeDeliveryTarget(sm) {
           const freeMin = parseSupermarketFreeDeliveryMin(sm);
-          if (freeMin === null) return null;
           const minVal = parseSupermarketMinOrder(sm) || 0;
-          return Math.max(minVal, freeMin);
+          if (freeMin !== null) return Math.max(minVal, freeMin);
+          if (isSupermarketAlwaysFreeDelivery(sm)) return minVal;
+          return null;
         }
 
         function supermarketFreeLabel(sm) {
           const freeMin = parseSupermarketFreeDeliveryMin(sm);
-          if (freeMin === null) return "";
           const minVal = parseSupermarketMinOrder(sm);
-          if (freeMin === 0 || (minVal !== null && freeMin <= minVal)) {
-            return "Free";
+          if (freeMin !== null) {
+            if (freeMin === 0 || (minVal !== null && freeMin <= minVal)) {
+              return "Free";
+            }
+            return `Free ≥ ${formatBrl(sm.free_delivery_min)}`;
           }
-          return `Free ≥ ${formatBrl(sm.free_delivery_min)}`;
+          if (isSupermarketAlwaysFreeDelivery(sm)) return "Free";
+          return "";
         }
 
         function isSupermarketMinReached(sm, cartTotal) {
@@ -6030,7 +6266,7 @@
                   <span class="groc-legend-pill">♥ Healthiest option</span>
                 </div>
                 <div style="color:var(--muted)">
-                  <strong>How it works:</strong> In <strong>Short view</strong>, hover an icon to enlarge &amp; see its name, click an item icon to toggle its <span style="color:#38bdf8;font-weight:600">● highlighted brand</span> in the cart, left-click a cart item to copy item + brand &amp; cross it out, or right-click a cart item to copy only the item (no brand). Switch to <strong>Extended view</strong> to see each item's highlighted brand at a glance, hover an item card to reveal all alternative brands, select the highlighted brand (blue border), edit prices inline, or inspect score breakdowns.
+                  <strong>How it works:</strong> In <strong>Short view</strong>, hover an icon to enlarge &amp; see its name, click an item icon to toggle its <span style="color:#38bdf8;font-weight:600">● highlighted brand</span> in the cart, left-click a cart item to copy item + brand &amp; cross it out, right-click to copy only the item, or middle-click (wheel) to add +1 (shows <strong>×2</strong> badge; remove via <strong>×</strong>). Switch to <strong>Extended view</strong> to see each item's highlighted brand at a glance, hover an item card to reveal all alternative brands, select the highlighted brand (blue border), edit prices inline, or inspect score breakdowns. <strong>Clube iFood</strong> supermarkets automatically have delivery fee set to <strong>0,00</strong>.
                 </div>
                 <div class="groc-legend-shortcuts">
                   <span><kbd>Shift+V</kbd> Short ↔ Extended</span>
@@ -6074,6 +6310,7 @@
                     <span class="groc-smkt-fee-badge" style="height:20px;font-size:10.5px;padding:0 7px">Fee 4,50 · Paid delivery only</span>
                     <span class="groc-legend-pill is-min-reached">✓ Free delivery unlocked (cart ≥ min &amp; free-delivery threshold)</span>
                     <span class="groc-ifood-club-pill">Clube iFood · Free delivery club</span>
+                    <span class="groc-legend-pill is-fav">📌 Pinned favorite supermarket (highlighted above all others)</span>
                   </div>
                   <div class="groc-method-grades">${cGradesHtml}</div>
                   <div class="groc-method-domain">
@@ -7721,19 +7958,25 @@
           const hasItems = cartRows.length > 0;
           const iconSet = groceryIconSet();
           const total = groceryCartTotal(cartRows);
-          const count = cartRows.length;
+          const count = cartRows.reduce((sum, c) => sum + parseCartQty(c), 0);
           if (isShort) {
             const tilesHtml = hasItems
               ? cartRows
                   .map((c) => {
+                    const qty = parseCartQty(c);
                     const copied = c.copied === "1";
                     const hasIcon = !!(c.item_id && iconSet.has(c.item_id));
                     const iconHtml = hasIcon
                       ? `<img class="groc-tile-img" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" />`
                       : `<span class="groc-tile-fallback">${esc(c.item_name)}</span>`;
-                    return `<div class="groc-cart-tile${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" data-groc-tip-name="${esc(c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" data-groc-tip-status="${esc(copied ? "Copied · L-click: +brand · R-click: item only" : "L-click: copy +brand · R-click: item only")}" role="button" tabindex="0">
+                    const tipName = qty > 1 ? `${c.item_name} (×${qty})` : c.item_name;
+                    const tipStatus = copied
+                      ? "Copied · L-click: +brand · R-click: item · Wheel: +1"
+                      : "L-click: +brand · R-click: item · Wheel: +1";
+                    return `<div class="groc-cart-tile${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" data-groc-tip-name="${esc(tipName)}" data-groc-tip-brand="${esc(c.brand_label || "")}" data-groc-tip-status="${esc(tipStatus)}" role="button" tabindex="0">
                       ${iconHtml}
                       ${copied ? `<span class="groc-cart-tile-check" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Mark not copied">✓</span>` : ""}
+                      ${qty > 1 ? `<span class="groc-cart-qty-badge" title="Quantity: ${qty}">×${qty}</span>` : ""}
                       <button type="button" class="groc-cart-tile-del" data-groc-act="del-cart-item" data-cid="${esc(c.id)}" title="Remove from cart">×</button>
                     </div>`;
                   })
@@ -7754,19 +7997,20 @@
           const rowsHtml = hasItems
             ? `<ul class="groc-cart-list">${cartRows
                 .map((c) => {
+                  const qty = parseCartQty(c);
                   const copied = c.copied === "1";
                   const sq = groceryCartCopyQuery(c);
                   const sqNoBrand = groceryCartCopyQueryWithoutBrand(c);
                   const hasIcon = !!(c.item_id && iconSet.has(c.item_id));
-                  return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Left-click: ${esc(sq)} · Right-click: ${esc(sqNoBrand)}">
+                  return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Left-click: ${esc(sq)} · Right-click: ${esc(sqNoBrand)} · Middle-click: +1">
                     <span class="groc-cart-icon" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Toggle copied check">${copied ? "✓" : "📋"}</span>
-                    ${hasIcon ? `<img class="groc-cart-item-icon" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" data-groc-tip-name="${esc(c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" />` : ""}
+                    ${hasIcon ? `<img class="groc-cart-item-icon" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" data-groc-tip-name="${esc(qty > 1 ? `${c.item_name} (×${qty})` : c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" />` : ""}
                     <span class="groc-cart-main">
-                      <span class="groc-cart-name">${esc(c.item_name)}</span>
+                      <span class="groc-cart-name">${esc(c.item_name)}${qty > 1 ? `<span class="groc-cart-qty-badge" title="Quantity: ${qty}">×${qty}</span>` : ""}</span>
                       ${c.brand_label ? `<span class="groc-cart-brand">${esc(c.brand_label)}</span>` : ""}
                     </span>
                     <span class="groc-cart-controls">
-                      <span class="groc-price" data-groc-act="inline-price" data-cid="${esc(c.id)}" data-price="${esc(c.price || "")}" title="Click to edit price (syncs catalog)">${esc(formatBrl(c.price))}</span>
+                      <span class="groc-price" data-groc-act="inline-price" data-cid="${esc(c.id)}" data-price="${esc(c.price || "")}" title="Click to edit unit price (syncs catalog)">${esc(formatBrl(c.price))}</span>
                       <button type="button" class="groc-mini-btn danger" data-groc-act="del-cart-item" data-cid="${esc(c.id)}" title="Remove from cart">×</button>
                     </span>
                   </li>`;
@@ -8139,48 +8383,67 @@
 
         function renderSupermarketsShortBox(cartTotal = 0) {
           const list = grocerySortedSupermarkets();
-          const tilesHtml = list
-            .map((sm) => {
-              const logoSrc = supermarketLogoSrc(sm);
-              const score = parseGroceryHealthScore(sm.cheap_score);
-              const reached = isSupermarketMinReached(sm, cartTotal);
-              const minTxt = sm.min_order ? `Min ${formatBrl(sm.min_order)}` : "";
-              const freeTxt = supermarketFreeLabel(sm);
-              const feeBadge = supermarketPaidFeeBadgeText(sm, { compact: true });
-              const feeVal = parseSupermarketDeliveryFee(sm);
-              const tipFee =
-                feeVal !== null && feeVal > 0 && isSupermarketPaidOnly(sm)
-                  ? `Fee ${formatBrl(sm.delivery_fee)}`
-                  : isSupermarketPaidOnly(sm)
-                    ? "Paid delivery"
-                    : "";
-              const tipBrandParts = [
-                score !== null ? `Cheapness ${score}` : "",
-                minTxt,
-                freeTxt || tipFee,
-              ].filter(Boolean);
-              const tipStatus = supermarketTipStatus(sm, cartTotal);
-              const searchBlob = [
-                sm.name,
-                sm.branch,
-                sm.delivery_note,
-                sm.ifood_club === "1" ? "clube ifood" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase();
-              return `<button type="button" class="groc-tile groc-item groc-smkt-tile${reached ? " is-min-reached" : ""}" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(sm.name)}" data-groc-tip-brand="${esc(tipBrandParts.join(" · "))}" data-groc-tip-status="${esc(tipStatus)}">
-                ${logoSrc ? `<img class="groc-tile-img" src="${logoSrc}" alt="" decoding="async" />` : `<span class="groc-tile-fallback">${esc(sm.name)}</span>`}
-                ${feeBadge ? `<span class="groc-smkt-fee-badge" title="Paid delivery (no free delivery)">${esc(feeBadge)}</span>` : ""}
-              </button>`;
-            })
-            .join("");
+          const renderTile = (sm) => {
+            const logoSrc = supermarketLogoSrc(sm);
+            const score = parseGroceryHealthScore(sm.cheap_score);
+            const isFav = isSupermarketFavorite(sm);
+            const reached = isSupermarketMinReached(sm, cartTotal);
+            const minTxt = sm.min_order ? `Min ${formatBrl(sm.min_order)}` : "";
+            const freeTxt = supermarketFreeLabel(sm);
+            const feeBadge = supermarketPaidFeeBadgeText(sm, { compact: true });
+            const feeVal = parseSupermarketDeliveryFee(sm);
+            const tipFee =
+              feeVal !== null && feeVal > 0 && isSupermarketPaidOnly(sm)
+                ? `Fee ${formatBrl(sm.delivery_fee)}`
+                : isSupermarketPaidOnly(sm)
+                  ? "Paid delivery"
+                  : "";
+            const tipBrandParts = [
+              score !== null ? `Cheapness ${score}` : "",
+              minTxt,
+              freeTxt || tipFee,
+            ].filter(Boolean);
+            const rawStatus = supermarketTipStatus(sm, cartTotal);
+            const tipStatus = [isFav ? "📌 Favorite" : "", rawStatus]
+              .filter(Boolean)
+              .join(" · ");
+            const searchBlob = [
+              sm.name,
+              sm.branch,
+              sm.delivery_note,
+              sm.ifood_club === "1" ? "clube ifood" : "",
+              isFav ? "favorite favorito pinned" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase();
+            return `<div role="button" tabindex="0" class="groc-tile groc-item groc-smkt-tile${isFav ? " is-favorite" : ""}${reached ? " is-min-reached" : ""}" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(sm.name)}" data-groc-tip-brand="${esc(tipBrandParts.join(" · "))}" data-groc-tip-status="${esc(tipStatus)}">
+              ${logoSrc ? `<img class="groc-tile-img" src="${logoSrc}" alt="" decoding="async" />` : `<span class="groc-tile-fallback">${esc(sm.name)}</span>`}
+              <button type="button" class="groc-smkt-fav-btn${isFav ? " is-active" : ""}" data-groc-act="toggle-supermarket-fav" data-sid="${esc(sm.id)}" title="${isFav ? "Unpin favorite supermarket" : "Pin as favorite supermarket"}">📌</button>
+              ${feeBadge ? `<span class="groc-smkt-fee-badge" title="Paid delivery (no free delivery)">${esc(feeBadge)}</span>` : ""}
+            </div>`;
+          };
+
+          const favs = list.filter(isSupermarketFavorite);
+          const rest = list.filter((sm) => !isSupermarketFavorite(sm));
+          let bodyHtml = "";
+          if (!list.length) {
+            bodyHtml = '<p class="empty" style="margin:2px 0">No supermarkets yet — click + to add one.</p>';
+          } else if (favs.length > 0) {
+            bodyHtml = `<div class="groc-smkt-groups">
+              <div class="groc-smkt-fav-group is-short"><div class="groc-smkt-tiles groc-smkt-tiles-fav">${favs.map(renderTile).join("")}</div></div>
+              ${rest.length ? `<div class="groc-smkt-tiles">${rest.map(renderTile).join("")}</div>` : ""}
+            </div>`;
+          } else {
+            bodyHtml = `<div class="groc-smkt-tiles">${list.map(renderTile).join("")}</div>`;
+          }
+
           return `<div class="groc-rec-box groc-smkt-box" data-groc-group="grocery_store:supermarkets" style="--bento-span:12">
             <div class="groc-smkt-box-head">
               <div class="groc-rec-box-head">Supermarkets</div>
               <button type="button" class="groc-mini-btn groc-smkt-box-add" data-groc-act="add-supermarket" title="Add supermarket">+</button>
             </div>
-            ${tilesHtml ? `<div class="groc-smkt-tiles">${tilesHtml}</div>` : '<p class="empty" style="margin:2px 0">No supermarkets yet — click + to add one.</p>'}
+            ${bodyHtml}
           </div>`;
         }
 
@@ -8193,74 +8456,93 @@
             const s = parseGroceryHealthScore(sm.cheap_score);
             if (s !== null && (maxScore === null || s > maxScore)) maxScore = s;
           }
-          const itemsHtml = list
-            .map((sm) => {
-              const logoSrc = supermarketLogoSrc(sm);
-              const score = parseGroceryHealthScore(sm.cheap_score);
-              const reached = isSupermarketMinReached(sm, cartTotal);
-              const tierCls = groceryScoreTierClass(score);
-              const isCheapest =
-                score !== null && maxScore !== null && score === maxScore && list.length > 1;
-              const scoreLabel = score !== null ? `${isCheapest ? "★ " : ""}${score}` : "—";
-              const scoreTip =
-                score !== null
-                  ? `Cheapness score ${score}/100${sm.cheap_reason ? ": " + sm.cheap_reason : ""} — click for breakdown`
-                  : "Not scored yet — click to inspect or score";
-              const searchBlob = [
-                sm.name,
-                sm.branch,
-                sm.delivery_note,
-                sm.cheap_reason,
-                sm.ifood_club === "1" ? "clube ifood" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase();
-              const freeLbl = supermarketFreeLabel(sm);
-              const feeBadge = supermarketPaidFeeBadgeText(sm, { compact: false });
-              const tipBrand = [
-                score !== null ? `Cheapness ${score}` : "",
-                sm.min_order ? `Min ${formatBrl(sm.min_order)}` : "",
-                freeLbl || feeBadge,
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              const tipStatus = supermarketTipStatus(sm, cartTotal);
-              return `<li class="groc-item groc-smkt-item${reached ? " is-min-reached" : ""}" data-sid="${esc(sm.id)}" data-search="${esc(searchBlob)}">
-                ${
-                  logoSrc
-                    ? `<img class="groc-smkt-logo" src="${logoSrc}" alt="" decoding="async" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" data-groc-tip-name="${esc(sm.name)}" data-groc-tip-brand="${esc(tipBrand)}" data-groc-tip-status="${esc(tipStatus)}" />`
-                    : `<span class="groc-smkt-logo-fallback" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" title="${esc(sm.name)}">${esc(supermarketMonogram(sm.name))}</span>`
-                }
-                <div class="groc-smkt-body">
-                  <div class="groc-smkt-head">
-                    <span class="groc-smkt-name" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" title="Click to edit ${esc(sm.name)}">${highlightTitle(sm.name)}</span>
-                    ${sm.branch ? `<span class="groc-smkt-branch" title="${esc(sm.branch)}">${esc(sm.branch)}</span>` : ""}
-                    ${feeBadge ? `<span class="groc-smkt-fee-badge" title="Paid delivery (no free delivery)">${esc(feeBadge)}</span>` : ""}
-                  </div>
-                  <div class="groc-smkt-meta">
-                    <span class="groc-score-badge ${tierCls}" data-groc-act="smkt-cheap-detail" data-sid="${esc(sm.id)}" title="${esc(scoreTip)}">${esc(scoreLabel)}</span>
-                    <span class="groc-price groc-smkt-min" data-groc-act="inline-smkt-min" data-sid="${esc(sm.id)}" data-price="${esc(sm.min_order || "")}" title="Minimum order — click to edit inline">Min ${esc(formatBrl(sm.min_order))}</span>
-                    ${freeLbl ? `<span class="groc-smkt-free" data-groc-act="inline-smkt-free" data-sid="${esc(sm.id)}" data-price="${esc(sm.free_delivery_min || "")}" title="Free delivery threshold — click to edit inline (clear for paid-only)">${esc(freeLbl)}</span>` : ""}
-                    ${sm.ifood_club === "1" ? `<span class="groc-ifood-club-pill" title="Participates in Clube iFood (free delivery club)">Clube iFood</span>` : ""}
-                    ${sm.delivery_note ? `<span class="groc-health groc-smkt-deliv" title="${esc(sm.delivery_note)}">${esc(sm.delivery_note)}</span>` : ""}
-                  </div>
+          const renderItem = (sm) => {
+            const logoSrc = supermarketLogoSrc(sm);
+            const score = parseGroceryHealthScore(sm.cheap_score);
+            const isFav = isSupermarketFavorite(sm);
+            const reached = isSupermarketMinReached(sm, cartTotal);
+            const tierCls = groceryScoreTierClass(score);
+            const isCheapest =
+              score !== null && maxScore !== null && score === maxScore && list.length > 1;
+            const scoreLabel = score !== null ? `${isCheapest ? "★ " : ""}${score}` : "—";
+            const scoreTip =
+              score !== null
+                ? `Cheapness score ${score}/100${sm.cheap_reason ? ": " + sm.cheap_reason : ""} — click for breakdown`
+                : "Not scored yet — click to inspect or score";
+            const searchBlob = [
+              sm.name,
+              sm.branch,
+              sm.delivery_note,
+              sm.cheap_reason,
+              sm.ifood_club === "1" ? "clube ifood" : "",
+              isFav ? "favorite favorito pinned" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase();
+            const freeLbl = supermarketFreeLabel(sm);
+            const feeBadge = supermarketPaidFeeBadgeText(sm, { compact: false });
+            const tipBrand = [
+              score !== null ? `Cheapness ${score}` : "",
+              sm.min_order ? `Min ${formatBrl(sm.min_order)}` : "",
+              freeLbl || feeBadge,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const rawStatus = supermarketTipStatus(sm, cartTotal);
+            const tipStatus = [isFav ? "📌 Favorite" : "", rawStatus]
+              .filter(Boolean)
+              .join(" · ");
+            return `<li class="groc-item groc-smkt-item${isFav ? " is-favorite" : ""}${reached ? " is-min-reached" : ""}" data-sid="${esc(sm.id)}" data-search="${esc(searchBlob)}">
+              ${
+                logoSrc
+                  ? `<img class="groc-smkt-logo" src="${logoSrc}" alt="" decoding="async" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" data-groc-tip-name="${esc(sm.name)}" data-groc-tip-brand="${esc(tipBrand)}" data-groc-tip-status="${esc(tipStatus)}" />`
+                  : `<span class="groc-smkt-logo-fallback" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" title="${esc(sm.name)}">${esc(supermarketMonogram(sm.name))}</span>`
+              }
+              <div class="groc-smkt-body">
+                <div class="groc-smkt-head">
+                  ${isFav ? `<button type="button" class="groc-smkt-fav-inline" data-groc-act="toggle-supermarket-fav" data-sid="${esc(sm.id)}" title="Pinned favorite — click to unpin">📌</button>` : ""}
+                  <span class="groc-smkt-name" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" title="Click to edit ${esc(sm.name)}">${highlightTitle(sm.name)}</span>
+                  ${sm.branch ? `<span class="groc-smkt-branch" title="${esc(sm.branch)}">${esc(sm.branch)}</span>` : ""}
+                  ${feeBadge ? `<span class="groc-smkt-fee-badge" title="Paid delivery (no free delivery)">${esc(feeBadge)}</span>` : ""}
                 </div>
-                <span class="groc-item-acts">
-                  <button type="button" class="groc-mini-btn" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" title="Edit supermarket">✎</button>
-                  <button type="button" class="groc-mini-btn danger" data-groc-act="del-supermarket" data-sid="${esc(sm.id)}" data-name="${esc(sm.name)}" title="Remove supermarket">×</button>
-                </span>
-              </li>`;
-            })
-            .join("");
+                <div class="groc-smkt-meta">
+                  <span class="groc-score-badge ${tierCls}" data-groc-act="smkt-cheap-detail" data-sid="${esc(sm.id)}" title="${esc(scoreTip)}">${esc(scoreLabel)}</span>
+                  <span class="groc-price groc-smkt-min" data-groc-act="inline-smkt-min" data-sid="${esc(sm.id)}" data-price="${esc(sm.min_order || "")}" title="Minimum order — click to edit inline">Min ${esc(formatBrl(sm.min_order))}</span>
+                  ${freeLbl ? `<span class="groc-smkt-free" data-groc-act="inline-smkt-free" data-sid="${esc(sm.id)}" data-price="${esc(sm.free_delivery_min || "")}" title="Free delivery threshold — click to edit inline (clear for paid-only)">${esc(freeLbl)}</span>` : ""}
+                  ${sm.ifood_club === "1" ? `<span class="groc-ifood-club-pill" title="Participates in Clube iFood (free delivery club)">Clube iFood</span>` : ""}
+                  ${sm.delivery_note ? `<span class="groc-health groc-smkt-deliv" title="${esc(sm.delivery_note)}">${esc(sm.delivery_note)}</span>` : ""}
+                </div>
+              </div>
+              <span class="groc-item-acts">
+                <button type="button" class="groc-mini-btn groc-smkt-fav-act${isFav ? " is-active" : ""}" data-groc-act="toggle-supermarket-fav" data-sid="${esc(sm.id)}" title="${isFav ? "Unpin favorite" : "Pin as favorite"}">📌</button>
+                <button type="button" class="groc-mini-btn" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" title="Edit supermarket">✎</button>
+                <button type="button" class="groc-mini-btn danger" data-groc-act="del-supermarket" data-sid="${esc(sm.id)}" data-name="${esc(sm.name)}" title="Remove supermarket">×</button>
+              </span>
+            </li>`;
+          };
+
+          const favs = list.filter(isSupermarketFavorite);
+          const rest = list.filter((sm) => !isSupermarketFavorite(sm));
+          let bodyHtml = "";
+          if (!list.length) {
+            bodyHtml = '<p class="empty" style="margin:8px 12px">No supermarkets yet — click + to add one.</p>';
+          } else if (favs.length > 0) {
+            bodyHtml = `<div class="groc-smkt-ext-groups">
+              <div class="groc-smkt-fav-group is-extended"><ul class="groc-smkt-grid groc-smkt-grid-fav">${favs.map(renderItem).join("")}</ul></div>
+              ${rest.length ? `<ul class="groc-smkt-grid groc-smkt-grid-rest">${rest.map(renderItem).join("")}</ul>` : ""}
+            </div>`;
+          } else {
+            bodyHtml = `<ul class="groc-smkt-grid">${list.map(renderItem).join("")}</ul>`;
+          }
 
           return `<details class="project groc-rec-card groc-smkt-card" data-groc-group="${groupKey}"${openAttr}>
             <summary>
               <span class="proj-title">Supermarkets <span class="groc-rec-count">(${list.length})</span></span>
-              <span class="groc-smkt-sub">iFood · Cheapest ↓</span>
+              <span class="groc-smkt-sub">${favs.length ? "iFood · 📌 Pinned ↑ · Cheapest ↓" : "iFood · Cheapest ↓"}</span>
               <button type="button" class="groc-mini-btn" data-groc-act="add-supermarket" title="Add supermarket">+</button>
             </summary>
-            ${itemsHtml ? `<ul class="groc-smkt-grid">${itemsHtml}</ul>` : '<p class="empty" style="margin:8px 12px">No supermarkets yet — click + to add one.</p>'}
+            ${bodyHtml}
           </details>`;
         }
 
@@ -8721,7 +9003,30 @@
               method: "POST",
               body: JSON.stringify(payload),
             });
-            if (r?.state) setGroceriesState(r.state);
+            if (r?.supermarket) {
+              const sid = r.supermarket.id || payload.id || "";
+              const favMap = readSmktFavFallback();
+              if (Object.prototype.hasOwnProperty.call(r.supermarket, "favorite")) {
+                if (sid && Object.prototype.hasOwnProperty.call(favMap, sid)) {
+                  delete favMap[sid];
+                  writeSmktFavFallback(favMap);
+                }
+              } else if (sid && payload.favorite !== undefined) {
+                const favVal =
+                  payload.favorite === true ||
+                  payload.favorite === "1" ||
+                  payload.favorite === 1
+                    ? "1"
+                    : "0";
+                favMap[sid] = favVal;
+                writeSmktFavFallback(favMap);
+                r.supermarket.favorite = favVal;
+              }
+            }
+            if (r?.state) {
+              applySmktFavFallback(r.state);
+              setGroceriesState(r.state);
+            }
             return r;
           } catch (err) {
             if (String(err?.message || "").toLowerCase() !== "not found") throw err;
@@ -8760,6 +9065,20 @@
                     .trim()
                     .replace(",", ".")
                 : prev.delivery_fee || "";
+            const isClub =
+              payload.ifood_club !== undefined
+                ? payload.ifood_club === true ||
+                  payload.ifood_club === "1" ||
+                  payload.ifood_club === 1
+                  ? "1"
+                  : "0"
+                : prev.ifood_club || "0";
+            const resolvedFee =
+              isClub === "1"
+                ? "0.00"
+                : normFee !== "" && Number.isFinite(Number(normFee))
+                  ? Number(normFee).toFixed(2)
+                  : normFee;
             const row = {
               ...prev,
               id: sid,
@@ -8777,18 +9096,8 @@
                 normFree !== "" && Number.isFinite(Number(normFree))
                   ? Number(normFree).toFixed(2)
                   : normFree,
-              delivery_fee:
-                normFee !== "" && Number.isFinite(Number(normFee))
-                  ? Number(normFee).toFixed(2)
-                  : normFee,
-              ifood_club:
-                payload.ifood_club !== undefined
-                  ? payload.ifood_club === true ||
-                    payload.ifood_club === "1" ||
-                    payload.ifood_club === 1
-                    ? "1"
-                    : "0"
-                  : prev.ifood_club || "0",
+              delivery_fee: resolvedFee,
+              ifood_club: isClub,
               delivery_note:
                 payload.delivery_note !== undefined
                   ? String(payload.delivery_note).trim()
@@ -8805,6 +9114,14 @@
                 payload.logo_url !== undefined
                   ? String(payload.logo_url).trim()
                   : prev.logo_url || "",
+              favorite:
+                payload.favorite !== undefined
+                  ? payload.favorite === true ||
+                    payload.favorite === "1" ||
+                    payload.favorite === 1
+                    ? "1"
+                    : "0"
+                  : prev.favorite || "0",
               active: "1",
             };
             if (payload.clear_logo) {
@@ -8826,6 +9143,20 @@
             setGroceriesState({ ...g, supermarkets: list });
             return { ok: true, supermarket: row, localOnly: true };
           }
+        }
+
+        async function toggleSupermarketFavorite(sid) {
+          const sm = supermarketById(sid);
+          if (!sm) return;
+          const next = isSupermarketFavorite(sm) ? "0" : "1";
+          const sy = window.scrollY;
+          await saveSupermarketRecord({ id: sid, favorite: next });
+          window.scrollTo(0, sy);
+          toast(
+            next === "1"
+              ? `Pinned favorite: ${sm.name}`
+              : `Unpinned: ${sm.name}`,
+          );
         }
 
         async function deleteSupermarketRecord(sid) {
@@ -8864,12 +9195,13 @@
               const xs = parseGroceryHealthScore(x.cheap_score);
               const xCls = groceryScoreTierClass(xs);
               const isBest = xs !== null && maxScore !== null && xs === maxScore;
+              const xFav = isSupermarketFavorite(x);
               const xFreeLbl = supermarketFreeLabel(x);
               const xFeeBadge = supermarketPaidFeeBadgeText(x, { compact: false });
               return `<li class="${x.id === sm.id ? "is-current" : ""}">
                 <span>
                   <span style="color:var(--muted);font-variant-numeric:tabular-nums;margin-right:4px">#${idx + 1}</span>
-                  <strong>${esc(x.name)}</strong>${x.branch ? ` <span style="color:var(--muted)">· ${esc(x.branch)}</span>` : ""}
+                  ${xFav ? `<span title="Pinned favorite" style="margin-right:3px">📌</span>` : ""}<strong>${esc(x.name)}</strong>${x.branch ? ` <span style="color:var(--muted)">· ${esc(x.branch)}</span>` : ""}
                   ${x.min_order ? ` <span style="color:var(--gold)">· Min ${esc(formatBrl(x.min_order))}</span>` : ""}
                   ${xFreeLbl ? ` <span class="groc-smkt-free" style="cursor:default;margin-left:4px">${esc(xFreeLbl)}</span>` : ""}
                   ${xFeeBadge ? ` <span class="groc-smkt-fee-badge" style="margin-left:4px">${esc(xFeeBadge)}</span>` : ""}
@@ -8881,12 +9213,14 @@
             .join("");
           const smFreeLbl = supermarketFreeLabel(sm);
           const smFeeBadge = supermarketPaidFeeBadgeText(sm, { compact: false });
+          const isFav = isSupermarketFavorite(sm);
 
           modal(`<div class="modal" style="width:min(640px,100%)">
             <h3>🏪 ${esc(sm.name)}${sm.branch ? " · " + esc(sm.branch) : ""}</h3>
             <div class="modal-body">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
                 <span class="groc-score-badge ${tierCls}" style="cursor:default;font-size:12px;height:auto;padding:3px 9px">${score !== null ? `Cheapness ${score}/100` : "Unscored"}</span>
+                ${isFav ? `<span class="groc-legend-pill is-fav">📌 Pinned Favorite</span>` : ""}
                 ${sm.min_order ? `<span class="groc-price" style="cursor:default">Min ${esc(formatBrl(sm.min_order))}</span>` : ""}
                 ${smFreeLbl ? `<span class="groc-smkt-free" style="cursor:default">${esc(smFreeLbl)}</span>` : ""}
                 ${smFeeBadge ? `<span class="groc-smkt-fee-badge" style="height:20px;font-size:10.5px;padding:0 7px">${esc(smFeeBadge)}</span>` : ""}
@@ -8896,19 +9230,24 @@
               <div class="groc-detail-reason">
                 ${sm.cheap_reason ? esc(sm.cheap_reason) : '<span style="color:var(--muted)">No cheapness breakdown recorded yet. Click Edit Supermarket to add a 0–100 score and rationale.</span>'}
               </div>
-              <div style="font-size:12px;font-weight:600;color:var(--muted);margin-top:4px">All iFood Supermarkets (${all.length}) · Ordered cheapest-first</div>
+              <div style="font-size:12px;font-weight:600;color:var(--muted);margin-top:4px">All iFood Supermarkets (${all.length}) · Ordered pinned first, then cheapest ↓</div>
               <ul class="groc-detail-compare">${compareHtml}</ul>
             </div>
             <div class="modal-actions">
+              <button class="btn" data-m="toggle-smkt-fav-detail">${isFav ? "📌 Unpin Favorite" : "📌 Pin Favorite"}</button>
               <button class="btn" data-m="open-smkt-method">🏪 Scoring Method</button>
               <button class="btn" data-m="edit-smkt-from-detail">Edit Supermarket</button>
               <button class="btn" data-m="close-smkt-detail">Close</button>
             </div>
           </div>`);
-          $("#modalHost").onclick = (e) => {
+          $("#modalHost").onclick = async (e) => {
             const m = e.target.dataset.m;
             if (m === "close-smkt-detail" || e.target.classList.contains("modal-bg")) {
               closeModal();
+            } else if (m === "toggle-smkt-fav-detail") {
+              await toggleSupermarketFavorite(sm.id);
+              const fresh = supermarketById(sm.id);
+              if (fresh) grocerySupermarketScoreModal(fresh);
             } else if (m === "open-smkt-method") {
               groceryHealthMethodModal();
             } else if (m === "edit-smkt-from-detail") {
@@ -8937,11 +9276,11 @@
                 </div>
                 <div>
                   <label>Free delivery ≥ (R$)</label>
-                  <input id="mSmktFreeMin" value="${esc(existing?.free_delivery_min ?? "")}" placeholder="Empty = paid · 0 = free" />
+                  <input id="mSmktFreeMin" value="${esc(existing?.free_delivery_min ?? "")}" placeholder="Blank = min if free · 0 = free" />
                 </div>
                 <div>
                   <label>Delivery fee (R$)</label>
-                  <input id="mSmktFee" value="${esc(existing?.delivery_fee ?? "")}" placeholder="e.g. 4.50" />
+                  <input id="mSmktFee" value="${esc(existing?.ifood_club === "1" ? "0.00" : existing?.delivery_fee ?? "")}" placeholder="e.g. 4.50" />
                 </div>
                 <div>
                   <label>Cheapness Score (0–100)</label>
@@ -8951,6 +9290,10 @@
               <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
                 <input id="mSmktClub" type="checkbox" style="width:auto;margin:0" ${existing?.ifood_club === "1" ? "checked" : ""} />
                 <span>Participates in <strong style="color:#d8b4fe">Clube iFood</strong> (free delivery benefit)</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;margin-top:6px;cursor:pointer">
+                <input id="mSmktFav" type="checkbox" style="width:auto;margin:0" ${isSupermarketFavorite(existing) ? "checked" : ""} />
+                <span>📌 Pin as <strong style="color:var(--gold)">favorite supermarket</strong> (highlighted above all others)</span>
               </label>
               <label>Delivery fee / Free-shipping note</label>
               <input id="mSmktDeliv" value="${esc(existing?.delivery_note || "")}" placeholder="e.g. Grátis ≥ 150 · 12,49 (203-213m)" />
@@ -8976,6 +9319,12 @@
               </div>
             </div>
           </div>`);
+
+          const clubChk = $("#mSmktClub");
+          const feeInp = $("#mSmktFee");
+          clubChk?.addEventListener("change", () => {
+            if (clubChk.checked && feeInp) feeInp.value = "0.00";
+          });
 
           const fileInp = $("#mSmktLogoFile");
           const prevImg = $("#mSmktLogoPreview");
@@ -9057,14 +9406,16 @@
                 return;
               }
               const fetchLogoUrl = ($("#mSmktFetchUrl")?.value || "").trim();
+              const isClub = !!$("#mSmktClub")?.checked;
               const payload = {
                 id: isEdit ? existing.id : "",
                 name,
                 branch: ($("#mSmktBranch")?.value || "").trim(),
                 min_order: ($("#mSmktMin")?.value || "").trim(),
                 free_delivery_min: ($("#mSmktFreeMin")?.value || "").trim(),
-                delivery_fee: ($("#mSmktFee")?.value || "").trim(),
-                ifood_club: $("#mSmktClub")?.checked ? "1" : "0",
+                delivery_fee: isClub ? "0.00" : ($("#mSmktFee")?.value || "").trim(),
+                ifood_club: isClub ? "1" : "0",
+                favorite: $("#mSmktFav")?.checked ? "1" : "0",
                 delivery_note: ($("#mSmktDeliv")?.value || "").trim(),
                 cheap_score: ($("#mSmktScore")?.value || "").trim(),
                 cheap_reason: ($("#mSmktReason")?.value || "").trim(),
@@ -9339,6 +9690,35 @@
           };
         }
 
+        async function incrementGroceryCartItemQty(cid) {
+          const prevGroc = state.data.groceries;
+          const row = (prevGroc.cart || []).find((c) => c.id === cid);
+          if (!row) return;
+          const nextQty = parseCartQty(row) + 1;
+          const nextCart = (prevGroc.cart || []).map((c) =>
+            c.id === cid ? { ...c, qty: String(nextQty) } : c,
+          );
+          state.data.groceries = { ...prevGroc, cart: nextCart };
+          patchGroceryStoreCartUi(row.store);
+          toast(`+1 ${row.item_name} (×${nextQty})`);
+          if (String(cid).startsWith("temp_")) return;
+          try {
+            const r = await api("/api/groceries/cart", {
+              method: "POST",
+              body: JSON.stringify({ id: cid, qty: nextQty }),
+            });
+            if (r?.state) {
+              applySmktFavFallback(r.state);
+              state.data.groceries = r.state;
+              patchGroceryStoreCartUi(row.store);
+            }
+          } catch (err) {
+            state.data.groceries = prevGroc;
+            patchGroceryStoreCartUi(row.store);
+            toast(err.message || String(err));
+          }
+        }
+
         async function copyGroceryCartItem(cid, { includeBrand = true } = {}) {
           const prevGroc = state.data.groceries;
           const row = (prevGroc.cart || []).find((c) => c.id === cid);
@@ -9397,6 +9777,10 @@
           }
           if (act === "add-supermarket") {
             grocerySupermarketModal(null);
+            return;
+          }
+          if (act === "toggle-supermarket-fav") {
+            await toggleSupermarketFavorite(actEl.getAttribute("data-sid") || "");
             return;
           }
           if (act === "edit-supermarket") {
@@ -14718,6 +15102,25 @@
           void copyGroceryCartItem(actEl.getAttribute("data-cid"), {
             includeBrand: false,
           });
+        });
+        document.addEventListener("mousedown", (e) => {
+          if (e.button !== 1) return;
+          if (e.target.closest?.("[data-groc-act='del-cart-item'], [data-groc-act='toggle-cart-copied'], input")) {
+            return;
+          }
+          const cartItemEl = e.target.closest?.(".groc-cart-tile[data-cid], .groc-cart-row[data-cid]");
+          if (cartItemEl) e.preventDefault();
+        });
+        document.addEventListener("auxclick", (e) => {
+          if (e.button !== 1) return;
+          if (e.target.closest?.("[data-groc-act='del-cart-item'], [data-groc-act='toggle-cart-copied'], input")) {
+            return;
+          }
+          const cartItemEl = e.target.closest?.(".groc-cart-tile[data-cid], .groc-cart-row[data-cid]");
+          if (!cartItemEl) return;
+          e.preventDefault();
+          e.stopPropagation();
+          void incrementGroceryCartItemQty(cartItemEl.getAttribute("data-cid"));
         });
         window.addEventListener("scroll", hideGroceryHoverTip, { passive: true });
         let grocResizeTimer = 0;

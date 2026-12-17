@@ -210,8 +210,11 @@ class GroceryStoreTests(unittest.TestCase):
         )
         self.assertEqual(c2["cart_row"]["qty"], "2")
 
-        # Edit price from cart -> syncs back to catalog brand
+        # Edit price from cart -> syncs back to catalog brand; qty update + delete work cleanly
         cid = c2["cart_row"]["id"]
+        c_qty = self.store.add_or_update_cart({"id": cid, "qty": 3})
+        self.assertTrue(c_qty["ok"])
+        self.assertEqual(c_qty["cart_row"]["qty"], "3")
         c3 = self.store.add_or_update_cart(
             {"id": cid, "price": "44,50", "copied": "1"}
         )
@@ -331,6 +334,7 @@ class GroceryStoreTests(unittest.TestCase):
                 "branch": "Sumaré",
                 "min_order": "70.00",
                 "free_delivery_min": "R$ 150,00",
+                "delivery_fee": "12,49",
                 "ifood_club": "1",
                 "delivery_note": "Grátis ≥ 150",
                 "cheap_score": "90",
@@ -356,12 +360,51 @@ class GroceryStoreTests(unittest.TestCase):
             ["Assaí Atacadista", "Pague Menos", "São Vicente"],
         )
         self.assertEqual(ordered[0]["ifood_club"], "1")
+        self.assertEqual(ordered[0]["delivery_fee"], "0.00")
+        self.assertEqual(ordered[0]["favorite"], "0")
         self.assertEqual(ordered[0]["min_order"], "70.00")
         self.assertEqual(ordered[0]["free_delivery_min"], "150.00")
         self.assertEqual(ordered[1]["free_delivery_min"], "0.00")
         self.assertEqual(ordered[2]["min_order"], "40.00")
         self.assertEqual(ordered[2]["free_delivery_min"], "")
         self.assertEqual(ordered[2]["delivery_fee"], "4.50")
+
+        # Pin lower-scoring São Vicente as favorite: rises above all non-favorites
+        pin1 = self.store.upsert_supermarket(
+            {"id": s1["supermarket"]["id"], "favorite": True}
+        )
+        self.assertTrue(pin1["ok"])
+        self.assertEqual(pin1["supermarket"]["favorite"], "1")
+        self.assertEqual(
+            [r["name"] for r in pin1["state"]["supermarkets"]],
+            ["São Vicente", "Assaí Atacadista", "Pague Menos"],
+        )
+
+        # Pin Pague Menos too: both favorites sit at top ordered cheapest-first (Pague Menos 84 > São Vicente 72)
+        pin2 = self.store.upsert_supermarket(
+            {"id": s3["supermarket"]["id"], "favorite": "1"}
+        )
+        self.assertTrue(pin2["ok"])
+        self.assertEqual(
+            [r["name"] for r in pin2["state"]["supermarkets"]],
+            ["Pague Menos", "São Vicente", "Assaí Atacadista"],
+        )
+
+        # Partial update preserves favorite == "1", and unpinning restores normal cheapest-first order
+        keep_pin = self.store.upsert_supermarket(
+            {"id": s1["supermarket"]["id"], "min_order": "35,00"}
+        )
+        self.assertTrue(keep_pin["ok"])
+        self.assertEqual(keep_pin["supermarket"]["favorite"], "1")
+        self.store.upsert_supermarket({"id": s1["supermarket"]["id"], "favorite": False})
+        self.store.upsert_supermarket({"id": s3["supermarket"]["id"], "favorite": "0"})
+        self.assertEqual(
+            [r["name"] for r in self.store.state()["supermarkets"]],
+            ["Assaí Atacadista", "Pague Menos", "São Vicente"],
+        )
+
+        # Restore São Vicente min_order back to 40.00 before subsequent assertions
+        self.store.upsert_supermarket({"id": s1["supermarket"]["id"], "min_order": "40.00"})
 
         # Partial update preserves free_delivery_min and delivery_fee and re-orders when score changes
         upd = self.store.upsert_supermarket(
@@ -385,12 +428,26 @@ class GroceryStoreTests(unittest.TestCase):
         self.assertEqual(upd2["supermarket"]["delivery_fee"], "4.50")
         self.assertEqual(upd2["state"]["supermarkets"][0]["name"], "São Vicente")
 
+        # Updating a non-club supermarket to ifood_club=True automatically zeros its delivery_fee
+        club_on = self.store.upsert_supermarket(
+            {"id": s1["supermarket"]["id"], "ifood_club": True, "delivery_fee": "9,90"}
+        )
+        self.assertTrue(club_on["ok"])
+        self.assertEqual(club_on["supermarket"]["ifood_club"], "1")
+        self.assertEqual(club_on["supermarket"]["delivery_fee"], "0.00")
+        # Restore s1 back before next assertions
+        self.store.upsert_supermarket(
+            {"id": s1["supermarket"]["id"], "ifood_club": False, "delivery_fee": "4.50"}
+        )
+
         # Save logo bytes and check snapshot + delete cleanup
         sid = s1["supermarket"]["id"]
         self.store.save_supermarket_logo_bytes(sid, b"\x89PNG\r\n\x1a\nFAKELG")
         self.assertIn(sid, self.store.state()["supermarket_logo_ids"])
         snap = self.store.supermarket_logos_dir() / "_catalog.json"
         self.assertTrue(snap.is_file())
+        snap_data = json.loads(snap.read_text(encoding="utf-8"))
+        self.assertTrue(all("favorite" in row for row in snap_data.get("supermarkets", [])))
 
         deleted = self.store.delete_supermarket(sid)
         self.assertTrue(deleted["ok"])

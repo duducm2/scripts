@@ -97,6 +97,7 @@ GROCERY_HEADERS = {
         "cheap_score",
         "cheap_reason",
         "logo_url",
+        "favorite",
         "sort_order",
         "active",
     ],
@@ -549,7 +550,8 @@ def _sort_key_row(row: dict[str, str]) -> tuple[int, str]:
     return (so, (row.get("id") or ""))
 
 
-def _sort_key_supermarket(row: dict[str, str]) -> tuple[int, int, float, int, str]:
+def _sort_key_supermarket(row: dict[str, str]) -> tuple[int, int, int, float, int, str]:
+    fav_rank = 0 if (row.get("favorite") or "0") == "1" else 1
     raw_score = (row.get("cheap_score") or "").strip()
     try:
         norm_score = normalize_health_score(raw_score)
@@ -566,7 +568,7 @@ def _sort_key_supermarket(row: dict[str, str]) -> tuple[int, int, float, int, st
         so = int(row.get("sort_order") or 0)
     except ValueError:
         so = 0
-    return (has_score, neg_score, min_val, so, (row.get("name") or "").lower())
+    return (fav_rank, has_score, neg_score, min_val, so, (row.get("name") or "").lower())
 
 
 def resolve_highlighted_brand(
@@ -1288,6 +1290,9 @@ class GroceryStore:
         else:
             ifood_club = "1" if (existing and (existing.get("ifood_club") or "0") == "1") else "0"
 
+        if ifood_club == "1":
+            delivery_fee = "0.00"
+
         delivery_note = " ".join(
             str(
                 payload.get("delivery_note")
@@ -1316,6 +1321,19 @@ class GroceryStore:
             else (existing.get("logo_url") if existing else "") or ""
         ).strip()
 
+        if "favorite" in payload:
+            raw_fav = payload.get("favorite")
+            if isinstance(raw_fav, bool):
+                favorite = "1" if raw_fav else "0"
+            else:
+                favorite = (
+                    "1"
+                    if str(raw_fav or "").strip().lower() in {"1", "true", "yes", "sim"}
+                    else "0"
+                )
+        else:
+            favorite = "1" if (existing and (existing.get("favorite") or "0") == "1") else "0"
+
         active = str(
             payload.get("active")
             if "active" in payload
@@ -1335,6 +1353,7 @@ class GroceryStore:
                 "cheap_score": cheap_score,
                 "cheap_reason": cheap_reason,
                 "logo_url": logo_url,
+                "favorite": favorite,
                 "active": active,
             }
             out = [updated if r.get("id") == rid else r for r in rows]
@@ -1353,6 +1372,7 @@ class GroceryStore:
                 "cheap_score": cheap_score,
                 "cheap_reason": cheap_reason,
                 "logo_url": logo_url,
+                "favorite": favorite,
                 "sort_order": next_sort(rows),
                 "active": active,
             }
