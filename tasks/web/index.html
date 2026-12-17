@@ -1757,18 +1757,19 @@
       .groc-cat-groups {
         display: flex;
         flex-wrap: wrap;
-        align-items: stretch;
-        column-gap: 20px;
-        row-gap: 16px;
+        align-items: flex-start;
+        column-gap: 14px;
+        row-gap: 14px;
         padding: 8px 10px 12px;
         min-width: 0;
         max-width: 100%;
       }
       .groc-item-list.groc-cat-group {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+        display: flex;
+        flex-wrap: wrap;
         align-items: stretch;
-        flex: 1 0 100%;
+        flex: 0 1 auto;
+        width: fit-content;
         padding: 7px;
         gap: 7px;
         border-radius: 10px;
@@ -1778,14 +1779,10 @@
         max-width: 100%;
       }
       .groc-cat-group > .groc-item {
+        flex: 0 0 min(100%, 244px);
+        width: min(100%, 244px);
         min-width: 0;
         max-width: 100%;
-      }
-      @media (min-width: 1100px) {
-        .groc-top-row.is-solo .groc-cat-group.is-compact {
-          flex: var(--cat-cols, 2) 1 calc(var(--cat-cols, 2) * 240px);
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-        }
       }
       .groc-tile,
       .groc-cart-tile {
@@ -5649,6 +5646,60 @@
           };
         }
 
+        function orderExtendedClustersForRows(clusters, isSolo, storeKey) {
+          const mediaW = window.innerWidth || 1440;
+          const docW = document.documentElement?.clientWidth || mediaW;
+          lastGrocPackWidth = docW;
+          const viewEl = document.getElementById("view");
+          const contentW =
+            viewEl && viewEl.clientWidth > 0 ? viewEl.clientWidth - 32 : docW - 32;
+          const colW = isSolo
+            ? contentW
+            : mediaW >= 1200
+              ? (contentW - 16) * (storeKey === "mercado_livre" ? 1.35 / 2.35 : 1 / 2.35)
+              : mediaW >= 901
+                ? (contentW - 16) * 0.5
+                : contentW;
+          const rowInnerW = Math.max(260, Math.floor(colW - 58));
+          const CARD_W = 244;
+          const CARD_GAP = 7;
+          const CL_CHROME = 16;
+          const ROW_GAP = 14;
+          const clusterW = (n) => n * CARD_W + Math.max(0, n - 1) * CARD_GAP + CL_CHROME;
+
+          const multiRow = [];
+          const singleRow = [];
+          for (const cl of clusters) {
+            if (clusterW(cl.totalCols) > rowInnerW) multiRow.push(cl);
+            else singleRow.push(cl);
+          }
+
+          const rows = [];
+          const sorted = [...singleRow].sort((a, b) => b.totalCols - a.totalCols);
+          for (const cl of sorted) {
+            const cw = clusterW(cl.totalCols);
+            let bestIdx = -1;
+            let bestRem = Infinity;
+            for (let i = 0; i < rows.length; i++) {
+              const needed = ROW_GAP + cw;
+              if (rows[i].usedW + needed <= rowInnerW) {
+                const rem = rowInnerW - (rows[i].usedW + needed);
+                if (rem < bestRem) {
+                  bestRem = rem;
+                  bestIdx = i;
+                }
+              }
+            }
+            if (bestIdx >= 0) {
+              rows[bestIdx].items.push(cl);
+              rows[bestIdx].usedW += ROW_GAP + cw;
+            } else {
+              rows.push({ items: [cl], usedW: cw });
+            }
+          }
+          return [...multiRow, ...rows.flatMap((r) => r.items)];
+        }
+
         function renderGroceryColumn(storeKey) {
           const g = groceryData();
           const idx = groceryIndex();
@@ -5767,21 +5818,20 @@
                 })
                 .join("");
               const totalCols = cl.items.length;
-              const isCompact = totalCols <= 5;
-              return { cat: cl.cat, isCompact, totalCols, html: clusterItemsHtml };
+              return { cat: cl.cat, totalCols, html: clusterItemsHtml };
             });
 
-            // Group wide bands in order and compact clusters together so compact islands share rows cleanly
-            const wideBands = builtClusters.filter((c) => !c.isCompact);
-            const compactBands = builtClusters.filter((c) => c.isCompact);
-            const orderedClusters = [...wideBands, ...compactBands];
+            const orderedClusters = orderExtendedClustersForRows(
+              builtClusters,
+              isSolo,
+              storeKey,
+            );
 
             const catGroupsHtml = orderedClusters
-              .map((cl) => {
-                const compactCls = cl.isCompact ? " is-compact" : "";
-                const compactStyle = cl.isCompact ? ` style="--cat-cols:${Math.max(1, cl.totalCols)}"` : "";
-                return `<ul class="groc-item-list groc-cat-group${compactCls}" data-groc-cat="${esc(cl.cat)}"${compactStyle}>${cl.html}</ul>`;
-              })
+              .map(
+                (cl) =>
+                  `<ul class="groc-item-list groc-cat-group" data-groc-cat="${esc(cl.cat)}">${cl.html}</ul>`,
+              )
               .join("");
 
             return `<details class="project groc-rec-card" data-groc-group="${esc(groupKey)}"${openAttr}>
@@ -11585,12 +11635,12 @@
         window.addEventListener(
           "resize",
           () => {
-            if (state.sectionFocus !== "groceries" || state.groceryViewMode !== "short") return;
+            if (state.sectionFocus !== "groceries") return;
             const curW = document.documentElement?.clientWidth || window.innerWidth || 0;
             if (Math.abs(curW - lastGrocPackWidth) <= 12) return;
             clearTimeout(grocResizeTimer);
             grocResizeTimer = setTimeout(() => {
-              if (state.sectionFocus === "groceries" && state.groceryViewMode === "short") {
+              if (state.sectionFocus === "groceries") {
                 const sy = window.scrollY;
                 render();
                 window.scrollTo(0, sy);
