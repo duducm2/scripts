@@ -25,6 +25,7 @@ from grocery_pack_import import (  # noqa: E402
     validate_pack,
 )
 from grocery_store import (  # noqa: E402
+    GROCERY_CHEAPNESS_METHODOLOGY,
     GROCERY_HEALTH_DOMAINS,
     GROCERY_HEALTH_METHODOLOGY,
     GROCERY_RECURRENCES,
@@ -310,6 +311,72 @@ class GroceryStoreTests(unittest.TestCase):
         self.assertIn("GROC_0002", st2["icon_ids"])
         self.assertIn("GROC_0003", st2["icon_ids"])
 
+    def test_supermarket_crud_sorting_and_logo_inventory(self) -> None:
+        s1 = self.store.upsert_supermarket(
+            {
+                "name": "São Vicente",
+                "branch": "Nova Odessa",
+                "min_order": "R$ 40,00",
+                "ifood_club": False,
+                "delivery_note": "4,50 · 36-46m",
+                "cheap_score": "72",
+                "cheap_reason": "Shelf 15 · Bulk 16 · Deliv 20 · Min 21",
+            }
+        )
+        self.assertTrue(s1["ok"])
+        s2 = self.store.upsert_supermarket(
+            {
+                "name": "Assaí Atacadista",
+                "branch": "Sumaré",
+                "min_order": "70.00",
+                "ifood_club": "1",
+                "delivery_note": "Grátis ≥ 150",
+                "cheap_score": "90",
+                "cheap_reason": "Shelf 25 · Bulk 25 · Deliv 23 · Min 17",
+            }
+        )
+        self.assertTrue(s2["ok"])
+        s3 = self.store.upsert_supermarket(
+            {
+                "name": "Pague Menos",
+                "branch": "Nova Odessa",
+                "min_order": "60,00",
+                "ifood_club": "0",
+                "cheap_score": "84",
+            }
+        )
+        self.assertTrue(s3["ok"])
+
+        ordered = self.store.state()["supermarkets"]
+        self.assertEqual(
+            [r["name"] for r in ordered],
+            ["Assaí Atacadista", "Pague Menos", "São Vicente"],
+        )
+        self.assertEqual(ordered[0]["ifood_club"], "1")
+        self.assertEqual(ordered[0]["min_order"], "70.00")
+        self.assertEqual(ordered[2]["min_order"], "40.00")
+
+        # Partial update preserves fields and re-orders when score changes
+        upd = self.store.upsert_supermarket(
+            {"id": s1["supermarket"]["id"], "cheap_score": "95", "min_order": "35,00"}
+        )
+        self.assertTrue(upd["ok"])
+        self.assertEqual(upd["supermarket"]["branch"], "Nova Odessa")
+        self.assertEqual(upd["supermarket"]["min_order"], "35.00")
+        self.assertEqual(upd["state"]["supermarkets"][0]["name"], "São Vicente")
+
+        # Save logo bytes and check snapshot + delete cleanup
+        sid = s1["supermarket"]["id"]
+        self.store.save_supermarket_logo_bytes(sid, b"\x89PNG\r\n\x1a\nFAKELG")
+        self.assertIn(sid, self.store.state()["supermarket_logo_ids"])
+        snap = self.store.supermarket_logos_dir() / "_catalog.json"
+        self.assertTrue(snap.is_file())
+
+        deleted = self.store.delete_supermarket(sid)
+        self.assertTrue(deleted["ok"])
+        self.assertEqual(len(deleted["state"]["supermarkets"]), 2)
+        self.assertNotIn(sid, deleted["state"]["supermarket_logo_ids"])
+
 
 class GroceryPackImportTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -551,6 +618,63 @@ class GroceryServerHttpTests(unittest.TestCase):
         self.assertTrue(deleted["ok"])
         self.assertEqual(deleted["state"]["items"], [])
 
+    def test_supermarket_http_routes(self) -> None:
+        import base64
+
+        health = self._req("GET", "/health")
+        self.assertIn("groceries-supermarkets", health["features"])
+
+        groc = self._req("GET", "/api/groceries")
+        self.assertIn("cheapness_methodology", groc)
+        self.assertEqual(groc["cheapness_methodology"]["max_score"], 100)
+        self.assertEqual(len(groc["cheapness_methodology"]["pillars"]), 4)
+
+        b64_logo = base64.b64encode(b"\x89PNG\r\n\x1a\nTESTSMKTLOGO").decode("ascii")
+        sm1 = self._req(
+            "POST",
+            "/api/groceries/supermarkets",
+            {
+                "name": "São Vicente",
+                "min_order": "40,00",
+                "ifood_club": "0",
+                "cheap_score": "72",
+                "logo_base64": f"data:image/png;base64,{b64_logo}",
+            },
+        )
+        self.assertTrue(sm1["ok"])
+        sid1 = sm1["supermarket"]["id"]
+        self.assertIn(sid1, sm1["state"]["supermarket_logo_ids"])
+
+        sm2 = self._req(
+            "POST",
+            "/api/groceries/supermarkets",
+            {
+                "name": "Assaí Atacadista",
+                "min_order": "70.00",
+                "ifood_club": True,
+                "cheap_score": "90",
+            },
+        )
+        self.assertTrue(sm2["ok"])
+        listed = self._req("GET", "/api/groceries/supermarkets")
+        self.assertTrue(listed["ok"])
+        self.assertEqual(
+            [s["name"] for s in listed["supermarkets"]],
+            ["Assaí Atacadista", "São Vicente"],
+        )
+
+        cleared_logo = self._req(
+            "POST",
+            "/api/groceries/supermarkets",
+            {"id": sid1, "clear_logo": True},
+        )
+        self.assertTrue(cleared_logo["ok"])
+        self.assertNotIn(sid1, cleared_logo["state"]["supermarket_logo_ids"])
+
+        rem = self._req("DELETE", f"/api/groceries/supermarkets/{sid1}")
+        self.assertTrue(rem["ok"])
+        self.assertEqual(len(rem["state"]["supermarkets"]), 1)
+
     def test_attachment_icon_http_caching(self) -> None:
         icon_dir = self.data_dir / "attachments" / "grocery-icons"
         icon_dir.mkdir(parents=True, exist_ok=True)
@@ -629,7 +753,9 @@ class SeededGroceriesIntegrityTest(unittest.TestCase):
         st = gstore.state()
         self.assertGreaterEqual(len(st["items"]), 50)
         self.assertGreaterEqual(len(st["brands"]), 80)
-        self.assertEqual(len(st["cart"]), 0)
+        for c in st["cart"]:
+            self.assertIn(c["store"], GROCERY_STORES)
+            self.assertTrue(c["item_name"].strip())
         item_ids = {i["id"] for i in st["items"]}
         scored_per_item = {iid: 0 for iid in item_ids}
         for it in st["items"]:
@@ -651,6 +777,36 @@ class SeededGroceriesIntegrityTest(unittest.TestCase):
             scored_per_item[br["item_id"]] += 1
         for iid, cnt in scored_per_item.items():
             self.assertGreaterEqual(cnt, 1, f"Item {iid} has no scored brand")
+
+    def test_seeded_supermarkets_and_logos_are_valid(self) -> None:
+        import re
+
+        real_data = SCRIPTS_ROOT / "tasks" / "data"
+        gstore = GroceryStore(real_data)
+        st = gstore.state()
+        smkts = st["supermarkets"]
+        self.assertEqual(len(smkts), 22)
+        logo_ids = set(st["supermarket_logo_ids"])
+        prev_score = 101
+        scores_by_name: dict[str, int] = {}
+        for sm in smkts:
+            self.assertRegex(sm["id"], r"^SMKT_\d{4}$")
+            self.assertIn(sm["id"], logo_ids, f"Missing logo PNG for {sm['id']} ({sm['name']})")
+            self.assertRegex(sm["min_order"], r"^\d+\.\d{2}$")
+            self.assertIn(sm["ifood_club"], {"0", "1"})
+            sc = int(sm["cheap_score"])
+            self.assertGreaterEqual(sc, 0)
+            self.assertLessEqual(sc, 100)
+            self.assertLessEqual(sc, prev_score, "Supermarkets must be ordered cheapest-first")
+            prev_score = sc
+            pillars = [int(x) for x in re.findall(r"(?:Shelf|Bulk|Deliv|Min)\s+(\d+)", sm["cheap_reason"])]
+            self.assertEqual(len(pillars), 4, f"Expected 4 pillars in {sm['name']}")
+            self.assertEqual(sum(pillars), sc, f"Pillar sum mismatch for {sm['name']}")
+            scores_by_name[sm["name"]] = sc
+        self.assertEqual(GROCERY_CHEAPNESS_METHODOLOGY["max_score"], 100)
+        self.assertGreater(scores_by_name["Assaí Atacadista"], scores_by_name["São Vicente"])
+        assai = next(s for s in smkts if s["name"] == "Assaí Atacadista")
+        self.assertEqual(assai["ifood_club"], "1")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from pathlib import Path
@@ -83,6 +84,19 @@ GROCERY_HEADERS = {
         "qty",
         "copied",
         "added_at",
+    ],
+    "grocery_supermarkets": [
+        "id",
+        "name",
+        "branch",
+        "min_order",
+        "ifood_club",
+        "delivery_note",
+        "cheap_score",
+        "cheap_reason",
+        "logo_url",
+        "sort_order",
+        "active",
     ],
 }
 
@@ -285,6 +299,68 @@ GROCERY_HEALTH_METHODOLOGY: dict[str, Any] = {
     },
 }
 
+GROCERY_CHEAPNESS_METHODOLOGY: dict[str, Any] = {
+    "version": "1.0",
+    "title": "Supermarket Cheapness & Delivery Value Score (0–100)",
+    "summary": (
+        "Each iFood supermarket or local store is scored 0–100 across 4 pillars "
+        "(0–25 pts each) calibrated for the Nova Odessa / Sumaré / Americana region. "
+        "Higher scores mean lower everyday shelf prices and better delivery economics — "
+        "supermarkets are ordered cheapest-first."
+    ),
+    "max_score": 100,
+    "pillar_max": 25,
+    "grades": [
+        {"grade": "A", "min": 85, "max": 100, "label": "Ultra-cheap / Atacarejo wholesale"},
+        {"grade": "B", "min": 70, "max": 84, "label": "Competitive everyday supermarket"},
+        {"grade": "C", "min": 55, "max": 69, "label": "Mid-range / Niche or neighborhood"},
+        {"grade": "D", "min": 40, "max": 54, "label": "Pricier convenience / Gourmet"},
+        {"grade": "E", "min": 0, "max": 39, "label": "Heavy convenience or 24h markup"},
+    ],
+    "pillars": [
+        {
+            "tag": "Shelf",
+            "name": "Everyday Shelf Price Level",
+            "max_points": 25,
+            "criteria": (
+                "Observed staple unit prices in iFood & RMC benchmarks: cash-and-carry "
+                "atacarejos (22–25), competitive regional supermarkets (16–21), "
+                "specialty/mid-upper (10–15), convenience/24h markup (0–9)."
+            ),
+        },
+        {
+            "tag": "Bulk",
+            "name": "Wholesale, Loyalty & Promo Depth",
+            "max_points": 25,
+            "criteria": (
+                "Two-tier atacado pack discounts, store loyalty apps (Meu Assaí, "
+                "Meu Atacadão, Clube Arena/São Vicente, Cliente Pague Menos), and "
+                "weekly feirão depth (18–25) vs fixed convenience pricing (4–12)."
+            ),
+        },
+        {
+            "tag": "Deliv",
+            "name": "Delivery Fee & Clube iFood Economics",
+            "max_points": 25,
+            "criteria": (
+                "Free scheduled delivery or Clube iFood free-shipping benefit (21–25), "
+                "low local fee R$ 4–8 (17–20), moderate R$ 12–15 fee (12–16), "
+                "or steep R$ 17–22+ fee (6–11)."
+            ),
+        },
+        {
+            "tag": "Min",
+            "name": "Minimum Order Flexibility",
+            "max_points": 25,
+            "criteria": (
+                "Low minimum order R$ 20–30 (23–25) or R$ 40–60 (18–22) allowing "
+                "small top-ups without overspending vs R$ 70–90 (14–17) or "
+                "R$ 150+ warehouse threshold (10–12)."
+            ),
+        },
+    ],
+}
+
 _HEALTH_DOMAIN_ALIASES = {
     "food": "food",
     "foods": "food",
@@ -471,6 +547,26 @@ def _sort_key_row(row: dict[str, str]) -> tuple[int, str]:
     return (so, (row.get("id") or ""))
 
 
+def _sort_key_supermarket(row: dict[str, str]) -> tuple[int, int, float, int, str]:
+    raw_score = (row.get("cheap_score") or "").strip()
+    try:
+        norm_score = normalize_health_score(raw_score)
+    except ValueError:
+        norm_score = ""
+    has_score = 0 if norm_score else 1
+    neg_score = -int(norm_score) if norm_score else 0
+    raw_min = (row.get("min_order") or "").strip()
+    try:
+        min_val = float(raw_min) if raw_min else 999999.0
+    except ValueError:
+        min_val = 999999.0
+    try:
+        so = int(row.get("sort_order") or 0)
+    except ValueError:
+        so = 0
+    return (has_score, neg_score, min_val, so, (row.get("name") or "").lower())
+
+
 def resolve_highlighted_brand(
     item: dict[str, str] | None, item_brands: list[dict[str, str]]
 ) -> dict[str, str] | None:
@@ -509,6 +605,9 @@ class GroceryStore:
         self._icon_ids_cache: list[str] | None = None
         self._icon_ver_cache: str = "0"
         self._icon_dir_mtime: int = -1
+        self._smkt_logo_ids_cache: list[str] | None = None
+        self._smkt_logo_ver_cache: str = "0"
+        self._smkt_logo_dir_mtime: int = -1
         self.ensure_files()
 
     def path(self, kind: str) -> Path:
@@ -598,6 +697,95 @@ class GroceryStore:
         self._refresh_icon_cache()
         return self._icon_ver_cache
 
+    def supermarket_logos_dir(self) -> Path:
+        return self.data_dir / "attachments" / "supermarket-logos"
+
+    def _refresh_supermarket_logo_cache(self) -> None:
+        logo_dir = self.supermarket_logos_dir()
+        if not logo_dir.is_dir():
+            self._smkt_logo_ids_cache = []
+            self._smkt_logo_ver_cache = "0"
+            self._smkt_logo_dir_mtime = -1
+            return
+        try:
+            mt = logo_dir.stat().st_mtime_ns
+        except OSError:
+            mt = -1
+        if self._smkt_logo_ids_cache is not None and self._smkt_logo_dir_mtime == mt:
+            return
+        pngs = sorted(
+            (p for p in logo_dir.iterdir() if p.is_file() and p.suffix.lower() == ".png"),
+            key=lambda p: p.stem,
+        )
+        ids = [p.stem for p in pngs]
+        max_mtime = 0
+        for p in pngs:
+            try:
+                max_mtime = max(max_mtime, p.stat().st_mtime_ns)
+            except OSError:
+                pass
+        self._smkt_logo_ids_cache = ids
+        self._smkt_logo_ver_cache = f"{len(ids)}-{max_mtime}" if ids else "0"
+        self._smkt_logo_dir_mtime = mt
+
+    def supermarket_logo_ids(self) -> list[str]:
+        self._refresh_supermarket_logo_cache()
+        return list(self._smkt_logo_ids_cache or [])
+
+    def supermarket_logo_version(self) -> str:
+        self._refresh_supermarket_logo_cache()
+        return self._smkt_logo_ver_cache
+
+    def _sorted_supermarkets(self) -> list[dict[str, str]]:
+        rows = [
+            r
+            for r in self.load("grocery_supermarkets")
+            if (r.get("active") or "1") != "0"
+        ]
+        rows.sort(key=_sort_key_supermarket)
+        return rows
+
+    def sync_supermarket_catalog_snapshot(self) -> None:
+        logo_dir = self.supermarket_logos_dir()
+        try:
+            logo_dir.mkdir(parents=True, exist_ok=True)
+            snap = {
+                "supermarkets": self._sorted_supermarkets(),
+                "supermarket_logo_ids": self.supermarket_logo_ids(),
+                "supermarket_logo_version": self.supermarket_logo_version(),
+                "cheapness_methodology": GROCERY_CHEAPNESS_METHODOLOGY,
+            }
+            (logo_dir / "_catalog.json").write_text(
+                json.dumps(snap, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+
+    def save_supermarket_logo_bytes(self, smkt_id: str, raw_bytes: bytes) -> Path:
+        sid = (smkt_id or "").strip()
+        if not sid:
+            raise ValueError("supermarket id required")
+        logo_dir = self.supermarket_logos_dir()
+        logo_dir.mkdir(parents=True, exist_ok=True)
+        out_path = logo_dir / f"{sid}.png"
+        try:
+            import io as _io
+            from PIL import Image as _Image
+
+            im = _Image.open(_io.BytesIO(raw_bytes)).convert("RGBA")
+            im.thumbnail((256, 256), _Image.Resampling.LANCZOS)
+            canvas = _Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+            ox = (256 - im.width) // 2
+            oy = (256 - im.height) // 2
+            canvas.paste(im, (ox, oy), im)
+            canvas.save(out_path, format="PNG")
+        except Exception:
+            out_path.write_bytes(raw_bytes)
+        self._smkt_logo_dir_mtime = -1
+        self.sync_supermarket_catalog_snapshot()
+        return out_path
+
     def state(self) -> dict[str, Any]:
         items = [
             r
@@ -610,20 +798,25 @@ class GroceryStore:
             if (r.get("active") or "1") != "0"
         ]
         cart = self.load("grocery_cart")
+        supermarkets = self._sorted_supermarkets()
         items.sort(key=_sort_key_row)
         brands.sort(key=_sort_key_row)
         return {
             "items": items,
             "brands": brands,
             "cart": cart,
+            "supermarkets": supermarkets,
             "icon_ids": self.icon_ids(),
             "icon_version": self.icon_version(),
+            "supermarket_logo_ids": self.supermarket_logo_ids(),
+            "supermarket_logo_version": self.supermarket_logo_version(),
             "stores": dict(GROCERY_STORE_LABELS),
             "recurrences": [
                 {"key": k, "label": GROCERY_RECURRENCE_LABELS[k]}
                 for k in GROCERY_RECURRENCES
             ],
             "health_methodology": GROCERY_HEALTH_METHODOLOGY,
+            "cheapness_methodology": GROCERY_CHEAPNESS_METHODOLOGY,
         }
 
     def upsert_item(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1036,3 +1229,126 @@ class GroceryStore:
         kept = [r for r in self.load("grocery_cart") if r.get("store") != norm]
         self.save("grocery_cart", kept)
         return {"ok": True, "state": self.state()}
+
+    def upsert_supermarket(self, payload: dict[str, Any]) -> dict[str, Any]:
+        rows = self.load("grocery_supermarkets")
+        rid = (payload.get("id") or "").strip()
+        existing = next((r for r in rows if r.get("id") == rid), None) if rid else None
+
+        if rid and not existing:
+            return {"ok": False, "error": "supermarket not found"}
+
+        raw_name = payload.get("name") if "name" in payload else (existing.get("name") if existing else "")
+        name = " ".join(str(raw_name or "").split())
+        if not name:
+            return {"ok": False, "error": "name required"}
+
+        branch = " ".join(
+            str(
+                payload.get("branch")
+                if "branch" in payload
+                else (existing.get("branch") if existing else "") or ""
+            ).split()
+        )
+
+        raw_min = payload.get("min_order") if "min_order" in payload else (existing.get("min_order") if existing else "")
+        try:
+            min_order = normalize_price(raw_min)
+        except ValueError as exc:
+            return {"ok": False, "error": f"invalid min_order: {exc}"}
+
+        if "ifood_club" in payload:
+            raw_club = payload.get("ifood_club")
+            if isinstance(raw_club, bool):
+                ifood_club = "1" if raw_club else "0"
+            else:
+                ifood_club = "1" if str(raw_club or "").strip().lower() in {"1", "true", "yes", "sim"} else "0"
+        else:
+            ifood_club = "1" if (existing and (existing.get("ifood_club") or "0") == "1") else "0"
+
+        delivery_note = " ".join(
+            str(
+                payload.get("delivery_note")
+                if "delivery_note" in payload
+                else (existing.get("delivery_note") if existing else "") or ""
+            ).split()
+        )
+
+        raw_score = payload.get("cheap_score") if "cheap_score" in payload else (existing.get("cheap_score") if existing else "")
+        try:
+            cheap_score = normalize_health_score(raw_score)
+        except ValueError as exc:
+            return {"ok": False, "error": f"invalid cheap_score: {exc}"}
+
+        cheap_reason = " ".join(
+            str(
+                payload.get("cheap_reason")
+                if "cheap_reason" in payload
+                else (existing.get("cheap_reason") if existing else "") or ""
+            ).split()
+        )
+
+        logo_url = str(
+            payload.get("logo_url")
+            if "logo_url" in payload
+            else (existing.get("logo_url") if existing else "") or ""
+        ).strip()
+
+        active = str(
+            payload.get("active")
+            if "active" in payload
+            else (existing.get("active") if existing else "1") or "1"
+        ).strip()
+
+        if existing:
+            updated = {
+                **existing,
+                "name": name,
+                "branch": branch,
+                "min_order": min_order,
+                "ifood_club": ifood_club,
+                "delivery_note": delivery_note,
+                "cheap_score": cheap_score,
+                "cheap_reason": cheap_reason,
+                "logo_url": logo_url,
+                "active": active,
+            }
+            out = [updated if r.get("id") == rid else r for r in rows]
+            self.save("grocery_supermarkets", out)
+            smkt_row = updated
+        else:
+            smkt_row = {
+                "id": next_id("SMKT_", rows),
+                "name": name,
+                "branch": branch,
+                "min_order": min_order,
+                "ifood_club": ifood_club,
+                "delivery_note": delivery_note,
+                "cheap_score": cheap_score,
+                "cheap_reason": cheap_reason,
+                "logo_url": logo_url,
+                "sort_order": next_sort(rows),
+                "active": active,
+            }
+            rows.append(smkt_row)
+            self.save("grocery_supermarkets", rows)
+
+        self.sync_supermarket_catalog_snapshot()
+        return {"ok": True, "supermarket": smkt_row, "state": self.state()}
+
+    def delete_supermarket(self, smkt_id: str) -> dict[str, Any]:
+        sid = (smkt_id or "").strip()
+        rows = self.load("grocery_supermarkets")
+        kept = [r for r in rows if r.get("id") != sid]
+        if len(kept) == len(rows):
+            return {"ok": False, "error": "supermarket not found"}
+        self.save("grocery_supermarkets", kept)
+        logo_file = self.supermarket_logos_dir() / f"{sid}.png"
+        if logo_file.is_file():
+            try:
+                logo_file.unlink()
+                self._smkt_logo_dir_mtime = -1
+            except OSError:
+                pass
+        self.sync_supermarket_catalog_snapshot()
+        return {"ok": True, "deleted": sid, "state": self.state()}

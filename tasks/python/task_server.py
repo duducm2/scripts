@@ -310,6 +310,7 @@ class TaskHandler(BaseHTTPRequestHandler):
                         "groceries-prompt",
                         "groceries-health",
                         "groceries-short-view",
+                        "groceries-supermarkets",
                     ],
                 },
             )
@@ -378,6 +379,21 @@ class TaskHandler(BaseHTTPRequestHandler):
         if path == "/api/groceries":
             gstore = get_grocery_store(self.data_dir)
             self._json(200, {"ok": True, **gstore.state()})
+            return
+
+        if path == "/api/groceries/supermarkets":
+            gstore = get_grocery_store(self.data_dir)
+            st = gstore.state()
+            self._json(
+                200,
+                {
+                    "ok": True,
+                    "supermarkets": st["supermarkets"],
+                    "supermarket_logo_ids": st["supermarket_logo_ids"],
+                    "supermarket_logo_version": st["supermarket_logo_version"],
+                    "cheapness_methodology": st["cheapness_methodology"],
+                },
+            )
             return
 
         if path == "/api/prompts/convert-to-task":
@@ -467,6 +483,8 @@ class TaskHandler(BaseHTTPRequestHandler):
                 ctype = "image/gif"
             elif file_path.suffix.lower() == ".svg":
                 ctype = "image/svg+xml"
+            elif file_path.suffix.lower() == ".json":
+                ctype = "application/json; charset=utf-8"
             extra = {"Cache-Control": cache_ctrl}
             if etag:
                 extra["ETag"] = etag
@@ -579,6 +597,11 @@ class TaskHandler(BaseHTTPRequestHandler):
                 cid = path[len("/api/groceries/cart/") :].strip("/")
                 gstore = get_grocery_store(self.data_dir)
                 self._json(200, gstore.delete_cart_item(cid))
+                return
+            if path.startswith("/api/groceries/supermarkets/"):
+                sid = path[len("/api/groceries/supermarkets/") :].strip("/")
+                gstore = get_grocery_store(self.data_dir)
+                self._json(200, gstore.delete_supermarket(sid))
                 return
             if path.startswith("/api/projects/") and path.endswith("/icon"):
                 pid = path[len("/api/projects/") : -len("/icon")]
@@ -747,6 +770,39 @@ class TaskHandler(BaseHTTPRequestHandler):
             if path == "/api/groceries/cart/clear":
                 gstore = get_grocery_store(self.data_dir)
                 self._json(200, gstore.clear_cart(str(payload.get("store") or "")))
+                return
+            if path == "/api/groceries/supermarkets":
+                gstore = get_grocery_store(self.data_dir)
+                res = gstore.upsert_supermarket(payload)
+                if res.get("ok") and res.get("supermarket"):
+                    sid = res["supermarket"]["id"]
+                    if payload.get("clear_logo"):
+                        logo_p = gstore.supermarket_logos_dir() / f"{sid}.png"
+                        if logo_p.is_file():
+                            try:
+                                logo_p.unlink()
+                            except OSError:
+                                pass
+                        gstore._smkt_logo_dir_mtime = -1
+                        gstore.sync_supermarket_catalog_snapshot()
+                        res["state"] = gstore.state()
+                    elif payload.get("logo_base64"):
+                        raw_b64 = str(payload.get("logo_base64") or "").strip()
+                        if "," in raw_b64 and raw_b64.startswith("data:"):
+                            raw_b64 = raw_b64.split(",", 1)[1]
+                        raw = base64.b64decode(raw_b64)
+                        gstore.save_supermarket_logo_bytes(sid, raw)
+                        res["state"] = gstore.state()
+                    elif payload.get("fetch_logo_url"):
+                        fetch_u = str(payload.get("fetch_logo_url") or "").strip()
+                        if fetch_u.startswith(("http://", "https://")):
+                            try:
+                                data, _ = icon_commons.download_image(url=fetch_u)
+                                gstore.save_supermarket_logo_bytes(sid, data)
+                                res["state"] = gstore.state()
+                            except Exception as logo_exc:
+                                res["logo_warning"] = str(logo_exc)
+                self._json(200, res)
                 return
             if path == "/api/open":
                 self._json(200, open_user_target(str(payload.get("target") or "")))
