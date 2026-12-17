@@ -1727,16 +1727,16 @@
       .groc-icon-clusters {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
         min-width: 0;
         max-width: 100%;
       }
       .groc-icon-shelf {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-start;
-        column-gap: 14px;
-        row-gap: 12px;
+        align-items: stretch;
+        column-gap: 10px;
+        row-gap: 10px;
         min-width: 0;
         max-width: 100%;
       }
@@ -1744,14 +1744,14 @@
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
-        padding: 5px;
+        padding: 4px;
         border-radius: 11px;
         background: rgba(255, 255, 255, 0.024);
         border: 1px solid rgba(255, 255, 255, 0.05);
         width: fit-content;
         max-width: min(
           100%,
-          calc(var(--cl-cols, 1) * 88px + (var(--cl-cols, 1) - 1) * 4px + 14px)
+          calc(var(--cl-cols, 1) * 88px + (var(--cl-cols, 1) - 1) * 4px + 12px)
         );
         min-width: 0;
       }
@@ -1771,20 +1771,20 @@
         min-width: 0;
         max-width: 100%;
       }
-      .groc-item-list.groc-cat-group {
-        display: flex;
-        flex-wrap: wrap;
+      .groc-cat-shelf.is-full {
+        display: grid;
+        width: 100%;
         align-items: stretch;
-        align-content: stretch;
+        gap: 12px;
+      }
+      .groc-item-list.groc-cat-group {
+        display: grid;
+        grid-template-columns: repeat(var(--cl-cols, 1), var(--groc-card-w, 244px));
+        align-items: start;
+        align-content: start;
         flex: 0 0 auto;
-        width: fit-content;
-        max-width: min(
-          100%,
-          calc(
-            var(--cl-cols, 1) * var(--groc-card-w, 244px) +
-              (var(--cl-cols, 1) - 1) * 7px + 18px
-          )
-        );
+        width: auto;
+        max-width: 100%;
         padding: 7px;
         gap: 7px;
         border-radius: 10px;
@@ -1792,11 +1792,23 @@
         border: 1px solid rgba(255, 255, 255, 0.055);
         min-width: 0;
       }
+      .groc-cat-shelf.is-full > .groc-item-list.groc-cat-group {
+        grid-template-columns: repeat(var(--cl-cols, 1), minmax(0, 1fr));
+        width: 100%;
+      }
       .groc-cat-group > .groc-item {
-        flex: 0 0 min(100%, var(--groc-card-w, 244px));
-        width: min(100%, var(--groc-card-w, 244px));
+        width: 100%;
         min-width: 0;
         max-width: 100%;
+      }
+      @media (max-width: 540px) {
+        .groc-cat-shelf.is-full {
+          grid-template-columns: minmax(0, 1fr) !important;
+        }
+        .groc-item-list.groc-cat-group {
+          grid-template-columns: minmax(0, 1fr);
+          width: 100%;
+        }
       }
       .groc-tile,
       .groc-cart-tile {
@@ -2115,7 +2127,8 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        min-height: 28px;
+        height: 28px;
+        min-width: 0;
       }
       .groc-more-count {
         margin-left: auto;
@@ -2228,6 +2241,11 @@
         font-weight: 600;
         font-size: 13px;
         cursor: pointer;
+        min-width: 0;
+        flex: 1 1 auto;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .groc-item-name:hover {
         color: var(--gold);
@@ -2260,8 +2278,8 @@
         grid-template-columns: 1fr;
         gap: 6px;
         margin-top: 6px;
-        flex: 1;
-        align-items: stretch;
+        flex: 0 0 auto;
+        align-items: start;
       }
       .groc-brand-chip {
         position: relative;
@@ -2277,8 +2295,12 @@
         font-size: 12px;
         cursor: pointer;
         width: 100%;
-        height: 100%;
+        min-height: 58px;
+        height: auto;
         min-width: 0;
+      }
+      .groc-brands > .groc-brand-chip {
+        height: 58px;
       }
       .groc-brand-top {
         display: flex;
@@ -2286,6 +2308,25 @@
         flex-wrap: wrap;
         gap: 5px;
         width: 100%;
+        min-width: 0;
+      }
+      .groc-brands .groc-brand-top {
+        flex-wrap: nowrap;
+        overflow: hidden;
+      }
+      .groc-brands .groc-brand-text {
+        flex: 0 1 auto;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .groc-brands .groc-brand-var {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .groc-brand-meta {
         display: flex;
@@ -2293,6 +2334,22 @@
         flex-wrap: wrap;
         gap: 5px;
         padding-left: 16px;
+        width: 100%;
+        min-width: 0;
+      }
+      .groc-brands .groc-brand-meta {
+        flex-wrap: nowrap;
+        overflow: hidden;
+      }
+      .groc-brands .groc-score-badge,
+      .groc-brands .groc-price {
+        flex: 0 0 auto;
+      }
+      .groc-brands .groc-health {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .groc-brand-del {
         position: absolute;
@@ -5526,9 +5583,9 @@
             boxOuterW = (bentoW - (autoCols - 1) * 10) / autoCols;
           }
           const boxInnerW = Math.max(100, Math.floor(boxOuterW - 24));
-          const clusterPx = (cols) => cols * 88 + Math.max(0, cols - 1) * 4 + 14;
-          const GAP = 14;
-          const maxCols = Math.max(1, Math.floor((boxInnerW - 14 + 4) / 92));
+          const clusterPx = (cols) => cols * 88 + Math.max(0, cols - 1) * 4 + 12;
+          const GAP = 10;
+          const maxCols = Math.max(1, Math.floor((boxInnerW - 12 + 4) / 92));
 
           function bestFitPack(entries) {
             const shelves = [];
@@ -5559,41 +5616,71 @@
             return shelves;
           }
 
+          const oversizedShelves = clusters
+            .filter((cl) => cl.items.length > maxCols)
+            .map((cl) => [{ cat: cl.cat, items: cl.items, cols: maxCols }]);
           const singleRowCandidates = clusters
             .filter((cl) => cl.items.length <= maxCols)
             .map((cl) => ({ ...cl, cols: Math.max(1, cl.items.length) }));
-          const oversized = clusters.filter((cl) => cl.items.length > maxCols);
 
           const initialShelves = bestFitPack(singleRowCandidates);
-          const fullShelves = [];
-          const leftover = [...oversized];
+          const fullSingleShelves = [];
+          const sparseLeftover = [];
 
           for (const sh of initialShelves) {
-            if (sh.usedCols >= maxCols - 1 || (initialShelves.length === 1 && !oversized.length)) {
-              fullShelves.push(sh.items);
+            if (
+              sh.usedCols >= maxCols - 1 ||
+              (initialShelves.length === 1 && !oversizedShelves.length)
+            ) {
+              fullSingleShelves.push(sh.items);
             } else {
-              leftover.push(...sh.items);
+              sparseLeftover.push(...sh.items);
             }
           }
 
-          if (leftover.length) {
-            const foldedEntries = leftover.map((cl) => {
+          const twoRowShelves = [];
+          let oneRowShelves = [];
+          if (sparseLeftover.length) {
+            const twoRowFoldable = [];
+            const stayOneRow = [];
+            for (const cl of sparseLeftover) {
               const n = cl.items.length;
-              let cols = Math.min(maxCols, n);
+              let cols = n;
               if (n >= 4) cols = Math.min(maxCols, Math.ceil(n / 2));
               else if (n === 3 && maxCols <= 5) cols = Math.min(maxCols, 2);
-              return { cat: cl.cat, items: cl.items, cols: Math.max(1, cols) };
-            });
-            const foldedShelves = bestFitPack(foldedEntries);
-            for (const sh of foldedShelves) {
-              if (sh.items.length === 1 && sh.items[0].items.length <= maxCols) {
-                sh.items[0].cols = sh.items[0].items.length;
+              const rows = Math.ceil(n / Math.max(1, cols));
+              if (rows === 2) {
+                twoRowFoldable.push({ cat: cl.cat, items: cl.items, cols: Math.max(1, cols) });
+              } else {
+                stayOneRow.push({
+                  cat: cl.cat,
+                  items: cl.items,
+                  cols: Math.min(maxCols, Math.max(1, n)),
+                });
               }
-              fullShelves.push(sh.items);
             }
+            const folded2Shelves = bestFitPack(twoRowFoldable);
+            for (const sh of folded2Shelves) {
+              if (sh.items.length >= 2) {
+                twoRowShelves.push(sh.items);
+              } else if (sh.items.length === 1) {
+                const entry = sh.items[0];
+                stayOneRow.push({
+                  cat: entry.cat,
+                  items: entry.items,
+                  cols: Math.min(maxCols, Math.max(1, entry.items.length)),
+                });
+              }
+            }
+            oneRowShelves = bestFitPack(stayOneRow).map((sh) => sh.items);
           }
 
-          return fullShelves;
+          return [
+            ...oversizedShelves,
+            ...twoRowShelves,
+            ...fullSingleShelves,
+            ...oneRowShelves,
+          ];
         }
 
         function renderGroceryBrandChipHtml(
@@ -5608,7 +5695,7 @@
           const isHl = !!(hlBrand && hlBrand.id === b.id);
           const labelParts = [b.brand, b.variant].filter(Boolean);
           return `<span class="groc-brand-chip${inCart ? " in-cart" : ""}${isBest ? " is-healthiest" : ""}${isHl ? " is-highlighted" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(b.id)}" title="Click to toggle ${esc(b.brand)} in cart">
-            <span class="groc-brand-top">
+            <span class="groc-brand-top" title="${esc(labelParts.join(" "))}">
               <button type="button" class="groc-mini-btn groc-highlight-btn${isHl ? " is-active" : ""}" data-groc-act="set-highlighted-brand" data-iid="${esc(it.id)}" data-bid="${esc(b.id)}" title="${isHl ? "Highlighted brand for Short view" : "Set as highlighted brand for Short view"}">${isHl ? "●" : "○"}</button>
               <span class="groc-brand-text">${esc(b.brand)}</span>
               ${b.variant ? `<span class="groc-brand-var">${esc(b.variant)}</span>` : ""}
@@ -5617,7 +5704,7 @@
             <span class="groc-brand-meta">
               ${groceryScoreBadgeHtml(b, { isBest, bid: b.id })}
               <span class="groc-price" data-groc-act="inline-price" data-bid="${esc(b.id)}" data-price="${esc(b.price || "")}" title="Click to edit price">${esc(formatBrl(b.price))}</span>
-              ${b.health_note ? `<span class="groc-health">${esc(b.health_note)}</span>` : ""}
+              ${b.health_note ? `<span class="groc-health" title="${esc(b.health_note)}">${esc(b.health_note)}</span>` : ""}
             </span>
           </span>`;
         }
@@ -5676,59 +5763,65 @@
                 : contentW;
           const rowInnerW = Math.max(260, Math.floor(colW - 58));
           const CARD_GAP = 7;
-          const CL_CHROME = 18;
-          const ROW_GAP = 12;
+          const CL_CHROME = 16;
           const maxRowCards = Math.max(
             1,
             Math.floor((rowInnerW - CL_CHROME + CARD_GAP) / (244 + CARD_GAP)),
           );
-          const extraClusters = maxRowCards >= 6 ? 2 : maxRowCards >= 2 ? 1 : 0;
-          const overhead =
-            (1 + extraClusters) * CL_CHROME +
-            extraClusters * ROW_GAP +
-            Math.max(0, maxRowCards - 1 - extraClusters) * CARD_GAP;
           const cardW = Math.min(
             284,
-            Math.max(228, Math.floor((rowInnerW - overhead) / maxRowCards)),
+            Math.max(
+              220,
+              Math.floor((rowInnerW - CL_CHROME - (maxRowCards - 1) * CARD_GAP) / maxRowCards),
+            ),
           );
-          const clusterW = (cols) => cols * cardW + Math.max(0, cols - 1) * CARD_GAP + CL_CHROME;
 
           const multiRowShelves = [];
           const singleRow = [];
           for (const cl of clusters) {
             if (cl.totalCols > maxRowCards) {
-              multiRowShelves.push([{ ...cl, cols: maxRowCards }]);
+              multiRowShelves.push({
+                isFull: true,
+                items: [{ ...cl, cols: maxRowCards }],
+              });
             } else {
               singleRow.push({ ...cl, cols: Math.max(1, cl.totalCols) });
             }
           }
 
-          const singleShelves = [];
+          const singleBins = [];
           const sorted = [...singleRow].sort((a, b) => b.cols - a.cols);
           for (const entry of sorted) {
-            const cw = clusterW(entry.cols);
             let bestIdx = -1;
             let bestRem = Infinity;
-            for (let i = 0; i < singleShelves.length; i++) {
-              const needed = ROW_GAP + cw;
-              if (singleShelves[i].usedW + needed <= rowInnerW) {
-                const rem = rowInnerW - (singleShelves[i].usedW + needed);
-                if (rem < bestRem) {
-                  bestRem = rem;
-                  bestIdx = i;
-                }
+            for (let i = 0; i < singleBins.length; i++) {
+              const rem = maxRowCards - (singleBins[i].usedCols + entry.cols);
+              if (rem >= 0 && rem < bestRem) {
+                bestRem = rem;
+                bestIdx = i;
               }
             }
             if (bestIdx >= 0) {
-              singleShelves[bestIdx].items.push(entry);
-              singleShelves[bestIdx].usedW += ROW_GAP + cw;
+              singleBins[bestIdx].items.push(entry);
+              singleBins[bestIdx].usedCols += entry.cols;
             } else {
-              singleShelves.push({ items: [entry], usedW: cw });
+              singleBins.push({ items: [entry], usedCols: entry.cols });
             }
           }
+
+          const fullSingleShelves = [];
+          const partialSingleShelves = [];
+          for (const bin of singleBins) {
+            if (bin.usedCols === maxRowCards) {
+              fullSingleShelves.push({ isFull: true, items: bin.items });
+            } else {
+              partialSingleShelves.push({ isFull: false, items: bin.items });
+            }
+          }
+
           return {
             cardW,
-            shelves: [...multiRowShelves, ...singleShelves.map((r) => r.items)],
+            shelves: [...multiRowShelves, ...fullSingleShelves, ...partialSingleShelves],
           };
         }
 
@@ -5860,15 +5953,19 @@
             );
 
             const catGroupsHtml = packed.shelves
-              .map(
-                (shelf) =>
-                  `<div class="groc-cat-shelf">${shelf
-                    .map(
-                      (cl) =>
-                        `<ul class="groc-item-list groc-cat-group" data-groc-cat="${esc(cl.cat)}" style="--cl-cols:${cl.cols}">${cl.html}</ul>`,
-                    )
-                    .join("")}</div>`,
-              )
+              .map((shelf) => {
+                const fullCls = shelf.isFull ? " is-full" : "";
+                const gridStyle = shelf.isFull
+                  ? ` style="grid-template-columns:${shelf.items.map((c) => `${c.cols}fr`).join(" ")}"`
+                  : "";
+                const inner = shelf.items
+                  .map(
+                    (cl) =>
+                      `<ul class="groc-item-list groc-cat-group" data-groc-cat="${esc(cl.cat)}" style="--cl-cols:${cl.cols}">${cl.html}</ul>`,
+                  )
+                  .join("");
+                return `<div class="groc-cat-shelf${fullCls}"${gridStyle}>${inner}</div>`;
+              })
               .join("");
 
             return `<details class="project groc-rec-card" data-groc-group="${esc(groupKey)}"${openAttr}>
