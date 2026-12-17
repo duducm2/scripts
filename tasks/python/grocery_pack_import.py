@@ -51,6 +51,9 @@ def write_fix_file(error: str, extra: str = "", fix_dir: Path | None = None) -> 
         "- store must be mercado_livre or grocery_store.\r\n"
         "- recurrence must be one of: weekly, biweekly, monthly, bimonthly, quarterly, biannual, yearly.\r\n"
         "- price must be a decimal number (e.g. 47.90 or R$ 47,90) or empty.\r\n"
+        "- health_score must be an integer 0-100 equal to the sum of the 4 domain pillars (0-25 pts each).\r\n"
+        "- health_domain must be one of: food, supplement, personal_care, household_pet.\r\n"
+        "- health_reason must use '<P1> <n> · <P2> <n> · <P3> <n> · <P4> <n> — <rationale>' with the domain's 4 canonical tags.\r\n"
         "- Prefer download chip; else one marked fence. Never claim a disk save.\r\n\r\n"
         "DELIVERY RULES (mandatory)\r\n"
         "- Deliver one complete GROCERY_PACK.txt.\r\n"
@@ -82,6 +85,7 @@ def _split_combined_rows(combined: list[dict[str, str]]) -> tuple[list[dict[str,
                         "recurrence": rec or "monthly",
                         "name": item_name,
                         "notes": notes,
+                        "category": (r.get("category") or "").strip(),
                     }
                 )
         if brand:
@@ -308,6 +312,7 @@ def commit_pack(store: GroceryStore, pack: dict[str, Any] | None = None) -> dict
             errors.append(f"ITEM invalid recurrence ({raw_rec}): {name}")
             continue
         notes = (r.get("notes") or "").strip()
+        category = (r.get("category") or "").strip()
         payload: dict[str, Any] = {
             "store": store_key,
             "recurrence": rec,
@@ -316,8 +321,11 @@ def commit_pack(store: GroceryStore, pack: dict[str, Any] | None = None) -> dict
         if existing:
             payload["id"] = existing["id"]
             payload["notes"] = notes if "notes" in r and notes != "" else existing.get("notes", "")
+            payload["category"] = category if category != "" else existing.get("category", "")
         else:
             payload["notes"] = notes
+            if category:
+                payload["category"] = category
         res = store.upsert_item(payload)
         if not res.get("ok"):
             errors.append(f"ITEM failed ({name}): {res.get('error')}")
@@ -486,11 +494,14 @@ def preview_labels(pack: dict[str, Any]) -> list[str]:
             variant = (r.get("variant") or "").strip()
             price = (r.get("price") or "").strip()
             health = (r.get("health_note") or "").strip()
+            score = (r.get("health_score") or "").strip()
             line = f"[BRAND] {tag} {item_name} → {brand}"
             if variant:
                 line += f" ({variant})"
             if price:
                 line += f" · R$ {price}"
+            if score:
+                line += f" · {score}/100"
             if health:
                 line += f" [{health}]"
             labels.append(line)

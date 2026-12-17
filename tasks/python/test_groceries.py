@@ -26,6 +26,7 @@ from grocery_pack_import import (  # noqa: E402
 )
 from grocery_store import (  # noqa: E402
     GROCERY_HEALTH_DOMAINS,
+    GROCERY_HEALTH_METHODOLOGY,
     GROCERY_RECURRENCES,
     GROCERY_STORES,
     GroceryStore,
@@ -586,6 +587,39 @@ class GroceryPromptTests(unittest.TestCase):
         self.assertIn("Example A", text)
         self.assertIn("Example B", text)
         self.assertIn("Pre-send self-check", text)
+
+    def test_clipboard_prompt_syncs_full_health_scoring_methodology(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gstore = GroceryStore(Path(tmp))
+            text = build_groceries_clipboard(SCRIPTS_ROOT, gstore)
+
+        for domain_key in GROCERY_HEALTH_METHODOLOGY["domains"]:
+            self.assertIn(domain_key, text)
+        for tier in GROCERY_HEALTH_METHODOLOGY["grades"]:
+            self.assertIn(f"{tier['min']}–{tier['max']}", text)
+        for tag in (
+            "Proc",
+            "Sugar",
+            "Fats/Add",
+            "Nutrients",
+            "Form",
+            "Purity",
+            "Carrier",
+            "Evidence",
+            "Safety",
+            "Gentle",
+            "Efficacy",
+            "Exposure",
+            "Tox",
+            "Material",
+            "Impact",
+            "Env/Sec",
+        ):
+            self.assertIn(tag, text)
+        self.assertIn("P1 + P2 + P3 + P4", text)
+        # Scored examples A and B
+        self.assertIn("86,household_pet,", text)
+        self.assertIn("95,food,", text)
 
 
 class SeededGroceriesIntegrityTest(unittest.TestCase):
