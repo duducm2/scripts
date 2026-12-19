@@ -112,6 +112,18 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 🔲 Comprar azulejos
 
+### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
+
+⏳ Link
+ℹ️ file:///C:/Users/eduev/Meu%20Drive/20%20-%20House/04.%20Conversa%20com%20a%20corretora/dossie_acao_judicial_pereira_neves.pdf
+
+🔲 Adicionar estes contextos
+ℹ️ "C:\Users\eduev\Meu Drive\20 - House\06. Gravações"
+ℹ️ "C:\Users\eduev\Meu Drive\20 - House\05. Chats no whatsapp"
+
+🔲 Terminar as transcrições
+ℹ️ image.png
+
 ## Investiments in the US
 
 ### 1. Account Setup
