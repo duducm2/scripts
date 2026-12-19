@@ -471,3 +471,11 @@ TX479,2026-12-17,Mason maintaining new house,"1225,00",expense,CAT_NEWHOUSE,ACC_
 TX480,2026-12-18,Transfer Mercado Pago long-term to checking,"1225,00",transfer,,ACC_MERCADOP3,,ACC_MERCADOP,1,1,,0
 TX481,2026-12-18,Groceries,"26,80",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX482,2026-12-18,Special lunch with husband,"206,80",card_expense,CAT_LAZER,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX483,2026-12-18,Investment return - Mercado Pago checking,"0,34",income,CAT_INVESTIM,ACC_MERCADOP,,,1,1,,0
+TX484,2026-12-18,Investment return - Mercado Pago short-term,"54,27",income,CAT_INVESTIM,ACC_MERCADOP2,,,1,1,,0
+TX485,2026-12-18,Investment return - Mercado Pago long-term,"40,26",income,CAT_INVESTIM,ACC_MERCADOP3,,,1,1,,0
+TX486,2026-12-18,Investment return - Meli dólares,"35,18",income,CAT_INVESTIM,ACC_MELIDOLA,,,1,1,,0
+TX487,2026-12-18,Investment return - FGTS,"1106,37",income,CAT_INVESTIM,ACC_FGTS,,,1,1,,0
+TX488,2026-12-18,Investment return - 99 Pay,"35,04",income,CAT_INVESTIM,ACC_99PAY,,,1,1,,0
+TX489,2026-12-18,Investment return - Nubank short-term,"44,10",income,CAT_INVESTIM,ACC_TRANSITI,,,1,1,,0
+TX490,2026-12-18,Investment return - BoschLife,"360,28",income,CAT_INVESTIM,ACC_BOSCHLIF,,,1,1,,0
