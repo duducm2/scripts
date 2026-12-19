@@ -774,81 +774,16 @@ OneDriveShare_WaitForClipboardChange(oldClip, timeout := 5000) {
     Send "{Up}"
 }
 
-; Shift + W : WinRAR add to archive / compact (personal); work PC: 7-Zip add to archive / compress
+; Shift + W : Compress selected items to .zip (WinRAR at home, 7-Zip at work, tar.exe fallback)
 +w::
 {
-    global IS_WORK_ENVIRONMENT
-
-    if (IS_WORK_ENVIRONMENT) {
-        Explorer_7ZipCompress()
-        return
-    }
-
-    StandardLoadingBar_Show("⏳ Preparing WinRAR compress...", BANNER_ACCENT_INTERMEDIATE, { passive: false })
-
-    try {
-        StandardLoadingBar_Update("📁 Ensuring focus on items view...", BANNER_ACCENT_INTERMEDIATE)
-        EnsureItemsViewFocus()
-        Sleep 300
-
-        StandardLoadingBar_Update("📋 Opening context menu...", BANNER_ACCENT_INTERMEDIATE)
-        Send "{AppsKey}"
-        Sleep 1000  ; Context menu takes time to appear
-
-        StandardLoadingBar_Update("🔍 Locating WinRAR option...", BANNER_ACCENT_INTERMEDIATE)
-        Send "w"
-        Sleep 800
-
-        StandardLoadingBar_Update("✍️  Sending first confirmation...", BANNER_ACCENT_INTERMEDIATE)
-        Send "{Enter}"
-        Sleep 600
-
-        StandardLoadingBar_Update("✍️  Sending second confirmation...", BANNER_ACCENT_INTERMEDIATE)
-        Send "{Enter}"
-        Sleep 800
-
-        StandardLoadingBar_Hide(500)
-    } catch as e {
-        StandardLoadingBar_Hide(0)
-        ShowCenteredOverlay_Utils("❌ WinRAR compress error: " . e.Message, 2000, BANNER_ACCENT_ERROR)
-    }
+    Explorer_ArchiveCompress()
 }
 
-; Shift + X : WinRAR extract to current folder (personal); work PC: 7-Zip extract here
+; Shift + X : Extract selected archive(s) to current folder (WinRAR at home, 7-Zip at work, tar.exe fallback)
 +x::
 {
-    global IS_WORK_ENVIRONMENT
-
-    if (IS_WORK_ENVIRONMENT) {
-        Explorer_7ZipExtractHere()
-        return
-    }
-
-    StandardLoadingBar_Show("⏳ Preparing WinRAR extraction...", BANNER_ACCENT_INTERMEDIATE, { passive: false })
-
-    try {
-        StandardLoadingBar_Update("📁 Ensuring focus on items view...", BANNER_ACCENT_INTERMEDIATE)
-        EnsureItemsViewFocus()
-        Sleep 300
-
-        StandardLoadingBar_Update("📋 Opening context menu...", BANNER_ACCENT_INTERMEDIATE)
-        Send "{AppsKey}"
-        Sleep 1000  ; Context menu takes time to appear
-
-        StandardLoadingBar_Update("🔍 Locating WinRAR option...", BANNER_ACCENT_INTERMEDIATE)
-        ; WinRAR shell menu accelerators (English); adjust if UI language differs
-        Send "w"
-        Sleep 800
-
-        StandardLoadingBar_Update("✍️  Extracting to current folder...", BANNER_ACCENT_INTERMEDIATE)
-        Send "x"
-        Sleep 800
-
-        StandardLoadingBar_Hide(500)
-    } catch as e {
-        StandardLoadingBar_Hide(0)
-        ShowCenteredOverlay_Utils("❌ WinRAR extract error: " . e.Message, 2000, BANNER_ACCENT_ERROR)
-    }
+    Explorer_ArchiveExtractHere()
 }
 
 ; Shift + G : Open folder in IDE — Antigravity (personal) / VS Code (work); always new window
@@ -1005,412 +940,354 @@ Explorer_OpenFolderInWindowsTerminal() {
     Explorer_SetAsDesktopBackground()
 }
 
-; Work PC: 7-Zip via the classic shell menu. Each step is a gate. Keys are sent only after
-; that gate is true, so a slow Explorer never receives "7" / Down / Enter in the file list.
-Explorer_7ZipCompress() {
-    Explorer_7ZipRunMenuCommand(Explorer_7ZipAddNeedles(), "compress", "⏳ Preparing 7-Zip compress...", true)
-}
-
-Explorer_7ZipExtractHere() {
-    Explorer_7ZipRunMenuCommand(Explorer_7ZipExtractHereNeedles(), "extract", "⏳ Preparing 7-Zip extraction...", false)
-}
-
-Explorer_7ZipAddNeedles() {
-    return [
-        "add to archive",
-        "adicionar ao arquivo",
-        "adicionar ao ficheiro",
-        "añadir al archivo",
-        "anadir al archivo",
-        "agregar al archivo",
-        "zum archiv hinzufügen",
-        "zum archiv hinzufugen",
-        "ajouter à l'archive",
-        "ajouter a l'archive"
-    ]
-}
-
-Explorer_7ZipExtractHereNeedles() {
-    return [
-        "extract here",
-        "extrair aqui",
-        "extraer aquí",
-        "extraer aqui",
-        "hier entpacken",
-        "extraire ici"
-    ]
-}
-
-Explorer_7ZipParentNeedles() {
-    return ["7-zip", "7zip"]
-}
-
-Explorer_7ZipMoreOptionsNeedles() {
-    return [
-        "show more options",
-        "mais opções",
-        "mais opcoes",
-        "weitere optionen",
-        "mostrar más opciones",
-        "mostrar mas opciones",
-        "afficher plus d'options"
-    ]
-}
-
-Explorer_7ZipRunMenuCommand(actionNeedles, verb, banner, confirmDialog) {
-    global g_Explorer7ZipBusy
-    if (IsSet(g_Explorer7ZipBusy) && g_Explorer7ZipBusy)
-        return
-    g_Explorer7ZipBusy := true
-    ; Block other hotkeys for the whole sequence. A second hotkey during Sleep used to
-    ; type into Explorer while this one was still opening the menu.
-    Critical "On"
-    try {
-        StandardLoadingBar_Show(banner, BANNER_ACCENT_INTERMEDIATE, { passive: false })
-
-        StandardLoadingBar_Update("📁 Checking the selected file...", BANNER_ACCENT_INTERMEDIATE)
-        Explorer_EnsureItemsViewFocusPreserveSelection()
-        explorerHwnd := WinExist("A")
-        if !explorerHwnd
-            throw Error("Explorer is not the active window.")
-
-        StandardLoadingBar_Update("⏳ Letting Explorer settle...", BANNER_ACCENT_INTERMEDIATE)
-        Sleep 500
-        Explorer_RequireExplorerForeground(explorerHwnd)
-
-        if (Explorer_ShellMenuPopupHwnds().Length > 0) {
-            Explorer_DismissShellMenus()
-            Sleep 200
-            Explorer_RequireExplorerForeground(explorerHwnd)
-        }
-
-        StandardLoadingBar_Update("📋 Opening context menu...", BANNER_ACCENT_INTERMEDIATE)
-        Send "+{F10}"
-        if !Explorer_WaitStableShellMenu(12000)
-            Explorer_FailShellMenuOpen()
-
-        known7Zip := Explorer_ListProcessHwnds("ahk_exe 7zG.exe")
-        actionEl := Explorer_7ZipResolveMenuAction(actionNeedles, verb)
-        StandardLoadingBar_Update("✍️  Running 7-Zip " . verb . "...", BANNER_ACCENT_INTERMEDIATE)
-        if !Explorer_InvokeShellMenuItem(actionEl)
-            throw Error("Could not run the 7-Zip command. The menu was closed without clicking.")
-
-        if !Explorer_WaitShellMenusClosed(5000) && !Explorer_HasNewHwnd(known7Zip, "ahk_exe 7zG.exe")
-            throw Error("7-Zip did not accept the command. Closed the menu.")
-
-        if (confirmDialog) {
-            StandardLoadingBar_Update("✍️  Waiting for the 7-Zip dialog...", BANNER_ACCENT_INTERMEDIATE)
-            dialogHwnd := Explorer_WaitNewHwnd(known7Zip, "ahk_exe 7zG.exe", 10000)
-            if !dialogHwnd
-                throw Error("7-Zip dialog did not open. Enter was not sent.")
-            WinActivate("ahk_id " dialogHwnd)
-            if !WinWaitActive("ahk_id " dialogHwnd, , 4)
-                throw Error("7-Zip dialog did not take focus. Enter was not sent.")
-            Sleep 400
-            if !WinActive("ahk_id " dialogHwnd)
-                throw Error("7-Zip dialog lost focus. Enter was not sent.")
-            Send "{Enter}"
-        }
-
-        done := (verb = "extract") ? "✅ Extracting to the current folder" : "✅ 7-Zip compress started"
-        StandardLoadingBar_Update(done, BANNER_ACCENT_SUCCESS)
-        StandardLoadingBar_Hide(500)
-    } catch as e {
-        try Explorer_DismissShellMenus()
-        try StandardLoadingBar_Hide(0)
-        ShowCenteredOverlay_Utils("❌ 7-Zip " . verb . " error: " . e.Message, 2800, BANNER_ACCENT_ERROR)
-    } finally {
-        Critical "Off"
-        g_Explorer7ZipBusy := false
-    }
-}
-
-Explorer_7ZipResolveMenuAction(actionNeedles, verb) {
-    actionEl := Explorer_FindMenuItemInPopups(actionNeedles)
-    if actionEl
-        return actionEl
-
-    parentEl := Explorer_FindMenuItemInPopups(Explorer_7ZipParentNeedles())
-    if !parentEl {
-        moreEl := Explorer_FindMenuItemInPopups(Explorer_7ZipMoreOptionsNeedles())
-        if !moreEl
-            throw Error("7-Zip is not in the context menu. Closed it without clicking.")
-        StandardLoadingBar_Update("📋 Opening the full context menu...", BANNER_ACCENT_INTERMEDIATE)
-        if !Explorer_InvokeShellMenuItem(moreEl)
-            throw Error("Could not open the full context menu.")
-        if !Explorer_WaitStableShellMenu(12000)
-            Explorer_FailShellMenuOpen()
-        actionEl := Explorer_FindMenuItemInPopups(actionNeedles)
-        if actionEl
-            return actionEl
-        parentEl := Explorer_FindMenuItemInPopups(Explorer_7ZipParentNeedles())
-        if !parentEl
-            throw Error("7-Zip is not in the full context menu. Closed it without clicking.")
-    }
-
-    StandardLoadingBar_Update("🔍 Opening the 7-Zip menu...", BANNER_ACCENT_INTERMEDIATE)
-    if Explorer_TryExpandShellSubmenu(parentEl)
-        actionEl := Explorer_WaitShellMenuItem(actionNeedles, 4000)
-    if !actionEl {
-        if !Explorer_SendMenuAccessKey("7")
-            throw Error("7-Zip menu did not take focus. Closed it without clicking.")
-        actionEl := Explorer_WaitShellMenuItem(actionNeedles, 8000)
-    }
-    if !actionEl {
-        missing := (verb = "extract")
-            ? "Extract Here was not in the 7-Zip menu. Closed it without clicking."
-            : "Add to archive was not in the 7-Zip menu. Closed it without clicking."
-        throw Error(missing)
-    }
-    return actionEl
-}
-
-Explorer_FailShellMenuOpen() {
-    hadMenu := Explorer_ShellMenuPopupHwnds().Length > 0
-    if (hadMenu)
-        Explorer_DismissShellMenus()
-    else if WinActive("ahk_exe explorer.exe")
-        Send "{Esc}"
-    if (hadMenu)
-        throw Error("Context menu was still loading. Closed it without clicking.")
-    throw Error("Context menu did not open. No command was sent.")
-}
-
-Explorer_RequireExplorerForeground(explorerHwnd) {
-    if WinActive("ahk_id " explorerHwnd)
-        return
-    if WinActive("ahk_exe explorer.exe")
-        return
-    throw Error("Explorer lost focus. Stopped before sending keys.")
-}
-
-Explorer_ShellMenuPopupHwnds() {
-    hwnds := []
-    for hwnd in WinGetList("ahk_class #32768") {
-        if hwnd
-            hwnds.Push(hwnd)
-    }
-    return hwnds
-}
-
-Explorer_ListProcessHwnds(winTitle) {
-    hwnds := []
-    for hwnd in WinGetList(winTitle) {
-        if hwnd
-            hwnds.Push(hwnd)
-    }
-    return hwnds
-}
-
-Explorer_HwndInList(hwnd, hwnds) {
-    for known in hwnds {
-        if (known = hwnd)
-            return true
-    }
-    return false
-}
-
-Explorer_HasNewHwnd(known, winTitle) {
-    for hwnd in Explorer_ListProcessHwnds(winTitle) {
-        if !Explorer_HwndInList(hwnd, known)
-            return true
-    }
-    return false
-}
-
-Explorer_WaitNewHwnd(known, winTitle, timeoutMs) {
-    deadline := A_TickCount + timeoutMs
-    while (A_TickCount < deadline) {
-        for hwnd in Explorer_ListProcessHwnds(winTitle) {
-            if !Explorer_HwndInList(hwnd, known)
-                return hwnd
-        }
-        Sleep 100
-    }
-    return 0
-}
-
-Explorer_DismissShellMenus() {
-    if WinActive("ahk_exe 7zG.exe") || WinActive("ahk_exe 7zFM.exe")
-        return true
-    loop 4 {
-        if (Explorer_ShellMenuPopupHwnds().Length = 0)
-            return true
-        if !WinActive("ahk_class #32768") && !WinActive("ahk_exe explorer.exe")
-            return false
-        Send "{Esc}"
-        Sleep 180
-    }
-    return Explorer_ShellMenuPopupHwnds().Length = 0
-}
-
-Explorer_CountShellMenuItems(hwnds) {
-    total := 0
-    for hwnd in hwnds {
+Explorer_ResolveWinRarInfo() {
+    for regKey in [
+        "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\WinRAR.exe",
+        "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\WinRAR.exe"
+    ] {
         try {
-            menuRoot := UIA.ElementFromHandle(hwnd)
-            for typeName in ["MenuItem", "ListItem"] {
-                try total += menuRoot.FindAll({ ControlType: typeName }).Length
-                catch {
-                }
-            }
+            p := Trim(RegRead(regKey, "", ""), '" ')
+            if (p != "" && FileExist(p))
+                return { kind: "winrar", exe: p, label: "WinRAR" }
         } catch {
         }
     }
-    return total
-}
 
-; Wait until the popup exists and its item count has stopped changing, so 7-Zip's
-; shell extension is finished before we read or click anything.
-Explorer_WaitStableShellMenu(timeoutMs := 12000) {
-    deadline := A_TickCount + timeoutMs
-    appeared := false
-    while (A_TickCount < deadline) {
-        if (Explorer_ShellMenuPopupHwnds().Length > 0) {
-            appeared := true
-            break
-        }
-        Sleep 100
-    }
-    if !appeared
-        return false
+    candidates := [A_ProgramFiles "\WinRAR\WinRAR.exe"]
+    pf86 := EnvGet("ProgramFiles(x86)")
+    if (pf86 != "")
+        candidates.Push(pf86 "\WinRAR\WinRAR.exe")
 
-    Sleep 400
-    lastCount := -1
-    while (A_TickCount < deadline) {
-        hwnds := Explorer_ShellMenuPopupHwnds()
-        if (hwnds.Length = 0)
-            return false
-        count := Explorer_CountShellMenuItems(hwnds)
-        if (count > 0 && count = lastCount)
-            return true
-        lastCount := count
-        Sleep 300
-    }
-    return false
-}
-
-Explorer_WaitShellMenusClosed(timeoutMs := 5000) {
-    deadline := A_TickCount + timeoutMs
-    while (A_TickCount < deadline) {
-        if (Explorer_ShellMenuPopupHwnds().Length = 0)
-            return true
-        Sleep 100
-    }
-    return false
-}
-
-Explorer_FindMenuItemInPopups(needles) {
-    for hwnd in Explorer_ShellMenuPopupHwnds() {
-        item := Explorer_FindWallpaperMenuItemInPopup(hwnd, needles)
-        if item
-            return item
+    for c in candidates {
+        if FileExist(c)
+            return { kind: "winrar", exe: c, label: "WinRAR" }
     }
     return 0
 }
 
-Explorer_WaitShellMenuItem(needles, timeoutMs) {
-    deadline := A_TickCount + timeoutMs
-    while (A_TickCount < deadline) {
-        item := Explorer_FindMenuItemInPopups(needles)
-        if item
-            return item
-        Sleep 200
+Explorer_Resolve7ZipInfo() {
+    dirs := []
+    for regKey in [
+        "HKLM\SOFTWARE\7-Zip",
+        "HKCU\SOFTWARE\7-Zip",
+        "HKLM\SOFTWARE\WOW6432Node\7-Zip"
+    ] {
+        try {
+            d := RTrim(Trim(RegRead(regKey, "Path", ""), '" '), "\")
+            if (d != "")
+                dirs.Push(d)
+        } catch {
+        }
+    }
+
+    dirs.Push(A_ProgramFiles "\7-Zip")
+    pf86 := EnvGet("ProgramFiles(x86)")
+    if (pf86 != "")
+        dirs.Push(pf86 "\7-Zip")
+    localAppData := EnvGet("LOCALAPPDATA")
+    if (localAppData != "")
+        dirs.Push(localAppData "\Programs\7-Zip")
+
+    for d in dirs {
+        guiExe := d "\7zG.exe"
+        if FileExist(guiExe)
+            return { kind: "7zg", exe: guiExe, label: "7-Zip" }
+        cliExe := d "\7z.exe"
+        if FileExist(cliExe)
+            return { kind: "7z", exe: cliExe, label: "7-Zip" }
     }
     return 0
 }
 
-Explorer_TryExpandShellSubmenu(menuItemEl) {
-    if !IsObject(menuItemEl)
-        return false
+Explorer_ResolveArchiver() {
+    global IS_WORK_ENVIRONMENT
+    isWork := IsSet(IS_WORK_ENVIRONMENT) && IS_WORK_ENVIRONMENT
+
+    if isWork {
+        arch := Explorer_Resolve7ZipInfo()
+        if arch
+            return arch
+        arch := Explorer_ResolveWinRarInfo()
+        if arch
+            return arch
+    } else {
+        arch := Explorer_ResolveWinRarInfo()
+        if arch
+            return arch
+        arch := Explorer_Resolve7ZipInfo()
+        if arch
+            return arch
+    }
+
+    tarExe := A_WinDir "\System32\tar.exe"
+    if FileExist(tarExe)
+        return { kind: "tar", exe: tarExe, label: "tar" }
+    return 0
+}
+
+Explorer_NormalizeDirPath(dir) {
+    if (dir = "")
+        return ""
+    trimmed := RTrim(dir, "\")
+    if RegExMatch(trimmed, "^[A-Za-z]:$")
+        return trimmed "\"
+    return trimmed
+}
+
+Explorer_BuildUniqueZipPath(outputDir, itemPaths) {
+    if (itemPaths.Length = 1) {
+        p := RTrim(itemPaths[1], "\")
+        SplitPath(p, &fileName, , , &nameNoExt)
+        baseName := DirExist(p) ? fileName : (nameNoExt != "" ? nameNoExt : fileName)
+    } else {
+        trimmedDir := RTrim(outputDir, "\")
+        SplitPath(trimmedDir, &folderName)
+        baseName := (folderName != "" && !RegExMatch(folderName, "^[A-Za-z]:$")) ? folderName : "Archive"
+    }
+    if (baseName = "")
+        baseName := "Archive"
+
+    dirPrefix := RTrim(outputDir, "\") "\"
+    candidate := dirPrefix baseName ".zip"
+    if !FileExist(candidate)
+        return candidate
+
+    i := 2
+    loop {
+        candidate := dirPrefix baseName " (" i ").zip"
+        if !FileExist(candidate)
+            return candidate
+        i++
+    }
+}
+
+Explorer_WriteUtf8ListFile(entries) {
+    listPath := A_Temp "\ahk_archive_list_" A_TickCount "_" Random(1000, 99999) ".txt"
+    f := FileOpen(listPath, "w", "UTF-8-RAW")
+    if !f
+        throw Error("Could not create temporary archive list file")
     try {
-        if !menuItemEl.GetPropertyValue(UIA.Property.IsExpandCollapsePatternAvailable)
-            return false
-        pat := menuItemEl.ExpandCollapsePattern
-        state := pat.ExpandCollapseState
-        if (state = UIA.ExpandCollapseState.Expanded)
-            return true
-        if (state = UIA.ExpandCollapseState.Collapsed || state = UIA.ExpandCollapseState.PartiallyExpanded) {
-            pat.Expand()
-            return true
+        for entry in entries
+            f.Write(entry "`n")
+    } finally {
+        f.Close()
+    }
+    return listPath
+}
+
+Explorer_ResolveArchiveFilePath(path) {
+    static archiveExts := Map(
+        "zip", 1, "zipx", 1, "rar", 1, "7z", 1,
+        "tar", 1, "gz", 1, "tgz", 1, "bz2", 1, "tbz2", 1,
+        "xz", 1, "txz", 1, "zst", 1, "tzst", 1,
+        "cab", 1, "iso", 1, "lz", 1, "lzma", 1,
+        "arj", 1, "lzh", 1, "lha", 1, "wim", 1, "swm", 1, "esd", 1,
+        "dmg", 1, "deb", 1, "rpm", 1, "cpio", 1, "z", 1, "taz", 1, "001", 1
+    )
+    if (path = "")
+        return ""
+    SplitPath(path, , , &ext)
+    if (StrLower(ext) = "lnk") {
+        target := ""
+        try FileGetShortcut(path, &target)
+        if (target != "") {
+            path := target
+            SplitPath(path, , , &ext)
         }
-    } catch {
     }
-    return false
+    if (!FileExist(path) || DirExist(path))
+        return ""
+    return archiveExts.Has(StrLower(ext)) ? path : ""
 }
 
-Explorer_SendMenuAccessKey(key) {
-    if !WinActive("ahk_class #32768")
-        return false
-    Send key
-    return true
-}
+Explorer_ArchiveCompress() {
+    sel := Explorer_GetActiveSelection()
+    if !sel.supported {
+        ShowCenteredOverlay_Utils("❌ Focus File Explorer or Desktop to compress", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+    if (sel.paths.Length = 0) {
+        ShowCenteredOverlay_Utils("❌ No file or folder selected", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
 
-Explorer_InvokeShellMenuItem(menuItemEl) {
-    if !IsObject(menuItemEl)
-        return false
-    if (Explorer_ShellMenuPopupHwnds().Length = 0)
-        return false
+    validPaths := []
+    relNames := []
+    parentDirs := []
+    seen := Map()
+    commonParent := ""
+    sameParent := true
+
+    for rawPath in sel.paths {
+        p := RTrim(rawPath, "\")
+        if (p = "" || RegExMatch(p, "^[A-Za-z]:$"))
+            continue
+        if !FileExist(p)
+            continue
+        key := StrLower(p)
+        if seen.Has(key)
+            continue
+        seen[key] := true
+
+        SplitPath(p, &itemName, &parentDir)
+        normParent := Explorer_NormalizeDirPath(parentDir)
+        if (itemName = "" || normParent = "" || !DirExist(normParent))
+            continue
+
+        if (commonParent = "")
+            commonParent := normParent
+        else if (StrLower(commonParent) != StrLower(normParent))
+            sameParent := false
+
+        validPaths.Push(p)
+        relNames.Push(itemName)
+        parentDirs.Push(normParent)
+    }
+
+    if (validPaths.Length = 0) {
+        ShowCenteredOverlay_Utils("❌ Selected item cannot be compressed", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+
+    arch := Explorer_ResolveArchiver()
+    if !arch {
+        ShowCenteredOverlay_Utils("❌ No archiver found (WinRAR / 7-Zip / tar)", 2500, BANNER_ACCENT_ERROR)
+        return
+    }
+
+    if sameParent {
+        outputDir := commonParent
+        workDir := commonParent
+    } else {
+        activeDir := Explorer_GetActiveFolderPath()
+        outputDir := (activeDir != "" && DirExist(activeDir)) ? Explorer_NormalizeDirPath(activeDir) : parentDirs[1]
+        workDir := outputDir
+    }
+
+    archivePath := Explorer_BuildUniqueZipPath(outputDir, validPaths)
+    SplitPath(archivePath, &arcFileName)
+
+    StandardLoadingBar_Show("⏳ Compressing with " . arch.label . "...", BANNER_ACCENT_INTERMEDIATE, { passive: false })
+    listFile := ""
     try {
-        if menuItemEl.GetPropertyValue(UIA.Property.IsInvokePatternAvailable) {
-            menuItemEl.InvokePattern.Invoke()
-            return true
-        }
-    } catch {
-    }
-    if (Explorer_ShellMenuPopupHwnds().Length = 0 || !WinActive("ahk_class #32768"))
-        return false
-    try menuItemEl.SetFocus()
-    catch
-        return false
-    Sleep 80
-    ; Enter only if this item itself is focused. Otherwise it would activate whatever
-    ; the menu currently highlights, which on a slow PC may not be the 7-Zip command.
-    try {
-        if !menuItemEl.HasKeyboardFocus
-            return false
-    } catch {
-        return false
-    }
-    if !WinActive("ahk_class #32768")
-        return false
-    Send "{Enter}"
-    return true
-}
-
-Explorer_MenuItemMatchesNeedles(name, needles) {
-    if (name = "")
-        return false
-    nameLower := StrLower(name)
-    for needle in needles {
-        if InStr(nameLower, StrLower(needle))
-            return true
-    }
-    return false
-}
-
-Explorer_FindWallpaperMenuItemInPopup(menuHwnd, needles) {
-    if !menuHwnd
-        return 0
-    try {
-        menuRoot := UIA.ElementFromHandle(menuHwnd)
-        ; Shell popups usually expose MenuItem; also check ListItem/Button for Win11 variants.
-        for typeName in ["MenuItem", "ListItem", "Button"] {
-            try {
-                items := menuRoot.FindAll({ ControlType: typeName })
-            } catch {
-                continue
+        if (arch.kind = "winrar") {
+            listFile := Explorer_WriteUtf8ListFile(sameParent ? relNames : validPaths)
+            switches := sameParent ? "a -afzip -scfl -ibck" : "a -afzip -ep1 -scfl -ibck"
+            cmd := '"' arch.exe '" ' switches ' -- "' archivePath '" @"' listFile '"'
+            exitCode := RunWait(cmd, workDir)
+        } else if (arch.kind = "7zg" || arch.kind = "7z") {
+            listFile := Explorer_WriteUtf8ListFile(sameParent ? relNames : validPaths)
+            extra := (arch.kind = "7z") ? " -y" : ""
+            runOpt := (arch.kind = "7z") ? "Hide" : ""
+            cmd := '"' arch.exe '" a -tzip -scsUTF-8' extra ' -- "' archivePath '" @"' listFile '"'
+            exitCode := RunWait(cmd, workDir, runOpt)
+        } else {
+            args := ""
+            if sameParent {
+                args := "--"
+                for name in relNames
+                    args .= ' "' name '"'
+            } else {
+                for i, name in relNames
+                    args .= ' -C "' RTrim(parentDirs[i], "\") '" "' name '"'
             }
-            for item in items {
-                n := ""
-                try n := item.Name
-                if (n != "" && Explorer_MenuItemMatchesNeedles(n, needles))
-                    return item
-            }
+            cmd := '"' arch.exe '" -a -c -f "' archivePath '" ' Trim(args)
+            exitCode := RunWait(cmd, workDir, "Hide")
         }
-    } catch {
+
+        if (exitCode = 255) {
+            StandardLoadingBar_Hide(0)
+            return
+        }
+        if (exitCode != 0 && !(exitCode = 1 && arch.kind != "tar" && FileExist(archivePath)))
+            throw Error(arch.label " exited with code " exitCode)
+
+        StandardLoadingBar_Update("✅ Compressed (" . arch.label . "): " . arcFileName, BANNER_ACCENT_SUCCESS)
+        StandardLoadingBar_Hide(600)
+    } catch as e {
+        StandardLoadingBar_Hide(0)
+        ShowCenteredOverlay_Utils("❌ Compress error: " . e.Message, 2500, BANNER_ACCENT_ERROR)
+    } finally {
+        if (listFile != "")
+            try FileDelete(listFile)
     }
-    return 0
+}
+
+Explorer_ArchiveExtractHere() {
+    sel := Explorer_GetActiveSelection()
+    if !sel.supported {
+        ShowCenteredOverlay_Utils("❌ Focus File Explorer or Desktop to extract", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+    if (sel.paths.Length = 0) {
+        ShowCenteredOverlay_Utils("❌ No archive selected", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+
+    archives := []
+    seen := Map()
+    for p in sel.paths {
+        resolved := Explorer_ResolveArchiveFilePath(p)
+        if (resolved = "")
+            continue
+        key := StrLower(resolved)
+        if !seen.Has(key) {
+            seen[key] := true
+            archives.Push(resolved)
+        }
+    }
+
+    if (archives.Length = 0) {
+        ShowCenteredOverlay_Utils("❌ Selected item is not a supported archive", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+
+    arch := Explorer_ResolveArchiver()
+    if !arch {
+        ShowCenteredOverlay_Utils("❌ No archiver found (WinRAR / 7-Zip / tar)", 2500, BANNER_ACCENT_ERROR)
+        return
+    }
+
+    StandardLoadingBar_Show("⏳ Extracting with " . arch.label . "...", BANNER_ACCENT_INTERMEDIATE, { passive: false })
+    try {
+        for arcPath in archives {
+            SplitPath(arcPath, &arcName, &parentDir)
+            destDir := Explorer_NormalizeDirPath(parentDir)
+            if (destDir = "" || !DirExist(destDir))
+                throw Error("Destination folder not found for " arcName)
+
+            if (arch.kind = "winrar") {
+                cmd := '"' arch.exe '" x -ibck -- "' arcPath '"'
+                exitCode := RunWait(cmd, destDir)
+            } else if (arch.kind = "7zg" || arch.kind = "7z") {
+                extra := (arch.kind = "7z") ? " -y" : ""
+                runOpt := (arch.kind = "7z") ? "Hide" : ""
+                cmd := '"' arch.exe '" x' extra ' -- "' arcPath '"'
+                exitCode := RunWait(cmd, destDir, runOpt)
+            } else {
+                cmd := '"' arch.exe '" -x -f "' arcPath '"'
+                exitCode := RunWait(cmd, destDir, "Hide")
+            }
+
+            if (exitCode = 255) {
+                StandardLoadingBar_Hide(0)
+                return
+            }
+            if (exitCode != 0 && !(exitCode = 1 && arch.kind != "tar"))
+                throw Error(arch.label " exited with code " exitCode " on " arcName)
+        }
+
+        if (archives.Length = 1) {
+            SplitPath(archives[1], &firstArcName)
+            StandardLoadingBar_Update("✅ Extracted (" . arch.label . "): " . firstArcName, BANNER_ACCENT_SUCCESS)
+        } else {
+            StandardLoadingBar_Update("✅ Extracted " . archives.Length . " archives (" . arch.label . ")", BANNER_ACCENT_SUCCESS)
+        }
+        StandardLoadingBar_Hide(600)
+    } catch as e {
+        StandardLoadingBar_Hide(0)
+        ShowCenteredOverlay_Utils("❌ Extract error: " . e.Message, 2500, BANNER_ACCENT_ERROR)
+    }
 }
 
 Explorer_GetActiveSelection() {
