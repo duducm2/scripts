@@ -468,3 +468,6 @@ TX476,2026-12-17,Transfer from long-term to checking,"500,00",transfer,,ACC_MERC
 TX477,2026-12-17,Salary,"4074,94",income,CAT_SALARIO,ACC_MERCADOP,,,1,1,,0
 TX478,2026-12-17,Lunch,"52,90",card_expense,CAT_ALIMENTA,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX479,2026-12-17,Mason maintaining new house,"1225,00",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
+TX480,2026-12-18,Transfer Mercado Pago long-term to checking,"1225,00",transfer,,ACC_MERCADOP3,,ACC_MERCADOP,1,1,,0
+TX481,2026-12-18,Groceries,"26,80",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX482,2026-12-18,Special lunch with husband,"206,80",card_expense,CAT_LAZER,ACC_MERCADOP,CARD_MP,,1,1,,0

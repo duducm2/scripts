@@ -999,7 +999,7 @@ Explorer_OpenFolderInWindowsTerminal() {
     }
 }
 
-; Shift + B : Set selected image as desktop background (locale-flexible)
+; Shift + B : Set selected image(s) as desktop background (IDesktopWallpaper COM)
 +b::
 {
     Explorer_SetAsDesktopBackground()
@@ -1378,18 +1378,6 @@ Explorer_InvokeShellMenuItem(menuItemEl) {
     return true
 }
 
-Explorer_WaitShellContextMenuHwnd(timeoutMs := 2500) {
-    deadline := A_TickCount + timeoutMs
-    while (A_TickCount < deadline) {
-        for hwnd in WinGetList("ahk_class #32768") {
-            if hwnd
-                return hwnd
-        }
-        Sleep 40
-    }
-    return 0
-}
-
 Explorer_MenuItemMatchesNeedles(name, needles) {
     if (name = "")
         return false
@@ -1397,24 +1385,6 @@ Explorer_MenuItemMatchesNeedles(name, needles) {
     for needle in needles {
         if InStr(nameLower, StrLower(needle))
             return true
-    }
-    return false
-}
-
-Explorer_InvokeMenuItem(menuItemEl) {
-    if !IsObject(menuItemEl)
-        return false
-    try {
-        if menuItemEl.GetPropertyValue(UIA.Property.IsInvokePatternAvailable) {
-            menuItemEl.InvokePattern.Invoke()
-            return true
-        }
-    } catch {
-    }
-    try {
-        menuItemEl.Click()
-        return true
-    } catch {
     }
     return false
 }
@@ -1443,64 +1413,189 @@ Explorer_FindWallpaperMenuItemInPopup(menuHwnd, needles) {
     return 0
 }
 
-Explorer_SetAsDesktopBackground() {
-    ; Classic context menu: locate #32768 popup and invoke locale-flexible wallpaper item.
-    needles := [
-        "desktop background",
-        "as wallpaper",
-        "set as background",
-        "fundo da área de trabalho",
-        "papel de parede",
-        "como fundo",
-        "fondo de escritorio",
-        "fondo del escritorio",
-        "desktophintergrund"
-    ]
+Explorer_GetActiveSelection() {
+    hwnd := WinExist("A")
+    if !hwnd
+        return { supported: false, paths: [] }
 
-    StandardLoadingBar_Show("⏳ Preparing set as background...", BANNER_ACCENT_INTERMEDIATE, { passive: false })
+    winClass := ""
+    try winClass := WinGetClass(hwnd)
+    if (winClass = "")
+        return { supported: false, paths: [] }
+
+    supported := false
+    targetWin := 0
+    paths := []
 
     try {
-        StandardLoadingBar_Update("📁 Ensuring focus on items view...", BANNER_ACCENT_INTERMEDIATE)
-        EnsureItemsViewFocus()
-        Sleep 300
+        shell := ComObject("Shell.Application")
+        wins := shell.Windows
 
-        StandardLoadingBar_Update("📋 Opening classic context menu...", BANNER_ACCENT_INTERMEDIATE)
-        ; Shift+F10 opens the classic shell menu where wallpaper lives (Win11 AppsKey often does not).
-        Send "+{F10}"
-
-        menuHwnd := Explorer_WaitShellContextMenuHwnd(2500)
-        if !menuHwnd {
-            ; Fallback: AppsKey then wait again (some Explorer builds differ).
-            Send "{AppsKey}"
-            menuHwnd := Explorer_WaitShellContextMenuHwnd(2000)
+        if (winClass = "Progman" || winClass = "WorkerW") {
+            supported := true
+            ; CSIDL_DESKTOP = 0, SWC_DESKTOP = 8, SWFO_NEEDDISPATCH = 1
+            hwndBuf := Buffer(4, 0)
+            targetWin := wins.FindWindowSW(0, 0, 8, ComValue(0x4003, hwndBuf.Ptr), 1)
+        } else if (winClass = "CabinetWClass" || winClass = "ExploreWClass") {
+            supported := true
+            activeTab := 0
+            try activeTab := ControlGetHwnd("ShellTabWindowClass1", "ahk_id " hwnd)
+            fallbackWin := 0
+            for w in wins {
+                try {
+                    if (!w || Integer(w.hwnd) != hwnd)
+                        continue
+                    if !fallbackWin
+                        fallbackWin := w
+                    if activeTab {
+                        sb := ComObjQuery(w, "{4C96BE40-915C-11CF-99D3-00AA004AE837}", "{000214E2-0000-0000-C000-000000000046}")
+                        ComCall(3, sb, "ptr*", &tabHwnd := 0)
+                        if (tabHwnd = activeTab) {
+                            targetWin := w
+                            break
+                        }
+                    }
+                } catch {
+                }
+            }
+            if !targetWin
+                targetWin := fallbackWin
+        } else {
+            return { supported: false, paths: [] }
         }
 
-        if !menuHwnd {
-            StandardLoadingBar_Hide(0)
-            ShowCenteredOverlay_Utils("❌ Could not open Explorer context menu", 2000, BANNER_ACCENT_ERROR)
-            return
+        if targetWin {
+            selected := targetWin.Document.SelectedItems
+            if selected {
+                count := Integer(selected.Count)
+                loop count {
+                    try {
+                        item := selected.Item(A_Index - 1)
+                        p := item.Path
+                        if (p != "")
+                            paths.Push(p)
+                    } catch {
+                    }
+                }
+            }
         }
+    } catch {
+    }
 
-        StandardLoadingBar_Update("🔍 Locating set-as-background option...", BANNER_ACCENT_INTERMEDIATE)
-        menuItem := Explorer_FindWallpaperMenuItemInPopup(menuHwnd, needles)
-        if !menuItem {
-            Send "{Esc}"
-            StandardLoadingBar_Hide(0)
-            ShowCenteredOverlay_Utils("❌ Could not find set-as-background menu item", 2000, BANNER_ACCENT_ERROR)
-            return
-        }
+    return { supported: supported, paths: paths }
+}
 
-        StandardLoadingBar_Update("✅ Setting as desktop background...", BANNER_ACCENT_SUCCESS)
-        if !Explorer_InvokeMenuItem(menuItem) {
-            try menuItem.SetFocus()
-            Sleep 50
-            Send "{Enter}"
+Explorer_ResolveWallpaperImagePath(path) {
+    static supportedExts := Map(
+        "avci", 1, "avcs", 1, "avif", 1, "avifs", 1,
+        "bmp", 1, "dib", 1, "gif", 1,
+        "heic", 1, "heics", 1, "heif", 1, "heifs", 1, "hif", 1,
+        "jfif", 1, "jpe", 1, "jpeg", 1, "jpg", 1, "jxl", 1, "jxr", 1,
+        "png", 1, "tif", 1, "tiff", 1, "wdp", 1, "webp", 1
+    )
+    if (path = "")
+        return ""
+    SplitPath(path, , , &ext)
+    if (StrLower(ext) = "lnk") {
+        target := ""
+        try FileGetShortcut(path, &target)
+        if (target != "") {
+            path := target
+            SplitPath(path, , , &ext)
         }
-        Sleep 500
-        StandardLoadingBar_Hide(500)
+    }
+    if (!FileExist(path) || DirExist(path))
+        return ""
+    return supportedExts.Has(StrLower(ext)) ? path : ""
+}
+
+Explorer_ApplyDesktopWallpaperSingle(imagePath) {
+    try {
+        dw := ComObject("{C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD}", "{B92B56A9-8B55-4E14-9A89-0199BBB6F93B}")
+        ; IDesktopWallpaper::SetWallpaper(NULL, imagePath) — sets all monitors and auto-enables wallpaper.
+        ComCall(3, dw, "ptr", 0, "wstr", imagePath)
+        return
+    } catch as comErr {
+        ; SPI_SETDESKWALLPAPER = 0x0014, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE = 0x0003
+        ok := DllCall("user32\SystemParametersInfoW", "uint", 0x0014, "uint", 0, "wstr", imagePath, "uint", 0x0003, "int")
+        if !ok
+            throw Error("IDesktopWallpaper (" comErr.Message ") and SystemParametersInfoW (LastError=" A_LastError ") both failed")
+    }
+}
+
+Explorer_ApplyDesktopWallpaperSlideshow(imagePaths) {
+    dw := ComObject("{C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD}", "{B92B56A9-8B55-4E14-9A89-0199BBB6F93B}")
+    pidls := []
+    itemArray := 0
+    try {
+        for p in imagePaths {
+            pidl := DllCall("shell32\ILCreateFromPathW", "wstr", p, "ptr")
+            if pidl
+                pidls.Push(pidl)
+        }
+        if (pidls.Length = 0)
+            throw Error("Could not build shell item list for slideshow")
+
+        buf := Buffer(pidls.Length * A_PtrSize, 0)
+        for i, pidl in pidls
+            NumPut("ptr", pidl, buf, (i - 1) * A_PtrSize)
+
+        hr := DllCall("shell32\SHCreateShellItemArrayFromIDLists", "uint", pidls.Length, "ptr", buf.Ptr, "ptr*", &itemArray, "int")
+        if (hr < 0 || !itemArray)
+            throw OSError(hr)
+
+        ; IDesktopWallpaper::SetSlideshow(IShellItemArray*)
+        ComCall(12, dw, "ptr", itemArray)
+    } finally {
+        if itemArray
+            ObjRelease(itemArray)
+        for pidl in pidls
+            DllCall("shell32\ILFree", "ptr", pidl)
+    }
+}
+
+Explorer_SetAsDesktopBackground() {
+    sel := Explorer_GetActiveSelection()
+    if !sel.supported {
+        ShowCenteredOverlay_Utils("❌ Focus File Explorer or Desktop to set wallpaper", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+    if (sel.paths.Length = 0) {
+        ShowCenteredOverlay_Utils("❌ No file selected", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+
+    imagePaths := []
+    seen := Map()
+    for p in sel.paths {
+        resolved := Explorer_ResolveWallpaperImagePath(p)
+        if (resolved = "")
+            continue
+        key := StrLower(resolved)
+        if !seen.Has(key) {
+            seen[key] := true
+            imagePaths.Push(resolved)
+        }
+    }
+
+    if (imagePaths.Length = 0) {
+        ShowCenteredOverlay_Utils("❌ Selected item is not a supported image", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+
+    StandardLoadingBar_Show("⏳ Setting desktop background...", BANNER_ACCENT_INTERMEDIATE, { passive: false })
+    try {
+        if (imagePaths.Length = 1) {
+            Explorer_ApplyDesktopWallpaperSingle(imagePaths[1])
+            SplitPath(imagePaths[1], &fileName)
+            StandardLoadingBar_Update("✅ Desktop background set: " . fileName, BANNER_ACCENT_SUCCESS)
+        } else {
+            Explorer_ApplyDesktopWallpaperSlideshow(imagePaths)
+            StandardLoadingBar_Update("✅ Desktop slideshow set (" . imagePaths.Length . " images)", BANNER_ACCENT_SUCCESS)
+        }
+        StandardLoadingBar_Hide(600)
     } catch as e {
-        try Send "{Esc}"
         StandardLoadingBar_Hide(0)
-        ShowCenteredOverlay_Utils("❌ Set as background error: " . e.Message, 2000, BANNER_ACCENT_ERROR)
+        ShowCenteredOverlay_Utils("❌ Set as background error: " . e.Message, 2500, BANNER_ACCENT_ERROR)
     }
 }
