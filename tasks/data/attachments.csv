@@ -1,11 +1,5 @@
 id,parent_type,parent_id,kind,ref,description,sort_order
 ATT_0027,info,INFO_0138,image,attachments\20260914-181246-INFO_0138-image.png,image.png,1730
-ATT_0032,info,INFO_0318,image,attachments\20261006-101945-INFO_0318-image.png,image.png,1780
-ATT_0033,info,INFO_0349,image,attachments\20261008-131309-INFO_0349-image.png,image.png,1790
-ATT_0037,info,INFO_0370,image,attachments\20261014-160803-INFO_0370-image.png,image.png,1830
-ATT_0038,info,INFO_0371,image,attachments\20261014-161413-INFO_0371-image.png,image.png,1840
-ATT_0039,info,INFO_0372,image,attachments\20261014-161623-INFO_0372-image.png,image.png,1850
-ATT_0040,info,INFO_0373,image,attachments\20261014-162433-INFO_0373-image.png,image.png,1860
 ATT_0061,info,INFO_0708,image,attachments\20261123-175232-INFO_0708-image.png,image.png,2070
 ATT_0062,info,INFO_0710,image,attachments\20261124-112032-INFO_0710-image.png,image.png,2080
 ATT_0065,info,INFO_0728,image,attachments\20261129-154241-INFO_0728-image.png,image.png,2110
