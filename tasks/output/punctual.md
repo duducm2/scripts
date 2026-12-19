@@ -29,23 +29,11 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⏳ Remover o dente do ciso.
 
-🔲 Cartório Eleitoral appointment - Nova Odessa (18 Dec - transfer & photo) (2026-12-18)
-ℹ️ Updated Appointment
-Date: 18/12/2026 at 13:00 (1:00 PM). Name: Eduardo Matos de Assis Figueiredo. Purpose: Transfer voting place to Nova Odessa and retake biometric photo. Verify and bring your updated confirmation protocol number (previous 15/01/2027 protocol was 430.011.122.622.213).
-ℹ️ Scheduling Platform Link
-TRE-SP AgendaBio portal: https://apps.tre-sp.jus.br/AgendaBioOrdinario/publico/index.jsp | Service page: https://www.tre-sp.jus.br/servicos-eleitorais/carta-de-servicos/agendamento-para-os-servicos-eleitorais
-ℹ️ Location
-NOVA ODESSA - 292 ZE — Rua VALDEMAR IGNOWSKI, 62/66 - BOSQUE DOS CEDROS.
-ℹ️ Required Documents
-1) Original, legible photo ID with current full name without abbreviations and parents' names (RG, CIN, or Passport with filiação). 2) Physical or digital proof of residential/local tie to Nova Odessa. 3) Updated appointment protocol number, date, and time (noted or printed).
-ℹ️ Attendance & Pre-Visit Checks
-Missing the scheduled date/time cancels the appointment automatically. If you booked a separate slot instead of modifying the old one, cancel the 15/01/2027 slot in AgendaBio. Check polling places and any pending electoral fines on the TRE-SP website beforehand.
-
-⚡ 💰 Dezembro: revisar rendimento da previdência privada e contribuir (avaliar outras caixinhas) (R$2,625.73)
+⏳ 💰 Você guardou um valor dos regimentos da sua previdência privada de dois mil e vinte e seis, você ainda não o colocou em nenhum lugar, já que talvez você precise no início de dois mil e vinte e sete. Caso não tenha precisado, invista para longo prazo. (R$2,625.73)
 
 ⏳ 📷 Imprimir as fotos do último ano
 
-🔲 Levar a almofada do sofá e a calça na costureira.
+⏳ Levar a almofada do sofá e a calça na costureira.
 
 ## Job Search
 
@@ -56,7 +44,7 @@ Missing the scheduled date/time cancels the appointment automatically. If you bo
 
 ⏳ Remember that you have saved your LinkedIn profile to open to work
 
-🔲 Add the BPMN the requirements list into your portfolio of the X Tower.
+⏳ Add the BPMN the requirements list into your portfolio of the X Tower.
 
 ### Alumni Unicamp
 
@@ -94,15 +82,11 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ⏳ Play the songs that are highlighted with stars from one to six
 
-## Tarefas para Submissão do Artigo (Revista JIS)
-
 ## Notes
 
 ## New Home
 
-🔲 Week 4: Transfer R$ 1225 to the mason (2026-12-19)
-
-⏳ Week 5: transfer R$1550 to the mason
+🔲 Week 5: transfer R$1550 to the mason (2026-12-25)
 
 ## Home
 

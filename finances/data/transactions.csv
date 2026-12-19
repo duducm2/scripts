@@ -479,3 +479,4 @@ TX487,2026-12-18,Investment return - FGTS,"1106,37",income,CAT_INVESTIM,ACC_FGTS
 TX488,2026-12-18,Investment return - 99 Pay,"35,04",income,CAT_INVESTIM,ACC_99PAY,,,1,1,,0
 TX489,2026-12-18,Investment return - Nubank short-term,"44,10",income,CAT_INVESTIM,ACC_TRANSITI,,,1,1,,0
 TX490,2026-12-18,Investment return - BoschLife,"360,28",income,CAT_INVESTIM,ACC_BOSCHLIF,,,1,1,,0
+TX491,2026-12-18,Transfer to long-term account,"2625,00",transfer,,ACC_MERCADOP,,ACC_MERCADOP3,1,1,,0
