@@ -24,19 +24,20 @@ GoogleSearch_ClickFirstResult(hwnd := 0) {
                 return true
         }
 
-        centerCol := uia.FindFirst({ AutomationId: "center_col" })
+        centerCol := 0
+        try centerCol := uia.FindFirst({ AutomationId: "center_col" })
         targetLink := ""
+        titleText := 0
 
         if (centerCol) {
             ; ClassName "LC20lb" is standard for Google result titles
-            titleText := centerCol.FindFirst({ ClassName: "LC20lb", MatchMode: "Substring" })
-            if (titleText)
-                targetLink := titleText.WalkTree("p")
-        } else {
-            titleText := uia.FindFirst({ ClassName: "LC20lb", MatchMode: "Substring" })
-            if (titleText)
-                targetLink := titleText.WalkTree("p")
+            try titleText := centerCol.FindFirst({ ClassName: "LC20lb", MatchMode: "Substring" })
         }
+        if (!titleText) {
+            try titleText := uia.FindFirst({ ClassName: "LC20lb", MatchMode: "Substring" })
+        }
+        if (titleText)
+            targetLink := titleText.WalkTree("p")
 
         if (!targetLink)
             return false

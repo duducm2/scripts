@@ -35,6 +35,10 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⏳ Levar a almofada do sofá e a calça na costureira.
 
+🔲 Dar vermífo para os gatos.
+
+🔲 Download again your voting app so you can see your new picture
+
 ## Job Search
 
 ⏳ Check Job openings

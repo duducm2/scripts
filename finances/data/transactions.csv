@@ -480,3 +480,13 @@ TX488,2026-12-18,Investment return - 99 Pay,"35,04",income,CAT_INVESTIM,ACC_99PA
 TX489,2026-12-18,Investment return - Nubank short-term,"44,10",income,CAT_INVESTIM,ACC_TRANSITI,,,1,1,,0
 TX490,2026-12-18,Investment return - BoschLife,"360,28",income,CAT_INVESTIM,ACC_BOSCHLIF,,,1,1,,0
 TX491,2026-12-18,Transfer to long-term account,"2625,00",transfer,,ACC_MERCADOP,,ACC_MERCADOP3,1,1,,0
+TX492,2026-12-20,Gasoline,"128,59",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX493,2026-12-20,Jeans,"190,00",expense,CAT_ROUPA,ACC_MERCADOP,,,1,1,,0
+TX494,2026-12-20,Jeans and shorts,"240,00",expense,CAT_ROUPA,ACC_MERCADOP,,,1,1,,0
+TX495,2026-12-20,Parking space,"40,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX496,2026-12-20,Parking lot,"12,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX497,2026-12-20,Japanese groceries,"64,60",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX498,2026-12-20,Japanese restaurant,"227,70",card_expense,CAT_LAZER,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX499,2026-12-20,Toll booth,"50,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX500,2026-12-20,Bonus from husband (Pix),"50,00",income,CAT_BONIFICA,ACC_MERCADOP,,,1,1,,0
+TX501,2026-12-20,Construction materials (new house),"320,00",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
