@@ -39,7 +39,6 @@
 🩺 Consulta com tricologista (hair health)
 🔲 💰 Transfer and invest US Treasury allocation
 🔲 💼 Levar projetos importantes ao LinkedIn
-🔲 💻 Azure: revisar status da assinatura; trial iniciado em Out/2024 cancela após 12 meses — confirmar até Out/2025
 🔲 🧠 Ativar Ciclos de Repensamento: quando e como suas aspirações mudaram; avaliar necessidade de mudança
 🔲 📚 Reler as anotações dos seus livros pertinentes
 
