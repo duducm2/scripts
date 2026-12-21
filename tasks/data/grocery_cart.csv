@@ -1,1 +1,7 @@
 id,store,item_id,brand_id,item_name,brand_label,price,search_query,qty,copied,added_at
+GCART_0001,grocery_store,GROC_0165,GBRD_0366,Italian bread,Padaria · Pão Italiano Artesanal (Filão/Redondo) · 500g,16.90,pao italiano artesanal Padaria,1,0,2026-12-21 13:37:11
+GCART_0002,grocery_store,GROC_0123,GBRD_0144,Avocado,Hortifruti · Abacate 1kg · 1kg,10.90,abacate kg,1,0,2026-12-21 13:37:13
+GCART_0003,grocery_store,GROC_0068,GBRD_0142,Bananas,Hortifruti · Banana Prata 1kg · 1kg,8.50,banana prata kg,1,0,2026-12-21 13:37:14
+GCART_0004,grocery_store,GROC_0166,GBRD_0368,Pre-washed salad mix,Hortifruti · Mix de Folhas Higienizadas 150g · 150g,9.90,salada mix folhas higienizadas pronta para consumo 150g,1,0,2026-12-21 13:37:17
+GCART_0005,grocery_store,GROC_0167,GBRD_0371,Pullman bread (sliced loaf),Pullman · Pão de Forma Tradicional 450g · 450g,9.90,pao de forma tradicional Pullman 450g,1,0,2026-12-21 13:37:22
+GCART_0006,grocery_store,,,Costelinha defumada,,60.00,Costelinha defumada,1,0,2026-12-21 13:48:35

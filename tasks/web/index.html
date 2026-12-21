@@ -1925,6 +1925,27 @@
         line-height: 1.15;
         padding: 2px 3px;
       }
+      .groc-cart-tile.is-custom {
+        border-style: dashed;
+        border-color: rgba(241, 196, 15, 0.45);
+      }
+      .groc-cart-tile.is-custom .groc-tile-fallback {
+        color: var(--text);
+      }
+      .groc-temp-tag {
+        display: inline-block;
+        font-size: 9px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--gold);
+        border: 1px dashed rgba(241, 196, 15, 0.45);
+        border-radius: 4px;
+        padding: 0 4px;
+        margin-left: 5px;
+        vertical-align: middle;
+        line-height: 1.4;
+      }
       .groc-tile:hover .groc-tile-fallback,
       .groc-cart-tile:hover .groc-tile-fallback {
         color: var(--text);
@@ -8004,15 +8025,23 @@
                   .map((c) => {
                     const qty = parseCartQty(c);
                     const copied = c.copied === "1";
+                    const isCustom = !c.item_id;
                     const hasIcon = !!(c.item_id && iconSet.has(c.item_id));
                     const iconHtml = hasIcon
                       ? `<img class="groc-tile-img" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" />`
                       : `<span class="groc-tile-fallback">${esc(c.item_name)}</span>`;
                     const tipName = qty > 1 ? `${c.item_name} (×${qty})` : c.item_name;
+                    const tipBrand =
+                      c.brand_label ||
+                      (isCustom
+                        ? c.price
+                          ? `Temporary · R$ ${formatBrl(c.price)}`
+                          : "Temporary item"
+                        : "");
                     const tipStatus = copied
                       ? "Copied · L-click: +brand · R-click: item · Wheel: +1"
                       : "L-click: +brand · R-click: item · Wheel: +1";
-                    return `<div class="groc-cart-tile${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" data-groc-tip-name="${esc(tipName)}" data-groc-tip-brand="${esc(c.brand_label || "")}" data-groc-tip-status="${esc(tipStatus)}" role="button" tabindex="0">
+                    return `<div class="groc-cart-tile${copied ? " is-copied" : ""}${isCustom ? " is-custom" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" data-groc-tip-name="${esc(tipName)}" data-groc-tip-brand="${esc(tipBrand)}" data-groc-tip-status="${esc(tipStatus)}" role="button" tabindex="0">
                       ${iconHtml}
                       ${copied ? `<span class="groc-cart-tile-check" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Mark not copied">✓</span>` : ""}
                       ${qty > 1 ? `<span class="groc-cart-qty-badge" title="Quantity: ${qty}">×${qty}</span>` : ""}
@@ -8026,7 +8055,9 @@
               <div class="groc-cart-head">
                 <span class="proj-title">🛒 Cart <span class="groc-rec-count">(${count})</span></span>
                 <span class="groc-cart-meta">
-                  ${hasItems ? `<span class="groc-cart-total">${esc(formatBrl(total.toFixed(2)))}</span><button type="button" class="btn danger" style="padding:2px 8px;font-size:11px" data-groc-act="clear-cart" data-store="${esc(storeKey)}" title="Clear this cart">Clear</button>` : ""}
+                  ${hasItems ? `<span class="groc-cart-total">${esc(formatBrl(total.toFixed(2)))}</span>` : ""}
+                  <button type="button" class="btn" style="padding:2px 8px;font-size:11px" data-groc-act="add-custom-cart-item" data-store="${esc(storeKey)}" title="Add a temporary custom item to this cart (not saved to catalog)">+ Custom</button>
+                  ${hasItems ? `<button type="button" class="btn danger" style="padding:2px 8px;font-size:11px" data-groc-act="clear-cart" data-store="${esc(storeKey)}" title="Clear this cart">Clear</button>` : ""}
                 </span>
               </div>
               <div class="groc-cart-icons">${tilesHtml}</div>
@@ -8038,18 +8069,19 @@
                 .map((c) => {
                   const qty = parseCartQty(c);
                   const copied = c.copied === "1";
+                  const isCustom = !c.item_id;
                   const sq = groceryCartCopyQuery(c);
                   const sqNoBrand = groceryCartCopyQueryWithoutBrand(c);
                   const hasIcon = !!(c.item_id && iconSet.has(c.item_id));
-                  return `<li class="groc-cart-row${copied ? " is-copied" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Left-click: ${esc(sq)} · Right-click: ${esc(sqNoBrand)} · Middle-click: +1">
+                  return `<li class="groc-cart-row${copied ? " is-copied" : ""}${isCustom ? " is-custom" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" title="Left-click: ${esc(sq)} · Right-click: ${esc(sqNoBrand)} · Middle-click: +1">
                     <span class="groc-cart-icon" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Toggle copied check">${copied ? "✓" : "📋"}</span>
                     ${hasIcon ? `<img class="groc-cart-item-icon" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" data-groc-tip-name="${esc(qty > 1 ? `${c.item_name} (×${qty})` : c.item_name)}" data-groc-tip-brand="${esc(c.brand_label || "")}" />` : ""}
                     <span class="groc-cart-main">
-                      <span class="groc-cart-name">${esc(c.item_name)}${qty > 1 ? `<span class="groc-cart-qty-badge" title="Quantity: ${qty}">×${qty}</span>` : ""}</span>
+                      <span class="groc-cart-name">${esc(c.item_name)}${isCustom ? `<span class="groc-temp-tag" title="Temporary cart item (not saved to persistent list)">temp</span>` : ""}${qty > 1 ? `<span class="groc-cart-qty-badge" title="Quantity: ${qty}">×${qty}</span>` : ""}</span>
                       ${c.brand_label ? `<span class="groc-cart-brand">${esc(c.brand_label)}</span>` : ""}
                     </span>
                     <span class="groc-cart-controls">
-                      <span class="groc-price" data-groc-act="inline-price" data-cid="${esc(c.id)}" data-price="${esc(c.price || "")}" title="Click to edit unit price (syncs catalog)">${esc(formatBrl(c.price))}</span>
+                      <span class="groc-price" data-groc-act="inline-price" data-cid="${esc(c.id)}" data-price="${esc(c.price || "")}" title="${c.brand_id ? "Click to edit unit price (syncs catalog)" : "Click to edit unit price"}">${esc(formatBrl(c.price))}</span>
                       <button type="button" class="groc-mini-btn danger" data-groc-act="del-cart-item" data-cid="${esc(c.id)}" title="Remove from cart">×</button>
                     </span>
                   </li>`;
@@ -8061,7 +8093,9 @@
             <summary>
               <span class="proj-title">🛒 Cart <span class="groc-rec-count">(${count})</span></span>
               <span class="groc-cart-meta">
-                ${hasItems ? `<span class="groc-cart-total">${esc(formatBrl(total.toFixed(2)))}</span><button type="button" class="btn danger" style="padding:2px 8px;font-size:11px" data-groc-act="clear-cart" data-store="${esc(storeKey)}" title="Clear this cart">Clear</button>` : ""}
+                ${hasItems ? `<span class="groc-cart-total">${esc(formatBrl(total.toFixed(2)))}</span>` : ""}
+                <button type="button" class="btn" style="padding:2px 8px;font-size:11px" data-groc-act="add-custom-cart-item" data-store="${esc(storeKey)}" title="Add a temporary custom item to this cart (not saved to catalog)">+ Custom</button>
+                ${hasItems ? `<button type="button" class="btn danger" style="padding:2px 8px;font-size:11px" data-groc-act="clear-cart" data-store="${esc(storeKey)}" title="Clear this cart">Clear</button>` : ""}
               </span>
             </summary>
             ${rowsHtml}
@@ -9769,6 +9803,93 @@
           };
         }
 
+        function groceryCustomCartModal(storeKey) {
+          const store = GROCERY_STORE_ORDER.includes(storeKey)
+            ? storeKey
+            : "mercado_livre";
+          const storeTitle = GROCERY_STORE_TITLES[store] || store;
+          const host = modal(`<div class="modal"><h3>Add temporary item · ${esc(storeTitle)}</h3>
+            <div class="modal-body">
+              <p class="sub" style="margin:0 0 8px;font-size:11px">Temporary only — adds to this cart without saving to your persistent list.</p>
+              <label>Item name</label>
+              <input id="mCustomCartName" placeholder="e.g. Lâmpada LED 9W" />
+              <label>Value / Price (R$)</label>
+              <input id="mCustomCartPrice" placeholder="e.g. 24,90" inputmode="decimal" />
+              <label>Quantity</label>
+              <input id="mCustomCartQty" type="number" min="1" step="1" value="1" />
+            </div>
+            <div class="modal-actions">
+              <button class="btn" data-m="cancel">Cancel</button>
+              <button class="btn" data-m="save-custom-cart">Add to cart</button>
+            </div>
+          </div>`);
+
+          let saving = false;
+          const submitCustomCart = async () => {
+            if (saving) return;
+            const item_name = ($("#mCustomCartName")?.value || "").trim();
+            if (!item_name) {
+              toast("Item name required");
+              $("#mCustomCartName")?.focus();
+              return;
+            }
+            const price = ($("#mCustomCartPrice")?.value || "").trim();
+            const qty = Math.max(
+              1,
+              parseInt($("#mCustomCartQty")?.value || "1", 10) || 1,
+            );
+            saving = true;
+            try {
+              const r = await api("/api/groceries/cart", {
+                method: "POST",
+                body: JSON.stringify({ store, item_name, price, qty }),
+              });
+              if (r?.state) {
+                applySmktFavFallback(r.state);
+                state.data.groceries = r.state;
+                patchGroceryStoreCartUi(store);
+              }
+              closeModal();
+              toast("Added temporary item: " + item_name);
+            } catch (err) {
+              saving = false;
+              toast(err.message || String(err));
+            }
+          };
+
+          const modalEl = host.querySelector(".modal");
+          if (modalEl) {
+            modalEl.addEventListener("keydown", (ev) => {
+              ev.stopPropagation();
+              if (ev.key === "Escape") {
+                ev.preventDefault();
+                closeModal();
+                return;
+              }
+              if (
+                ev.key === "Enter" &&
+                (ev.target.id === "mCustomCartName" ||
+                  ev.target.id === "mCustomCartPrice" ||
+                  ev.target.id === "mCustomCartQty")
+              ) {
+                ev.preventDefault();
+                void submitCustomCart();
+              }
+            });
+          }
+
+          host.onclick = async (e) => {
+            const act = e.target.dataset.m;
+            if (act === "cancel" || e.target.classList.contains("modal-bg")) {
+              closeModal();
+              return;
+            }
+            if (act === "save-custom-cart") {
+              await submitCustomCart();
+            }
+          };
+        }
+
         async function incrementGroceryCartItemQty(cid) {
           const prevGroc = state.data.groceries;
           const row = (prevGroc.cart || []).find((c) => c.id === cid);
@@ -9915,6 +10036,12 @@
           }
           if (act === "copy-groc-prompt") {
             await copyGroceriesPrompt();
+            return;
+          }
+          if (act === "add-custom-cart-item") {
+            groceryCustomCartModal(
+              actEl.getAttribute("data-store") || "mercado_livre",
+            );
             return;
           }
           if (act === "add-item") {

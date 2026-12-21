@@ -18,11 +18,6 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ 🕒 Review your habitual activities
 
-⏳ Agendar o retorno ao médico.
-ℹ️ Unicoo Laboratório
-Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
-ℹ️ "C:\Users\eduev\Meu Drive\02 - Saúde\07 - Exams\02. Exams Nov 2026\getFile.pdf"
-
 ⏳ Consertar a máquina de lavar roupas.
 
 ✅ Register all the vaccines you have in your SUS app inside the tasks app for future references. Take a look specifically if you already had the one for Hepatite B. You should also check if you already had the vaccine for yellow fever. If I remember it well, you had in 2020.
@@ -33,15 +28,15 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⏳ 📷 Imprimir as fotos do último ano
 
-⏳ Levar a almofada do sofá e a calça na costureira.
+🔲 Levar a almofada do sofá e a calça na costureira.
 
 ⚡ Dar vermífo para os gatos.
 
-⏳ Download again your voting app so you can see your new picture
-
 🔲 🥗 Check your grocery list
 
-🔲 🧹 Clean your keyboard.
+⚡ 🧹 Clean your keyboard.
+
+⏳ Download again your voting app so you can see your new picture.
 
 ## Job Search
 
@@ -64,7 +59,7 @@ Av. João Pessoa, 360 - Centro, Nova Odessa - SP, 13460-000
 
 ⏳ Castrar a Moka
 
-⏳ Comprar deslanador, rastelo de subpelo (ou rake), ou desembolador.
+⚡ Comprar deslanador, rastelo de subpelo (ou rake), ou desembolador.
 
 ### Vaccination Timetable
 
@@ -92,10 +87,6 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ## Notes
 
-## New Home
-
-🔲 Week 5: transfer R$1550 to the mason (2026-12-25)
-
 ## Home
 
 ⏳ perform a full audit before the bank engineer comes into the house.
@@ -119,6 +110,8 @@ Comprar uma régua de aproximadamente R$ 50.
 Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualização para 220V.
 
 🔲 Comprar azulejos
+
+⚡ Week 5: transfer R$1550 to the mason (2026-12-25)
 
 ### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
 
@@ -178,7 +171,7 @@ This divides the initial R$ 4,000 (20% of your R$ 20k savings) into four smaller
 Why We Batch
 Sending R$ 1,000 at once minimizes brokerage spreads, allows buying whole ETF shares, and simplifies the IRPF tax tracking compared to tiny monthly remissions.
 
-🔲 1. Transfer R$ 1,000 to Inter and buy SGOV (Part 1/4) (2026-12-14)
+⚡ 1. Transfer R$ 1,000 to Inter and buy SGOV (Part 1/4) (2026-12-14)
 ℹ️ Transfer & Conversion
 Pix R$ 1,000 from Mercado Pago to Inter, convert BRL to USD into the Global Investment Account (0.38% IOF) during business hours (10:00-16:30 BRT), and buy SGOV during US market hours.
 

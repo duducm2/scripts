@@ -247,6 +247,55 @@ class GroceryStoreTests(unittest.TestCase):
         self.assertTrue(d["ok"])
         self.assertEqual(d["state"]["cart"], [])
 
+    def test_temporary_custom_cart_item_does_not_mutate_catalog(self) -> None:
+        res1 = self.store.add_or_update_cart(
+            {
+                "store": "mercado_livre",
+                "item_name": "Lâmpada LED 9W",
+                "price": "24,90",
+                "qty": 2,
+            }
+        )
+        self.assertTrue(res1["ok"])
+        row1 = res1["cart_row"]
+        self.assertTrue(row1["id"].startswith("GCART_"))
+        self.assertEqual(row1["item_id"], "")
+        self.assertEqual(row1["brand_id"], "")
+        self.assertEqual(row1["item_name"], "Lâmpada LED 9W")
+        self.assertEqual(row1["price"], "24.90")
+        self.assertEqual(row1["qty"], "2")
+        self.assertEqual(row1["search_query"], "Lâmpada LED 9W")
+        self.assertEqual(res1["state"]["items"], [])
+        self.assertEqual(res1["state"]["brands"], [])
+
+        res2 = self.store.add_or_update_cart(
+            {
+                "store": "grocery_store",
+                "item_name": "Pano de prato",
+                "price": "12.50",
+            }
+        )
+        self.assertTrue(res2["ok"])
+        row2 = res2["cart_row"]
+        self.assertNotEqual(row2["id"], row1["id"])
+        self.assertEqual(len(res2["state"]["cart"]), 2)
+        self.assertEqual(res2["state"]["items"], [])
+        self.assertEqual(res2["state"]["brands"], [])
+
+        upd = self.store.add_or_update_cart({"id": row1["id"], "price": "29.90"})
+        self.assertTrue(upd["ok"])
+        self.assertEqual(upd["cart_row"]["price"], "29.90")
+        self.assertEqual(upd["state"]["brands"], [])
+
+        del_res = self.store.delete_cart_item(row1["id"])
+        self.assertTrue(del_res["ok"])
+        self.assertEqual(len(del_res["state"]["cart"]), 1)
+        self.assertEqual(del_res["state"]["cart"][0]["id"], row2["id"])
+
+        clear_res = self.store.clear_cart("grocery_store")
+        self.assertTrue(clear_res["ok"])
+        self.assertEqual(clear_res["state"]["cart"], [])
+
     def test_highlighted_brand_persistence_resolution_and_delete_cleanup(self) -> None:
         res = self.store.upsert_item(
             {
