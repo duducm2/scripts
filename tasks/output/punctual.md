@@ -30,8 +30,6 @@ Show things that were big deliverables that are still active and not dead.
 
 🔲 Levar a almofada do sofá e a calça na costureira.
 
-⚡ Dar vermífo para os gatos.
-
 🔲 🥗 Check your grocery list
 
 ⚡ 🧹 Clean your keyboard.
@@ -112,6 +110,9 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 🔲 Comprar azulejos
 
 ⚡ Week 5: transfer R$1550 to the mason (2026-12-25)
+
+⚡ Transcribe this audio
+ℹ️ "C:\Users\eduev\Meu Drive\20 - House\06. Gravações do celular\12-21-2026 17.40.mp3"
 
 ### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
 

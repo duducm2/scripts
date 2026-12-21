@@ -143,7 +143,6 @@ GROC_0152,grocery_store,weekly,Zucchini,Fresh produce,1370,1,2026-12-14 21:00:20
 GROC_0073,grocery_store,weekly,Onions,Aromatics,1380,1,2026-12-14 21:00:20,GBRD_0149,aromatics
 GROC_0125,grocery_store,weekly,Garlic,Aromatics,1390,1,2026-12-14 21:00:20,GBRD_0150,aromatics
 GROC_0076,grocery_store,weekly,Tofu (fresh),Refrigerated,1400,1,2026-12-14 21:00:20,GBRD_0154,plant_protein
-GROC_0075,grocery_store,weekly,Whole-wheat bread,Bakery,1410,1,2026-12-14 21:00:20,GBRD_0152,bakery_wraps
 GROC_0167,grocery_store,weekly,Pullman bread (sliced loaf),Square sliced loaf / pão de forma,1420,1,2026-12-17 11:55:00,GBRD_0371,bakery_wraps
 GROC_0126,grocery_store,weekly,Whole-wheat tortillas,Bakery wraps,1430,1,2026-12-14 21:00:20,GBRD_0153,bakery_wraps
 GROC_0162,grocery_store,weekly,Classic tortillas,Bakery wraps,1440,1,2026-12-14 21:00:20,GBRD_0194,bakery_wraps
@@ -154,7 +153,6 @@ GROC_0078,grocery_store,biweekly,Frozen broccoli,Freezer,1480,1,2026-12-14 21:00
 GROC_0155,grocery_store,biweekly,Frozen cauliflower,Freezer,1490,1,2026-12-14 21:00:21,GBRD_0183,frozen_veg
 GROC_0156,grocery_store,biweekly,Frozen vegetable medley (Seleta),Freezer,1500,1,2026-12-14 21:00:21,GBRD_0185,frozen_veg
 GROC_0079,grocery_store,biweekly,Orange juice,100% juice,1510,1,2026-12-14 21:00:21,GBRD_0158,juices
-GROC_0157,grocery_store,biweekly,Orange & apple juice,100% juice,1520,1,2026-12-14 21:00:21,GBRD_0187,juices
 GROC_0128,grocery_store,biweekly,Grape juice,100% whole grape,1530,1,2026-12-14 21:00:21,GBRD_0159,juices
 GROC_0080,grocery_store,biweekly,Sweet potatoes,Roots,1540,1,2026-12-14 21:00:21,GBRD_0160,fresh_produce
 GROC_0081,grocery_store,biweekly,Fresh shimeji mushrooms,Produce,1550,1,2026-12-14 21:00:21,GBRD_0161,fresh_produce
