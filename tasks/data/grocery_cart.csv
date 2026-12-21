@@ -1,17 +1,8 @@
 id,store,item_id,brand_id,item_name,brand_label,price,search_query,qty,copied,added_at
-GCART_0001,grocery_store,GROC_0165,GBRD_0366,Italian bread,Padaria · Pão Italiano Artesanal (Filão/Redondo) · 500g,16.90,pao italiano artesanal Padaria,1,0,2026-12-21 13:37:11
-GCART_0002,grocery_store,GROC_0123,GBRD_0144,Avocado,Hortifruti · Abacate 1kg · 1kg,10.90,abacate kg,1,0,2026-12-21 13:37:13
-GCART_0003,grocery_store,GROC_0068,GBRD_0142,Bananas,Hortifruti · Banana Prata 1kg · 1kg,8.50,banana prata kg,1,0,2026-12-21 13:37:14
-GCART_0004,grocery_store,GROC_0166,GBRD_0368,Pre-washed salad mix,Hortifruti · Mix de Folhas Higienizadas 150g · 150g,9.90,salada mix folhas higienizadas pronta para consumo 150g,1,0,2026-12-21 13:37:17
-GCART_0005,grocery_store,GROC_0167,GBRD_0371,Pullman bread (sliced loaf),Pullman · Pão de Forma Tradicional 450g · 450g,9.90,pao de forma tradicional Pullman 450g,1,0,2026-12-21 13:37:22
-GCART_0006,grocery_store,,,Costelinha defumada,,60.00,Costelinha defumada,1,0,2026-12-21 13:48:35
-GCART_0007,grocery_store,GROC_0073,GBRD_0149,Onions,Hortifruti · Cebola 1kg · 1kg,7.90,cebola kg,1,0,2026-12-21 13:49:22
-GCART_0008,grocery_store,,,Linguiça calabresa,,70.00,Linguiça calabresa,1,0,2026-12-21 13:49:46
-GCART_0009,grocery_store,,,papel higiênico,,20.00,papel higiênico,1,0,2026-12-21 13:58:11
-GCART_0010,mercado_livre,GROC_0168,GBRD_0374,Cloves (Cravo-da-Índia),Empório / Granel · Cravo-da-Índia Inteiro 100g · 100g,,cravo da india inteiro 100g Empório,1,0,2026-12-21 18:55:49
+GCART_0010,mercado_livre,GROC_0168,GBRD_0374,Cloves (Cravo-da-Índia),Empório / Granel · Cravo-da-Índia Inteiro 100g · 100g,,cravo da india inteiro 100g Empório,1,1,2026-12-21 18:55:49
 GCART_0011,mercado_livre,,,Rastelo para a Moka,,,Rastelo para a Moka,1,0,2026-12-21 18:55:58
-GCART_0012,mercado_livre,GROC_0171,GBRD_0377,Paprika (Páprica),Empório / Granel · Páprica Defumada / Doce 100g · 100g,,paprika defumada doce pura 100g Empório,1,0,2026-12-21 18:56:06
-GCART_0013,mercado_livre,,,Bacia de 11l,,,Bacia de 11l,1,0,2026-12-21 18:56:16
+GCART_0012,mercado_livre,GROC_0171,GBRD_0377,Paprika (Páprica),Empório / Granel · Páprica Defumada / Doce 100g · 100g,,paprika defumada doce pura 100g Empório,1,1,2026-12-21 18:56:06
+GCART_0013,mercado_livre,,,Bacia de 11l,,,Bacia de 11l,1,1,2026-12-21 18:56:16
 GCART_0014,mercado_livre,,,Touca de natal para pets,,,Touca de natal para pets,1,0,2026-12-21 18:56:42
 GCART_0015,mercado_livre,,,Cartela de etiquetas,,,Cartela de etiquetas,1,0,2026-12-21 18:57:06
 GCART_0016,mercado_livre,,,Balde para a lavanderia,,,Balde para a lavanderia,1,0,2026-12-21 18:57:14

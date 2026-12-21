@@ -93,7 +93,8 @@ GROC_0112,mercado_livre,quarterly,Himalayan pink salt,Fine salt,910,1,2026-12-14
 GROC_0168,mercado_livre,quarterly,Cloves (Cravo-da-Índia),Dried whole spice,915,1,2026-12-17 16:40:33,GBRD_0374,teas_spices
 GROC_0169,mercado_livre,quarterly,Bay leaves (Louro),Dried whole leaves,916,1,2026-12-17 16:45:06,GBRD_0375,teas_spices
 GROC_0170,mercado_livre,quarterly,Black pepper (Pimenta-do-reino),Whole peppercorns / ground,917,1,2026-12-17 16:45:06,GBRD_0376,teas_spices
-GROC_0171,mercado_livre,quarterly,Paprika (Páprica),Sweet / smoked dried spice,918,1,2026-12-17 16:45:06,GBRD_0377,teas_spices
+GROC_0171,mercado_livre,quarterly,Paprika (smoked),Páprica defumada · dried spice,918,1,2026-12-17 16:45:06,GBRD_0377,teas_spices
+GROC_0177,mercado_livre,quarterly,Paprika (sweet),Páprica doce · dried spice,918,1,2026-12-21 19:55:04,GBRD_0383,teas_spices
 GROC_0172,mercado_livre,quarterly,Star anise (Anis-estrelado),Dried whole spice,919,1,2026-12-17 16:45:06,GBRD_0378,teas_spices
 GROC_0047,mercado_livre,quarterly,Multi-purpose cleaner,Kitchen & home,920,1,2026-12-14 21:00:20,GBRD_0108,kitchen_cleaning
 GROC_0113,mercado_livre,quarterly,Synthetic dish sponges,Kitchen sponges,930,1,2026-12-14 21:00:20,GBRD_0109,kitchen_cleaning
