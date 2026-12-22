@@ -17,8 +17,8 @@
 ⏳ Exercise long session (≥60–90 minutes) or two shorter sessions
 🔲 Check your grocery list
 ⏳ Deep brush Moka's undercoat
-🔲 Inflate and check tire pressure (cold PSI, including spare) and inspect tread/sidewalls for wear or nails
-🔲 Quick visual walk-around: check headlights, brake lights, turn signals, and look under the car for fluid leaks
+⏳ Inflate and check tire pressure (cold PSI, including spare) and inspect tread/sidewalls for wear or nails
+⏳ Quick visual walk-around: check headlights, brake lights, turn signals, and look under the car for fluid leaks
 🔲 Review body recomposition progress (photos, measurements, gym performance)
 
 ## Monthly
@@ -28,19 +28,19 @@
 ⏳ Health check-up (self-check; schedule visit if concerns)
 🔲 Buy monthly frozen meals (marmitas)
 ⏳ Apply tick and flea prevention to cats
-🔲 Check and top up windshield washer fluid (water + washer additive)
-🔲 Check engine oil level (dipstick) and coolant reservoir level (engine cold)
-🔲 Check brake fluid and power steering fluid levels (if hydraulic)
-🔲 Wash car exterior and vacuum/clean interior to protect paint and cabin
+⏳ Check and top up windshield washer fluid (water + washer additive)
+⏳ Check engine oil level (dipstick) and coolant reservoir level (engine cold)
+⏳ Check brake fluid and power steering fluid levels (if hydraulic)
+⏳ Wash car exterior and vacuum/clean interior to protect paint and cabin
 
 ## Quarterly
 
 🔲 We need to eventually clean our coffee machine.
 🔲 Clean your keyboard.
 ⏳ Update your lattes curriculum
-🔲 Inspect windshield wiper blades for streaking or cracks and clean rubber edges
-🔲 Check battery terminals for corrosion and confirm tight cable connections
-🔲 Check emergency kit: spare tire pressure, jack, lug wrench, warning triangle, and documents
+⏳ Inspect windshield wiper blades for streaking or cracks and clean rubber edges
+⏳ Check battery terminals for corrosion and confirm tight cable connections
+⏳ Check emergency kit: spare tire pressure, jack, lug wrench, warning triangle, and documents
 
 ## Bi-yearly (Every 6 months)
 
@@ -48,10 +48,10 @@
 🔲 Consulta com tricologista (hair health)
 🔲 Transfer and invest US Treasury allocation
 🔲 Levar projetos importantes ao LinkedIn
-🔲 Change engine oil and oil filter (or every 5,000–10,000 km per owner's manual)
-🔲 Tire rotation, wheel alignment (alinhamento), and wheel balancing (balanceamento) (or every 10,000 km)
-🔲 Inspect brake pads, rotors, and suspension bushings/shocks
-🔲 Inspect cabin (A/C) air filter and clean/sanitize A/C ducts if musty
+⏳ Change engine oil and oil filter (or every 5,000–10,000 km per owner's manual)
+⏳ Tire rotation, wheel alignment (alinhamento), and wheel balancing (balanceamento) (or every 10,000 km)
+⏳ Inspect brake pads, rotors, and suspension bushings/shocks
+⏳ Inspect cabin (A/C) air filter and clean/sanitize A/C ducts if musty
 🔲 Ativar Ciclos de Repensamento: quando e como suas aspirações mudaram; avaliar necessidade de mudança
 🔲 Reler as anotações dos seus livros pertinentes
 
@@ -65,29 +65,29 @@
 🔲 Imprimir as fotos do último ano
 🔲 Checar validade dos documentos (RG, passaporte, CNH, vistos)
 🔲 Se buscar novas vagas: revisar remetentes bloqueados/filtros no Gmail
-🔲 Replace engine air filter, cabin air filter, and fuel filter (or per km schedule)
-🔲 Full preventive inspection (revisão anual): belts, hoses, suspension, exhaust, and underbody
-🔲 Test battery health/cranking amps and alternator charging voltage
-🔲 Renew car insurance (seguro), IPVA, and annual licensing (licenciamento / CRLV-e)
+⏳ Replace engine air filter, cabin air filter, and fuel filter (or per km schedule)
+⏳ Full preventive inspection (revisão anual): belts, hoses, suspension, exhaust, and underbody
+⏳ Test battery health/cranking amps and alternator charging voltage
+⏳ Renew car insurance (seguro), IPVA, and annual licensing (licenciamento / CRLV-e)
 
 ## Every 2 years
 
 🔲 Eye exam (optometry/ophthalmology)
-🔲 Flush and replace brake fluid (DOT 3/4 absorbs moisture over time)
-🔲 Inspect and replace spark plugs if due (conventional ~20,000–40,000 km; iridium longer)
+⏳ Flush and replace brake fluid (DOT 3/4 absorbs moisture over time)
+⏳ Inspect and replace spark plugs if due (conventional ~20,000–40,000 km; iridium longer)
 
 ## Every 3 years
 
 🔲 Hemoglobin A1c (diabetes screening) if low risk
-🔲 Check or proactively replace car battery (typical lifespan 3–4 years) and inspect coolant hoses
-🔲 Flush and replace radiator coolant (aditivo de arrefecimento) if not using 5-year long-life coolant
+⏳ Check or proactively replace car battery (typical lifespan 3–4 years) and inspect coolant hoses
+⏳ Flush and replace radiator coolant (aditivo de arrefecimento) if not using 5-year long-life coolant
 
 ## Every 5 years
 
 🔲 Lipid profile (cholesterol) if low cardiovascular risk
-🔲 Replace timing belt (correia dentada) and serpentine/accessory belt (or 50,000–60,000 km; skip timing belt if timing chain)
-🔲 Check/replace tires by age (rubber degrades after 5–6 years even with tread remaining)
-🔲 Flush long-life coolant and inspect/service transmission fluid (manual or automatic per manual)
+⏳ Replace timing belt (correia dentada) and serpentine/accessory belt (or 50,000–60,000 km; skip timing belt if timing chain)
+⏳ Check/replace tires by age (rubber degrades after 5–6 years even with tread remaining)
+⏳ Flush long-life coolant and inspect/service transmission fluid (manual or automatic per manual)
 
 ## Every 10 years
 
