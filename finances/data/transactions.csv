@@ -490,3 +490,8 @@ TX498,2026-12-20,Japanese restaurant,"227,70",card_expense,CAT_LAZER,ACC_MERCADO
 TX499,2026-12-20,Toll booth,"50,00",card_expense,CAT_CARRO,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX500,2026-12-20,Bonus from husband (Pix),"50,00",income,CAT_BONIFICA,ACC_MERCADOP,,,1,1,,0
 TX501,2026-12-20,Construction materials (new house),"320,00",expense,CAT_NEWHOUSE,ACC_MERCADOP,,,1,1,,0
+TX502,2026-12-21,Uber,"10,94",card_expense,CAT_TRANSPOR,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX503,2026-12-21,Bakery,"13,80",card_expense,CAT_ALIMENTA,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX504,2026-12-21,New tires and car maintenance,"2000,00",expense,CAT_CARRO,ACC_MERCADOP,,,1,1,,0
+TX505,2026-12-21,Groceries,"163,63",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX506,2026-12-21,Groceries,"135,66",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
