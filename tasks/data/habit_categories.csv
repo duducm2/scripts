@@ -1,0 +1,10 @@
+id,title,emoji,sort_order
+HCAT_0001,General,📌,0
+HCAT_0002,Health & Medical,🩺,10
+HCAT_0003,Nutrition & Fitness,🥗,20
+HCAT_0004,Pets,🐾,30
+HCAT_0005,Finance,💰,40
+HCAT_0006,Career & Tech,💼,50
+HCAT_0007,Home & Maintenance,🏠,60
+HCAT_0008,Documents,📄,70
+HCAT_0009,Personal & Learning,📚,80

@@ -65,9 +65,11 @@ HEADERS = {
         "description",
         "sort_order",
     ],
+    "habit_categories": ["id", "title", "emoji", "sort_order"],
 }
 
 GENERAL_SECTION = "General"
+DEFAULT_GENERAL_HABIT_EMOJI = "📌"
 
 STATUS_EMOJIS = {
     "general": "🔲",
@@ -451,6 +453,7 @@ class TaskStore:
         self.migrate_project_columns()
         (self.attach_dir / "icons").mkdir(parents=True, exist_ok=True)
         self.ensure_notes_projects()
+        self.ensure_general_habit_category()
 
     def ensure_notes_projects(self) -> list[dict]:
         """Work, Personal, and Habits each keep a Notes project."""
@@ -704,7 +707,7 @@ class TaskStore:
         headers = HEADERS[kind]
         path = self.path(kind)
         old_rows = None
-        if self._export_follow and kind != "projects":
+        if self._export_follow and kind not in {"projects", "habit_categories"}:
             cached = self._row_cache.get(kind) if TASK_STORE_CACHE else None
             old_rows = (
                 [dict(r) for r in cached] if cached is not None else read_csv(path)
@@ -726,6 +729,7 @@ class TaskStore:
         tasks = self.load("tasks")
         infos = self.load("info_points")
         attachments = self.load("attachments")
+        habit_categories = self.list_habit_categories()
         open_n = sum(
             1
             for t in tasks
@@ -740,12 +744,14 @@ class TaskStore:
             "tasks": tasks,
             "info_points": infos,
             "attachments": attachments,
+            "habit_categories": habit_categories,
             "counts": {
                 "projects": len(projects),
                 "sections": len(sections),
                 "tasks": len(tasks),
                 "info": len(infos),
                 "attachments": len(attachments),
+                "habit_categories": len(habit_categories),
                 "open": open_n,
             },
             "status_emojis": STATUS_EMOJIS,
@@ -1128,6 +1134,279 @@ class TaskStore:
             return {"ok": False, "error": "section not found"}
         self.save("sections", out)
         return {"ok": True, "section": found}
+
+    # --- habit categories (predefined sections for Habits / Shift+3 only) ---
+    def ensure_general_habit_category(self) -> dict:
+        rows = self.load("habit_categories")
+        gen = next(
+            (
+                r
+                for r in rows
+                if (r.get("title") or "").strip().lower() == GENERAL_SECTION.lower()
+            ),
+            None,
+        )
+        if gen:
+            changed = False
+            if (gen.get("sort_order") or "").strip() != "0":
+                gen["sort_order"] = "0"
+                changed = True
+            if changed:
+                self.save("habit_categories", rows)
+            return dict(gen)
+        row = {
+            "id": next_id("HCAT_", rows),
+            "title": GENERAL_SECTION,
+            "emoji": DEFAULT_GENERAL_HABIT_EMOJI,
+            "sort_order": "0",
+        }
+        rows.insert(0, row)
+        self.save("habit_categories", rows)
+        return dict(row)
+
+    def list_habit_categories(self) -> list[dict]:
+        self.ensure_general_habit_category()
+        rows = self.load("habit_categories")
+        rows.sort(
+            key=lambda r: (
+                0 if (r.get("title") or "").strip().lower() == GENERAL_SECTION.lower() else 1,
+                sort_key_row(r),
+            )
+        )
+        return rows
+
+    def _habit_project_ids(self) -> set[str]:
+        return {
+            (p.get("id") or "").strip()
+            for p in self.load("projects")
+            if (p.get("active") or "1") != "0"
+            and (p.get("filter") or "").strip().lower() == "habits"
+            and (p.get("title") or "").strip().lower() != "notes"
+            and (p.get("id") or "").strip()
+        }
+
+    def upsert_habit_category(self, payload: dict) -> dict:
+        self.ensure_general_habit_category()
+        rows = self.load("habit_categories")
+        rid = (payload.get("id") or "").strip()
+        title_in = (payload.get("title") or "").strip()
+        has_emoji = "emoji" in payload
+        emoji_in = str(payload.get("emoji") or "").strip() if has_emoji else ""
+
+        if rid:
+            target = next((r for r in rows if r.get("id") == rid), None)
+            if not target:
+                return {"ok": False, "error": "habit category not found"}
+            old_title = (target.get("title") or "").strip()
+            is_general = old_title.lower() == GENERAL_SECTION.lower()
+            new_title = title_in if title_in else old_title
+            if is_general and new_title.lower() != GENERAL_SECTION.lower():
+                return {"ok": False, "error": "cannot rename General"}
+            if not is_general and new_title.lower() == GENERAL_SECTION.lower():
+                return {"ok": False, "error": "cannot rename to General"}
+            if not new_title:
+                return {"ok": False, "error": "title required"}
+            for r in rows:
+                if (
+                    r.get("id") != rid
+                    and (r.get("title") or "").strip().lower() == new_title.lower()
+                ):
+                    return {"ok": False, "error": "category already exists"}
+            updated = {
+                **target,
+                "title": GENERAL_SECTION if is_general else new_title,
+                "emoji": emoji_in if has_emoji else (target.get("emoji") or ""),
+                "sort_order": "0" if is_general else (target.get("sort_order") or "10"),
+            }
+            out = [updated if r.get("id") == rid else r for r in rows]
+            self.save("habit_categories", out)
+
+            if not is_general and old_title.lower() != new_title.lower():
+                habit_pids = self._habit_project_ids()
+                sections = self.load("sections")
+                tasks = self.load("tasks")
+                sec_changed = False
+                task_changed = False
+                drop_sec_ids: set[str] = set()
+                remap_sec: dict[str, str] = {}
+
+                for pid in habit_pids:
+                    proj_secs = [s for s in sections if s.get("project_id") == pid]
+                    old_sec = next(
+                        (
+                            s
+                            for s in proj_secs
+                            if (s.get("title") or "").strip().lower() == old_title.lower()
+                        ),
+                        None,
+                    )
+                    if not old_sec:
+                        continue
+                    dest_sec = next(
+                        (
+                            s
+                            for s in proj_secs
+                            if s.get("id") != old_sec.get("id")
+                            and (s.get("title") or "").strip().lower() == new_title.lower()
+                        ),
+                        None,
+                    )
+                    if dest_sec:
+                        remap_sec[old_sec["id"]] = dest_sec["id"]
+                        drop_sec_ids.add(old_sec["id"])
+                        sec_changed = True
+                    else:
+                        old_sec["title"] = new_title
+                        remap_sec[old_sec["id"]] = old_sec["id"]
+                        sec_changed = True
+
+                for t in tasks:
+                    sid = (t.get("section_id") or "").strip()
+                    if sid in remap_sec:
+                        new_sid = remap_sec[sid]
+                        if t.get("section_id") != new_sid:
+                            t["section_id"] = new_sid
+                            task_changed = True
+                        if (t.get("section_path") or "") != new_title:
+                            t["section_path"] = new_title
+                            task_changed = True
+
+                if drop_sec_ids:
+                    sections = [s for s in sections if s.get("id") not in drop_sec_ids]
+                if sec_changed:
+                    self.save("sections", sections)
+                if task_changed:
+                    self.save("tasks", tasks)
+            elif not is_general and old_title != new_title:
+                habit_pids = self._habit_project_ids()
+                sections = self.load("sections")
+                tasks = self.load("tasks")
+                sec_changed = False
+                task_changed = False
+                affected_sids: set[str] = set()
+                for s in sections:
+                    if (
+                        (s.get("project_id") or "") in habit_pids
+                        and (s.get("title") or "").strip().lower() == old_title.lower()
+                    ):
+                        s["title"] = new_title
+                        affected_sids.add(s["id"])
+                        sec_changed = True
+                for t in tasks:
+                    if (t.get("section_id") or "") in affected_sids and (
+                        t.get("section_path") or ""
+                    ) != new_title:
+                        t["section_path"] = new_title
+                        task_changed = True
+                if sec_changed:
+                    self.save("sections", sections)
+                if task_changed:
+                    self.save("tasks", tasks)
+
+            return {
+                "ok": True,
+                "habit_category": updated,
+                "habit_categories": self.list_habit_categories(),
+            }
+
+        if not title_in:
+            return {"ok": False, "error": "title required"}
+        if title_in.lower() == GENERAL_SECTION.lower():
+            return {"ok": False, "error": "category already exists"}
+        if any(
+            (r.get("title") or "").strip().lower() == title_in.lower() for r in rows
+        ):
+            return {"ok": False, "error": "category already exists"}
+        so = max(10, int(next_sort(rows)))
+        row = {
+            "id": next_id("HCAT_", rows),
+            "title": title_in,
+            "emoji": emoji_in,
+            "sort_order": str(so),
+        }
+        rows.append(row)
+        self.save("habit_categories", rows)
+        return {
+            "ok": True,
+            "habit_category": row,
+            "habit_categories": self.list_habit_categories(),
+        }
+
+    def move_habit_category(self, cat_id: str, direction: int) -> dict:
+        self.ensure_general_habit_category()
+        try:
+            direction = parse_move_dir(direction)
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        rows = self.load("habit_categories")
+        target = next((r for r in rows if r.get("id") == cat_id), None)
+        if not target:
+            return {"ok": False, "error": "habit category not found"}
+        if (target.get("title") or "").strip().lower() == GENERAL_SECTION.lower():
+            return {"ok": False, "error": "General cannot be moved"}
+
+        def pred(r: dict, _t: dict) -> bool:
+            return (r.get("title") or "").strip().lower() != GENERAL_SECTION.lower()
+
+        out, row, swapped, moved = swap_sort_order(rows, cat_id, direction, pred)
+        if moved:
+            self.save("habit_categories", out)
+        return {
+            "ok": True,
+            "habit_category": row or target,
+            "swapped": swapped,
+            "moved": moved,
+            "habit_categories": self.list_habit_categories(),
+        }
+
+    def delete_habit_category(self, cat_id: str) -> dict:
+        self.ensure_general_habit_category()
+        rows = self.load("habit_categories")
+        target = next((r for r in rows if r.get("id") == cat_id), None)
+        if not target:
+            return {"ok": False, "error": "habit category not found"}
+        title = (target.get("title") or "").strip()
+        if title.lower() == GENERAL_SECTION.lower():
+            return {"ok": False, "error": "cannot delete General"}
+
+        habit_pids = self._habit_project_ids()
+        sections = self.load("sections")
+        tasks = self.load("tasks")
+        drop_secs = [
+            s
+            for s in sections
+            if (s.get("project_id") or "") in habit_pids
+            and (s.get("title") or "").strip().lower() == title.lower()
+        ]
+        drop_ids = {s["id"] for s in drop_secs}
+        moved_tasks = 0
+        if drop_ids:
+            gen_by_proj: dict[str, dict] = {}
+            for s in drop_secs:
+                pid = s.get("project_id") or ""
+                if pid not in gen_by_proj:
+                    gen_by_proj[pid] = self.ensure_general_section(pid, sections)
+            for t in tasks:
+                sid = (t.get("section_id") or "").strip()
+                if sid in drop_ids:
+                    pid = t.get("project_id") or ""
+                    gen = gen_by_proj.get(pid) or self.ensure_general_section(
+                        pid, sections
+                    )
+                    t["section_id"] = gen["id"]
+                    t["section_path"] = ""
+                    moved_tasks += 1
+            if moved_tasks:
+                self.save("tasks", tasks)
+            self.save("sections", [s for s in sections if s.get("id") not in drop_ids])
+
+        self.save("habit_categories", [r for r in rows if r.get("id") != cat_id])
+        return {
+            "ok": True,
+            "moved_tasks": moved_tasks,
+            "removed_sections": len(drop_ids),
+            "habit_categories": self.list_habit_categories(),
+        }
 
     # --- tasks ---
     def upsert_task(self, payload: dict) -> dict:

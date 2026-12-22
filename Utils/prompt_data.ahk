@@ -831,11 +831,13 @@ PromptData_DefaultEntries() {
             item.dataOutputFormat := "file"
             item.personal_context_files := [
                 PromptData_NewContextEntry("tasks\data\projects.csv"),
-                PromptData_NewContextEntry("tasks\data\tasks.csv")
+                PromptData_NewContextEntry("tasks\data\tasks.csv"),
+                PromptData_NewContextEntry("tasks\data\habit_categories.csv")
             ]
             item.work_context_files := [
                 PromptData_NewContextEntry("tasks\data\projects.csv"),
-                PromptData_NewContextEntry("tasks\data\tasks.csv")
+                PromptData_NewContextEntry("tasks\data\tasks.csv"),
+                PromptData_NewContextEntry("tasks\data\habit_categories.csv")
             ]
         }
     }

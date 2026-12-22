@@ -377,7 +377,7 @@ ImportMgmt_TargetForSection(sectionName) {
             return ImportMgmt_PackHit("COLLECTIBLE_PACK.txt", "Palace collectible", Collectible_ImportFromDesktop)
         case "plans", "plan_items", "plan_pack":
             return ImportMgmt_PackHit("PLAN_PACK.txt", "Study plan pack", Palace_ImportPlanPackFromDesktop)
-        case "task_projects", "task_tasks", "task_info", "task_pack":
+        case "task_projects", "task_tasks", "task_info", "task_habit_categories", "task_pack":
             return ImportMgmt_PackHit("TASK_PACK.txt", "Task pack", Task_ImportPackFromDesktop)
         case "grocery_items", "grocery_brands", "grocery_pack":
             return ImportMgmt_PackHit("GROCERY_PACK.txt", "Grocery pack", Grocery_ImportPackFromDesktop)
@@ -430,6 +430,7 @@ ImportMgmt_ClassifyPack(body) {
         ["task_projects.csv", "task_projects"],
         ["task_tasks.csv", "task_tasks"],
         ["task_info.csv", "task_info"],
+        ["task_habit_categories.csv", "task_habit_categories"],
         ["grocery_items.csv", "grocery_items"],
         ["grocery_brands.csv", "grocery_brands"],
         ["grocery_pack.csv", "grocery_pack"],

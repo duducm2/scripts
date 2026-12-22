@@ -44,6 +44,10 @@ N project(s) · N task(s) · N info · brief coverage / skips
 ===FILE: TASK_INFO.csv===
 <attach_to,parent_title,project_title,filter,title,body,section_path header + rows>
 ===END_FILE===
+
+===FILE: TASK_HABIT_CATEGORIES.csv===
+<optional, Habits only: action,title,emoji,new_title header + rows>
+===END_FILE===
 ```
 
 Rules:
@@ -101,10 +105,11 @@ RULES
   When they say it is a general task, they name no status, or they say no emoji, clear of emoji, without a status glyph, or a plain note → general (🔲).
   Do not leave the status word in the title. Do not invent a status they did not state.
   A custom emoji (e.g. 🩺) is allowed and is stored as that emoji. The status glyphs ❓ ⏳ ⚡ ✅ 🔲 are also accepted in this column.
+  For filter=habits, do NOT put category/topic emojis in the task title or emoji column — emojis live on the predefined habit categories (`habit_categories.csv`).
 - kind: exactly `punctual` or `habitual`. Default punctual. Use habitual only for recurring cadence items. Never write `habit`, `task`, `recurring`, a section name, or a recurrence word in this column.
 - recurrence: empty for punctual. For habitual, exactly one of: daily | weekly | monthly | quarterly | biannual | yearly | every_2y | every_3y | every_5y | every_10y. Empty recurrence is invalid on a habitual row.
 - due_date / next_due: optional ISO yyyy-MM-dd. For habitual, prefer next_due when a next occurrence is known.
-- section_path: optional nesting path from headings (single section title in the importer, e.g. Feeding Schedule).
+- section_path: optional nesting path from headings (single section title in the importer, e.g. Feeding Schedule). For filter=habits, use a predefined habit category title from attached `habit_categories.csv` when applicable (empty or `General` for General).
 - Placement comments in the user message (e.g. “put under Dog / Feeding Schedule”, “these go in Work → RISE”) are instructions — map them to project_title + filter + section_path. Do not invent a task from the placement comment itself.
 - Non-actionable notes belong in TASK_INFO, not as tasks. In contained mode, actionable lines are info points too.
 
@@ -122,8 +127,20 @@ RULES
 - Do not invent attachment binary paths; put links/paths as text in body.
 - Contained packs are many info rows and at most one new task. Repeat the same parent_title and project_title on every info row.
 
+===FILE: TASK_HABIT_CATEGORIES.csv===
+COLUMNS (header required; optional — Habits / Shift+3 only)
+action,title,emoji,new_title
+
+RULES
+- Use only when creating, renaming, changing the emoji of, or deleting predefined habit categories (from attached `habit_categories.csv`). Never use for Work or Personal.
+- action: `upsert` (default: create category, update its emoji, or rename `title` -> `new_title` across all habit cards) | `delete` (delete category and move its tasks to `General`; `General` cannot be deleted).
+- title: category title (required).
+- emoji: optional emoji held by the category (leave empty to keep existing on update).
+- new_title: optional new title when renaming an existing category (cannot rename `General` or rename another category to `General`).
+- You may deliver a pack with only `TASK_HABIT_CATEGORIES.csv` when no tasks/projects/info change.
+
 CONTEXT
-- Attached projects.csv and tasks.csv are a lookup catalog. Reuse a project title when the human means that project. Do not copy catalog rows into the pack. Do not invent PROJ_/TASK_ ids.
+- Attached projects.csv, tasks.csv, and habit_categories.csv are a lookup catalog. Reuse a project title when the human means that project. Do not copy catalog rows into the pack. Do not invent PROJ_/TASK_/HCAT_ ids.
 - When the speaker gives placement comments (“under X”, “in section Y”, “habits Dog”), honor them in project_title / filter / section_path. Put clarifying placement prose in TASK_INFO if useful; never turn the placement instruction alone into a task row.
 
 After the pack, optional one-line chat note listing only skips / ambiguities. Do not replace the pack with that note.

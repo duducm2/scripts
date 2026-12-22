@@ -129,7 +129,9 @@ GetCheatSheetText() {
     ; Chrome general shortcuts stay above the site sheet.
     if (exe = "chrome.exe" && key != "chrome.exe") {
         chromeShortcuts := cheatSheets.Has("chrome.exe") ? cheatSheets["chrome.exe"] : ""
-        appShortcuts := cheatSheets.Has(key) ? cheatSheets[key] : ""
+        appShortcuts := (key = "Tasks · Habits")
+            ? TasksHabits_BuildCheatSheetText()
+            : (cheatSheets.Has(key) ? cheatSheets[key] : "")
         if (appShortcuts != "" && chromeShortcuts != "")
             return chromeShortcuts "`r`n`r`n" appShortcuts
         if (appShortcuts != "")
@@ -139,6 +141,8 @@ GetCheatSheetText() {
         return ""
     }
 
+    if (key = "Tasks · Habits")
+        return TasksHabits_BuildCheatSheetText()
     return cheatSheets.Has(key) ? cheatSheets[key] : ""
 }
 
@@ -196,8 +200,14 @@ PickChromeAppSheetKey(chromeTitle) {
     if InStr(chromeTitle, "Miro")
         key := "Miro"
     ; Tasks (:8766) — document.title is "Tasks" or "Tasks · …" (Work, Personal, Habits, Important, Groceries).
-    if (chromeTitle = "Tasks" || InStr(chromeTitle, "Tasks") = 1)
-        key := InStr(chromeTitle, "Groceries", false) ? "Groceries" : "Tasks"
+    if (chromeTitle = "Tasks" || InStr(chromeTitle, "Tasks") = 1) {
+        if InStr(chromeTitle, "Groceries", false)
+            key := "Groceries"
+        else if InStr(chromeTitle, "Habits", false)
+            key := "Tasks · Habits"
+        else
+            key := "Tasks"
+    }
     ; Memory Palace (:8767) — title stays "Memory Palace" or "Memory Palace · …", including the study picker.
     if (chromeTitle = "Memory Palace" || InStr(chromeTitle, "Memory Palace") = 1)
         key := "Memory Palace"
@@ -343,6 +353,135 @@ CheatSheet_GetDpiScaleAt(x, y) {
     return 1.0
 }
 
+TasksHabits_ParseCsvLine(line) {
+    fields := []
+    cur := ""
+    inQuotes := false
+    len := StrLen(line)
+    i := 1
+    while (i <= len) {
+        ch := SubStr(line, i, 1)
+        if (inQuotes) {
+            if (ch = '"') {
+                if (i < len && SubStr(line, i + 1, 1) = '"') {
+                    cur .= '"'
+                    i += 1
+                } else {
+                    inQuotes := false
+                }
+            } else {
+                cur .= ch
+            }
+        } else {
+            if (ch = '"') {
+                inQuotes := true
+            } else if (ch = ",") {
+                fields.Push(cur)
+                cur := ""
+            } else {
+                cur .= ch
+            }
+        }
+        i += 1
+    }
+    fields.Push(cur)
+    return fields
+}
+
+TasksHabits_ReadCategories() {
+    cats := []
+    csvPath := A_ScriptDir "\tasks\data\habit_categories.csv"
+    if !FileExist(csvPath)
+        return cats
+    raw := ""
+    try raw := FileRead(csvPath, "UTF-8")
+    catch {
+        return cats
+    }
+    if (SubStr(raw, 1, 1) = Chr(0xFEFF))
+        raw := SubStr(raw, 2)
+    raw := StrReplace(raw, "`r`n", "`n")
+    raw := StrReplace(raw, "`r", "`n")
+    isHeader := true
+    for line in StrSplit(raw, "`n") {
+        if (Trim(line) = "")
+            continue
+        if (isHeader) {
+            isHeader := false
+            continue
+        }
+        cols := TasksHabits_ParseCsvLine(line)
+        if (cols.Length < 2)
+            continue
+        id := Trim(cols[1])
+        title := Trim(cols[2])
+        emoji := (cols.Length >= 3) ? Trim(cols[3]) : ""
+        sortOrder := 0
+        if (cols.Length >= 4 && Trim(cols[4]) != "") {
+            try sortOrder := Integer(Trim(cols[4]))
+            catch
+                sortOrder := 0
+        }
+        if (title != "")
+            cats.Push({ id: id, title: title, emoji: emoji, sortOrder: sortOrder })
+    }
+    ; Insertion sort: General always first, then numeric sort_order, then id.
+    sorted := []
+    for c in cats {
+        cGen := (StrLower(c.title) = "general") ? 0 : 1
+        placed := false
+        for idx, ex in sorted {
+            exGen := (StrLower(ex.title) = "general") ? 0 : 1
+            if (cGen < exGen
+                || (cGen = exGen && c.sortOrder < ex.sortOrder)
+                || (cGen = exGen && c.sortOrder = ex.sortOrder && StrCompare(c.id, ex.id) < 0)) {
+                sorted.InsertAt(idx, c)
+                placed := true
+                break
+            }
+        }
+        if (!placed)
+            sorted.Push(c)
+    }
+    return sorted
+}
+
+TasksHabits_BuildCheatSheetText() {
+    global cheatSheets
+    out := "Tasks · Habits`n"
+        . "Overlay Win+Alt+Shift+A. Habits column (Shift+3) with predefined category filtering.`n`n"
+        . "=== Habits Predefined Categories ===`n"
+        . "🏷️ [Shift+M] Manage predefined habit categories (add, edit, emoji, reorder, delete)`n"
+    cats := TasksHabits_ReadCategories()
+    slot := 0
+    for c in cats {
+        slot += 1
+        if (slot > 10)
+            break
+        keyLabel := (slot = 10) ? "0" : String(slot)
+        prefix := (c.emoji != "") ? (c.emoji " ") : "📌 "
+        out .= prefix "[Alt+" keyLabel "] Filter: " c.title " (toggle)`n"
+    }
+    if (cheatSheets.Has("Tasks") && cheatSheets["Tasks"] != "") {
+        base := StrReplace(cheatSheets["Tasks"], "`r`n", "`n")
+        lines := StrSplit(base, "`n")
+        rest := ""
+        started := false
+        for line in lines {
+            if (!started) {
+                if (RegExMatch(line, "^\s*===\s*"))
+                    started := true
+                else
+                    continue
+            }
+            rest .= line "`n"
+        }
+        if (rest != "")
+            out .= "`n" RTrim(rest, "`n")
+    }
+    return out
+}
+
 GetGlobalCheatSheetRawText() {
     global GLOBAL_CHEAT_SHEET_RAW
     provider := GetGlobalAIProviderLabel()
@@ -358,6 +497,8 @@ SearchCheatSheets(query, includeGlobal := true) {
         return results
 
     for key, text in cheatSheets {
+        if (key = "Tasks · Habits")
+            text := TasksHabits_BuildCheatSheetText()
         if (text = "")
             continue
         proc := ProcessCheatSheetText(NormalizeMojibake(text))

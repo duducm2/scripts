@@ -27,7 +27,11 @@ FILE_MARKERS = [
     ("TASK_PROJECTS.csv", "TASK_PROJECTS"),
     ("TASK_TASKS.csv", "TASK_TASKS"),
     ("TASK_INFO.csv", "TASK_INFO"),
+    ("TASK_HABIT_CATEGORIES.csv", "TASK_HABIT_CATEGORIES"),
 ]
+
+_HCAT_UPSERT_ACTIONS = {"", "upsert", "add", "update"}
+_HCAT_VALID_ACTIONS = _HCAT_UPSERT_ACTIONS | {"delete"}
 
 # Rollback: set False to restore per-row find_or_create_section disk writes.
 TASK_IMPORT_BATCH_SECTIONS = True
@@ -133,6 +137,8 @@ def parse_csv_body(body: str) -> list[dict[str, str]]:
             continue
         if row.get("attach_to", "").lower() == "attach_to":
             continue
+        if row.get("action", "").lower() == "action":
+            continue
         rows.append(row)
     return rows
 
@@ -152,7 +158,7 @@ def write_fix_file(error: str, extra: str = "", fix_dir: Path | None = None) -> 
         "- Prefer download chip; else one marked fence. Never claim a disk save.\r\n\r\n"
         "DELIVERY RULES (mandatory)\r\n"
         "- Deliver one complete TASK_PACK.txt.\r\n"
-        "- Include ===PREVIEW=== and FILE sections for TASK_PROJECTS / TASK_TASKS / TASK_INFO.\r\n"
+        "- Include ===PREVIEW=== and FILE sections for TASK_PROJECTS / TASK_TASKS / TASK_INFO (and optional TASK_HABIT_CATEGORIES).\r\n"
     )
     desk.write_text(body, encoding="utf-8")
     return str(desk)
@@ -179,16 +185,25 @@ def preview_pack(
     projects = parse_csv_body(extract_section(text, "TASK_PROJECTS.csv"))
     tasks = parse_csv_body(extract_section(text, "TASK_TASKS.csv"))
     infos = parse_csv_body(extract_section(text, "TASK_INFO.csv"))
-    if not projects and not tasks and not infos:
+    habit_categories = parse_csv_body(
+        extract_section(text, "TASK_HABIT_CATEGORIES.csv")
+    )
+    if not projects and not tasks and not infos and not habit_categories:
         write_fix_file("No usable rows in TASK_PACK", fix_dir=fix_dir)
         return {"ok": False, "error": "No usable rows in TASK_PACK"}
     return {
         "ok": True,
         "path": str(path),
-        "counts": {"projects": len(projects), "tasks": len(tasks), "info": len(infos)},
+        "counts": {
+            "projects": len(projects),
+            "tasks": len(tasks),
+            "info": len(infos),
+            "habit_categories": len(habit_categories),
+        },
         "projects": projects,
         "tasks": tasks,
         "info": infos,
+        "habit_categories": habit_categories,
         "catalog_clone": pack_echoes_catalog(store, tasks),
     }
 
@@ -246,6 +261,24 @@ def validate_pack(pack: dict) -> list[str]:
             continue
         if filt not in VALID_FILTERS:
             errors.append(f"INFO invalid filter: {title}")
+    for r in pack.get("habit_categories") or []:
+        action = (r.get("action") or "upsert").strip().lower()
+        title = (r.get("title") or "").strip()
+        new_title = (r.get("new_title") or "").strip()
+        if action not in _HCAT_VALID_ACTIONS:
+            errors.append(f"HABIT_CATEGORY invalid action ({action}): {title}")
+            continue
+        if not title:
+            errors.append("HABIT_CATEGORY: missing title")
+            continue
+        if action == "delete" and title.lower() == "general":
+            errors.append("HABIT_CATEGORY cannot delete General")
+            continue
+        if action in _HCAT_UPSERT_ACTIONS and new_title:
+            if title.lower() == "general" and new_title.lower() != "general":
+                errors.append("HABIT_CATEGORY cannot rename General")
+            elif title.lower() != "general" and new_title.lower() == "general":
+                errors.append(f"HABIT_CATEGORY cannot rename to General: {title}")
     return errors
 
 
@@ -256,6 +289,55 @@ def commit_pack(store: TaskStore, pack: dict | None = None) -> dict[str, Any]:
             return prev
         pack = prev
     errors: list[str] = list(validate_pack(pack))
+    # Process habit category mutations BEFORE loading projects/sections/tasks
+    # because rename/delete cascade into sections.csv and tasks.csv.
+    changed_hcats = 0
+    for r in pack.get("habit_categories") or []:
+        action = (r.get("action") or "upsert").strip().lower()
+        title = (r.get("title") or "").strip()
+        emoji = (r.get("emoji") or "").strip()
+        new_title = (r.get("new_title") or "").strip()
+        if not title or action not in _HCAT_VALID_ACTIONS:
+            continue
+        existing = next(
+            (
+                c
+                for c in store.list_habit_categories()
+                if (c.get("title") or "").strip().lower() == title.lower()
+            ),
+            None,
+        )
+        if action == "delete":
+            if title.lower() == "general":
+                continue
+            if not existing:
+                errors.append(f"HABIT_CATEGORY not found: {title}")
+                continue
+            res = store.delete_habit_category(existing["id"])
+            if res.get("ok"):
+                changed_hcats += 1
+            else:
+                errors.append(f"HABIT_CATEGORY delete failed ({title}): {res.get('error')}")
+            continue
+        if new_title:
+            if title.lower() == "general" and new_title.lower() != "general":
+                continue
+            if title.lower() != "general" and new_title.lower() == "general":
+                continue
+        if existing:
+            payload: dict[str, Any] = {
+                "id": existing["id"],
+                "title": new_title or existing.get("title") or title,
+                "emoji": emoji if emoji else (existing.get("emoji") or ""),
+            }
+        else:
+            payload = {"title": new_title or title, "emoji": emoji}
+        res = store.upsert_habit_category(payload)
+        if res.get("ok"):
+            changed_hcats += 1
+        else:
+            errors.append(f"HABIT_CATEGORY upsert failed ({title}): {res.get('error')}")
+
     projects = store.load("projects")
     tasks = store.load("tasks")
     infos = store.load("info_points")
@@ -469,7 +551,7 @@ def commit_pack(store: TaskStore, pack: dict | None = None) -> dict[str, Any]:
         new_infos.append(row)
         infos.append(row)
 
-    if not new_projects and not new_tasks and not new_infos and errors:
+    if not new_projects and not new_tasks and not new_infos and not changed_hcats and errors:
         errors = list(dict.fromkeys(errors))
         write_fix_file("Import produced no rows", "\n".join(errors))
         return {"ok": False, "error": "Import produced no rows", "errors": errors}
@@ -508,6 +590,8 @@ def commit_pack(store: TaskStore, pack: dict | None = None) -> dict[str, Any]:
     hint_project = ""
     if hint_filter_counts:
         hint_filter = max(hint_filter_counts.items(), key=lambda x: x[1])[0]
+    elif changed_hcats > 0:
+        hint_filter = "habits"
     if hint_project_counts:
         hint_project = max(hint_project_counts.items(), key=lambda x: x[1])[0]
     return {
@@ -516,6 +600,7 @@ def commit_pack(store: TaskStore, pack: dict | None = None) -> dict[str, Any]:
             "projects": len(new_projects),
             "tasks": len(new_tasks),
             "info": len(new_infos),
+            "habit_categories": changed_hcats,
         },
         "import_batch": import_batch if new_tasks else "",
         "hint": {
@@ -594,14 +679,32 @@ def preview_labels(pack: dict[str, Any]) -> list[str]:
     """Palace-style one-line labels for AHK confirm ListView."""
     labels: list[str] = []
     counts = pack.get("counts") or {}
+    hcat_n = counts.get("habit_categories", 0)
+    hcat_part = f" · {hcat_n} habit cat(s)" if hcat_n else ""
     labels.append(
         f"--- Counts: {counts.get('projects', 0)} project(s) · "
-        f"{counts.get('tasks', 0)} task(s) · {counts.get('info', 0)} info ---"
+        f"{counts.get('tasks', 0)} task(s) · {counts.get('info', 0)} info{hcat_part} ---"
     )
     if pack.get("catalog_clone"):
         labels.append(
             "--- Every task title in this pack already exists (catalog clone) ---"
         )
+    hcats = pack.get("habit_categories") or []
+    if hcats:
+        labels.append(f"--- Habit Categories ({len(hcats)}) ---")
+        for r in hcats:
+            action = (r.get("action") or "upsert").strip().lower()
+            title = (r.get("title") or "").strip()
+            emoji = (r.get("emoji") or "").strip()
+            new_title = (r.get("new_title") or "").strip()
+            if action == "delete":
+                labels.append(f"[HCAT] DEL {title}")
+            elif new_title:
+                prefix = f"{emoji} " if emoji else ""
+                labels.append(f"[HCAT] {prefix}{title} → {new_title}")
+            else:
+                prefix = f"{emoji} " if emoji else ""
+                labels.append(f"[HCAT] {prefix}{title}")
     projects = pack.get("projects") or []
     if projects:
         labels.append(f"--- Projects ({len(projects)}) ---")
@@ -698,9 +801,14 @@ def _cli_main(argv: list[str] | None = None) -> int:
                 "\n".join(labels) + ("\n" if labels else ""), encoding="utf-8"
             )
             counts = result.get("counts") or {}
+            hcat_part = (
+                f" {counts.get('habit_categories', 0)} habit_cats"
+                if counts.get("habit_categories", 0)
+                else ""
+            )
             print(
                 f"OK {counts.get('projects', 0)} projects "
-                f"{counts.get('tasks', 0)} tasks {counts.get('info', 0)} info"
+                f"{counts.get('tasks', 0)} tasks {counts.get('info', 0)} info{hcat_part}"
             )
             return 0
         labels_path.write_text("", encoding="utf-8")
@@ -726,9 +834,14 @@ def _cli_main(argv: list[str] | None = None) -> int:
             print(result.get("error") or "commit failed", file=sys.stderr)
             return 1
         added = result.get("added") or {}
+        hcat_part = (
+            f" {added.get('habit_categories', 0)} habit_cats"
+            if added.get("habit_categories", 0)
+            else ""
+        )
         print(
             f"OK added {added.get('projects', 0)} projects "
-            f"{added.get('tasks', 0)} tasks {added.get('info', 0)} info"
+            f"{added.get('tasks', 0)} tasks {added.get('info', 0)} info{hcat_part}"
         )
         # Partial row errors still ok=True but fix file may exist
         if result.get("errors"):

@@ -133,7 +133,7 @@ Task_WriteAiFix(errorMsg, extraNotes := "", fixDir := "") {
         . "- Prefer download chip; else one marked fence. Never claim a disk save.`r`n`r`n"
         . "DELIVERY RULES (mandatory)`r`n"
         . "- Deliver one complete TASK_PACK.txt.`r`n"
-        . "- Include ===PREVIEW=== and FILE sections for TASK_PROJECTS / TASK_TASKS / TASK_INFO.`r`n"
+        . "- Include ===PREVIEW=== and FILE sections for TASK_PROJECTS / TASK_TASKS / TASK_INFO (and optional TASK_HABIT_CATEGORIES).`r`n"
     path := (fixDir != "") ? (fixDir . "\TASK_AI_FIX.txt") : Task_ImportAiFixPath()
     try {
         f := FileOpen(path, "w", "UTF-8")
@@ -314,6 +314,7 @@ Task_ImportSuccessMessage(commitJsonPath, withErrors := false) {
     addedTasks := 0
     addedProj := 0
     addedInfo := 0
+    addedHcats := 0
     hintFilt := ""
     hintProj := ""
     if RegExMatch(text, '"tasks"\s*:\s*(\d+)', &m)
@@ -322,15 +323,26 @@ Task_ImportSuccessMessage(commitJsonPath, withErrors := false) {
         addedProj := Integer(m[1])
     if RegExMatch(text, '"info"\s*:\s*(\d+)', &m)
         addedInfo := Integer(m[1])
+    if RegExMatch(text, '"habit_categories"\s*:\s*(\d+)', &m)
+        addedHcats := Integer(m[1])
     if RegExMatch(text, '"hint"\s*:\s*\{[^}]*"filter"\s*:\s*"([^"]*)"', &m)
         hintFilt := m[1]
     if RegExMatch(text, '"hint"\s*:\s*\{[^}]*"project"\s*:\s*"([^"]*)"', &m)
         hintProj := m[1]
     counts := ""
-    if (addedTasks || addedProj || addedInfo)
-        counts := addedTasks . " task(s)"
-            . (addedProj ? ", " . addedProj . " project(s)" : "")
-            . (addedInfo ? ", " . addedInfo . " info" : "")
+    if (addedTasks || addedProj || addedInfo || addedHcats) {
+        parts := []
+        if (addedTasks)
+            parts.Push(addedTasks . " task(s)")
+        if (addedProj)
+            parts.Push(addedProj . " project(s)")
+        if (addedInfo)
+            parts.Push(addedInfo . " info")
+        if (addedHcats)
+            parts.Push(addedHcats . " habit cat(s)")
+        for i, part in parts
+            counts .= (i > 1 ? ", " : "") . part
+    }
     where := ""
     if (hintFilt != "" || hintProj != "") {
         filtLabel := ""

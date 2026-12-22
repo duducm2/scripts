@@ -790,6 +790,11 @@
         align-items: center;
         gap: 6px;
       }
+      .task-section-label .sec-emoji {
+        font-size: 13px;
+        line-height: 1;
+        flex: 0 0 auto;
+      }
       .task-section-label .sec-title {
         min-width: 0;
         flex: 1 1 auto;
@@ -902,8 +907,58 @@
       }
       .task.emoji-hidden,
       .project.emoji-hidden,
-      .search-hidden {
+      .search-hidden,
+      .hcat-hidden {
         display: none !important;
+      }
+      .hcat-mgr-list {
+        list-style: none;
+        margin: 0 0 12px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 360px;
+        overflow-y: auto;
+      }
+      .hcat-mgr-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+      }
+      .hcat-mgr-row .hcat-em {
+        font-size: 16px;
+        width: 24px;
+        text-align: center;
+        flex: 0 0 auto;
+      }
+      .hcat-mgr-row .hcat-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 13px;
+      }
+      .hcat-mgr-row .hcat-acts {
+        display: flex;
+        gap: 4px;
+        flex: 0 0 auto;
+      }
+      .hcat-add-row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .hcat-add-row input.hcat-em-inp {
+        width: 56px;
+        text-align: center;
+        flex: 0 0 auto;
+      }
+      .hcat-add-row input.hcat-title-inp {
+        flex: 1 1 auto;
+        min-width: 0;
       }
       .section-hidden {
         display: none !important;
@@ -3587,6 +3642,7 @@
           projectId: "",
           taskId: "",
           emojiFilter: null, // null = off; "" = none; else emoji char
+          habitCategoryFilter: "", // "" = all | HCAT_xxxx (Habits / Shift+3 only)
           envDefaultFocus: envDefaultFocus(), // work | personal from launcher (?focus= / environment.txt)
           sectionFocus: envDefaultFocus(), // "" | work | personal | habits
           projectFocusId: "", // project id when Shift+Z focus is on
@@ -5220,6 +5276,11 @@
             document.title = storeTitle ? `Tasks · ${storeTitle}` : "Tasks · Groceries";
             return;
           }
+          if (state.sectionFocus === "habits" && state.habitCategoryFilter) {
+            const cat = habitCategoryById(state.habitCategoryFilter);
+            document.title = cat ? `Tasks · Habits · ${cat.title}` : "Tasks · Habits";
+            return;
+          }
           document.title = view ? `Tasks · ${view}` : "Tasks";
         }
 
@@ -5229,9 +5290,70 @@
           return `<div class="section-head${hide}"><h2>${esc(heading)}</h2></div>`;
         }
 
+        function isHabitCategoryProject(p) {
+          return (
+            !!p &&
+            (p.filter || "") === "habits" &&
+            !isNotesProject(p)
+          );
+        }
+
+        function habitCategories() {
+          const rows = (state.data?.habit_categories || []).slice();
+          rows.sort((a, b) => {
+            const ag =
+              (a.title || "").trim().toLowerCase() === "general" ? 0 : 1;
+            const bg =
+              (b.title || "").trim().toLowerCase() === "general" ? 0 : 1;
+            if (ag !== bg) return ag - bg;
+            return (
+              Number(a.sort_order || 0) - Number(b.sort_order || 0) ||
+              String(a.id || "").localeCompare(String(b.id || ""))
+            );
+          });
+          return rows;
+        }
+
+        function habitCategoryById(id) {
+          if (!id) return null;
+          return habitCategories().find((c) => c.id === id) || null;
+        }
+
+        function habitCategoryForSection(p, sec) {
+          if (!isHabitCategoryProject(p) || !sec) return null;
+          const title = (sec.title || "").trim().toLowerCase();
+          if (!title) return null;
+          return (
+            habitCategories().find(
+              (c) => (c.title || "").trim().toLowerCase() === title,
+            ) || null
+          );
+        }
+
         function sectionsFor(projectId) {
-          const list = dataIndex().sectionsByProject.get(projectId) || [];
-          return list.slice();
+          const list = (
+            dataIndex().sectionsByProject.get(projectId) || []
+          ).slice();
+          const proj = (state.data?.projects || []).find(
+            (x) => x.id === projectId,
+          );
+          if (!isHabitCategoryProject(proj)) return list;
+          const rankByTitle = new Map();
+          habitCategories().forEach((c, idx) => {
+            rankByTitle.set((c.title || "").trim().toLowerCase(), idx);
+          });
+          list.sort((a, b) => {
+            const at = (a.title || "").trim().toLowerCase();
+            const bt = (b.title || "").trim().toLowerCase();
+            const ar = rankByTitle.has(at) ? rankByTitle.get(at) : 9999;
+            const br = rankByTitle.has(bt) ? rankByTitle.get(bt) : 9999;
+            if (ar !== br) return ar - br;
+            return (
+              Number(a.sort_order || 0) - Number(b.sort_order || 0) ||
+              String(a.id || "").localeCompare(String(b.id || ""))
+            );
+          });
+          return list;
         }
 
         function projectTasksHtml(p, pts, plan) {
@@ -5257,8 +5379,15 @@
           <button type="button" class="btn danger" data-act="del-section">Del</button>
         </span>`;
             const secWait = isWaitingRow(s) ? " is-waiting" : "";
-            return `<div class="task-section${collapsed}${genClass}${secWait}" data-id="${esc(s.id)}" data-sid="${esc(s.id)}">
-        <div class="task-section-label"><span class="sec-title">${highlightTitle(s.title)}</span>${secActs}</div>
+            const hcat = habitCategoryForSection(p, s);
+            const hcatClass = hcat ? " is-habit-cat" : "";
+            const hcatAttr = hcat ? ` data-hcat="${esc(hcat.id)}"` : "";
+            const secEmojiHtml =
+              hcat && hcat.emoji
+                ? `<span class="sec-emoji" aria-hidden="true">${esc(hcat.emoji)}</span>`
+                : "";
+            return `<div class="task-section${collapsed}${genClass}${secWait}${hcatClass}" data-id="${esc(s.id)}" data-sid="${esc(s.id)}"${hcatAttr}>
+        <div class="task-section-label">${secEmojiHtml}<span class="sec-title">${highlightTitle(s.title)}</span>${secActs}</div>
         ${items ? `<ul class="task-list">${items}</ul>` : ""}
       </div>`;
           });
@@ -5290,6 +5419,36 @@
 
         function sectionOptionsHtml(projectId, selectedId) {
           const secs = sectionsFor(projectId);
+          const proj = (state.data?.projects || []).find(
+            (x) => x.id === projectId,
+          );
+          if (isHabitCategoryProject(proj)) {
+            const byTitle = new Map();
+            secs.forEach((s) =>
+              byTitle.set((s.title || "").trim().toLowerCase(), s),
+            );
+            const usedSids = new Set();
+            const opts = [];
+            for (const cat of habitCategories()) {
+              const key = (cat.title || "").trim().toLowerCase();
+              const existing = byTitle.get(key);
+              const val = existing ? existing.id : `hcat:${cat.title}`;
+              if (existing) usedSids.add(existing.id);
+              const sel = existing && selectedId === existing.id ? "selected" : "";
+              const label = cat.emoji ? `${cat.emoji} ${cat.title}` : cat.title;
+              opts.push(
+                `<option value="${esc(val)}" ${sel}>${esc(label)}</option>`,
+              );
+            }
+            for (const s of secs) {
+              if (usedSids.has(s.id)) continue;
+              const sel = selectedId === s.id ? "selected" : "";
+              opts.push(
+                `<option value="${esc(s.id)}" ${sel}>${esc(s.title)}</option>`,
+              );
+            }
+            return opts.join("");
+          }
           if (!secs.length) return `<option value="">General</option>`;
           return secs
             .map(
@@ -5508,6 +5667,7 @@
         <div class="proj-actions row-actions">
           <button class="btn" data-act="add-task" data-pid="${esc(p.id)}" data-f="habits">+ Task</button>
           <button class="btn" data-act="add-section" data-pid="${esc(p.id)}">+ Section</button>
+          <button class="btn" data-act="manage-habit-categories">Categories</button>
           <button class="btn" data-act="edit-project">Edit</button>
           <button class="btn" data-act="info-project">Info</button>
           <button class="btn" data-act="export-project" data-pid="${esc(p.id)}" title="Copy this project as JSON (Shift+X when the project is selected)">JSON</button>
@@ -10265,6 +10425,7 @@
             (el) =>
               !el.classList.contains("search-hidden") &&
               !el.classList.contains("emoji-hidden") &&
+              !el.classList.contains("hcat-hidden") &&
               !el.hasAttribute("data-inline-create"),
           );
         }
@@ -10442,7 +10603,8 @@
             const cards = all.filter(
               (el) =>
                 !el.classList.contains("search-hidden") &&
-                !el.classList.contains("emoji-hidden"),
+                !el.classList.contains("emoji-hidden") &&
+                !el.classList.contains("hcat-hidden"),
             );
             const cs = getComputedStyle(grid);
             const padL = parseFloat(cs.paddingLeft) || 0;
@@ -10650,6 +10812,7 @@
           $("#view").innerHTML = renderDashboardHtml();
           applyEmojiFilter(state.emojiFilter);
           applySearchDom();
+          applyHabitCategoryFilter(state.habitCategoryFilter);
           applySelection(false);
           syncInlineCreateUi();
           bindInlineCreateInput();
@@ -10991,6 +11154,10 @@
               }
             } else if (note) note.remove();
           });
+          if (state.sectionFocus === "habits" && state.habitCategoryFilter) {
+            applyHabitCategoryFilter(state.habitCategoryFilter);
+            return;
+          }
           invalidateNavCache();
           scheduleBentoPack();
         }
@@ -11082,6 +11249,8 @@
           if (toggle && filt && state.sectionFocus === filt && !fromProject)
             filt = "";
           const prev = state.sectionFocus || "";
+          if (prev === "habits" && (filt || "") !== "habits")
+            state.habitCategoryFilter = "";
           state.sectionFocus = filt || "";
           const f = state.sectionFocus;
           if (f === "groceries" && prev !== "groceries") {
@@ -11142,7 +11311,8 @@
           const pushProj = (proj) => {
             if (
               proj.classList.contains("emoji-hidden") ||
-              proj.classList.contains("search-hidden")
+              proj.classList.contains("search-hidden") ||
+              proj.classList.contains("hcat-hidden")
             )
               return;
             const id =
@@ -11160,7 +11330,7 @@
             if (!proj.open) return;
             proj
               .querySelectorAll(
-                ":scope > .task-section:not(.emoji-hidden):not(.search-hidden), :scope > .project-sections > .task-section:not(.emoji-hidden):not(.search-hidden), :scope > .section-bento > .task-section:not(.emoji-hidden):not(.search-hidden)",
+                ":scope > .task-section:not(.emoji-hidden):not(.search-hidden):not(.hcat-hidden), :scope > .project-sections > .task-section:not(.emoji-hidden):not(.search-hidden):not(.hcat-hidden), :scope > .section-bento > .task-section:not(.emoji-hidden):not(.search-hidden):not(.hcat-hidden)",
               )
               .forEach((sec) => {
                 if (sec.hasAttribute("data-inline-create")) return;
@@ -12004,7 +12174,19 @@
           }
           if (k === "f") {
             applyEmojiFilter(null);
+            if (state.sectionFocus === "habits" && state.habitCategoryFilter) {
+              applyHabitCategoryFilter("");
+              toast("All habit categories");
+            }
             applySelection(false);
+            return;
+          }
+          if (
+            k === "m" &&
+            state.sectionFocus === "habits" &&
+            !state.projectFocusId
+          ) {
+            habitCategoriesModal();
             return;
           }
           if (k === "c") {
@@ -12341,6 +12523,7 @@
           }
           if (!keepSearch && searchNeedle()) clearSearch();
           if (state.emojiFilter !== null) applyEmojiFilter(null);
+          if (state.habitCategoryFilter) state.habitCategoryFilter = "";
           const homeFocus = state.envDefaultFocus || "work";
           if (state.sectionFocus !== homeFocus)
             applySectionFocus(homeFocus, { scrollHeader: false });
@@ -12409,6 +12592,11 @@
             setSelection(null, null, false);
             return;
           }
+          if (state.sectionFocus === "habits" && state.habitCategoryFilter) {
+            applyHabitCategoryFilter("");
+            toast("All habit categories");
+            return;
+          }
           // Stay on Work/Personal/Habits focus; second Esc within window goes home
         }
 
@@ -12421,6 +12609,11 @@
           if (state.emojiFilter !== null) {
             applyEmojiFilter(null);
             applySelection(false);
+            return true;
+          }
+          if (state.sectionFocus === "habits" && state.habitCategoryFilter) {
+            applyHabitCategoryFilter("");
+            toast("All habit categories");
             return true;
           }
           if (state.projectFocusId) {
@@ -13353,9 +13546,356 @@
             ).length;
             sec.classList.toggle("emoji-hidden", visible === 0);
           });
+          if (state.sectionFocus === "habits" && state.habitCategoryFilter) {
+            applyHabitCategoryFilter(state.habitCategoryFilter);
+            return;
+          }
           applySelection(false);
           syncDocumentTitle();
           scheduleBentoPack();
+        }
+
+        function applyHabitCategoryFilter(catId) {
+          state.habitCategoryFilter = catId || "";
+          const root = document.getElementById("sec-habits");
+          const active =
+            state.sectionFocus === "habits" &&
+            !state.projectFocusId &&
+            !!state.habitCategoryFilter;
+          document
+            .querySelectorAll(".hcat-hidden")
+            .forEach((el) => el.classList.remove("hcat-hidden"));
+          document
+            .querySelectorAll(".habit-cat-empty")
+            .forEach((el) => el.remove());
+          if (!active || !root) {
+            sealNotesProjects();
+            invalidateNavCache();
+            syncDocumentTitle();
+            scheduleBentoPack();
+            return;
+          }
+          let visibleProjects = 0;
+          root.querySelectorAll(":scope > details.project").forEach((proj) => {
+            if (proj.classList.contains("is-notes")) {
+              proj.classList.add("hcat-hidden");
+              return;
+            }
+            let projMatches = 0;
+            proj
+              .querySelectorAll(
+                ":scope > .project-sections > .task-section, :scope > .task-section",
+              )
+              .forEach((sec) => {
+                const match =
+                  sec.getAttribute("data-hcat") === state.habitCategoryFilter;
+                const visTasks = sec.querySelectorAll(
+                  ".task:not([data-inline-create]):not(.emoji-hidden):not(.search-hidden)",
+                ).length;
+                const show = match && visTasks > 0;
+                sec.classList.toggle("hcat-hidden", !show);
+                if (show) {
+                  sec.classList.remove("collapsed");
+                  projMatches += 1;
+                }
+              });
+            proj.classList.toggle("hcat-hidden", projMatches === 0);
+            if (projMatches > 0) {
+              proj.open = true;
+              visibleProjects += 1;
+            }
+          });
+          if (visibleProjects === 0) {
+            const cat = habitCategoryById(state.habitCategoryFilter);
+            const label = cat
+              ? `${cat.emoji ? cat.emoji + " " : ""}${cat.title}`
+              : "category";
+            const note = document.createElement("p");
+            note.className = "empty habit-cat-empty";
+            note.textContent = `No tasks in ${label}`;
+            root.appendChild(note);
+          }
+          invalidateNavCache();
+          applySelection(false);
+          syncDocumentTitle();
+          scheduleBentoPack();
+        }
+
+        function toggleHabitCategorySlot(slotIdx, digitLabel) {
+          const cats = habitCategories();
+          const cat = cats[slotIdx];
+          if (!cat) {
+            toast(`No predefined category for Alt+${digitLabel}`);
+            return;
+          }
+          if (state.habitCategoryFilter === cat.id) {
+            applyHabitCategoryFilter("");
+            toast("All habit categories");
+            return;
+          }
+          applyHabitCategoryFilter(cat.id);
+          const visTasks = document.querySelectorAll(
+            "#sec-habits details.project:not(.hcat-hidden) .task-section:not(.hcat-hidden) .task:not([data-inline-create]):not(.emoji-hidden):not(.search-hidden)",
+          ).length;
+          const label = cat.emoji ? `${cat.emoji} ${cat.title}` : cat.title;
+          toast(visTasks === 0 ? `${label} · 0 tasks` : label);
+        }
+
+        function habitCategoryEditForm(cat, opts = {}) {
+          if (!cat) return;
+          const isGeneral =
+            (cat.title || "").trim().toLowerCase() === "general";
+          const returnToManager = !!opts.returnToManager;
+          modal(`<div class="modal"><h3>${isGeneral ? "Edit General category emoji" : "Edit predefined category"}</h3>
+      <div class="modal-body">
+      <label>Emoji</label><input id="mHcatEmoji" value="${esc(cat.emoji || "")}" placeholder="e.g. 🩺"/>
+      <label>Title</label><input id="mHcatTitle" value="${esc(cat.title || "")}" ${isGeneral ? "disabled" : ""}/>
+      ${isGeneral ? '<p class="sub">General is pinned to Alt+1 and cannot be renamed or deleted.</p>' : '<p class="sub">Renaming updates this section across all habit recurrence cards.</p>'}
+      </div>
+      <div class="modal-actions">
+        <button class="btn" data-m="cancel">${returnToManager ? "Back" : "Cancel"}</button>
+        <button class="btn" data-m="save-hcat">Save</button>
+      </div></div>`);
+          $("#modalHost").onclick = async (e) => {
+            if (
+              e.target.dataset.m === "cancel" ||
+              e.target.classList.contains("modal-bg")
+            ) {
+              closeModal();
+              if (returnToManager) habitCategoriesModal();
+              return;
+            }
+            if (e.target.dataset.m === "save-hcat") {
+              try {
+                const emoji = ($("#mHcatEmoji")?.value || "").trim();
+                const title = isGeneral
+                  ? "General"
+                  : ($("#mHcatTitle")?.value || "").trim();
+                if (!title) {
+                  toast("Title required");
+                  $("#mHcatTitle")?.focus();
+                  return;
+                }
+                const res = await api("/api/habit-categories", {
+                  method: "POST",
+                  body: JSON.stringify({ id: cat.id, title, emoji }),
+                });
+                if (!res?.ok) throw new Error(res?.error || "Save failed");
+                closeModal();
+                await refresh();
+                toast("Saved");
+                if (returnToManager) habitCategoriesModal();
+              } catch (err) {
+                toast(err.message || String(err));
+              }
+            }
+          };
+          focusModalPrimaryField(isGeneral ? "#mHcatEmoji" : "#mHcatTitle");
+        }
+
+        function habitCategoriesModal() {
+          const cats = habitCategories();
+          const rowsHtml = cats
+            .map((c, idx) => {
+              const isGen =
+                (c.title || "").trim().toLowerCase() === "general";
+              const upDis = isGen || idx <= 1 ? " disabled" : "";
+              const dnDis = isGen || idx >= cats.length - 1 ? " disabled" : "";
+              return `<li class="hcat-mgr-row" data-hcat-id="${esc(c.id)}">
+        <span class="hcat-em">${esc(c.emoji || "")}</span>
+        <span class="hcat-name">${esc(c.title)}</span>
+        <span class="hcat-acts">
+          <button type="button" class="btn" data-m="hcat-up" data-id="${esc(c.id)}" title="Move up"${upDis}>↑</button>
+          <button type="button" class="btn" data-m="hcat-down" data-id="${esc(c.id)}" title="Move down"${dnDis}>↓</button>
+          <button type="button" class="btn" data-m="hcat-edit" data-id="${esc(c.id)}">Edit</button>
+          ${isGen ? "" : `<button type="button" class="btn danger" data-m="hcat-del" data-id="${esc(c.id)}">Del</button>`}
+        </span>
+      </li>`;
+            })
+            .join("");
+          modal(`<div class="modal"><h3>Predefined Habit Categories</h3>
+      <div class="modal-body">
+        <ul class="hcat-mgr-list">${rowsHtml}</ul>
+        <div class="hcat-add-row">
+          <input id="mHcatEmoji" class="hcat-em-inp" type="text" placeholder="🏷️" aria-label="Category emoji"/>
+          <input id="mHcatTitle" class="hcat-title-inp" type="text" placeholder="New category title…" aria-label="Category title"/>
+          <button type="button" class="btn" data-m="add-hcat">+ Add</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" data-m="cancel">Close</button>
+      </div></div>`);
+          $("#modalHost").onclick = async (e) => {
+            const m = e.target?.dataset?.m;
+            const cid = e.target?.dataset?.id || "";
+            if (m === "cancel" || e.target.classList.contains("modal-bg")) {
+              closeModal();
+              return;
+            }
+            try {
+              if (m === "hcat-up" || m === "hcat-down") {
+                const dir = m === "hcat-up" ? -1 : 1;
+                const res = await api(
+                  `/api/habit-categories/${encodeURIComponent(cid)}/move`,
+                  { method: "POST", body: JSON.stringify({ dir }) },
+                );
+                if (!res?.ok) throw new Error(res?.error || "Move failed");
+                await refresh();
+                habitCategoriesModal();
+                return;
+              }
+              if (m === "hcat-edit") {
+                const cat = habitCategoryById(cid);
+                if (cat) habitCategoryEditForm(cat, { returnToManager: true });
+                return;
+              }
+              if (m === "hcat-del") {
+                const cat = habitCategoryById(cid);
+                if (!cat) return;
+                if (
+                  !confirm(
+                    `Delete predefined category '${cat.title}'? Any tasks in it will move to General.`,
+                  )
+                )
+                  return;
+                const res = await api(
+                  `/api/habit-categories/${encodeURIComponent(cid)}`,
+                  { method: "DELETE" },
+                );
+                if (!res?.ok) throw new Error(res?.error || "Delete failed");
+                if (state.habitCategoryFilter === cid)
+                  state.habitCategoryFilter = "";
+                await refresh();
+                toast("Category deleted");
+                habitCategoriesModal();
+                return;
+              }
+              if (m === "add-hcat") {
+                const emoji = ($("#mHcatEmoji")?.value || "").trim();
+                const title = ($("#mHcatTitle")?.value || "").trim();
+                if (!title) {
+                  toast("Title required");
+                  $("#mHcatTitle")?.focus();
+                  return;
+                }
+                const res = await api("/api/habit-categories", {
+                  method: "POST",
+                  body: JSON.stringify({ title, emoji }),
+                });
+                if (!res?.ok) throw new Error(res?.error || "Add failed");
+                await refresh();
+                toast("Category added");
+                habitCategoriesModal();
+                return;
+              }
+            } catch (err) {
+              toast(err.message || String(err));
+            }
+          };
+          focusModalPrimaryField("#mHcatTitle");
+        }
+
+        function openHabitSectionPicker(projectId) {
+          const proj = (state.data?.projects || []).find(
+            (x) => x.id === projectId,
+          );
+          if (!proj) return;
+          const existingTitles = new Set(
+            sectionsFor(projectId).map((s) =>
+              (s.title || "").trim().toLowerCase(),
+            ),
+          );
+          const cats = habitCategories().filter(
+            (c) => (c.title || "").trim().toLowerCase() !== "general",
+          );
+          const listHtml = cats.length
+            ? cats
+                .map((c) => {
+                  const has = existingTitles.has(
+                    (c.title || "").trim().toLowerCase(),
+                  );
+                  const label = `${c.emoji ? c.emoji + " " : ""}${c.title}${has ? " (on card)" : ""}`;
+                  return `<li class="plain-row" data-cat="${esc(c.title)}"><div class="plain-row-head"><span class="title">${esc(label)}</span></div></li>`;
+                })
+                .join("")
+            : '<p class="empty">No predefined categories yet</p>';
+          modal(`<div class="modal"><h3>Add section to ${esc(proj.title)}</h3>
+      <div class="modal-body info-cat-picker">
+        <input id="mCatFilter" type="search" placeholder="Filter predefined or type new…" autocomplete="off"/>
+        <p class="sub"><kbd>Enter</kbd> add selected · <kbd>Shift+Enter</kbd> new category · <kbd>↑↓</kbd> move · <kbd>Esc</kbd> close</p>
+        <ul class="plain-list" id="mCatList">${listHtml}</ul>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" data-m="manage-hcats">Manage categories</button>
+        <button class="btn" data-m="cancel">Cancel</button>
+      </div></div>`);
+          const list = $("#mCatList");
+          const filterInp = $("#mCatFilter");
+          const addSection = async (title) => {
+            const clean = (title || "").trim();
+            if (!clean) return;
+            const r = await api("/api/sections", {
+              method: "POST",
+              body: JSON.stringify({ project_id: projectId, title: clean }),
+            });
+            closeModal();
+            if (r?.section?.id) {
+              await afterEntitySave("section", r, () => {
+                flashAdded("section", r.section.id);
+              });
+              toast("Section added");
+            }
+          };
+          const createNewCatAndSection = async (typed) => {
+            const clean = (typed || "").trim();
+            if (!clean) {
+              habitCategoriesModal();
+              return;
+            }
+            const exists = habitCategories().some(
+              (c) => (c.title || "").trim().toLowerCase() === clean.toLowerCase(),
+            );
+            if (!exists) {
+              const res = await api("/api/habit-categories", {
+                method: "POST",
+                body: JSON.stringify({ title: clean, emoji: "" }),
+              });
+              if (!res?.ok) throw new Error(res?.error || "Create failed");
+            }
+            const r = await api("/api/sections", {
+              method: "POST",
+              body: JSON.stringify({ project_id: projectId, title: clean }),
+            });
+            closeModal();
+            await refresh();
+            if (r?.section?.id) flashAdded("section", r.section.id);
+            toast(exists ? "Section added" : "Category & section added");
+          };
+          wireInfoCatPickerFilter(filterInp, list, {
+            onEnter: addSection,
+            onShiftEnter: createNewCatAndSection,
+          });
+          $("#modalHost").onclick = async (e) => {
+            if (
+              e.target.dataset.m === "cancel" ||
+              e.target.classList.contains("modal-bg")
+            ) {
+              closeModal();
+              return;
+            }
+            if (e.target.dataset.m === "manage-hcats") {
+              habitCategoriesModal();
+              return;
+            }
+            const row = e.target.closest(".plain-row[data-cat]");
+            if (!row) return;
+            try {
+              await addSection(row.getAttribute("data-cat") || "");
+            } catch (err) {
+              toast(err.message || String(err));
+            }
+          };
+          setTimeout(() => filterInp?.focus(), 0);
         }
 
         function revealEmojiMatches() {
@@ -13796,6 +14336,14 @@
 
         function sectionForm(existing) {
           if (!existing) return;
+          const proj = (state.data?.projects || []).find(
+            (x) => x.id === existing.project_id,
+          );
+          const hcat = habitCategoryForSection(proj, existing);
+          if (hcat) {
+            habitCategoryEditForm(hcat, { returnToManager: false });
+            return;
+          }
           if (isGeneralSection(existing)) {
             toast("General cannot be edited");
             return;
@@ -14152,6 +14700,10 @@
 
         function beginInlineSectionCreate(projectId) {
           const p = (state.data.projects || []).find((x) => x.id === projectId);
+          if (isHabitCategoryProject(p)) {
+            openHabitSectionPicker(projectId);
+            return;
+          }
           const filter = p?.filter || defaultProjectFilter();
           cancelInlineCreate();
           setSelection(null, null, false);
@@ -14315,13 +14867,17 @@
                 const kind = $("#mKind").value;
                 const due = ($("#mDue").value || "").trim();
                 const emoji = ($("#mEmoji").value || "").trim() || "🔲";
+                const rawSec = String($("#mSection").value || "");
+                const secPayload = rawSec.startsWith("hcat:")
+                  ? { section_id: "", section_path: rawSec.slice(5) }
+                  : { section_id: rawSec };
                 const r = await api("/api/tasks", {
                   method: "POST",
                   body: JSON.stringify({
                     id: existing.id,
                     title: $("#mTitle").value,
                     project_id: $("#mProj").value,
-                    section_id: $("#mSection").value,
+                    ...secPayload,
                     filter: $("#mFilt").value,
                     kind,
                     recurrence: kind === "habitual" ? $("#mRec").value : "",
@@ -14655,6 +15211,10 @@
               beginInlineSectionCreate(pid);
               return;
             }
+            if (act === "manage-habit-categories") {
+              habitCategoriesModal();
+              return;
+            }
             if (act === "edit-section") {
               const sec = findSection(id);
               if (!sec) return;
@@ -14818,6 +15378,8 @@
             host.querySelector("[data-m='save-task']") ||
             host.querySelector("[data-m='save-project']") ||
             host.querySelector("[data-m='save-section']") ||
+            host.querySelector("[data-m='save-hcat']") ||
+            host.querySelector("[data-m='add-hcat']") ||
             host.querySelector("[data-m='save-groc-item']") ||
             host.querySelector("[data-m='save-groc-brand']") ||
             host.querySelector("[data-m='save-groc-smkt']");
@@ -14947,6 +15509,36 @@
               e.stopPropagation();
               openGithubPunctualMd();
               return;
+            }
+            if (
+              !e.ctrlKey &&
+              !e.metaKey &&
+              !e.shiftKey &&
+              state.sectionFocus === "habits" &&
+              !state.projectFocusId &&
+              !modalOpen() &&
+              !state.inlineCreate &&
+              !state.infoUi
+            ) {
+              const tag = (e.target?.tagName || "").toLowerCase();
+              const inField =
+                tag === "input" ||
+                tag === "textarea" ||
+                tag === "select" ||
+                e.target?.isContentEditable;
+              if (!inField) {
+                let digit = "";
+                if (/^(Digit|Numpad)[0-9]$/.test(e.code || ""))
+                  digit = e.code.slice(-1);
+                else if (/^[0-9]$/.test(e.key || "")) digit = e.key;
+                if (digit !== "") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const slotIdx = digit === "0" ? 9 : Number(digit) - 1;
+                  toggleHabitCategorySlot(slotIdx, digit);
+                  return;
+                }
+              }
             }
             return;
           }

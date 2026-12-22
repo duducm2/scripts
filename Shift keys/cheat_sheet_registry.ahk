@@ -1227,6 +1227,9 @@ cheatSheets["Tasks"] := "
     ⚡ [Shift+T] Important (⚡) from Personal, Work, and Habits together (toggle; restores the previous column)
 )"
 
+; --- Tasks · Habits (dynamic body built from habit_categories.csv + Tasks sheet) ---
+cheatSheets["Tasks · Habits"] := "Tasks · Habits"
+
 ; --- Groceries (localhost :8766; Chrome title "Tasks · Groceries") ----------
 cheatSheets["Groceries"] := "
 (

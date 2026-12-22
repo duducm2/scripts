@@ -74,7 +74,12 @@ def groceries_prompt_path(scripts_root: Path) -> Path:
     return prompt_asset_path(scripts_root, _GROCERIES_PROMPT_NAME)
 
 
-def format_target_project(title: str, filt: str, section: str = "") -> str:
+def format_target_project(
+    title: str,
+    filt: str,
+    section: str = "",
+    habit_categories: list[dict] | None = None,
+) -> str:
     name = _one_line(title)
     if not name:
         raise ValueError("project title required")
@@ -123,6 +128,29 @@ def format_target_project(title: str, filt: str, section: str = "") -> str:
         "- Notes on a task they already name: no new TASK_TASKS row. TASK_INFO rows only, "
         "parent_title = that task, project_title = this project."
     )
+    if kind == "habits":
+        lines.append("")
+        lines.append("PREDEFINED HABIT CATEGORIES (Habits only — mandatory convention)")
+        if habit_categories:
+            for c in habit_categories:
+                ct = _one_line(str(c.get("title") or ""))
+                ce = str(c.get("emoji") or "").strip()
+                if not ct:
+                    continue
+                lines.append(f"- {ce} {ct}".strip() if ce else f"- {ct}")
+        lines.append(
+            "- Use one of the predefined category titles in section_path on TASK_TASKS.csv rows "
+            "(leave empty or General for General)."
+        )
+        lines.append(
+            "- Do NOT put category/topic emojis inside habit task titles or in the emoji column; "
+            "use status words (general/waiting/important/doubt) only. Emojis live on the predefined categories."
+        )
+        lines.append(
+            "- To add, rename, update emoji, or delete predefined habit categories, emit "
+            "===FILE: TASK_HABIT_CATEGORIES.csv=== with columns action,title,emoji,new_title "
+            "(action: upsert or delete)."
+        )
     return "\n".join(lines)
 
 
@@ -140,7 +168,12 @@ def resolve_target_section(store: TaskStore, project_id: str, section: str) -> s
 
 
 def build_convert_to_task_clipboard(
-    scripts_root: Path, *, title: str, filt: str, section: str = ""
+    scripts_root: Path,
+    *,
+    title: str,
+    filt: str,
+    section: str = "",
+    habit_categories: list[dict] | None = None,
 ) -> str:
     path = convert_to_task_prompt_path(scripts_root)
     if not path.is_file():
@@ -148,7 +181,9 @@ def build_convert_to_task_clipboard(
     body = path.read_text(encoding="utf-8-sig").strip()
     if not body:
         raise FileNotFoundError(str(path))
-    target = format_target_project(title, filt, section)
+    target = format_target_project(
+        title, filt, section, habit_categories=habit_categories
+    )
     return _DATA_OUTPUT_CONTRACT_CODE + target + "\n\n" + body + "\n\n" + target
 
 
@@ -311,6 +346,7 @@ class TaskHandler(BaseHTTPRequestHandler):
                         "groceries-health",
                         "groceries-short-view",
                         "groceries-supermarkets",
+                        "habit-categories",
                     ],
                 },
             )
@@ -396,6 +432,14 @@ class TaskHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/habit-categories":
+            store = get_store(self.data_dir)
+            self._json(
+                200,
+                {"ok": True, "habit_categories": store.list_habit_categories()},
+            )
+            return
+
         if path == "/api/prompts/convert-to-task":
             qs = parse_qs(parsed.query or "")
             project_id = (qs.get("project_id") or [""])[0].strip()
@@ -409,11 +453,13 @@ class TaskHandler(BaseHTTPRequestHandler):
             filt = (project.get("filter") or "").strip().lower()
             section_title = resolve_target_section(store, project_id, section)
             try:
+                hcats = store.list_habit_categories() if filt == "habits" else None
                 text = build_convert_to_task_clipboard(
                     self.scripts_root,
                     title=title,
                     filt=filt,
                     section=section_title,
+                    habit_categories=hcats,
                 )
             except FileNotFoundError:
                 self._json(
@@ -613,6 +659,10 @@ class TaskHandler(BaseHTTPRequestHandler):
             if path.startswith("/api/sections/"):
                 self._json(200, store.delete_section(path.split("/")[-1]))
                 return
+            if path.startswith("/api/habit-categories/"):
+                cid = path[len("/api/habit-categories/") :].strip("/")
+                self._json(200, store.delete_habit_category(cid))
+                return
             if path.startswith("/api/tasks/"):
                 self._json(200, store.delete_task(path.split("/")[-1]))
                 return
@@ -700,6 +750,16 @@ class TaskHandler(BaseHTTPRequestHandler):
                 return
             if path == "/api/sections":
                 self._json(200, store.upsert_section(payload))
+                return
+            if path == "/api/habit-categories":
+                self._json(200, store.upsert_habit_category(payload))
+                return
+            if path.startswith("/api/habit-categories/") and path.endswith("/move"):
+                cid = path[len("/api/habit-categories/") : -len("/move")].strip("/")
+                direction = payload.get("dir")
+                if direction is None:
+                    direction = payload.get("direction")
+                self._json(200, store.move_habit_category(cid, direction))
                 return
             if path.startswith("/api/sections/") and path.endswith("/move"):
                 sid = path[len("/api/sections/") : -len("/move")]
