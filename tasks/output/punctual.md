@@ -109,16 +109,12 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ⚡ Week 5: transfer R$1550 to the mason (2026-12-25)
 
+🔲 checar se o portão será chumbado ou se será da outra forma...
+
 ### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
 
 ⏳ Link
 ℹ️ file:///C:/Users/eduev/Meu%20Drive/20%20-%20House/04.%20Conversa%20com%20a%20corretora/dossie_acao_judicial_pereira_neves.pdf
-
-🔲 Adicionar estes contextos
-ℹ️ "C:\Users\eduev\Meu Drive\20 - House\06. Gravações"
-ℹ️ "C:\Users\eduev\Meu Drive\20 - House\05. Chats no whatsapp"
-
-🔲 Rever todas as transcrições
 
 ## Investiments in the US
 
