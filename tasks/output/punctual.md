@@ -30,8 +30,6 @@ Show things that were big deliverables that are still active and not dead.
 
 🔲 Levar a almofada do sofá e a calça na costureira.
 
-🔲 🥗 Check your grocery list
-
 ⚡ 🧹 Clean your keyboard.
 
 ⏳ Download again your voting app so you can see your new picture.
@@ -58,8 +56,6 @@ Show things that were big deliverables that are still active and not dead.
 ## Dog
 
 ⏳ Castrar a Moka
-
-⚡ Comprar deslanador, rastelo de subpelo (ou rake), ou desembolador.
 
 ### Vaccination Timetable
 
@@ -91,7 +87,7 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ⏳ perform a full audit before the bank engineer comes into the house.
 
-🔲 Corte na parede, passagem de fios e troca de interruptores na casinha
+⚡ Corte na parede, passagem de fios e troca de interruptores na casinha
 ℹ️ Prazo
 Acontece na semana que vem (a partir de 14/12/2026).
 ℹ️ Corte na parede e passagem de fios
@@ -109,12 +105,9 @@ Comprar uma régua de aproximadamente R$ 50.
 ℹ️ Contato do eletricista
 Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualização para 220V.
 
-🔲 Comprar azulejos
+⚡ Comprar azulejos
 
 ⚡ Week 5: transfer R$1550 to the mason (2026-12-25)
-
-⚡ Transcribe this audio
-ℹ️ "C:\Users\eduev\Meu Drive\20 - House\06. Gravações do celular\12-21-2026 17.40.mp3"
 
 ### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
 
@@ -125,8 +118,7 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 ℹ️ "C:\Users\eduev\Meu Drive\20 - House\06. Gravações"
 ℹ️ "C:\Users\eduev\Meu Drive\20 - House\05. Chats no whatsapp"
 
-🔲 Terminar as transcrições
-ℹ️ image.png
+🔲 Rever todas as transcrições
 
 ## Investiments in the US
 
