@@ -30,8 +30,6 @@ Show things that were big deliverables that are still active and not dead.
 
 🔲 Levar a almofada do sofá e a calça na costureira.
 
-⚡ 🧹 Clean your keyboard.
-
 ⏳ Download again your voting app so you can see your new picture.
 
 ⏳ Get back to doctor Luiz (2027-04-01)
@@ -107,9 +105,14 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ⚡ Comprar azulejos
 
-⚡ Week 5: transfer R$1550 to the mason (2026-12-25)
+⚡ Week 5: transfer R$775 to the mason (2026-12-25)
+ℹ️ Week 5: transfer R$1550 to the mason
+ℹ️ Week 5: transfer R$1550 to the mason
 
-🔲 checar se o portão será chumbado ou se será da outra forma...
+🔲 checar se o portão será chumbado ou soldado
+
+🔲 Week 6: transfer R$775 to the mason (2026-12-25)
+ℹ️ Week 5: transfer R$1550 to the mason
 
 ### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
 
