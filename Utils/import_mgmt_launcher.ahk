@@ -480,7 +480,34 @@ ImportMgmt_RunClassifiedClipboard() {
     return ImportMgmt_RunClassifiedHit(hit)
 }
 
-ImportMgmt_RunClassifiedHit(hit) {
+; Auto-import right after an AI companion reply is auto-copied.
+; Returns true when the clipboard matched a known pack and the import ran
+; (caller skips the response-action banner). Returns false silently otherwise.
+ImportMgmt_TryAutoImportClipboard(onBeforeRun := "") {
+    hit := ""
+    try hit := ImportMgmt_ClassifyClipboard()
+    catch {
+        hit := ""
+    }
+    if (!IsObject(hit))
+        return false
+    if (onBeforeRun) {
+        try onBeforeRun.Call()
+        catch {
+        }
+    }
+    try ImportMgmt_RunClassifiedHit(hit, true)
+    catch as e {
+        ImportMgmt_PlayOutcomeChime(false)
+        try ShowCenteredOverlay_Utils("❌ Import failed: " (e.Message ? e.Message : "unknown"), 2800,
+            BANNER_ACCENT_ERROR)
+        catch {
+        }
+    }
+    return true
+}
+
+ImportMgmt_RunClassifiedHit(hit, auto := false) {
     placeReason := ""
     stagedPath := ""
     try stagedPath := ImportMgmt_StageClipboardPackToTemp(hit["fileName"], &placeReason)
@@ -498,7 +525,8 @@ ImportMgmt_RunClassifiedHit(hit) {
         }
         return false
     }
-    try ShowCenteredOverlay_Utils("📥 " hit["label"], 1600, BANNER_ACCENT_INTERMEDIATE)
+    toast := auto ? ("📥 Auto-import: " hit["label"]) : ("📥 " hit["label"])
+    try ShowCenteredOverlay_Utils(toast, 1600, BANNER_ACCENT_INTERMEDIATE)
     catch {
     }
     result := false

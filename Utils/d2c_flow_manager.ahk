@@ -1602,6 +1602,11 @@ class D2C_FlowManager {
             catch {
             }
         }
+        ; If the auto-copied reply is an importable pack, run its import immediately
+        ; (skipping the 5s keys overlay so it cannot conflict with the confirm GUI).
+        ; Manual [I] Import remains in the banner below for all other responses / retries.
+        if (autoCopied && ImportMgmt_TryAutoImportClipboard(this.Reset.Bind(this)))
+            return
         ; Same destinations as #!+p. [D] Display shows the reply (same reader as #!+p [D]).
         ; [H] Here stays: Send dictation's [D] and [H] skip this menu and land on the same reader.
         ; Send dictation now uses [I] for Finance daily.

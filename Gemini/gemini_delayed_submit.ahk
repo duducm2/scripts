@@ -60,6 +60,8 @@ class GeminiDelayedSubmitMonitor {
                 PlayCopyCompletedChime()
             }
         }
+        if (autoCopied && ImportMgmt_TryAutoImportClipboard((*) => (this.CopyBannerShownForThisResponse := true)))
+            return
         this.ShowCopyDecisionBanner(autoCopied)
     }
 
