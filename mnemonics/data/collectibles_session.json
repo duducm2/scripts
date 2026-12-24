@@ -1,19 +1,6 @@
 {
   "items": [
     {
-      "id": "col_0a1633286b68",
-      "palace_id": "PALACE_DATAANALYST_28",
-      "slot": "trophy",
-      "name": "Windowed Rank & Aggregation Obelisk",
-      "blurb": "Carved from dark veined marble, its segmented pillars and ascending ladder embody partitioned rows, ordered rankings, and grouped Spark aggregations.",
-      "svg": "",
-      "image": "/assets/trophies/col_0a1633286b68.png",
-      "anim": "float",
-      "anchor": "pedestal",
-      "equipped": true,
-      "created_at": "2026-11-22T23:11:00Z"
-    },
-    {
       "id": "col_d84cf70e7378",
       "palace_id": "PALACE_DATAANALYST_29",
       "slot": "trophy",
@@ -145,7 +132,6 @@
     },
     {
       "id": "col_f1281ff9f624",
-      "created_at": "2026-12-06T21:34:27Z",
       "palace_id": "PALACE_DATAANALYST_40",
       "slot": "trophy",
       "name": "Databricks Cloud Storage Bucket Figurine",
@@ -153,6 +139,20 @@
       "svg": "",
       "image": "/assets/trophies/col_f1281ff9f624.png",
       "anim": "bob",
+      "anchor": "pedestal",
+      "equipped": true,
+      "created_at": "2026-12-06T21:34:27Z"
+    },
+    {
+      "id": "col_0752b452484f",
+      "created_at": "2026-12-24T21:26:40Z",
+      "palace_id": "PALACE_DATAANALYST_41",
+      "slot": "trophy",
+      "name": "Direct Lake Delta Shrine",
+      "blurb": "This hand-built clay relic anchors OneLake inside a shared terracotta frame bridged to a brass Delta triangle, honoring Microsoft Fabric's unified core architecture and Direct Lake connectivity.",
+      "svg": "",
+      "image": "/assets/trophies/col_0752b452484f.png",
+      "anim": "float",
       "anchor": "pedestal",
       "equipped": true
     }

@@ -1,11 +1,10 @@
 {
-  "pending_slot": "trophy",
-  "pending_palace_id": "PALACE_DATAANALYST_41",
+  "pending_slot": "",
+  "pending_palace_id": "",
   "cycle": [
     "trophy"
   ],
   "recent_looks": [
-    "a blown-glass sculpture",
     "a flat cartoon drawing",
     "a shadow puppet",
     "a tin toy",
@@ -16,6 +15,7 @@
     "a glossy studio object",
     "a stained-glass piece",
     "a porcelain figurine",
-    "a woodcut print"
+    "a woodcut print",
+    "a hand-built clay figure"
   ]
 }
