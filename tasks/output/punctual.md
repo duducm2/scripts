@@ -28,7 +28,7 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ 📷 Imprimir as fotos do último ano
 
-🔲 Levar a almofada do sofá e a calça na costureira.
+⚡ Levar a almofada do sofá e a calça na costureira.
 
 ⏳ Download again your voting app so you can see your new picture.
 

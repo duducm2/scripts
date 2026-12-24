@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Memory Palace</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/dashboard.css?v=pao_chars_compact_3" />
+    <link rel="stylesheet" href="/dashboard.css?v=trophy_white_bg_1" />
     <style>
       /* Secondary app chrome — does not override Practice/Plans dashboard look */
       .app-more {
@@ -6413,7 +6413,7 @@
           const shining = i % 3 === 0;
           const sparkIndex = Math.floor(i / 3);
           const art = item.image
-            ? `<img src="${escAttr(item.image)}?v=trophyspots" alt="">`
+            ? `<img src="${escAttr(item.image)}?v=trophy_white_bg_1" alt="">`
             : item.svg;
           const sparkle = shining
             ? `<span class="trophy-spark" style="--i:${sparkIndex}" aria-hidden="true"></span>`
@@ -6498,7 +6498,7 @@
         return list
           .map((item, idx) => {
             const art = item.image
-              ? `<img src="${escAttr(item.image)}?v=trophyspots" alt="${escAttr(item.name || "Trophy")}"/>`
+              ? `<img src="${escAttr(item.image)}?v=trophy_white_bg_1" alt="${escAttr(item.name || "Trophy")}"/>`
               : item.svg;
             const spark = `<span class="trophy-spark" style="--i:${idx}" aria-hidden="true"></span>`;
             const tip = `<span class="palace-trophy-tip">${esc(item.name || "Trophy")}</span>`;
@@ -6535,7 +6535,7 @@
         const blurbEl = document.getElementById("trophyZoomBlurb");
         if (!modal || !artEl || !nameEl || !blurbEl) return;
         const art = item.image
-          ? `<img src="${escAttr(item.image)}?v=trophyspots" alt="${escAttr(item.name || "Trophy")}"/>`
+          ? `<img src="${escAttr(item.image)}?v=trophy_white_bg_1" alt="${escAttr(item.name || "Trophy")}"/>`
           : item.svg || "";
         artEl.innerHTML = `${art}<span class="trophy-spark" style="--i:0" aria-hidden="true"></span>`;
         nameEl.textContent = item.name || "Trophy";
@@ -8585,20 +8585,6 @@
         toast(String(e.message || e), 5000);
       });
     </script>
-    <div
-      class="trophy-zoom-modal"
-      id="trophyZoomModal"
-      hidden
-      role="dialog"
-      aria-modal="true"
-      aria-label="Trophy detail"
-    >
-      <div class="trophy-zoom-card">
-        <div class="trophy-zoom-art" id="trophyZoomArt"></div>
-        <div class="trophy-zoom-name" id="trophyZoomName"></div>
-        <div class="trophy-zoom-blurb" id="trophyZoomBlurb"></div>
-      </div>
-    </div>
     <script>
       (function () {
         const hero = document.getElementById("hero");

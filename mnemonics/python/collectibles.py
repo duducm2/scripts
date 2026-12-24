@@ -9,7 +9,6 @@ import os
 import random
 import re
 import uuid
-from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -379,249 +378,74 @@ def _delete_trophy_file(data_dir: Path, row: dict[str, Any]) -> None:
         path.unlink()
 
 
-def _backdrop_kind(r: int, g: int, b: int) -> str:
-    if min(r, g, b) >= 235 and (max(r, g, b) - min(r, g, b)) <= 12:
-        return "white"
-    if r >= 190 and b >= 140 and g <= 90 and (r - g) >= 70:
-        return "magenta"
-    return ""
+def _is_near_white(r: int, g: int, b: int) -> bool:
+    """Near-white studio backdrop pixel (tolerates mild JPEG tint/compression)."""
+    return min(r, g, b) >= 235 and (max(r, g, b) - min(r, g, b)) <= 15
 
 
-def _is_checker_pixel(r: int, g: int, b: int) -> bool:
-    """Neutral light-gray or white square from a fake PNG transparency checkerboard."""
-    return min(r, g, b) >= 155 and (max(r, g, b) - min(r, g, b)) <= 18
+def place_on_white_backdrop(image: Any) -> Any:
+    """Place a trophy cleanly on a solid pure-white RGB square without pixel cutouts.
 
-
-def _is_checker_border(im: Any) -> bool:
-    """Detect a fake PNG gray-and-white checkerboard along the image border."""
-    width, height = im.size
-    px = im.load()
-    step_x = max(1, width // 64)
-    step_y = max(1, height // 64)
-    samples: list[tuple[int, int, int, int]] = []
-    for x in range(0, width, step_x):
-        samples.append(px[x, 0])
-        samples.append(px[x, height - 1])
-    for y in range(0, height, step_y):
-        samples.append(px[0, y])
-        samples.append(px[width - 1, y])
-    if not samples:
-        return False
-    opaque = [p for p in samples if p[3] >= 20]
-    if not opaque:
-        return False
-    neutral = [p for p in opaque if _is_checker_pixel(p[0], p[1], p[2])]
-    if len(neutral) / len(opaque) < 0.85:
-        return False
-    has_bright = any(min(p[0], p[1], p[2]) >= 235 for p in neutral)
-    has_gray = any(155 <= min(p[0], p[1], p[2]) <= 230 for p in neutral)
-    return has_bright and has_gray
-
-
-def _is_backdrop_pixel(r: int, g: int, b: int, kind: str) -> bool:
-    """Pale backdrop, including the off-white sheet a hard 235 cutoff used to leave."""
-    if kind == "white":
-        return min(r, g, b) >= 200 and (max(r, g, b) - min(r, g, b)) <= 28
-    if kind == "checker":
-        return _is_checker_pixel(r, g, b)
-    if kind == "magenta":
-        return r >= 175 and b >= 120 and g <= 100 and (r - g) >= 55
-    return False
-
-
-def _is_fringe_pixel(r: int, g: int, b: int, kind: str) -> bool:
-    if kind == "white":
-        return min(r, g, b) >= 186 and (max(r, g, b) - min(r, g, b)) <= 22
-    if kind == "checker":
-        return min(r, g, b) >= 150 and (max(r, g, b) - min(r, g, b)) <= 20
-    return _is_backdrop_pixel(r, g, b, kind)
-
-
-def _is_pure_white(r: int, g: int, b: int) -> bool:
-    """White the generator may use only for the backdrop and for see-through holes."""
-    return min(r, g, b) >= 250 and (max(r, g, b) - min(r, g, b)) <= 5
-
-
-def _is_hole_fringe(r: int, g: int, b: int) -> bool:
-    """Pale neutral rim left in a crevice. Warm trophy highlights stay."""
-    return min(r, g, b) >= 170 and (max(r, g, b) - min(r, g, b)) <= 8
-
-
-def _clear_connected_backdrop(im: Any, kind: str) -> None:
-    width, height = im.size
-    px = im.load()
-    seen = bytearray(width * height)
-    queue: deque[tuple[int, int]] = deque()
-
-    def push(x: int, y: int) -> None:
-        index = y * width + x
-        if seen[index]:
-            return
-        seen[index] = 1
-        red, green, blue, alpha = px[x, y]
-        if alpha >= 20 and not _is_backdrop_pixel(red, green, blue, kind):
-            return
-        queue.append((x, y))
-
-    for x in range(width):
-        push(x, 0)
-        push(x, height - 1)
-    for y in range(height):
-        push(0, y)
-        push(width - 1, y)
-    while queue:
-        x, y = queue.popleft()
-        px[x, y] = (0, 0, 0, 0)
-        if x > 0:
-            push(x - 1, y)
-        if x + 1 < width:
-            push(x + 1, y)
-        if y > 0:
-            push(x, y - 1)
-        if y + 1 < height:
-            push(x, y + 1)
-
-
-def _peel_fringe(im: Any, kind: str, passes: int = 2) -> None:
-    """Drop a thin pale rim that is still stuck to the transparent edge."""
-    width, height = im.size
-    px = im.load()
-    for _ in range(passes):
-        doomed: list[tuple[int, int]] = []
-        for y in range(height):
-            for x in range(width):
-                red, green, blue, alpha = px[x, y]
-                if alpha < 20 or not _is_fringe_pixel(red, green, blue, kind):
-                    continue
-                if (
-                    (x > 0 and px[x - 1, y][3] < 20)
-                    or (x + 1 < width and px[x + 1, y][3] < 20)
-                    or (y > 0 and px[x, y - 1][3] < 20)
-                    or (y + 1 < height and px[x, y + 1][3] < 20)
-                ):
-                    doomed.append((x, y))
-        if not doomed:
-            return
-        for x, y in doomed:
-            px[x, y] = (0, 0, 0, 0)
-
-
-def _crop_to_content(im: Any, pad: int = 1) -> Any:
-    """Drop empty margin so the object fills the pedestal instead of floating inside it."""
-    alpha = im.getchannel("A")
-    mask = alpha.point(lambda value: 255 if value >= 20 else 0)
-    box = mask.getbbox()
-    if not box:
-        return im
-    left, top, right, bottom = box
-    left = max(0, left - pad)
-    top = max(0, top - pad)
-    right = min(im.width, right + pad)
-    bottom = min(im.height, bottom + pad)
-    if (left, top, right, bottom) == (0, 0, im.width, im.height):
-        return im
-    return im.crop((left, top, right, bottom))
-
-
-def _clear_pure_white(im: Any) -> None:
-    """Drop pure white wherever it sits, including a hole the trophy frames."""
-    width, height = im.size
-    px = im.load()
-    for y in range(height):
-        for x in range(width):
-            red, green, blue, alpha = px[x, y]
-            if alpha < 20 or not _is_pure_white(red, green, blue):
-                continue
-            px[x, y] = (0, 0, 0, 0)
-
-
-def _peel_hole_fringe(im: Any, passes: int = 8) -> None:
-    """Drop pale neutral pixels that touch a hole, a few pixels deep."""
-    width, height = im.size
-    px = im.load()
-    neighbors = (
-        (-1, 0),
-        (1, 0),
-        (0, -1),
-        (0, 1),
-        (-1, -1),
-        (1, -1),
-        (-1, 1),
-        (1, 1),
-    )
-    for _ in range(passes):
-        doomed: list[tuple[int, int]] = []
-        for y in range(height):
-            for x in range(width):
-                red, green, blue, alpha = px[x, y]
-                if alpha < 20 or not _is_hole_fringe(red, green, blue):
-                    continue
-                for dx, dy in neighbors:
-                    nx, ny = x + dx, y + dy
-                    if (
-                        nx < 0
-                        or ny < 0
-                        or nx >= width
-                        or ny >= height
-                        or px[nx, ny][3] < 20
-                    ):
-                        doomed.append((x, y))
-                        break
-        if not doomed:
-            return
-        for x, y in doomed:
-            px[x, y] = (0, 0, 0, 0)
-
-
-def knock_out_backdrop(image: Any) -> Any:
-    """Clear a white or magenta backdrop, and pure white enclosed by the trophy.
-
-    Off-white pixels stay. The generator is told to reserve pure white for the
-    backdrop and for openings, and to paint trophy parts a step darker.
+    Flattens any alpha channel onto pure white, smoothly normalizes a slightly
+    off-white studio backdrop using the corner mean (preserving soft contact
+    shadows and highlights), and frames the trophy on a padded square canvas.
     """
-    im = image.convert("RGBA")
+    from PIL import Image, ImageChops
+
+    rgba = image.convert("RGBA")
+    bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+    im = Image.alpha_composite(bg, rgba).convert("RGB")
     width, height = im.size
     if width < 2 or height < 2:
         return im
-    px = im.load()
     corners = (
-        px[0, 0],
-        px[width - 1, 0],
-        px[0, height - 1],
-        px[width - 1, height - 1],
+        im.getpixel((0, 0)),
+        im.getpixel((width - 1, 0)),
+        im.getpixel((0, height - 1)),
+        im.getpixel((width - 1, height - 1)),
     )
-    kinds = [
-        "clear" if pixel[3] < 20 else _backdrop_kind(pixel[0], pixel[1], pixel[2])
-        for pixel in corners
-    ]
-    if kinds.count("clear") == 4:
-        # The flat field is already gone. Peel a pale mat that was left on the silhouette.
-        for kind in ("white", "magenta"):
-            _clear_connected_backdrop(im, kind)
-            _peel_fringe(im, kind)
-        _clear_pure_white(im)
-        _peel_hole_fringe(im)
-        return _crop_to_content(im)
-    kind = ""
-    if kinds.count("white") >= 3:
-        kind = "white"
-    elif kinds.count("magenta") >= 3:
-        kind = "magenta"
-    elif _is_checker_border(im):
-        kind = "checker"
-    if kind:
-        _clear_connected_backdrop(im, kind)
-        _peel_fringe(im, kind)
-    _clear_pure_white(im)
-    _peel_hole_fringe(im)
-    return _crop_to_content(im)
+    if all(_is_near_white(r, g, b) for r, g, b in corners):
+        wr = sum(c[0] for c in corners) / 4.0
+        wg = sum(c[1] for c in corners) / 4.0
+        wb = sum(c[2] for c in corners) / 4.0
+        if min(wr, wg, wb) < 255:
+            lut: list[int] = []
+            for mean in (wr, wg, wb):
+                if mean > 0:
+                    lut.extend(min(255, round(v * 255.0 / mean)) for v in range(256))
+                else:
+                    lut.extend(range(256))
+            im = im.point(lut)
+        white = Image.new("RGB", im.size, (255, 255, 255))
+        diff = ImageChops.difference(im, white)
+        dr, dg, db = diff.split()
+        max_diff = ImageChops.lighter(ImageChops.lighter(dr, dg), db)
+        box = max_diff.point(lambda v: 255 if v > 3 else 0).getbbox()
+        if box is not None:
+            left, top, right, bottom = box
+            bw = right - left
+            bh = bottom - top
+            content_side = max(bw, bh)
+            pad = max(4, round(content_side * 0.06))
+            side = content_side + 2 * pad
+            region = im.crop((left, top, right, bottom))
+            canvas = Image.new("RGB", (side, side), (255, 255, 255))
+            canvas.paste(region, ((side - bw) // 2, (side - bh) // 2))
+            return canvas
+        return im
+    if width != height:
+        side = max(width, height)
+        canvas = Image.new("RGB", (side, side), (255, 255, 255))
+        canvas.paste(im, ((side - width) // 2, (side - height) // 2))
+        return canvas
+    return im
 
 
 def prepare_trophy_png(src: Path) -> Any:
     from PIL import Image
 
     with Image.open(src) as opened:
-        im = knock_out_backdrop(opened)
+        im = place_on_white_backdrop(opened)
         im.load()
     width, height = im.size
     longest = max(width, height)
@@ -1131,14 +955,11 @@ def _prompt_text(
         "Show the whole object. Every edge must sit inside the picture, "
         "including the lowest part, so nothing is sliced off.\n"
         "Keep it large, with a margin of empty background on every side, including under it.\n"
-        "Do not paint a floor, a shadow, a glow, or a pedestal under it. "
-        "The hall already has the stone table.\n"
+        "No floor, room, frame, or pedestal in the picture (a subtle natural contact shadow on the white studio backdrop is fine). "
+        "The hall displays the trophy directly on a pure white background, so keep the studio backdrop clean and uniform.\n"
         "Background: IMPORTANT FOR YOUR IMAGE GENERATOR CALL — pass a solid, flat, pure white (#FFFFFF, RGB 255,255,255) studio backdrop in your image-generation prompt. "
         "Do NOT pass 'transparent background', 'no background', or 'PNG cutout' to the image generator (it draws gray-and-white squares when asked for transparency). "
-        "Ask the image generator for one object centered on a completely blank, solid, uniform bright-white sheet with no gradient and no pattern.\n"
-        "If the trophy has an opening or gap inside it, fill that opening with the exact same solid pure white.\n"
-        "I delete every pure-white pixel (RGB >= 250), so keep the trophy itself colored or warm off-white (245,242,230) and never pure white.\n"
-        "Do not outline the trophy in light gray, and do not make the whole object white or pale gray.\n"
+        "Ask the image generator for one object centered on a completely blank, solid, uniform pure white (#FFFFFF, RGB 255,255,255) studio backdrop with no gradient, no pattern, and a clean margin on every side.\n"
         f'Copy slot "{slot}" and anchor "{anchor}" exactly. Do not change them.\n\n'
         f"Study: {study_title}\n"
         f"Palace id (copy exactly): {palace_id}\n"
@@ -1169,12 +990,11 @@ def _prompt_text(
         f'- anchor must be exactly "{anchor}".\n'
         f"- anim is one of: {', '.join(ANIMS)}. It moves only the trophy.\n"
         "- Do not include an image filename or an svg. The picture is a separate generated image.\n"
-        "- The picture is one isolated object on a seamless, completely blank solid pure-white (RGB 255, 255, 255) studio background.\n"
-        "- Fill any inner openings or gaps with that same solid pure white. Keep trophy surfaces colored or warm off-white (245,242,230), never pure white.\n"
+        "- The picture is one isolated object centered on a clean, solid, pure white (#FFFFFF, RGB 255,255,255) studio backdrop with a margin on every side.\n"
+        "- Do NOT ask the image generator for a transparent background, no background, or PNG cutout.\n"
         "- Show the whole object. The picture edge must not cut off any part, especially the bottom.\n"
-        "- No floor, shadow, glow, or pedestal in the picture. Leave empty background under the object too.\n"
+        "- No floor, room, frame, or pedestal in the picture; a subtle natural contact shadow on the white studio backdrop is fine.\n"
         "- The named look decides the form. Do not default to a cup.\n"
-        "- The whole object is not white, off-white, or pale gray. A white-looking part is off-white, never pure white.\n"
         "- The name names the palace topic. The blurb says why the trophy belongs to it.\n"
         "- No text in the picture.\n"
         "- Replace the example name, blurb, and anim. Keep palace_id, slot, and anchor exactly as given.\n"

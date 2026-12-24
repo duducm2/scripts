@@ -8,7 +8,7 @@ This is NOT a Markdown street study-list task. Deliver **one** `PALACE_PACK` art
 
 HARD PACKING MANDATE (read before any beasts) — applies to **new Memory Palaces in this pack only** — Desktop importer REJECTS violations inside the pack
 
-- Scope: packing is evaluated **only among palace / beast rows in this pack**. Existing inventory palaces are never topped up and never appear in the pack.
+- Scope: packing is evaluated **only among palace / best rows in this pack**. Existing inventory palaces are never topped up and never appear in the pack.
 - Every **new** Memory Palace in this pack gets **exactly 5 beasts** before you open the next **new** palace.
 - The **only** new palace allowed to have 1–4 beasts is the **last new palace in this pack** (highest `palace_number` among pack rows) — and only when remaining **new** beasts < 5.
 - **Illegal (common failure):** one beast (or any 1–4) on an earlier **pack** palace while a later **pack** palace has more beasts — e.g. `1+5+5`, `2+5`, `4+5+5`. That packing is a failed delivery — rewrite before send.

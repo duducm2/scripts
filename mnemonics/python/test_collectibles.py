@@ -246,11 +246,13 @@ def test_prompt_asks_for_one_trophy(tmp_path: Path) -> None:
     assert '"slot": "trophy"' in first["prompt"]
     assert "Databricks" in first["prompt"]
     assert "image generator" in first["prompt"]
-    assert "Do not paint a floor" in first["prompt"]
+    assert "No floor, room, frame, or pedestal" in first["prompt"]
     assert "Show the whole object" in first["prompt"]
     assert "Do not default to a cup" in first["prompt"]
-    assert "I delete every pure-white pixel" in first["prompt"]
-    assert "245,242,230" in first["prompt"]
+    assert "#FFFFFF" in first["prompt"]
+    assert "255,255,255" in first["prompt"]
+    assert "Do NOT pass 'transparent background'" in first["prompt"]
+    assert "I delete every pure-white pixel" not in first["prompt"]
     assert "16-bit" not in first["prompt"]
     assert "viewBox" not in first["prompt"]
     assert "3D, shiny, cartoon" not in first["prompt"]
@@ -373,19 +375,18 @@ def test_odd_icon_size_is_kept_and_marked_misfit() -> None:
     assert "misfit" in note
 
 
-def test_pure_white_hole_clears_and_off_white_parts_stay(tmp_path: Path) -> None:
+def test_white_backdrop_preserves_highlights_and_shadows(tmp_path: Path) -> None:
     from PIL import Image
 
     _library(tmp_path)
-    picture = Image.new("RGB", (40, 40), (255, 255, 255))
-    for x in range(15, 25):
-        for y in range(18, 36):
+    picture = Image.new("RGB", (60, 40), (255, 255, 255))
+    for x in range(20, 40):
+        for y in range(10, 30):
             picture.putpixel((x, y), (200, 40, 40))
-    picture.putpixel((20, 22), (255, 255, 255))
-    picture.putpixel((20, 23), (232, 232, 232))
-    picture.putpixel((21, 22), (250, 200, 140))
-    picture.putpixel((19, 28), (245, 242, 230))
-    (tmp_path / "cup.png").parent.mkdir(parents=True, exist_ok=True)
+    # Pure white highlight and soft gray shadow inside/below the object must stay.
+    picture.putpixel((30, 15), (255, 255, 255))
+    picture.putpixel((30, 16), (232, 232, 232))
+    picture.putpixel((30, 32), (228, 228, 228))
     picture.save(tmp_path / "cup.png")
     result = import_text(
         tmp_path,
@@ -409,51 +410,30 @@ def test_pure_white_hole_clears_and_off_white_parts_stay(tmp_path: Path) -> None
     assert result["item"]["svg"] == ""
     stored = tmp_path / "web-assets" / "trophies" / (result["item"]["id"] + ".png")
     opened = Image.open(stored)
-    assert opened.size[0] < 30
-    pixels = list(opened.getdata())
-    assert any(pixel[3] == 0 for pixel in pixels)
-    assert any(pixel[:3] == (200, 40, 40) and pixel[3] == 255 for pixel in pixels)
-    assert any(pixel[:3] == (245, 242, 230) and pixel[3] == 255 for pixel in pixels)
-    assert any(pixel[:3] == (250, 200, 140) and pixel[3] == 255 for pixel in pixels)
-    assert not any(pixel[:3] == (255, 255, 255) and pixel[3] > 0 for pixel in pixels)
-    assert not any(pixel[:3] == (232, 232, 232) and pixel[3] > 0 for pixel in pixels)
+    assert opened.mode == "RGB"
+    assert opened.size[0] == opened.size[1]
+    assert opened.getpixel((0, 0)) == (255, 255, 255)
+    assert opened.getpixel((opened.size[0] - 1, opened.size[1] - 1)) == (255, 255, 255)
+    pixels = set(opened.getdata())
+    assert (200, 40, 40) in pixels
+    assert (232, 232, 232) in pixels
+    assert (228, 228, 228) in pixels
 
 
-def test_pale_floor_under_the_trophy_is_cleared(tmp_path: Path) -> None:
+def test_transparent_rgba_flattens_onto_pure_white() -> None:
     from PIL import Image
+    from collectibles import place_on_white_backdrop
 
-    _library(tmp_path)
-    picture = Image.new("RGB", (48, 48), (255, 255, 255))
-    for x in range(16, 32):
-        for y in range(14, 34):
-            picture.putpixel((x, y), (40, 90, 180))
-    for y in range(34, 48):
-        for x in range(8, 40):
-            picture.putpixel((x, y), (228, 228, 228))
-    picture.save(tmp_path / "relic.png")
-    result = import_text(
-        tmp_path,
-        _pack(
-            json.dumps(
-                {
-                    "palace_id": PALACE,
-                    "slot": "trophy",
-                    "name": "Blue relic",
-                    "image": "relic.png",
-                    "anim": "bob",
-                    "anchor": "pedestal",
-                }
-            )
-        ),
-        desktop=tmp_path,
-    )
-    assert result["ok"], result
-    stored = tmp_path / "web-assets" / "trophies" / (result["item"]["id"] + ".png")
-    opened = Image.open(stored)
-    pixels = list(opened.getdata())
-    assert not any(pixel[:3] == (228, 228, 228) and pixel[3] > 0 for pixel in pixels)
-    assert any(pixel[:3] == (40, 90, 180) and pixel[3] == 255 for pixel in pixels)
-    assert opened.size[0] < 24
+    im = Image.new("RGBA", (60, 40), (0, 0, 0, 0))
+    for x in range(20, 40):
+        for y in range(10, 30):
+            im.putpixel((x, y), (40, 90, 180, 255))
+    out = place_on_white_backdrop(im)
+    assert out.mode == "RGB"
+    assert out.size[0] == out.size[1]
+    assert out.getpixel((0, 0)) == (255, 255, 255)
+    mid = out.getpixel((out.size[0] // 2, out.size[1] // 2))
+    assert mid == (40, 90, 180)
 
 
 def test_import_uses_the_newest_desktop_picture(tmp_path: Path) -> None:
@@ -491,20 +471,24 @@ def test_import_uses_the_newest_desktop_picture(tmp_path: Path) -> None:
     )
 
 
-def test_knock_out_backdrop_clears_checkerboard() -> None:
+def test_off_white_studio_backdrop_lifts_to_pure_white() -> None:
     from PIL import Image
-    from collectibles import knock_out_backdrop
+    from collectibles import place_on_white_backdrop
 
-    im = Image.new("RGB", (32, 32), (255, 255, 255))
+    im = Image.new("RGB", (48, 48), (250, 251, 247))
     px = im.load()
-    for y in range(32):
-        for x in range(32):
-            if ((x // 4) + (y // 4)) % 2 == 1:
-                px[x, y] = (204, 204, 204)
-    for y in range(10, 22):
-        for x in range(10, 22):
+    for y in range(14, 34):
+        for x in range(14, 34):
             px[x, y] = (180, 120, 40)
-    out = knock_out_backdrop(im)
-    assert out.size[0] <= 16 and out.size[1] <= 16
-    mid = out.getpixel((out.size[0] // 2, out.size[1] // 2))
-    assert mid[:3] == (180, 120, 40) and mid[3] == 255
+    # Soft contact shadow beneath the object.
+    for x in range(16, 32):
+        px[x, 36] = (220, 220, 218)
+    out = place_on_white_backdrop(im)
+    assert out.mode == "RGB"
+    assert out.size[0] == out.size[1]
+    assert out.getpixel((0, 0)) == (255, 255, 255)
+    assert out.getpixel((out.size[0] - 1, out.size[1] - 1)) == (255, 255, 255)
+    pixels = list(out.getdata())
+    # Object pixels remain colored and soft shadow stays visible (not deleted).
+    assert any(r < 200 and g < 150 and b < 80 for r, g, b in pixels)
+    assert any(210 <= r <= 238 and 210 <= g <= 238 and 210 <= b <= 238 for r, g, b in pixels)

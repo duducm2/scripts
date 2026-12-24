@@ -58,13 +58,13 @@ Collectible_WriteAiFix(errorMsg, extraNotes := "", fixDir := "") {
         . "- slot must be trophy. anchor must be pedestal.`r`n"
         . "- anim: bob, sway, flicker, orbit, float.`r`n"
         .
-        "- The picture is one whole object on a transparent background, or on flat RGB 255,255,255 if you cannot make it transparent.`r`n"
+        "- The picture is one whole object centered on a solid, flat, pure white (#FFFFFF, RGB 255,255,255) studio backdrop with a margin on every side.`r`n"
         .
-        "- Openings the hall should show through are that same pure white, even inside the object. I delete every pure-white pixel (red, green, and blue all 250 or higher and almost the same), and a pale gray rim stuck to an opening. A part of the trophy is never pure white; a white-looking part is off-white, such as 245,242,230. Do not outline the trophy in light gray.`r`n"
+        "- Do NOT pass 'transparent background', 'no background', or 'PNG cutout' to the image generator (it draws gray-and-white checkerboard squares).`r`n"
         . "- Show every edge, including the bottom. The frame must not slice any part off.`r`n"
-        . "- No floor, shadow, glow, or pedestal in the picture. Leave empty background under the object.`r`n"
+        . "- No floor, room, frame, or pedestal in the picture; a subtle natural contact shadow on the white studio backdrop is fine.`r`n"
         .
-        "- The named look decides the form. Do not default to a cup. Do not make the whole object white, off-white, or pale gray.`r`n"
+        "- The named look decides the form. Do not default to a cup.`r`n"
         . "- Do not send an svg.`r`n"
         . "- If the error is JSON, remove trailing commas and markdown outside the FILE markers.`r`n`r`n"
         . "DELIVERY RULES (mandatory)`r`n"
@@ -119,7 +119,7 @@ Collectible_ImportFromDesktop(path := "", *) {
     }
     outPath := A_Temp . "\collectible_import_result.json"
     hubClosed := ImportMgmt_CloseIfOpen()
-    Palace_Notify("Trophy pack is in. Removing the background, then placing it in the hall.", 12000, BANNER_ACCENT_INFO
+    Palace_Notify("Trophy pack is in. Preparing it for the hall.", 12000, BANNER_ACCENT_INFO
     )
     cmd := pyCmd . ' "' . py . '" import-desktop --data-dir "' . Palace_DataDir()
     . '" --pack "' . path . '" --desktop "' . A_Desktop . '" > "' . outPath . '" 2>&1'
