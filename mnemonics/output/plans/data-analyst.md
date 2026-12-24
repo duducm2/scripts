@@ -163,10 +163,10 @@
 
 ### 3. Learn after
 
-- [ ] Track experiments with MLflow
-- [ ] Serve features from a feature store
-- [ ] Ingest streaming data into Delta
-- [ ] Apply Unity Catalog row filters and data sharing
+- [🕒] Track experiments with MLflow
+- [🕒] Serve features from a feature store
+- [🕒] Ingest streaming data into Delta
+- [🕒] Apply Unity Catalog row filters and data sharing
 
 **🔗 Resources:**
 
@@ -271,9 +271,9 @@
 
 ### 1. Environment Setup
 
-- [ ] Install Anaconda and open Jupyter Notebooks
-- [ ] Import pandas and numpy in a clean analysis environment
-- [ ] Use one notebook environment and declare imports at the top
+- [🕒] Install Anaconda and open Jupyter Notebooks
+- [🕒] Import pandas and numpy in a clean analysis environment
+- [🕒] Use one notebook environment and declare imports at the top
 
 **🔗 Resources:**
 
@@ -282,9 +282,9 @@
 
 ### 2. Data Structures
 
-- [ ] Understand a DataFrame as a collection of Series
-- [ ] Index, select, filter, and sort DataFrame columns and rows
-- [ ] Practice slicing and boolean filtering without mutating source frames carelessly
+- [🕒] Understand a DataFrame as a collection of Series
+- [🕒] Index, select, filter, and sort DataFrame columns and rows
+- [🕒] Practice slicing and boolean filtering without mutating source frames carelessly
 
 **🔗 Resources:**
 
@@ -294,9 +294,9 @@
 
 ### 3. Exploratory Data Analysis
 
-- [ ] Profile datasets with .info(), .describe(), and .isnull().sum()
-- [ ] Interpret mean, std, and percentiles from statistical summaries
-- [ ] Check dtypes, missing values, and row counts before transforming a new dataset
+- [🕒] Profile datasets with .info(), .describe(), and .isnull().sum()
+- [🕒] Interpret mean, std, and percentiles from statistical summaries
+- [🕒] Check dtypes, missing values, and row counts before transforming a new dataset
 
 **🔗 Resources:**
 
@@ -305,9 +305,9 @@
 
 ### 4. Vectorization and Aggregation
 
-- [ ] Replace iterative for-loops with vectorized column operations
-- [ ] Aggregate with groupby() and combine tables with merge()
-- [ ] Refuse row-wise Python loops for column transforms; prefer vectorized arrays
+- [🕒] Replace iterative for-loops with vectorized column operations
+- [🕒] Aggregate with groupby() and combine tables with merge()
+- [🕒] Refuse row-wise Python loops for column transforms; prefer vectorized arrays
 
 **🔗 Resources:**
 
@@ -316,9 +316,9 @@
 
 ### 5. Statistical Visualization
 
-- [ ] Compute correlation matrices on cleaned numeric features
-- [ ] Plot heatmaps with Seaborn for exploratory visualization
-- [ ] Keep matplotlib/seaborn for EDA only — do not introduce ML libraries
+- [🕒] Compute correlation matrices on cleaned numeric features
+- [🕒] Plot heatmaps with Seaborn for exploratory visualization
+- [🕒] Keep matplotlib/seaborn for EDA only — do not introduce ML libraries
 
 **🔗 Resources:**
 
@@ -385,10 +385,10 @@
 
 ### 1. Must
 
-- [ ] Explain SAP Datasphere spaces, the Data Builder, and an analytic model
-- [ ] Describe how SAP Analytics Cloud consumes a Datasphere model
-- [ ] Explain SAP Business Data Cloud and that Datasphere sits inside it
-- [ ] Map the ERP handoff among SD (sales), MM (procurement), and PP (production)
+- [🕒] Explain SAP Datasphere spaces, the Data Builder, and an analytic model
+- [🕒] Describe how SAP Analytics Cloud consumes a Datasphere model
+- [🕒] Explain SAP Business Data Cloud and that Datasphere sits inside it
+- [🕒] Map the ERP handoff among SD (sales), MM (procurement), and PP (production)
 
 **🔗 Resources:**
 
@@ -396,10 +396,10 @@
 
 ### 2. Good to know
 
-- [ ] Distinguish replication flows from transformation flows
-- [ ] Describe how spaces and authorization separate data
-- [ ] Explain Delta Share as zero-copy sharing out of Business Data Cloud
-- [ ] Map APO planning on those modules: DP/GATP, SNP, and PPDS
+- [🕒] Distinguish replication flows from transformation flows
+- [🕒] Describe how spaces and authorization separate data
+- [🕒] Explain Delta Share as zero-copy sharing out of Business Data Cloud
+- [🕒] Map APO planning on those modules: DP/GATP, SNP, and PPDS
 
 **🔗 Resources:**
 
@@ -407,9 +407,9 @@
 
 ### 3. Learn after
 
-- [ ] Explore the Business Builder and the data marketplace
-- [ ] Build an SAP Analytics Cloud story on a Datasphere model
-- [ ] Study module configuration and Transportation Management only when a role requires it
+- [🕒] Explore the Business Builder and the data marketplace
+- [🕒] Build an SAP Analytics Cloud story on a Datasphere model
+- [🕒] Study module configuration and Transportation Management only when a role requires it
 
 **🔗 Resources:**
 
@@ -419,9 +419,9 @@
 
 ### 1. Must
 
-- [ ] Explain Snowflake storage separated from compute
-- [ ] Size a virtual warehouse and relate it to credit consumption
-- [ ] Contrast Snowflake SQL analytics with Databricks engineering and AI
+- [🕒] Explain Snowflake storage separated from compute
+- [🕒] Size a virtual warehouse and relate it to credit consumption
+- [🕒] Contrast Snowflake SQL analytics with Databricks engineering and AI
 
 **🔗 Resources:**
 
@@ -429,9 +429,9 @@
 
 ### 2. Good to know
 
-- [ ] Share data securely without copying it
-- [ ] Set a resource monitor and read credit cost
-- [ ] Recover data with time travel and zero-copy clone
+- [🕒] Share data securely without copying it
+- [🕒] Set a resource monitor and read credit cost
+- [🕒] Recover data with time travel and zero-copy clone
 
 **🔗 Resources:**
 
@@ -439,10 +439,10 @@
 
 ### 3. Learn after
 
-- [ ] Defer Snowpark, dynamic tables, and Cortex unless a Bosch project asks for Snowflake
-- [ ] Use Snowpark DataFrames
-- [ ] Build a pipeline with dynamic tables
-- [ ] Call Cortex functions on warehouse data
+- [🕒] Defer Snowpark, dynamic tables, and Cortex unless a Bosch project asks for Snowflake
+- [🕒] Use Snowpark DataFrames
+- [🕒] Build a pipeline with dynamic tables
+- [🕒] Call Cortex functions on warehouse data
 
 **🔗 Resources:**
 

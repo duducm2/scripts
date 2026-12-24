@@ -55,6 +55,9 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ Castrar a Moka
 
+⏳ By the big version of that furminator
+ℹ️ https://br.shp.ee/HRkceSqA
+
 ### Vaccination Timetable
 
 ⏳ V10 (2027-11-31)
