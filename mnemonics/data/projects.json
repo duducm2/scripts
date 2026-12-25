@@ -1,0 +1,778 @@
+{
+  "schema_version": 1,
+  "projects": [
+    {
+      "id": "PROJ_DA_01",
+      "study_id": "STUDY_DATAANALYST",
+      "order": 1,
+      "title": "Retail Operations End-to-End: Excel Power Query → PostgreSQL → Power BI",
+      "tagline": "Take raw e-commerce orders from messy spreadsheets to an audited SQL model and an executive-ready Power BI dashboard.",
+      "estimated_time": "10–14 hours",
+      "stack": [
+        "Excel",
+        "Power Query (M)",
+        "PostgreSQL",
+        "Power BI Desktop",
+        "DAX",
+        "GitHub"
+      ],
+      "business_goal": "Answer three leadership questions using one real marketplace dataset: Which product categories drive revenue and margin? Where are late deliveries hurting review scores? And how is performance trending month-over-month across states?",
+      "dataset": {
+        "name": "Brazilian E-Commerce Public Dataset by Olist (+ Monthly Category Targets sheet)",
+        "source": "Kaggle — olistbr/brazilian-ecommerce (free CSV download)",
+        "how_to_get": "Download and unzip the CSVs into a local folder `olist_raw/` (focus on `orders`, `order_items`, `order_reviews`, `customers`, `products`, `sellers`, `order_payments`, and `product_category_name_translation`). Create one small Excel table `category_targets_wide.xlsx` with categories on rows and `2018-01`..`2018-08` across columns so you practice Power Query Unpivot."
+      },
+      "deliverables": [
+        "Clean, formula-driven Excel workbook (`olist_ops_summary.xlsx`) with reusable Power Query M ETL and Pivot summary tabs.",
+        "Public GitHub repository folder `sql/` with PostgreSQL DDL, EDA scripts, CTE/window-function queries, and a Markdown findings logbook.",
+        "Interactive Power BI Star Schema report (`olist_exec_dashboard.pbix`) published to Power BI Service with DAX time-intelligence measures and a drill-through detail page.",
+        "Business-focused README summarizing key findings, delivery bottleneck impact, and screenshots."
+      ],
+      "backlog_item_ids": [
+        "PITEM_0117"
+      ],
+      "stages": [
+        {
+          "id": "da01_stage_1",
+          "title": "Excel & Power Query ETL",
+          "summary": "Build a clean, keyboard-friendly analyst workbook, automate messy-file cleanup with Power Query (M), enrich rows with lookups/logic, and summarize metrics in Pivot Tables.",
+          "steps": [
+            {
+              "id": "da01_s1_1",
+              "title": "Set up a clean analyst workbook with keyboard-first navigation",
+              "tool": "Excel",
+              "actions": [
+                "Create `olist_ops_summary.xlsx` with four color-coded tabs in exact flow order: `01_Inputs`, `02_Staging`, `03_Model`, `04_Executive_Summary`.",
+                "Format raw paste/import ranges as official Excel Tables (`Ctrl+T`) with zero merged cells, zero blank separator rows, and clear snake_case headers.",
+                "Freeze top header rows (`Alt+W+F+R`), enable AutoFilter (`Ctrl+Shift+L`), and set explicit column widths and data formats.",
+                "Practice moving across 50,000+ rows without the mouse: `Ctrl+Arrow` to jump edges, `Ctrl+Shift+Down` to select a column, `Ctrl+Home` / `Ctrl+End` to verify table bounds, and `Ctrl+PageUp/PageDown` to switch tabs."
+              ],
+              "practicing": "Excel keyboard navigation, Ctrl/Shift selection habits, tabular data hygiene, and clean multi-tab workbook architecture.",
+              "done_check": "All four tabs exist, every raw table uses `Ctrl+T` with clean headers and no merged cells, and you can jump between ends of the sheet purely with keyboard shortcuts.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0118",
+                "PITEM_0119",
+                "PITEM_0120",
+                "PITEM_0121"
+              ]
+            },
+            {
+              "id": "da01_s1_2",
+              "title": "Automate ETL cleanup and unpivot targets in Power Query (M)",
+              "tool": "Power Query (M)",
+              "actions": [
+                "Go to `Data > Get Data > From File > From Text/CSV` to load `olist_products_dataset.csv` and `product_category_name_translation.csv`, then choose `Transform Data`.",
+                "Trim whitespace, standardize casing, fix column types, and replace blank/null category names with `\"uncategorized\"` (using `Replace Values`).",
+                "Click `Home > Merge Queries` (Left Outer join on `product_category_name`) to attach English category names, then expand only `product_category_name_english`.",
+                "Load `category_targets_wide.xlsx`, select all month columns (`2018-01`..`2018-08`), and click `Transform > Unpivot Columns` to turn it into `(category, month, target_revenue)`.",
+                "Open `Home > Advanced Editor` on one query and inspect the generated M `let ... in` steps; save a small helper comment noting where the folder path is set so it is reusable."
+              ],
+              "snippet": {
+                "lang": "powerquery",
+                "label": "Example M step snippet",
+                "code": "let\n  Source = Excel.Workbook(File.Contents(\"olist_raw/category_targets_wide.xlsx\"), null, true),\n  Sheet = Source{[Item=\"Targets\",Kind=\"Sheet\"]}[Data],\n  Headers = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),\n  Unpivoted = Table.UnpivotOtherColumns(Headers, {\"category\"}, \"month_label\", \"target_revenue\"),\n  Typed = Table.TransformColumnTypes(Unpivoted, {{\"target_revenue\", Currency.Type}})\nin\n  Typed"
+              },
+              "practicing": "Repeatable Power Query ETL, M language reading/editing, unpivoting wide spreadsheets, null handling, and multi-source merges.",
+              "done_check": "Clicking `Data > Refresh All` cleanly updates both `dim_products_clean` and `fact_targets_long` with zero error cells or nulls in required keys.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0130",
+                "PITEM_0131",
+                "PITEM_0132",
+                "PITEM_0133"
+              ]
+            },
+            {
+              "id": "da01_s1_3",
+              "title": "Enrich order rows with XLOOKUP, INDEX/MATCH, and nested IF tiers",
+              "tool": "Excel Formulas",
+              "actions": [
+                "On `03_Model`, load a 5,000-row sample of delivered orders and add a column `category_en` using `XLOOKUP` (lookup_value, lookup_array, return_array, if_not_found).",
+                "Add a second lookup column `target_revenue` using `INDEX/MATCH` (double-check backward compatibility practice against `XLOOKUP`).",
+                "Create a conditional column `delivery_status_tier` using nested `IF` / logical operators to bucket delivery variance into `\"Early\"`, `\"On Time\"`, `\"Late (1-5d)\"`, or `\"Severe Late (>5d)\"`.",
+                "Add a formula check column confirming `XLOOKUP` and `INDEX/MATCH` return identical category results with zero `#N/A` errors."
+              ],
+              "snippet": {
+                "lang": "excel",
+                "label": "Starter formulas",
+                "code": "=XLOOKUP([@product_id], dim_products[product_id], dim_products[category_en], \"Uncategorized\")\n=INDEX(dim_sellers[seller_state], MATCH([@seller_id], dim_sellers[seller_id], 0))\n=IF([@delay_days]<0, \"Early\", IF([@delay_days]=0, \"On Time\", IF([@delay_days]<=5, \"Late (1-5d)\", \"Severe Late (>5d)\")))"
+              },
+              "practicing": "Exact XLOOKUP array order, flexible INDEX/MATCH lookups, and nested IF / logical operator conditional modeling.",
+              "done_check": "All enriched columns calculate cleanly with zero `#N/A` or `#VALUE!` errors and your audit cell shows 100% agreement.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0122",
+                "PITEM_0123",
+                "PITEM_0124"
+              ]
+            },
+            {
+              "id": "da01_s1_4",
+              "title": "Build Pivot Tables and save the stakeholder-ready Excel summary",
+              "tool": "Excel Pivot Tables",
+              "actions": [
+                "Insert two Pivot Tables on `04_Executive_Summary`: (1) Revenue & Order Share by Category (`Rows = category_en`, `Values = Sum of price` twice — second set to `Show Values As > % of Column Total`), and (2) Delivery Tier vs Avg Review Score (`Rows = customer_state`, `Columns = delivery_status_tier`, `Values = Average of review_score`).",
+                "Test swapping a field between Rows, Columns, and Values to verify how granularity and totals respond.",
+                "Apply clean custom number formatting (e.g., `$#,##0.0,,\"M\";-$#,##0.0,,\"M\";\"-\"`, `0.0%`, and conditional formatting colors for severe late shares).",
+                "Add a compact 3-line executive takeaway box at the top of `04_Executive_Summary`, freeze view, hide gridlines (`View > Gridlines`), and save the final workbook."
+              ],
+              "practicing": "Pivot Table dimensional aggregation, relative % shares, dynamic number formatting, and packaging an end-to-end Excel capstone report.",
+              "done_check": "`04_Executive_Summary` prints/views cleanly on one screen with zero raw clutter, clear % shares, formatted numbers, and written takeaways.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0126",
+                "PITEM_0127",
+                "PITEM_0128",
+                "PITEM_0129",
+                "PITEM_0134",
+                "PITEM_0135",
+                "PITEM_0136"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "da01_stage_2",
+          "title": "PostgreSQL Relational Modeling & SQL Analytics",
+          "summary": "Move the full ~100k-order dataset into PostgreSQL, verify PK/FK integrity, compare join behaviors, refactor logic into clean CTEs + Window Functions, and document findings in GitHub.",
+          "steps": [
+            {
+              "id": "da01_s2_1",
+              "title": "Create PostgreSQL schema, import raw CSVs, and verify rows",
+              "tool": "PostgreSQL / pgAdmin (or DBeaver)",
+              "actions": [
+                "Install/start PostgreSQL locally and create database `olist_analytics` with schema `raw`.",
+                "Write `sql/01_schema_and_load.sql` creating normalized tables (`customers`, `orders`, `order_items`, `order_payments`, `order_reviews`, `products`, `sellers`, `category_translation`) with explicit primary keys and foreign keys.",
+                "Import each CSV from `olist_raw/` via pgAdmin Import/Export or `psql \\copy`.",
+                "Run initial `SELECT ... FROM ... WHERE` sanity queries checking row counts, date range (`order_purchase_timestamp`), order status distribution, and sample rows."
+              ],
+              "snippet": {
+                "lang": "sql",
+                "label": "Sanity check query",
+                "code": "CREATE SCHEMA IF NOT EXISTS raw;\n\nSELECT order_status, COUNT(*) AS orders_cnt\nFROM raw.orders\nWHERE order_purchase_timestamp >= '2017-01-01'\nGROUP BY order_status\nORDER BY orders_cnt DESC;"
+              },
+              "practicing": "Local PostgreSQL setup, relational schemas, PK/FK constraints, raw CSV ingestion, and SELECT/FROM/WHERE extraction.",
+              "done_check": "All 8 tables load cleanly in `raw` with expected row counts and documented `01_schema_and_load.sql`.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0137",
+                "PITEM_0138",
+                "PITEM_0139",
+                "PITEM_0156"
+              ]
+            },
+            {
+              "id": "da01_s2_2",
+              "title": "Run aggregations and contrast INNER, LEFT, and OUTER JOINs",
+              "tool": "PostgreSQL",
+              "actions": [
+                "Write `sql/02_joins_and_aggregations.sql` using concise table aliases (`o`, `oi`, `c`, `r`, `p`).",
+                "Compute `SUM`, `AVG`, `COUNT`, `MIN`, and `MAX` for order value, freight cost, and delivery time grouped by `customer_state` and category, filtering out tiny categories with `HAVING COUNT(DISTINCT o.order_id) >= 50`.",
+                "Run an `INNER JOIN` vs `LEFT JOIN` side-by-side between `raw.orders` and `raw.order_items` (and `raw.order_reviews`) to surface canceled/unavailable orders that appear as `NULL` on the right side.",
+                "Write one `FULL OUTER JOIN` check comparing product categories present in `products` vs `category_translation` to catch untranslated rows."
+              ],
+              "snippet": {
+                "lang": "sql",
+                "label": "Join comparison check",
+                "code": "SELECT\n  o.order_status,\n  COUNT(*) AS total_orders,\n  COUNT(oi.order_id) AS matched_item_orders,\n  SUM(CASE WHEN oi.order_id IS NULL THEN 1 ELSE 0 END) AS unmatched_null_rows\nFROM raw.orders o\nLEFT JOIN raw.order_items oi ON oi.order_id = o.order_id\nGROUP BY o.order_status;"
+              },
+              "practicing": "GROUP BY/HAVING aggregation, SUM/AVG/COUNT/MIN/MAX, table aliases, and interpreting NULL non-matches across INNER, LEFT, and OUTER JOINs.",
+              "done_check": "Your script quantifies exact unmatched order counts and untranslated categories, with short comments explaining each difference.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0141",
+                "PITEM_0142",
+                "PITEM_0144",
+                "PITEM_0145",
+                "PITEM_0146",
+                "PITEM_0147"
+              ]
+            },
+            {
+              "id": "da01_s2_3",
+              "title": "Refactor into modular CTEs and add Window Function analytics",
+              "tool": "PostgreSQL",
+              "actions": [
+                "Start with one multi-level nested subquery answering 'top 3 revenue categories per month with MoM growth', then refactor it into readable named CTEs (`clean_orders`, `monthly_cat_sales`, `ranked_sales`).",
+                "Format every clause cleanly (one column per line, consistent indentation, uppercase SQL keywords).",
+                "Add Window Functions without collapsing row grain: `ROW_NUMBER()` to pick the latest review per order, `RANK()` to rank top categories per month, `SUM(...) OVER (PARTITION BY category ORDER BY month)` for running YTD revenue, and `LAG()` / `LEAD()` for month-over-month % growth and next-month comparison."
+              ],
+              "snippet": {
+                "lang": "sql",
+                "label": "CTE + Window Function pattern",
+                "code": "WITH monthly_sales AS (\n  SELECT\n    DATE_TRUNC('month', o.order_purchase_timestamp)::date AS order_month,\n    COALESCE(ct.product_category_name_english, 'uncategorized') AS category,\n    SUM(oi.price) AS revenue\n  FROM raw.orders o\n  JOIN raw.order_items oi ON oi.order_id = o.order_id\n  JOIN raw.products p ON p.product_id = oi.product_id\n  LEFT JOIN raw.category_translation ct ON ct.product_category_name = p.product_category_name\n  WHERE o.order_status = 'delivered'\n  GROUP BY 1, 2\n),\nmetrics AS (\n  SELECT\n    *,\n    RANK() OVER (PARTITION BY order_month ORDER BY revenue DESC) AS month_rank,\n    SUM(revenue) OVER (PARTITION BY category ORDER BY order_month) AS running_cat_rev,\n    LAG(revenue) OVER (PARTITION BY category ORDER BY order_month) AS prev_month_rev\n  FROM monthly_sales\n)\nSELECT\n  order_month,\n  category,\n  revenue,\n  running_cat_rev,\n  ROUND(100.0 * (revenue - prev_month_rev) / NULLIF(prev_month_rev, 0), 1) AS mom_pct\nFROM metrics\nWHERE month_rank <= 5\nORDER BY order_month, month_rank;"
+              },
+              "practicing": "Refactoring nested subqueries into CTEs, readable SQL formatting, ROW_NUMBER, RANK, PARTITION BY running totals, and LAG/LEAD comparisons.",
+              "done_check": "`sql/03_cte_windows.sql` executes cleanly and outputs ranked top categories with running totals and MoM % changes.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0148",
+                "PITEM_0149",
+                "PITEM_0150",
+                "PITEM_0151",
+                "PITEM_0152",
+                "PITEM_0153"
+              ]
+            },
+            {
+              "id": "da01_s2_4",
+              "title": "Finish SQL EDA views and publish the GitHub Markdown logbook",
+              "tool": "PostgreSQL + GitHub",
+              "actions": [
+                "Create clean export queries (or SQL views under schema `analytics`) for `fact_orders_summary` and `monthly_state_sla` ready to feed Power BI.",
+                "Run 4 focused EDA questions: (1) avg review score by delivery delay bucket, (2) freight share % by state, (3) installment payment behavior vs ticket size, and (4) repeat-customer rate via `customer_unique_id`.",
+                "Write `sql/EDA_LOGBOOK.md` summarizing each question, the exact query snippet, key numbers found, and one recommended business action.",
+                "Commit and push `sql/` to your public GitHub repository."
+              ],
+              "practicing": "Real-world SQL EDA, documenting analytical reasoning in a GitHub Markdown logbook, and executing the SQL portfolio project milestone.",
+              "done_check": "Your public GitHub repo contains runnable SQL scripts, exported views, and a clear `EDA_LOGBOOK.md` answering all 4 questions.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0154",
+                "PITEM_0155",
+                "PITEM_0195"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "da01_stage_3",
+          "title": "Power BI Star Schema & DAX Engine",
+          "summary": "Connect Power BI Desktop to your PostgreSQL views (or cleaned CSV exports), shape tables in Power Query, build a strict Star Schema, and author reusable DAX time-intelligence measures.",
+          "steps": [
+            {
+              "id": "da01_s3_1",
+              "title": "Ingest SQL outputs into Power BI and clean in Power Query",
+              "tool": "Power BI Desktop",
+              "actions": [
+                "Open Power BI Desktop and orient yourself across the three left-rail views: `Report`, `Table/Data`, and `Model`.",
+                "Load data via `Home > Get Data > PostgreSQL database` (or cleaned CSV exports from Stage 2 if sharing without a live DB server).",
+                "Click `Transform Data` to open Power Query: verify data types (dates as Date, currency as Fixed Decimal), split/clean city names, merge `category_translation`, and reuse your Stage 1 M pattern.",
+                "Add one lightweight external/reference query (e.g., `Get Data > Web` or the unpivoted `category_targets_long` table) so you demonstrate combining multiple sources."
+              ],
+              "practicing": "Power BI Desktop setup, navigating Report/Data/Model views, Power Query transforms, external source integration, and reusing Excel Power Query skills.",
+              "done_check": "All tables load cleanly with correct data types and zero refresh errors inside Power BI Desktop.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0157",
+                "PITEM_0158",
+                "PITEM_0160",
+                "PITEM_0161",
+                "PITEM_0162"
+              ]
+            },
+            {
+              "id": "da01_s3_2",
+              "title": "Build a clean Kimball Star Schema with active & inactive relationships",
+              "tool": "Power BI Model View",
+              "actions": [
+                "Create a dedicated `DimDate` table covering min-to-max order dates (with Year, Quarter, Month Name, Month Number sorted properly, IsWeekend) and mark it as Date Table (`Table tools > Mark as date table`).",
+                "Arrange the Model view visually as a star: `FactOrderItems` in the center, surrounded above by `DimDate`, `DimCustomer`, `DimProduct`, and `DimSeller`.",
+                "Verify every relationship is `1-to-Many (1:*)`, single-direction (`Single`), from Dimension PK down to Fact FK.",
+                "Create one active relationship `DimDate[Date] -> FactOrderItems[purchase_date]` and one **inactive** relationship `DimDate[Date] -> FactOrderItems[delivered_date]` so you can switch perspectives in DAX."
+              ],
+              "practicing": "Star Schema design (central Fact + Dimensions), 1-to-Many cardinality, single-direction filter flow, and active vs inactive relationships.",
+              "done_check": "Zero many-to-many or bi-directional relationships exist; Model view clearly looks like a clean star with one active + one inactive date link.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0163",
+                "PITEM_0164",
+                "PITEM_0165"
+              ]
+            },
+            {
+              "id": "da01_s3_3",
+              "title": "Author core DAX measures and Time Intelligence",
+              "tool": "Power BI DAX",
+              "actions": [
+                "Create a blank measure table `_Measures` (`Home > Enter Data`) so every calculation stays organized.",
+                "Create core measures contrasting row context vs filter context: `Total Revenue = SUMX(FactOrderItems, FactOrderItems[price])` and `Total Orders = DISTINCTCOUNT(FactOrderItems[order_id])`, plus `Avg Order Value = DIVIDE([Total Revenue], [Total Orders])`.",
+                "Write `Late Delivery Orders` using `CALCULATE` + `FILTER` to modify filter context, and `Delivered Revenue` using `CALCULATE([Total Revenue], USERELATIONSHIP(DimDate[Date], FactOrderItems[delivered_date]))`.",
+                "Add Time Intelligence measures using `DATEADD`: `Rev PM`, `Rev MoM %`, and `Rev PY`."
+              ],
+              "snippet": {
+                "lang": "dax",
+                "label": "Core DAX measures",
+                "code": "Total Revenue = SUMX(FactOrderItems, FactOrderItems[price])\n\nLate Delivery Orders =\nCALCULATE(\n    DISTINCTCOUNT(FactOrderItems[order_id]),\n    FILTER(FactOrderItems, FactOrderItems[delay_days] > 0)\n)\n\nLate Order Rate % = DIVIDE([Late Delivery Orders], [Total Orders])\n\nRev PM =\nCALCULATE(\n    [Total Revenue],\n    DATEADD(DimDate[Date], -1, MONTH)\n)\n\nRev MoM % = DIVIDE([Total Revenue] - [Rev PM], [Rev PM])"
+              },
+              "practicing": "Row vs filter context, SUMX iterators, CALCULATE & FILTER context modifiers, DATEADD time intelligence, and chaining SQL outputs into a Power BI executive model.",
+              "done_check": "All measures evaluate correctly in a validation matrix by Month and State, including `Rev PM` and `Late Order Rate %`.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0166",
+                "PITEM_0167",
+                "PITEM_0168",
+                "PITEM_0169",
+                "PITEM_0196",
+                "PITEM_0197"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "da01_stage_4",
+          "title": "UX Storytelling, Visual Polish & Publishing",
+          "summary": "Design the report like a real interface tailored to stakeholder personas, strip chart junk using Knaflic principles, add drill-through interactivity, and publish online.",
+          "steps": [
+            {
+              "id": "da01_s4_1",
+              "title": "Map stakeholder personas and lay out pages using F/Z-pattern & Gestalt",
+              "tool": "Power BI Report View",
+              "actions": [
+                "Write a quick 3-row audience brief (in `README.md` or a subtle tooltip page): **Executive** (needs headline KPIs + risk in 10 seconds), **Operations Manager** (needs late-delivery states/sellers to act on), and **Marketing Lead** (needs category growth & repeat demand).",
+                "Draft a narrative arc that leads directly with an actionable title (e.g., *\"Late deliveries in 3 states cut review scores by 1.4 stars — prioritize carrier SLAs\"*), not your exploration steps.",
+                "Design Page 1 (`Executive Overview`) with a **Z-pattern / F-pattern** flow: Top-left title + takeaway, top row of 3–4 KPI cards grouped by proximity & enclosure, primary trend chart in the middle, and state/category breakdown underneath.",
+                "Create a second tailored operational view (`Operations SLA`) with deeper state/seller controls so executives stay uncluttered while ops gets detail."
+              ],
+              "practicing": "Dashboard-as-UI journey mapping, stakeholder persona tailoring, narrative arcs, F/Z-pattern hierarchy, and Gestalt grouping.",
+              "done_check": "Within 3 seconds of opening Page 1, a reviewer spots the headline KPI, the main business problem, and where to click next.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0159",
+                "PITEM_0170",
+                "PITEM_0173",
+                "PITEM_0189",
+                "PITEM_0190",
+                "PITEM_0191"
+              ]
+            },
+            {
+              "id": "da01_s4_2",
+              "title": "Apply Knaflic decluttering, add drill-through, and publish",
+              "tool": "Power BI Service + GitHub",
+              "actions": [
+                "Pick the right chart for every question (horizontal bar for category ranking, line chart for monthly trend, scatter for Delivery Delay vs Review Score). Delete any pie/donut charts with >3 slices, 3D visuals, gridlines, redundant axis titles, and legend clutter.",
+                "Apply pre-attentive contrast: color normal bars/lines muted gray (`#9AA0A6`) and highlight ONLY the problem metric (e.g. states with late rate >10%) in one stark accent color (`#C62828`).",
+                "Build a hidden **Drill-through** page (`Category & Seller Detail`): drag `category_en` into `Drill-through fields` so right-clicking any bar opens itemized order metrics with an auto Back button.",
+                "Publish via `Home > Publish` to Power BI Service, capture crisp screenshots, and write a commercial-impact `README.md` linking the live report URL and SQL folder."
+              ],
+              "practicing": "Chart selection, eliminating chart junk (Knaflic), pre-attentive single-highlight contrast, drill-through UX, publishing to Power BI Service, and commercial GitHub READMEs.",
+              "done_check": "Every chart uses muted gray + one intentional accent, zero gridline clutter remains, drill-through works smoothly, and the report link + README are live.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0171",
+                "PITEM_0172",
+                "PITEM_0192",
+                "PITEM_0193",
+                "PITEM_0194",
+                "PITEM_0202",
+                "PITEM_0203"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PROJ_DA_02",
+      "study_id": "STUDY_DATAANALYST",
+      "order": 2,
+      "title": "Mobility Lakehouse Medallion Pipeline on Azure Databricks",
+      "tagline": "Build a versioned Bronze → Silver → Gold Delta pipeline with Unity Catalog, PySpark quality checks, Delta time travel, Lakeflow Jobs, and Power BI serving.",
+      "estimated_time": "8–12 hours",
+      "stack": [
+        "Azure Databricks",
+        "Unity Catalog",
+        "PySpark",
+        "Spark SQL",
+        "Delta Lake",
+        "Lakeflow Jobs",
+        "Git Folders",
+        "Power BI"
+      ],
+      "business_goal": "Turn raw monthly urban taxi trip logs into a governed, automated, audit-safe lakehouse dataset that quantifies peak-hour demand, tipping drivers, and borough revenue trends.",
+      "dataset": {
+        "name": "NYC TLC Yellow Taxi Trip Records (2 months Parquet + Taxi Zone Lookup CSV)",
+        "source": "NYC Taxi & Limousine Commission official open data (nyc.gov)",
+        "how_to_get": "Download `yellow_tripdata_2024-01.parquet`, `yellow_tripdata_2024-02.parquet`, and `taxi_zone_lookup.csv` from the official NYC TLC Trip Record Data page and upload them to a Unity Catalog Volume (or ADLS Gen2 container)."
+      },
+      "deliverables": [
+        "Git-versioned Databricks repo containing `01_bronze_ingest`, `02_silver_clean`, `03_eda_correlations`, and `04_gold_sql` notebooks.",
+        "Working Bronze, Silver, and Gold Delta tables governed under Unity Catalog.",
+        "Screenshot & proof of a multi-task Lakeflow Job run + Delta time-travel recovery demo.",
+        "Power BI report page connected directly to a Databricks SQL Warehouse + commercial README."
+      ],
+      "backlog_item_ids": [
+        "PITEM_0117"
+      ],
+      "stages": [
+        {
+          "id": "da02_stage_1",
+          "title": "Workspace, Unity Catalog, Git & Bronze Ingestion",
+          "summary": "Orient the Azure Databricks architecture, set up governed Unity Catalog schemas, link Git Folders, and land raw Parquet/CSV files into Bronze Delta tables.",
+          "steps": [
+            {
+              "id": "da02_s1_1",
+              "title": "Map Azure Databricks architecture, create Unity Catalog schemas, and link Git",
+              "tool": "Azure Databricks + GitHub",
+              "actions": [
+                "Open your Databricks workspace (Azure or Free Edition) and draw a quick 4-box ASCII architecture diagram in your repo README mapping: `Storage (ADLS Gen2 / Volume) → Compute (SQL Warehouse / Cluster) → Unity Catalog (Catalog.Schema.Table) → Workspace / Notebooks`.",
+                "In `Catalog` explorer, create (or verify) catalog `nyc_mobility` with three schemas: `bronze`, `silver`, and `gold`, plus a managed Volume `nyc_mobility.bronze.raw_files`.",
+                "Open `Settings > Linked accounts > Git integration`, add your GitHub PAT (`repo` scope), then go to `Workspace > Home > Create > Git folder` and clone your `nyc-taxi-lakehouse` repo.",
+                "Create a feature branch `feat/medallion-pipeline` inside the Git folder UI before authoring notebooks."
+              ],
+              "snippet": {
+                "lang": "sql",
+                "label": "Unity Catalog setup SQL",
+                "code": "CREATE CATALOG IF NOT EXISTS nyc_mobility;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.bronze;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.silver;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.gold;\nCREATE VOLUME IF NOT EXISTS nyc_mobility.bronze.raw_files;"
+              },
+              "practicing": "Databricks workspace orientation, Unity Catalog hierarchy, Azure storage-compute-governance mapping, and Git Folders notebook versioning.",
+              "done_check": "Schemas `bronze`, `silver`, `gold` and Volume `raw_files` exist in Catalog Explorer, and your Git folder sits cleanly on branch `feat/medallion-pipeline`.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0925",
+                "PITEM_0930",
+                "PITEM_0934"
+              ]
+            },
+            {
+              "id": "da02_s1_2",
+              "title": "Ingest raw trips & lookup CSV into Bronze Delta tables",
+              "tool": "Databricks Ingestion / PySpark",
+              "actions": [
+                "Upload the two Parquet files and `taxi_zone_lookup.csv` into Volume `/Volumes/nyc_mobility/bronze/raw_files/` via `Catalog > Volume > Upload`.",
+                "Inspect `Data Ingestion > Lakeflow Connect` in the workspace UI to document how managed connectors ingest SaaS/database sources into Bronze (note connector vs file-upload trade-offs in your README).",
+                "Run notebook `01_bronze_ingest.ipynb` to load raw Parquet + CSV as Delta tables (`nyc_mobility.bronze.yellow_trips_raw` and `nyc_mobility.bronze.taxi_zones_raw`), tagging each row with `_ingested_at` and `_source_file`."
+              ],
+              "snippet": {
+                "lang": "python",
+                "label": "Bronze Delta ingestion",
+                "code": "from pyspark.sql import functions as F\n\nvol = \"/Volumes/nyc_mobility/bronze/raw_files\"\n\ntrips = (\n    spark.read.parquet(f\"{vol}/yellow_tripdata_2024-*.parquet\")\n    .withColumn(\"_ingested_at\", F.current_timestamp())\n    .withColumn(\"_source_file\", F.col(\"_metadata.file_path\"))\n)\ntrips.write.format(\"delta\").mode(\"overwrite\").saveAsTable(\"nyc_mobility.bronze.yellow_trips_raw\")\n\nzones = spark.read.option(\"header\", True).csv(f\"{vol}/taxi_zone_lookup.csv\")\nzones.write.format(\"delta\").mode(\"overwrite\").saveAsTable(\"nyc_mobility.bronze.taxi_zones_raw\")"
+              },
+              "practicing": "Delta table creation, raw Bronze landing with audit metadata, and Lakeflow Connect ingestion concepts.",
+              "done_check": "Both Bronze tables appear in Catalog Explorer with row counts matching the raw files and Delta format confirmed.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0928",
+                "PITEM_0932"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "da02_stage_2",
+          "title": "Silver Cleaning, Time Travel & Programmatic EDA",
+          "summary": "Transform raw rows into clean, schema-enforced Silver Delta tables with PySpark, test Delta Time Travel rollback, and write a clean executive-facing correlation EDA notebook.",
+          "steps": [
+            {
+              "id": "da02_s2_1",
+              "title": "Build Silver Delta table with PySpark transforms & quality checks",
+              "tool": "PySpark + Delta Lake",
+              "actions": [
+                "Create `02_silver_clean.ipynb` reading `nyc_mobility.bronze.yellow_trips_raw` and `taxi_zones_raw`.",
+                "Apply vectorized PySpark DataFrame transforms: enforce explicit numeric/timestamp types, compute `trip_minutes` and `tip_pct`, filter invalid rows (`fare_amount > 0`, `trip_distance > 0`, `passenger_count BETWEEN 1 AND 8`, `trip_minutes BETWEEN 1 AND 240`), deduplicate, and left-join pickup/dropoff Borough & Zone names.",
+                "Add Delta `CHECK` constraints (`ALTER TABLE ... ADD CONSTRAINT`) to enforce schema & data quality automatically on future writes.",
+                "Log dropped-row counts (`bronze_count - silver_count`) with percentages so stakeholders see data hygiene transparency."
+              ],
+              "snippet": {
+                "lang": "python",
+                "label": "Silver transform + Delta CHECK constraint",
+                "code": "silver = (\n    spark.table(\"nyc_mobility.bronze.yellow_trips_raw\")\n    .withColumn(\"trip_minutes\", (F.unix_timestamp(\"tpep_dropoff_datetime\") - F.unix_timestamp(\"tpep_pickup_datetime\")) / 60.0)\n    .withColumn(\"tip_pct\", F.when(F.col(\"fare_amount\") > 0, F.col(\"tip_amount\") / F.col(\"fare_amount\") * 100.0))\n    .filter(\"fare_amount > 0 AND trip_distance > 0 AND passenger_count BETWEEN 1 AND 8 AND trip_minutes BETWEEN 1 AND 240\")\n    .dropDuplicates([\"VendorID\", \"tpep_pickup_datetime\", \"tpep_dropoff_datetime\", \"PULocationID\", \"DOLocationID\", \"total_amount\"])\n)\nsilver.write.format(\"delta\").mode(\"overwrite\").saveAsTable(\"nyc_mobility.silver.yellow_trips_clean\")\n\nspark.sql(\"ALTER TABLE nyc_mobility.silver.yellow_trips_clean ADD CONSTRAINT positive_fare CHECK (fare_amount > 0)\")"
+              },
+              "practicing": "PySpark DataFrame transformations, Medallion Bronze→Silver modeling, and Delta schema/data-quality enforcement.",
+              "done_check": "Silver table exists, `positive_fare` constraint is active (verify a bad-row insert fails), and dropped-row metrics are printed.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0927",
+                "PITEM_0929",
+                "PITEM_0933"
+              ]
+            },
+            {
+              "id": "da02_s2_2",
+              "title": "Practice Delta Lake Time Travel and recovery",
+              "tool": "Delta Lake SQL",
+              "actions": [
+                "Simulate an accidental bad update (e.g., update `tip_amount = 0` on one small test subset or create a second overwrite version of a scratch copy).",
+                "Run `DESCRIBE HISTORY nyc_mobility.silver.yellow_trips_clean` to inspect version numbers, timestamps, and operation types.",
+                "Query the prior snapshot using `SELECT COUNT(*), AVG(tip_amount) FROM ... VERSION AS OF 0` to compare before vs after.",
+                "Recover cleanly using `RESTORE TABLE ... TO VERSION AS OF 0` and confirm averages match the original clean state."
+              ],
+              "snippet": {
+                "lang": "sql",
+                "label": "Time travel & restore",
+                "code": "DESCRIBE HISTORY nyc_mobility.silver.yellow_trips_clean;\n\nSELECT COUNT(*) AS rows_v0, ROUND(AVG(tip_amount), 2) AS avg_tip_v0\nFROM nyc_mobility.silver.yellow_trips_clean VERSION AS OF 0;\n\n-- If you simulated a bad write on v1:\n-- RESTORE TABLE nyc_mobility.silver.yellow_trips_clean TO VERSION AS OF 0;"
+              },
+              "practicing": "Delta transaction log inspection, Time Travel (`VERSION AS OF`), and safe rollback recovery.",
+              "done_check": "`DESCRIBE HISTORY` shows multiple versions and your comparison confirms the restored table matches Version 0.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0928"
+              ]
+            },
+            {
+              "id": "da02_s2_3",
+              "title": "Author an executive-facing Python EDA & correlation notebook",
+              "tool": "Databricks Notebook (PySpark + Matplotlib/Seaborn)",
+              "actions": [
+                "Create `03_eda_correlations.ipynb` framed as a business brief explaining why programmatic notebooks handle multi-million-row profiling better than Excel/BI alone.",
+                "Take a clean stratified sample (or aggregate in Spark) into a Pandas-like summary showing shape, missing values, and numeric distributions for `trip_distance`, `trip_minutes`, `fare_amount`, `tip_amount`, and `tip_pct` using vectorized operations (no Python for-loops).",
+                "Compute a correlation matrix across numeric trip features and render a clean correlation heatmap (`seaborn.heatmap` or Matplotlib) highlighting the strongest revenue/tip drivers.",
+                "Write crisp Markdown headings after each chart translating stats into 1–2 executive sentences."
+              ],
+              "practicing": "Vectorized notebook cleaning beyond BI tools, readable executive-facing EDA structure, and correlation documentation.",
+              "done_check": "Notebook runs top-to-bottom cleanly with zero loops, a clear correlation visual, and stakeholder-ready narrative cells.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0198",
+                "PITEM_0199",
+                "PITEM_0200"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "da02_stage_3",
+          "title": "Gold Spark SQL, Lakeflow Orchestration & Power BI Serving",
+          "summary": "Publish business-ready Gold tables via Spark SQL, automate the full medallion flow with Lakeflow Jobs, connect Power BI to Databricks SQL, and ship to GitHub.",
+          "steps": [
+            {
+              "id": "da02_s3_1",
+              "title": "Create Gold analytical Delta tables with Spark SQL",
+              "tool": "Spark SQL",
+              "actions": [
+                "Create `04_gold_sql.ipynb` (SQL default language).",
+                "Build `nyc_mobility.gold.borough_daily_kpi` aggregating trips, total fare revenue, avg trip distance, avg tip %, and avg trip minutes per pickup day and borough.",
+                "Build `nyc_mobility.gold.hourly_demand_profile` aggregating demand by day-of-week and pickup hour for staffing/fleet planning.",
+                "Run validation queries checking Gold total revenue equals Silver total revenue (within rounding tolerance)."
+              ],
+              "snippet": {
+                "lang": "sql",
+                "label": "Gold Spark SQL aggregation",
+                "code": "CREATE OR REPLACE TABLE nyc_mobility.gold.borough_daily_kpi AS\nSELECT\n  DATE(tpep_pickup_datetime) AS trip_date,\n  pu_borough,\n  COUNT(*) AS trip_count,\n  ROUND(SUM(total_amount), 2) AS total_revenue,\n  ROUND(AVG(trip_distance), 2) AS avg_distance_mi,\n  ROUND(AVG(tip_pct), 2) AS avg_tip_pct\nFROM nyc_mobility.silver.yellow_trips_clean\nGROUP BY 1, 2;"
+              },
+              "practicing": "Querying lakehouse tables with Spark SQL and completing the Gold serving layer of the medallion pipeline.",
+              "done_check": "Both Gold tables exist in Unity Catalog and reconcile cleanly against Silver row/revenue totals.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0926",
+                "PITEM_0929"
+              ]
+            },
+            {
+              "id": "da02_s3_2",
+              "title": "Orchestrate Bronze → Silver → Gold with a Lakeflow Job",
+              "tool": "Lakeflow Jobs",
+              "actions": [
+                "Open `Jobs & Pipelines` (Workflows) and click `Create Job`, naming it `nyc_taxi_medallion_daily`.",
+                "Add three chained Notebook tasks in strict dependency order: `bronze_ingest` → `silver_clean` (depends on `bronze_ingest`) → `gold_sql` (depends on `silver_clean`).",
+                "Add an optional schedule trigger (paused or weekly so free-tier quota is respected) and click `Run now`.",
+                "Wait for all three tasks to turn green, inspect run duration per task, and save a screenshot of the DAG for your README."
+              ],
+              "practicing": "End-to-end medallion orchestration and scheduling with Lakeflow Jobs.",
+              "done_check": "The 3-task DAG completes end-to-end with green status and saved evidence screenshot.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0931"
+              ]
+            },
+            {
+              "id": "da02_s3_3",
+              "title": "Connect Power BI to Databricks SQL and ship commercial README",
+              "tool": "Power BI + Databricks SQL + GitHub",
+              "actions": [
+                "Start your Databricks SQL Warehouse and copy its `Server Hostname` and `HTTP Path` from `Connection details`.",
+                "In Power BI Desktop, choose `Get Data > Azure Databricks`, paste the hostname & HTTP path, authenticate, and select `nyc_mobility.gold.borough_daily_kpi` and `hourly_demand_profile`.",
+                "Build a clean 1-page visual showing Hourly Demand heatmap + Revenue by Borough + Avg Tip % KPI.",
+                "Commit your branch in Databricks Git Folders, open & merge a PR to `main` on GitHub, and write a commercial README detailing runtime, data-quality checks, and business value."
+              ],
+              "practicing": "Connecting Power BI to Databricks SQL, Git PR workflow, and commercial-utility GitHub documentation.",
+              "done_check": "Power BI refreshes Gold data live from Databricks SQL and your merged GitHub `main` branch contains notebooks, screenshots, and README.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0935",
+                "PITEM_0202",
+                "PITEM_0203"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PROJ_DA_03",
+      "study_id": "STUDY_DATAANALYST",
+      "order": 3,
+      "title": "Microsoft Fabric OneLake Integration, Direct Lake & Public Portfolio Hub",
+      "tagline": "Unify your assets in Microsoft Fabric with OneLake, Dataflows Gen2, Shortcuts, Data Factory, Spark maintenance, Direct Lake BI, and launch your public portfolio website.",
+      "estimated_time": "6–10 hours",
+      "stack": [
+        "Microsoft Fabric",
+        "OneLake",
+        "Dataflows Gen2",
+        "Data Factory",
+        "Fabric Spark",
+        "Direct Lake",
+        "Power BI",
+        "GitHub Pages"
+      ],
+      "business_goal": "Demonstrate modern Microsoft cloud lakehouse integration using zero-copy OneLake shortcuts and Direct Lake BI speed — then package all three portfolio projects onto one live public website ready for recruiters.",
+      "dataset": {
+        "name": "Olist Orders + Reference Category CSVs (reused from Project 1)",
+        "source": "Local `olist_raw/` files uploaded to OneLake + cross-lakehouse shortcut",
+        "how_to_get": "Reuse `olist_orders_dataset.csv`, `olist_order_items_dataset.csv`, `olist_products_dataset.csv`, and `product_category_name_translation.csv` from Project 1 (zero extra downloads)."
+      },
+      "deliverables": [
+        "Fabric workspace with a curated Lakehouse (`lh_retail_gold`), a reference Lakehouse (`lh_shared_ref`), Dataflow Gen2, Data Factory pipeline, and Spark maintenance notebook.",
+        "Custom Semantic Model + Direct Lake Power BI report querying Delta tables directly without import-cache duplication.",
+        "Live public GitHub Pages portfolio website showcasing Projects 1, 2, and 3 with commercial summaries, architecture diagrams, and links."
+      ],
+      "backlog_item_ids": [
+        "PITEM_0117"
+      ],
+      "stages": [
+        {
+          "id": "da03_stage_1",
+          "title": "Fabric Workspace, OneLake & Multi-Tool Ingestion",
+          "summary": "Stand up a Fabric Lakehouse on OneLake Delta tables, ingest reference data with Dataflows Gen2, share across lakehouses with OneLake Shortcuts, and transform facts in Fabric Spark.",
+          "steps": [
+            {
+              "id": "da03_s1_1",
+              "title": "Create a Fabric workspace, Lakehouse, and upload raw CSVs to OneLake",
+              "tool": "Microsoft Fabric / OneLake",
+              "actions": [
+                "Open Microsoft Fabric (free trial or capacity workspace) and create workspace `ws_retail_analytics`.",
+                "Click `+ New item > Lakehouse` and create two lakehouses: `lh_shared_ref` (reference layer) and `lh_retail_gold` (analytics layer).",
+                "Open `lh_retail_gold > Files`, create subfolder `raw_olist`, and upload `olist_orders_dataset.csv` and `olist_order_items_dataset.csv`.",
+                "In `lh_shared_ref > Files`, upload `olist_products_dataset.csv` and `product_category_name_translation.csv`."
+              ],
+              "practicing": "Creating a Fabric workspace, placing raw assets into OneLake, and structuring Delta-backed Lakehouses.",
+              "done_check": "Both lakehouses exist in `ws_retail_analytics` and all four CSVs are browsable inside OneLake `Files/`.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0940",
+                "PITEM_0941"
+              ]
+            },
+            {
+              "id": "da03_s1_2",
+              "title": "Ingest and clean reference data with Dataflows Gen2",
+              "tool": "Fabric Dataflows Gen2 (Power Query)",
+              "actions": [
+                "In `lh_shared_ref`, click `Get data > Dataflow Gen2` and connect to `olist_products_dataset.csv` and `product_category_name_translation.csv` from OneLake.",
+                "Use Power Query inside the browser to fill blank categories with `\"uncategorized\"`, merge English category names, and drop unused dimension columns.",
+                "Under `Output destination`, choose `Lakehouse > lh_shared_ref > Tables > dim_products` (Delta format), set update method to `Replace`, and click `Publish`."
+              ],
+              "practicing": "No-code/low-code cloud ETL in Dataflows Gen2 using Power Query and writing clean Delta tables.",
+              "done_check": "The Delta table `dim_products` appears under `lh_shared_ref > Tables` with clean English category names and zero nulls.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0942"
+              ]
+            },
+            {
+              "id": "da03_s1_3",
+              "title": "Link shared data with a OneLake Shortcut and transform in Fabric Spark",
+              "tool": "OneLake Shortcuts + Fabric Spark",
+              "actions": [
+                "Open `lh_retail_gold > Tables`, click `... > New shortcut > Microsoft OneLake`, pick `lh_shared_ref > Tables > dim_products`, and create the zero-copy shortcut.",
+                "Click `Open notebook > New notebook` inside `lh_retail_gold`, write a PySpark transform reading `Files/raw_olist/olist_orders_dataset.csv` and `olist_order_items_dataset.csv`, compute delivery lead time & order revenue, join the shortcutted `dim_products` table, and save `fact_retail_orders` as a Delta table."
+              ],
+              "snippet": {
+                "lang": "python",
+                "label": "Fabric Spark transform using OneLake shortcut",
+                "code": "from pyspark.sql import functions as F\n\norders = spark.read.option(\"header\", True).option(\"inferSchema\", True).csv(\"Files/raw_olist/olist_orders_dataset.csv\")\nitems = spark.read.option(\"header\", True).option(\"inferSchema\", True).csv(\"Files/raw_olist/olist_order_items_dataset.csv\")\nproducts = spark.table(\"dim_products\")  # OneLake zero-copy shortcut\n\nfact = (\n    orders.filter(F.col(\"order_status\") == \"delivered\")\n    .join(items, \"order_id\", \"inner\")\n    .join(products, \"product_id\", \"left\")\n    .withColumn(\"delivery_days\", F.datediff(\"order_delivered_customer_date\", \"order_purchase_timestamp\"))\n)\nfact.write.format(\"delta\").mode(\"overwrite\").saveAsTable(\"fact_retail_orders\")"
+              },
+              "practicing": "Zero-copy data sharing via OneLake Shortcuts and building Delta fact tables inside Fabric Spark notebooks.",
+              "done_check": "`dim_products` appears as a shortcut icon in `lh_retail_gold` with zero copied files, and `fact_retail_orders` queries cleanly.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0946",
+                "PITEM_0947"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "da03_stage_2",
+          "title": "Orchestration, Delta Maintenance & Direct Lake BI",
+          "summary": "Chain Fabric tasks with a Data Factory pipeline, compact Delta storage with OPTIMIZE/VACUUM, query the SQL analytics endpoint, and power a live Direct Lake report.",
+          "steps": [
+            {
+              "id": "da03_s2_1",
+              "title": "Orchestrate with Data Factory and run Delta OPTIMIZE / VACUUM",
+              "tool": "Fabric Data Factory + Spark SQL",
+              "actions": [
+                "In `ws_retail_analytics`, create a new **Data pipeline** (`pl_retail_refresh`).",
+                "Add a `Dataflow` activity pointing to your Dataflow Gen2, followed on success by a `Notebook` activity running your `lh_retail_gold` Spark transform notebook.",
+                "Add a final notebook (or SQL cell) running Delta maintenance: `OPTIMIZE fact_retail_orders;` (compact small files) and `VACUUM fact_retail_orders;` (clean expired snapshots safely).",
+                "Click `Run` and verify every activity completes green in the Monitor panel."
+              ],
+              "snippet": {
+                "lang": "sql",
+                "label": "Delta Lake maintenance",
+                "code": "OPTIMIZE fact_retail_orders;\nVACUUM fact_retail_orders;"
+              },
+              "practicing": "Pipeline orchestration in Fabric Data Factory and Delta table storage maintenance (`OPTIMIZE` and `VACUUM`).",
+              "done_check": "`pl_retail_refresh` completes green across Dataflow → Spark Transform → Maintenance, and screenshots are saved.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0945",
+                "PITEM_0948"
+              ]
+            },
+            {
+              "id": "da03_s2_2",
+              "title": "Query the SQL analytics endpoint and publish a Direct Lake report",
+              "tool": "Fabric SQL Endpoint + Direct Lake Power BI",
+              "actions": [
+                "Switch `lh_retail_gold` top-right selector from `Lakehouse` to `SQL analytics endpoint`.",
+                "Run a quick verification SQL query joining `fact_retail_orders` and `dim_products` by category.",
+                "Click `New semantic model`, select `fact_retail_orders` and `dim_products`, relate them `1-to-Many` on `product_id`, and confirm **Direct Lake** storage mode is active.",
+                "Click `New report` directly on that semantic model and build a minimalist 1-page summary (Total Revenue KPI, Revenue by Category bar, Avg Delivery Days by month line) powered by Direct Lake."
+              ],
+              "practicing": "Querying Fabric SQL analytics endpoints, building custom semantic models, and serving live Power BI reports via Direct Lake.",
+              "done_check": "The Power BI report renders live metrics in Direct Lake mode (no Import refresh required).",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0943",
+                "PITEM_0944"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "da03_stage_3",
+          "title": "Public Portfolio Website & Commercial Showcase",
+          "summary": "Unify all three completed projects into clear commercial-impact GitHub READMEs and launch a clean free GitHub Pages portfolio site.",
+          "steps": [
+            {
+              "id": "da03_s3_1",
+              "title": "Audit and polish commercial-impact READMEs across all three repos",
+              "tool": "GitHub",
+              "actions": [
+                "Review the READMEs for Project 1 (Excel + PostgreSQL + Power BI), Project 2 (Azure Databricks), and Project 3 (Microsoft Fabric).",
+                "Ensure every README opens with the **Business Problem → Solution Architecture → Quantified Finding → Actionable Recommendation** (not just tool lists).",
+                "Add clean architecture diagrams, screenshots, exact file maps, and how-to-reproduce notes."
+              ],
+              "practicing": "Establishing clean public GitHub repositories and writing commercial-utility READMEs for hiring managers.",
+              "done_check": "Each repo README reads clearly in under 60 seconds and highlights tangible business outcomes plus working visuals.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0202",
+                "PITEM_0203"
+              ]
+            },
+            {
+              "id": "da03_s3_2",
+              "title": "Publish a free GitHub Pages portfolio site linking all three projects",
+              "tool": "GitHub Pages",
+              "actions": [
+                "Create public repo `<your-username>.github.io` (or enable `Settings > Pages` on a clean portfolio repo).",
+                "Build a concise single-page portfolio (`index.html` or clean Jekyll/Markdown template) with: brief intro positioning your Data Analyst + UX strengths, 3 project cards (one per project with screenshot, 1-line business impact, stack pills, GitHub link, and live Power BI link/embed), and contact links.",
+                "Test every external link in an incognito window, confirm mobile layout looks clean, and add the live URL to your LinkedIn/resume."
+              ],
+              "practicing": "Public deployment of a free portfolio website showcasing all three end-to-end projects.",
+              "done_check": "Your live GitHub Pages URL loads in incognito with working links to all 3 GitHub repos and live dashboards.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0201"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

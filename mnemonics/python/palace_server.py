@@ -38,6 +38,7 @@ from palace_save import (  # noqa: E402
 from palace_store import PalaceStore  # noqa: E402
 from study_plan_parser import default_studies_root  # noqa: E402
 from study_plans_save import save_payload  # noqa: E402
+from study_projects import build_projects_view, set_step_done  # noqa: E402
 
 DEFAULT_PORT = 8767
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -65,6 +66,10 @@ GLOSSARY = [
     {"term": "Knowledge Atom", "def": "Concept + Keywords + Quote on a beast."},
     {"term": "Peg", "def": "Letter code from bestiary (never numeric)."},
     {"term": "Plan", "def": "Study checklist (plans / plan_items / plan_resources)."},
+    {
+        "term": "Projects",
+        "def": "Hands-on practice projects with step-by-step guides and live Study Plan coverage links (projects.json).",
+    },
     {
         "term": "Image backlog",
         "def": "Ordered study snapshots (study_images); open with I.",
@@ -1063,6 +1068,15 @@ class PalaceHandler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "items": load_items(self.data_dir)})
             return
 
+        if path == "/api/projects/view":
+            qs = urllib.parse.parse_qs(parsed.query)
+            study_id = (qs.get("study_id") or [""])[0].strip()
+            if not study_id:
+                self._json(400, {"ok": False, "error": "study_id required"})
+                return
+            self._json(200, build_projects_view(self.data_dir, study_id))
+            return
+
         if path == "/api/plans/view":
             from plan_csv import load_plan_tables, plan_row_to_payload  # noqa: E402
             from study_plan_parser import enrich_plan, slug_filename  # noqa: E402
@@ -1355,6 +1369,16 @@ class PalaceHandler(BaseHTTPRequestHandler):
 
             if path == "/api/collectibles/remove":
                 result = remove_item(self.data_dir, str(payload.get("id") or ""))
+                self._json(200 if result.get("ok") else 400, result)
+                return
+
+            if path == "/api/projects/step":
+                result = set_step_done(
+                    self.data_dir,
+                    str(payload.get("project_id") or ""),
+                    str(payload.get("step_id") or ""),
+                    bool(payload.get("done")),
+                )
                 self._json(200 if result.get("ok") else 400, result)
                 return
 

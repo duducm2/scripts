@@ -236,11 +236,11 @@
 
 ### 1. Must
 
-- [ ] Create a Fabric workspace and place data in OneLake
-- [ ] Build a lakehouse on Delta tables
-- [ ] Ingest and transform with Dataflows Gen2 using Power Query
-- [ ] Query the SQL analytics endpoint and build a semantic model
-- [ ] Connect a Power BI report with Direct Lake on that lakehouse
+- [✅] Create a Fabric workspace and place data in OneLake
+- [✅] Build a lakehouse on Delta tables
+- [✅] Ingest and transform with Dataflows Gen2 using Power Query
+- [✅] Query the SQL analytics endpoint and build a semantic model
+- [✅] Connect a Power BI report with Direct Lake on that lakehouse
 
 **🔗 Resources:**
 
@@ -248,10 +248,10 @@
 
 ### 2. Good to know
 
-- [ ] Orchestrate movement with Data Factory pipelines
-- [ ] Transform data in Fabric Spark notebooks
-- [ ] Reference existing data with OneLake shortcuts
-- [ ] Maintain Delta tables with OPTIMIZE and VACUUM
+- [✅] Orchestrate movement with Data Factory pipelines
+- [✅] Transform data in Fabric Spark notebooks
+- [✅] Reference existing data with OneLake shortcuts
+- [✅] Maintain Delta tables with OPTIMIZE and VACUUM
 
 **🔗 Resources:**
 

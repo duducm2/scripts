@@ -1270,6 +1270,7 @@ cheatSheets["Memory Palace"] := "
     🏠 [Esc] Close study switcher / palace overlay / leave Browse / return to Practice
     📚 [Shift+S] Open study switcher (type first letter to focus · Enter confirms)
     🔁 [Shift+P] Toggle Practice ↔ Plans
+    📁 [Shift+J] Toggle Practice ↔ Projects
     ⬇️ [Shift+N] First empty task in the phases (skips done, for-later, and backlog)
     ⬆️ [Shift+Up] Move the phase in view up and renumber (↑ on the phase)
     ⬇️ [Shift+Down] Move the phase in view down and renumber (↓ on the phase)
@@ -1784,6 +1785,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Alt+F] > Set favorite link from clipboard
     [Shift+S] > Open study switcher (type first letter + Enter)
     [Shift+P] > Toggle Practice ↔ Plans
+    [Shift+J] > Toggle Practice ↔ Projects
     [Shift+N] > First empty task in the phases (skips done, for-later, and backlog)
     [Shift+Up] / [Shift+Down] > Move the phase in view up or down and renumber; next task is recalculated
     [Shift+E] > Entertainment topics

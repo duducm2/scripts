@@ -108,8 +108,6 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ⚡ Comprar azulejos
 
-🔲 checar se o portão será chumbado ou soldado
-
 🔲 Week 6: transfer R$775 to the mason (2026-12-25)
 ℹ️ Week 5: transfer R$1550 to the mason
 
@@ -126,7 +124,7 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 🔲 Azulejos (banheiro e parte externa)
 
-🔲 Janelas e Portão
+🔲 Janelas e Portão (checar se o portão será chumbado ou soldado)
 
 🔲 Quebrar o fundo
 
