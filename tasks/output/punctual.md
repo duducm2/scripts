@@ -108,19 +108,31 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ⚡ Comprar azulejos
 
-⚡ Week 5: transfer R$775 to the mason (2026-12-25)
-ℹ️ Week 5: transfer R$1550 to the mason
-ℹ️ Week 5: transfer R$1550 to the mason
-
 🔲 checar se o portão será chumbado ou soldado
 
 🔲 Week 6: transfer R$775 to the mason (2026-12-25)
 ℹ️ Week 5: transfer R$1550 to the mason
 
+⏳ Week 7: transfer R$300 to the mason
+
 ### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
 
 ⏳ Link
 ℹ️ file:///C:/Users/eduev/Meu%20Drive/20%20-%20House/04.%20Conversa%20com%20a%20corretora/dossie_acao_judicial_pereira_neves.pdf
+
+### Atividades restantes
+
+🔲 Contrapiso
+
+🔲 Azulejos (banheiro e parte externa)
+
+🔲 Janelas e Portão
+
+🔲 Quebrar o fundo
+
+🔲 Infiltração do quarto
+
+🔲 Corte das tomadas
 
 ## Investiments in the US
 
