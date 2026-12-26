@@ -92,6 +92,17 @@ def _plan_item_index(data_dir: Path, study_id: str) -> dict[str, dict[str, Any]]
     return index
 
 
+def _resolve_actions_done(raw_step: dict[str, Any], count: int) -> list[bool]:
+    fallback = bool(raw_step.get("done"))
+    raw_done = raw_step.get("actions_done")
+    if not isinstance(raw_done, list):
+        return [fallback] * count
+    out = [bool(x) for x in raw_done[:count]]
+    if len(out) < count:
+        out.extend([fallback] * (count - len(out)))
+    return out
+
+
 def _enrich_project(
     proj: dict[str, Any], item_index: dict[str, dict[str, Any]]
 ) -> dict[str, Any]:
@@ -99,6 +110,8 @@ def _enrich_project(
     stages: list[dict[str, Any]] = []
     total_steps = 0
     done_steps = 0
+    total_actions = 0
+    done_actions = 0
     step_refs_by_item: dict[str, list[dict[str, str]]] = {}
 
     for s_idx, raw_stage in enumerate(raw_stages, start=1):
@@ -154,12 +167,32 @@ def _enrich_project(
                     }
                 )
 
+            raw_actions = [str(a) for a in (raw_step.get("actions") or [])]
+            actions_done = _resolve_actions_done(raw_step, len(raw_actions))
+            action_items = [
+                {
+                    "index": a_idx,
+                    "id": f"{step_id}__a{a_idx + 1}",
+                    "number": f"{step_number}.{a_idx + 1}",
+                    "text": text,
+                    "done": actions_done[a_idx],
+                }
+                for a_idx, text in enumerate(raw_actions)
+            ]
+            step_done_actions = sum(1 for d in actions_done if d)
+            step_total_actions = len(actions_done)
+            total_actions += step_total_actions
+            done_actions += step_done_actions
+
             step_out: dict[str, Any] = {
                 "id": step_id,
                 "step_number": step_number,
                 "title": step_title,
                 "tool": str(raw_step.get("tool") or "").strip(),
-                "actions": [str(a) for a in (raw_step.get("actions") or [])],
+                "actions": raw_actions,
+                "action_items": action_items,
+                "done_actions": step_done_actions,
+                "total_actions": step_total_actions,
                 "practicing": str(raw_step.get("practicing") or "").strip(),
                 "done_check": str(raw_step.get("done_check") or "").strip(),
                 "done": is_done,
@@ -274,6 +307,8 @@ def _enrich_project(
         "backlog_item_ids": [str(b) for b in (proj.get("backlog_item_ids") or [])],
         "total_steps": total_steps,
         "done_steps": done_steps,
+        "total_actions": total_actions,
+        "done_actions": done_actions,
         "pct": pct,
         "stages": stages,
         "coverage": {
@@ -343,24 +378,120 @@ def set_step_done(
             "ok": False,
             "error": f"Step {step_id} not found in project {project_id}.",
         }
+    raw_actions = target_step.get("actions") or []
+    actions_done = [bool(done)] * len(raw_actions)
     target_step["done"] = bool(done)
+    target_step["actions_done"] = actions_done
     save_projects_raw(data_dir, doc)
 
     total_steps = 0
     done_steps = 0
+    total_actions = 0
+    done_actions = 0
     for stage in target_proj.get("stages") or []:
         for step in (stage.get("steps") or []) if isinstance(stage, dict) else []:
             total_steps += 1
             if step.get("done"):
                 done_steps += 1
+            s_actions = step.get("actions") or []
+            s_done = _resolve_actions_done(step, len(s_actions))
+            total_actions += len(s_done)
+            done_actions += sum(1 for d in s_done if d)
     pct = round(done_steps / total_steps * 100) if total_steps else 0
     return {
         "ok": True,
         "project_id": project_id,
         "step_id": step_id,
         "done": bool(done),
+        "actions_done": actions_done,
         "done_steps": done_steps,
         "total_steps": total_steps,
+        "done_actions": done_actions,
+        "total_actions": total_actions,
+        "pct": pct,
+    }
+
+
+def set_action_done(
+    data_dir: Path,
+    project_id: str,
+    step_id: str,
+    action_index: int,
+    done: bool,
+) -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    project_id = (project_id or "").strip()
+    step_id = (step_id or "").strip()
+    if not project_id or not step_id:
+        return {"ok": False, "error": "project_id and step_id are required."}
+    if isinstance(action_index, bool) or not isinstance(action_index, int):
+        return {"ok": False, "error": "action_index must be an integer."}
+    doc = load_projects_raw(data_dir)
+    target_proj = None
+    target_step = None
+    for proj in doc.get("projects") or []:
+        if not isinstance(proj, dict):
+            continue
+        if str(proj.get("id") or "").strip() != project_id:
+            continue
+        target_proj = proj
+        for stage in proj.get("stages") or []:
+            if not isinstance(stage, dict):
+                continue
+            for step in stage.get("steps") or []:
+                if not isinstance(step, dict):
+                    continue
+                if str(step.get("id") or "").strip() == step_id:
+                    target_step = step
+                    break
+            if target_step is not None:
+                break
+        break
+    if target_proj is None:
+        return {"ok": False, "error": f"Project {project_id} not found."}
+    if target_step is None:
+        return {
+            "ok": False,
+            "error": f"Step {step_id} not found in project {project_id}.",
+        }
+    raw_actions = target_step.get("actions") or []
+    if action_index < 0 or action_index >= len(raw_actions):
+        return {
+            "ok": False,
+            "error": f"action_index {action_index} out of range (0..{len(raw_actions) - 1}).",
+        }
+    actions_done = _resolve_actions_done(target_step, len(raw_actions))
+    actions_done[action_index] = bool(done)
+    target_step["actions_done"] = actions_done
+    target_step["done"] = bool(actions_done) and all(actions_done)
+    save_projects_raw(data_dir, doc)
+
+    total_steps = 0
+    done_steps = 0
+    total_actions = 0
+    done_actions = 0
+    for stage in target_proj.get("stages") or []:
+        for step in (stage.get("steps") or []) if isinstance(stage, dict) else []:
+            total_steps += 1
+            if step.get("done"):
+                done_steps += 1
+            s_actions = step.get("actions") or []
+            s_done = _resolve_actions_done(step, len(s_actions))
+            total_actions += len(s_done)
+            done_actions += sum(1 for d in s_done if d)
+    pct = round(done_steps / total_steps * 100) if total_steps else 0
+    return {
+        "ok": True,
+        "project_id": project_id,
+        "step_id": step_id,
+        "action_index": action_index,
+        "action_done": bool(done),
+        "step_done": target_step["done"],
+        "actions_done": actions_done,
+        "done_steps": done_steps,
+        "total_steps": total_steps,
+        "done_actions": done_actions,
+        "total_actions": total_actions,
         "pct": pct,
     }
 
@@ -481,6 +612,16 @@ def validate_projects(data_dir: Path) -> list[str]:
                     issues.append(
                         f"Step {step_id or t_idx} must have at least one action."
                     )
+                if "actions_done" in step:
+                    ad = step.get("actions_done")
+                    if (
+                        not isinstance(ad, list)
+                        or not all(isinstance(x, bool) for x in ad)
+                        or (isinstance(actions, list) and len(ad) > len(actions))
+                    ):
+                        issues.append(
+                            f"Step {step_id or t_idx} actions_done must be a list of booleans with length <= len(actions)."
+                        )
                 plan_ids = step.get("plan_item_ids")
                 if not isinstance(plan_ids, list):
                     issues.append(

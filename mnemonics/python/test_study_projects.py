@@ -10,6 +10,7 @@ from study_projects import (
     build_projects_view,
     load_projects_raw,
     save_projects_raw,
+    set_action_done,
     set_step_done,
     validate_projects,
 )
@@ -141,10 +142,56 @@ def test_set_step_done_persists_to_disk(tmp_path: Path) -> None:
     assert reloaded["done_steps"] == 1
     assert reloaded["stages"][0]["done_steps"] == 1
     assert reloaded["stages"][0]["steps"][0]["done"] is True
+    assert reloaded["stages"][0]["steps"][0]["action_items"][0]["done"] is True
     assert reloaded["stages"][0]["steps"][1]["done"] is False
+    assert reloaded["stages"][0]["steps"][1]["action_items"][0]["number"] == "1.2.1"
 
     missing = set_step_done(tmp_path, "PROJ_1", "nope", True)
     assert missing["ok"] is False
+
+
+def test_set_action_done_syncs_parent_step_and_persists(tmp_path: Path) -> None:
+    _seed_mini_data(tmp_path)
+    # Give step_1 two actions so we can test partial vs full completion.
+    doc = load_projects_raw(tmp_path)
+    doc["projects"][0]["stages"][0]["steps"][0]["actions"] = [
+        "Run LEFT JOIN",
+        "Check NULL rows",
+    ]
+    save_projects_raw(tmp_path, doc)
+
+    view = build_projects_view(tmp_path, "STUDY_DEMO")
+    acts = view["projects"][0]["stages"][0]["steps"][0]["action_items"]
+    assert [a["number"] for a in acts] == ["1.1.1", "1.1.2"]
+    assert all(not a["done"] for a in acts)
+
+    # Check first sub-activity -> parent remains incomplete.
+    r1 = set_action_done(tmp_path, "PROJ_1", "step_1", 0, True)
+    assert r1["ok"] is True
+    assert r1["step_done"] is False
+    assert r1["actions_done"] == [True, False]
+    assert r1["done_actions"] == 1
+    assert r1["total_actions"] == 3
+
+    # Check second sub-activity -> parent auto-completes.
+    r2 = set_action_done(tmp_path, "PROJ_1", "step_1", 1, True)
+    assert r2["ok"] is True
+    assert r2["step_done"] is True
+    assert r2["actions_done"] == [True, True]
+    assert r2["done_steps"] == 1
+
+    # Uncheck first sub-activity -> parent reverts to incomplete.
+    r3 = set_action_done(tmp_path, "PROJ_1", "step_1", 0, False)
+    assert r3["ok"] is True
+    assert r3["step_done"] is False
+    assert r3["done_steps"] == 0
+
+    # Invalid index rejected cleanly.
+    bad = set_action_done(tmp_path, "PROJ_1", "step_1", 9, True)
+    assert bad["ok"] is False
+
+    # Validate passes with actions_done present.
+    assert validate_projects(tmp_path) == []
 
 
 def test_real_data_analyst_projects_integrity() -> None:

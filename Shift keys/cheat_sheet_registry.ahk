@@ -1329,6 +1329,11 @@ cheatSheets["Memory Palace"] := "
     🏠 [Esc] Cancel an edit, or return to Practice
     🎬 [Shift+E] Return to Practice
     
+    === Projects (Shift+J) ===
+    ⬅️➡️ [Shift+←] / [Shift+→] Previous / next activity (1.1 → 1.1.1 → 1.1.2 → …)
+    ☑ [Space] Toggle focused step or sub-activity checkbox
+    📁 [Shift+J] Return to Practice
+    
     === Palace overlay ===
     🖼 [Shift+Z] Toggle snapshot full-screen
     📝 [Shift+D] Toggle Quote & Story (default = Concept only)
@@ -1800,6 +1805,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     Entertainment: type a letter to jump to the next visible title (The / A / An skipped; keep typing to narrow) · Ctrl+C copies the title · click 1–10 to score and mark watched
     Study switcher (Shift+S): [a-z] focus by first letter (press again to cycle) · arrows move · Enter/Space confirm · Esc close
     Practice grid: [Ctrl+Click] toggle selection (does not open) · [Delete] delete selected palace(s)
+    Projects (Shift+J): [Shift+←/→] previous/next activity (1.1, 1.1.1, …) · [Space] toggle checkbox
     Story Reduction: [Shift+R] toggle (Practice overview or palace overlay) · drag beasts to Delete/Merge (max 4/group) · Generate Prompt (context + filled prompt)
     Overlay: [Shift+Z] full-screen snapshot · [Shift+D] toggle Quote/Story (default Concept-only) · [Shift+C] toggle image generation, then send compose prompt plus the newest Desktop image · [Shift+G] find a relic themed to this palace · ← older · → newer
     Overlay Esc: exit full-screen first, then close overlay; Esc elsewhere returns toward Practice

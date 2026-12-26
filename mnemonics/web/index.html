@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Memory Palace</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/dashboard.css?v=projects_v2" />
+    <link rel="stylesheet" href="/dashboard.css?v=projects_v3" />
     <style>
       /* Secondary app chrome — does not override Practice/Plans dashboard look */
       .app-more {
@@ -1888,6 +1888,7 @@
         projectsViewCache: null,
         projectsRenderGen: 0,
         projectCoverageContext: null,
+        projectNavKey: "",
         studyPickerPending: true,
         methodLoaded: false,
         methodCanon: null,
@@ -7353,7 +7354,7 @@
         const plansGh = state.data.meta?.plans_github || "#";
         root.innerHTML = `<div class="spa-panel">
           <h2 style="margin-top:0">Help / glossary</h2>
-          <p class="muted" style="margin-top:0">Keyboard: <b>Esc</b> Practice · <b>Shift+S</b> Switch study (type first letter + Enter) · <b>Shift+P</b> Plans · <b>Shift+J</b> Projects · <b>Shift+T</b> / <b>Alt+W</b> Trophy Hall · <b>Alt+C</b> Characters (PAO catalog) · <b>Shift+N</b> first empty phase task (skips done, for-later, and backlog) · <b>Shift+Up/Down</b> move that phase and renumber · <b>Shift+I</b> Images backlog · <b>Shift+B</b> Browse · <b>Shift+Y</b> YouTube playlists · <b>Shift+M</b> Method · <b>Shift+H</b> Help · <b>Shift+1</b> Links · <b>Shift+L</b> Latest palace. Practice grid: <b>Ctrl+Click</b> select · <b>Delete</b> remove selected. <b>Shift+R</b> Story Update toggle · drag the beasts this change is about · one note can update some and delete others · <b>Generate Prompt</b> sends that instruction plus palace context to the AI companion. <b>Shift+Q</b> Ask · drag knowledge atoms · write a question · <b>Generate Prompt</b> copies it, pastes it into the open AI companion, and sends it. Overlay: <b>Shift+Z</b> full image · <b>Shift+C</b> toggle image generation, then send the compose prompt and the newest Desktop image to the AI companion · <b>Shift+G</b> find a palace trophy.</p>
+          <p class="muted" style="margin-top:0">Keyboard: <b>Esc</b> Practice · <b>Shift+S</b> Switch study (type first letter + Enter) · <b>Shift+P</b> Plans · <b>Shift+J</b> Projects (<b>Shift+←/→</b> prev/next activity like 1.1, 1.1.1 · <b>Space</b> toggle checkbox) · <b>Shift+T</b> / <b>Alt+W</b> Trophy Hall · <b>Alt+C</b> Characters (PAO catalog) · <b>Shift+N</b> first empty phase task (skips done, for-later, and backlog) · <b>Shift+Up/Down</b> move that phase and renumber · <b>Shift+I</b> Images backlog · <b>Shift+B</b> Browse · <b>Shift+Y</b> YouTube playlists · <b>Shift+M</b> Method · <b>Shift+H</b> Help · <b>Shift+1</b> Links · <b>Shift+L</b> Latest palace. Practice grid: <b>Ctrl+Click</b> select · <b>Delete</b> remove selected. <b>Shift+R</b> Story Update toggle · drag the beasts this change is about · one note can update some and delete others · <b>Generate Prompt</b> sends that instruction plus palace context to the AI companion. <b>Shift+Q</b> Ask · drag knowledge atoms · write a question · <b>Generate Prompt</b> copies it, pastes it into the open AI companion, and sends it. Overlay: <b>Shift+Z</b> full image · <b>Shift+C</b> toggle image generation, then send the compose prompt and the newest Desktop image to the AI companion · <b>Shift+G</b> find a palace trophy.</p>
           <div class="spa-row" style="margin-bottom:1rem">
             <a class="spa-btn" data-ico="external" target="_blank" href="${escAttr(practiceGh)}">Practice GitHub</a>
             <a class="spa-btn" data-ico="external" target="_blank" href="${escAttr(plansGh)}">Plans GitHub</a>
@@ -7530,11 +7531,71 @@
         modal.hidden = false;
       }
 
+      function projectNavItems() {
+        const panel = document.getElementById("projectsPanel");
+        if (!panel) return [];
+        return Array.from(panel.querySelectorAll("[data-proj-nav-item]"));
+      }
+
+      function focusProjectNavItem(el, { focusInput = true } = {}) {
+        if (!el) return;
+        const panel = document.getElementById("projectsPanel");
+        panel?.querySelectorAll(".is-nav-active").forEach((node) => {
+          node.classList.remove("is-nav-active");
+        });
+        el.classList.add("is-nav-active");
+        state.projectNavKey = el.getAttribute("data-nav-key") || "";
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (focusInput) {
+          const box = el.querySelector('input[type="checkbox"]');
+          if (box) box.focus({ preventScroll: true });
+        }
+      }
+
+      function stepProjectNav(dir) {
+        const items = projectNavItems();
+        if (!items.length) return;
+        const curKey = state.projectNavKey || "";
+        let idx = items.findIndex(
+          (el) => (el.getAttribute("data-nav-key") || "") === curKey,
+        );
+        if (idx < 0) {
+          if (dir > 0) {
+            idx = items.findIndex((el) => {
+              const box = el.querySelector('input[type="checkbox"]');
+              return box && !box.checked;
+            });
+            if (idx < 0) idx = 0;
+          } else {
+            idx = 0;
+          }
+          focusProjectNavItem(items[idx]);
+          return;
+        }
+        const nextIdx = idx + (dir > 0 ? 1 : -1);
+        if (nextIdx < 0) {
+          toast("First activity");
+          focusProjectNavItem(items[0]);
+          return;
+        }
+        if (nextIdx >= items.length) {
+          toast("Last activity");
+          focusProjectNavItem(items[items.length - 1]);
+          return;
+        }
+        focusProjectNavItem(items[nextIdx]);
+      }
+
       function jumpToProjectStep(stepId) {
         if (!stepId) return;
         const card = document.querySelector(`[data-step-card="${CSS.escape(stepId)}"]`);
         if (!card) return;
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        const head = card.querySelector(".proj-step-head");
+        if (head) {
+          focusProjectNavItem(head, { focusInput: true });
+        } else {
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
         card.classList.remove("is-flash");
         void card.offsetWidth;
         card.classList.add("is-flash");
@@ -7592,6 +7653,26 @@
         }
       }
 
+      function syncStepCheckboxState(stepId, step) {
+        const panel = document.getElementById("projectsPanel");
+        if (!panel || !step) return;
+        const doneCount = step.done_actions ?? (step.action_items || []).filter((a) => a.done).length;
+        const totalCount = step.total_actions ?? (step.action_items || []).length;
+        const subEl = panel.querySelector(
+          `[data-step-subcount="${CSS.escape(stepId)}"]`,
+        );
+        if (subEl) subEl.textContent = `${doneCount}/${totalCount}`;
+        const macro = panel.querySelector(
+          `input[data-proj-step="${CSS.escape(stepId)}"]:not([data-proj-action])`,
+        );
+        if (macro) {
+          macro.checked = !!step.done;
+          macro.indeterminate = !step.done && doneCount > 0 && doneCount < totalCount;
+        }
+        const card = panel.querySelector(`[data-step-card="${CSS.escape(stepId)}"]`);
+        if (card) card.classList.toggle("is-done", !!step.done);
+      }
+
       async function toggleProjectStep(projectId, stepId, done, checkboxEl) {
         try {
           const res = await api("/api/projects/step", {
@@ -7604,17 +7685,89 @@
           if (proj) {
             proj.done_steps = res.done_steps;
             proj.total_steps = res.total_steps;
+            proj.done_actions = res.done_actions;
+            proj.total_actions = res.total_actions;
             proj.pct = res.pct;
             for (const stage of proj.stages || []) {
               const st = (stage.steps || []).find((s) => s.id === stepId);
-              if (st) st.done = done;
+              if (st) {
+                st.done = done;
+                const actionsDone = Array.isArray(res.actions_done) ? res.actions_done : [];
+                (st.action_items || []).forEach((item, idx) => {
+                  item.done = idx < actionsDone.length ? !!actionsDone[idx] : done;
+                });
+                st.done_actions = (st.action_items || []).filter((a) => a.done).length;
+                st.total_actions = (st.action_items || []).length;
+                syncStepCheckboxState(stepId, st);
+                const card = document.querySelector(
+                  `[data-step-card="${CSS.escape(stepId)}"]`,
+                );
+                if (card) {
+                  card.querySelectorAll("input[data-proj-action]").forEach((box) => {
+                    const idx = Number(box.getAttribute("data-proj-action"));
+                    const val = idx < actionsDone.length ? !!actionsDone[idx] : done;
+                    box.checked = val;
+                    box.closest(".proj-action-item")?.classList.toggle("is-done", val);
+                  });
+                }
+              }
               stage.done_steps = (stage.steps || []).filter((s) => s.done).length;
             }
             updateProjectProgressDom(proj);
           }
-          const card = checkboxEl.closest(".proj-step-card");
-          if (card) card.classList.toggle("is-done", done);
           toast(done ? "Step completed" : "Step marked pending");
+        } catch (err) {
+          checkboxEl.checked = !done;
+          toast(String(err.message || err), 4000);
+        }
+      }
+
+      async function toggleProjectAction(
+        projectId,
+        stepId,
+        actionIndex,
+        done,
+        checkboxEl,
+      ) {
+        try {
+          const res = await api("/api/projects/action", {
+            method: "POST",
+            body: JSON.stringify({
+              project_id: projectId,
+              step_id: stepId,
+              action_index: actionIndex,
+              done,
+            }),
+          });
+          if (!res.ok) throw new Error(res.error || "Could not update activity");
+          const row = checkboxEl.closest(".proj-action-item");
+          if (row) row.classList.toggle("is-done", done);
+          const projects = state.projectsViewCache?.projects || [];
+          const proj = projects.find((p) => p.id === projectId);
+          if (proj) {
+            proj.done_steps = res.done_steps;
+            proj.total_steps = res.total_steps;
+            proj.done_actions = res.done_actions;
+            proj.total_actions = res.total_actions;
+            proj.pct = res.pct;
+            for (const stage of proj.stages || []) {
+              const st = (stage.steps || []).find((s) => s.id === stepId);
+              if (st) {
+                st.done = !!res.step_done;
+                const actionsDone = Array.isArray(res.actions_done) ? res.actions_done : [];
+                (st.action_items || []).forEach((item, idx) => {
+                  if (idx < actionsDone.length) item.done = !!actionsDone[idx];
+                  else if (idx === actionIndex) item.done = done;
+                });
+                st.done_actions = (st.action_items || []).filter((a) => a.done).length;
+                st.total_actions = (st.action_items || []).length;
+                syncStepCheckboxState(stepId, st);
+              }
+              stage.done_steps = (stage.steps || []).filter((s) => s.done).length;
+            }
+            updateProjectProgressDom(proj);
+          }
+          toast(done ? "Activity completed" : "Activity marked pending");
         } catch (err) {
           checkboxEl.checked = !done;
           toast(String(err.message || err), 4000);
@@ -7634,8 +7787,28 @@
           .map((stage) => {
             const stepsHtml = (stage.steps || [])
               .map((step) => {
-                const actionsHtml = (step.actions || [])
-                  .map((a) => `<li>${esc(a)}</li>`)
+                const actionItems =
+                  step.action_items && step.action_items.length
+                    ? step.action_items
+                    : (step.actions || []).map((a, idx) => ({
+                        index: idx,
+                        number: `${step.step_number}.${idx + 1}`,
+                        text: a,
+                        done: !!step.done,
+                      }));
+                const doneActCount = actionItems.filter((a) => a.done).length;
+                const totalActCount = actionItems.length;
+                const actionsHtml = actionItems
+                  .map(
+                    (act) =>
+                      `<li class="proj-action-item${act.done ? " is-done" : ""}" data-proj-nav-item="1" data-nav-key="action:${escAttr(step.id)}:${act.index}">` +
+                      `<label class="proj-action-check">` +
+                      `<input type="checkbox" data-proj-action="${act.index}" data-proj-step="${escAttr(step.id)}" data-proj-id="${escAttr(proj.id)}"${act.done ? " checked" : ""}/>` +
+                      `<span class="proj-action-num">${esc(act.number)}</span>` +
+                      `<span class="proj-action-text">${esc(act.text)}</span>` +
+                      `</label>` +
+                      `</li>`,
+                  )
                   .join("");
                 let snippetHtml = "";
                 if (step.snippet && step.snippet.code) {
@@ -7662,13 +7835,14 @@
                   : "";
                 return (
                   `<article class="proj-step-card${step.done ? " is-done" : ""}" data-step-card="${escAttr(step.id)}">` +
-                  `<div class="proj-step-head">` +
+                  `<div class="proj-step-head" data-proj-nav-item="1" data-nav-key="step:${escAttr(step.id)}">` +
                   `<label class="proj-step-check">` +
                   `<input type="checkbox" data-proj-step="${escAttr(step.id)}" data-proj-id="${escAttr(proj.id)}"${step.done ? " checked" : ""}/>` +
                   `<span class="proj-step-num">${esc(step.step_number)}</span>` +
                   `<span class="proj-step-title">${esc(step.title)}</span>` +
                   `</label>` +
                   `<div class="proj-step-meta">` +
+                  `<span class="proj-step-subcount" data-step-subcount="${escAttr(step.id)}" title="Completed sub-activities">${doneActCount}/${totalActCount}</span>` +
                   `<span class="proj-tool-badge">${esc(step.tool)}</span>` +
                   `<button type="button" class="proj-step-cov-btn" data-open-cov-step="${escAttr(step.id)}" title="See exact Study Plan tasks practiced in Step ${escAttr(step.step_number)}">` +
                   `Practicing ${taskCount} task${taskCount === 1 ? "" : "s"}` +
@@ -7677,7 +7851,7 @@
                   `</div>` +
                   `<div class="proj-step-body">` +
                   `<div class="proj-block-label">Do This</div>` +
-                  `<ol class="proj-actions-list">${actionsHtml}</ol>` +
+                  `<ul class="proj-actions-tree">${actionsHtml}</ul>` +
                   snippetHtml +
                   `<div class="proj-practice-box">` +
                   `<div class="proj-block-label">What You're Practicing</div>` +
@@ -7789,7 +7963,7 @@
           `<div class="proj-side-head"><h2>Projects</h2><span class="proj-side-study">${esc(studyTitle)}</span></div>` +
           `<div class="proj-nav-list">${navItemsHtml}</div>` +
           `<div class="proj-stage-nav"><div class="proj-block-label">Stages</div>${stageJumpHtml}</div>` +
-          `<p class="proj-side-note">Shift+J toggles Projects · Esc returns to Practice.</p>` +
+          `<p class="proj-side-note">Shift+J Projects · Shift+←/→ Next/Prev activity · Space Toggle · Esc Practice.</p>` +
           `</aside>` +
           `<main class="projects-main">${renderActiveProjectHtml(activeProj)}</main>` +
           `</div>`;
@@ -7799,6 +7973,7 @@
             const pid = btn.getAttribute("data-project-id") || "";
             if (!pid) return;
             state.projectsSelectedByStudy[sid] = pid;
+            state.projectNavKey = "";
             paintProjectsPanel(view, sid);
             panel.querySelector(".projects-main")?.scrollTo?.(0, 0);
           });
@@ -7807,16 +7982,13 @@
           openProjectCoverageModal(activeProj.id, "");
         });
         panel.querySelector("#btnProjNextStep")?.addEventListener("click", () => {
-          let nextId = "";
-          for (const stage of activeProj.stages || []) {
-            const found = (stage.steps || []).find((s) => !s.done);
-            if (found) {
-              nextId = found.id;
-              break;
-            }
-          }
-          if (nextId) jumpToProjectStep(nextId);
-          else toast("All steps in this project are complete!");
+          const items = projectNavItems();
+          const target = items.find((el) => {
+            const box = el.querySelector('input[type="checkbox"]');
+            return box && !box.checked;
+          });
+          if (target) focusProjectNavItem(target);
+          else toast("All activities in this project are complete!");
         });
         panel.querySelectorAll("[data-open-cov-step]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -7824,13 +7996,44 @@
             openProjectCoverageModal(activeProj.id, stepId);
           });
         });
-        panel.querySelectorAll("[data-proj-step]").forEach((box) => {
+        // Sync indeterminate visual state for partially completed macro steps.
+        for (const stage of activeProj.stages || []) {
+          for (const step of stage.steps || []) {
+            syncStepCheckboxState(step.id, step);
+          }
+        }
+        panel
+          .querySelectorAll("input[data-proj-step]:not([data-proj-action])")
+          .forEach((box) => {
+            box.addEventListener("change", () => {
+              const pid = box.getAttribute("data-proj-id") || "";
+              const stepId = box.getAttribute("data-proj-step") || "";
+              toggleProjectStep(pid, stepId, box.checked, box);
+            });
+          });
+        panel.querySelectorAll("input[data-proj-action]").forEach((box) => {
           box.addEventListener("change", () => {
             const pid = box.getAttribute("data-proj-id") || "";
             const stepId = box.getAttribute("data-proj-step") || "";
-            toggleProjectStep(pid, stepId, box.checked, box);
+            const idx = Number(box.getAttribute("data-proj-action"));
+            toggleProjectAction(pid, stepId, idx, box.checked, box);
           });
         });
+        panel.querySelectorAll("[data-proj-nav-item]").forEach((node) => {
+          node.addEventListener("click", () => {
+            panel.querySelectorAll(".is-nav-active").forEach((other) => {
+              other.classList.remove("is-nav-active");
+            });
+            node.classList.add("is-nav-active");
+            state.projectNavKey = node.getAttribute("data-nav-key") || "";
+          });
+        });
+        if (state.projectNavKey) {
+          const restored = panel.querySelector(
+            `[data-nav-key="${CSS.escape(state.projectNavKey)}"]`,
+          );
+          if (restored) restored.classList.add("is-nav-active");
+        }
         panel.querySelectorAll("[data-copy-snippet]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const stepId = btn.getAttribute("data-copy-snippet") || "";
@@ -8784,6 +8987,24 @@
           e.preventDefault();
           state.entertainment.draft = null;
           renderEntertainment();
+          return;
+        }
+        if (
+          state.view === "projects" &&
+          !projectCoverageModalOpen() &&
+          !studyModalIsOpen() &&
+          e.shiftKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+          !(
+            e.target.matches("textarea, select") ||
+            (e.target.tagName === "INPUT" && e.target.type !== "checkbox")
+          )
+        ) {
+          e.preventDefault();
+          stepProjectNav(e.key === "ArrowRight" ? 1 : -1);
           return;
         }
         if (e.target.matches("input, textarea, select")) return;

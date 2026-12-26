@@ -38,7 +38,11 @@ from palace_save import (  # noqa: E402
 from palace_store import PalaceStore  # noqa: E402
 from study_plan_parser import default_studies_root  # noqa: E402
 from study_plans_save import save_payload  # noqa: E402
-from study_projects import build_projects_view, set_step_done  # noqa: E402
+from study_projects import (  # noqa: E402
+    build_projects_view,
+    set_action_done,
+    set_step_done,
+)
 
 DEFAULT_PORT = 8767
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -1377,6 +1381,29 @@ class PalaceHandler(BaseHTTPRequestHandler):
                     self.data_dir,
                     str(payload.get("project_id") or ""),
                     str(payload.get("step_id") or ""),
+                    bool(payload.get("done")),
+                )
+                self._json(200 if result.get("ok") else 400, result)
+                return
+
+            if path == "/api/projects/action":
+                raw_idx = payload.get("action_index")
+                if isinstance(raw_idx, bool) or not isinstance(raw_idx, int):
+                    try:
+                        action_index = int(str(raw_idx))
+                    except (TypeError, ValueError):
+                        self._json(
+                            400,
+                            {"ok": False, "error": "action_index must be an integer"},
+                        )
+                        return
+                else:
+                    action_index = raw_idx
+                result = set_action_done(
+                    self.data_dir,
+                    str(payload.get("project_id") or ""),
+                    str(payload.get("step_id") or ""),
+                    action_index,
                     bool(payload.get("done")),
                 )
                 self._json(200 if result.get("ok") else 400, result)
