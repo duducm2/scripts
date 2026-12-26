@@ -465,6 +465,8 @@ def normalize_price(raw: Any) -> str:
 
 _GENERIC_BRAND_LABELS = {
     "granel",
+    "emporio",
+    "puro",
     "hortifruti",
     "importada",
     "importado",
