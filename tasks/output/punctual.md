@@ -37,6 +37,8 @@ Show things that were big deliverables that are still active and not dead.
 🔲 You need to understand what can be causing your laptop slowliness.
 ℹ️ image.png
 
+⚡ I need to take my shirt to get a tear sewn up
+
 ## Job Search
 
 ⏳ Check Job openings
