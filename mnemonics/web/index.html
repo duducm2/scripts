@@ -610,27 +610,12 @@
       #overlay:not(.image-expanded) #ovAtoms {
         flex: 0 0 auto;
         display: grid !important;
-        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
         grid-auto-rows: auto !important;
         gap: 0.5rem !important;
         width: 100%;
         align-content: start;
         overflow: visible;
-      }
-      #overlay:not(.image-expanded) #ovAtoms[data-beast-count="1"] {
-        grid-template-columns: minmax(0, 1fr) !important;
-      }
-      #overlay:not(.image-expanded) #ovAtoms[data-beast-count="2"] {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      }
-      #overlay:not(.image-expanded) #ovAtoms[data-beast-count="3"] {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      }
-      #overlay:not(.image-expanded) #ovAtoms[data-beast-count="4"] {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-      }
-      #overlay:not(.image-expanded) #ovAtoms[data-beast-count="5"] {
-        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
       }
       #overlay:not(.image-expanded) #ovAtoms > .beast-cluster {
         grid-column: auto !important;
