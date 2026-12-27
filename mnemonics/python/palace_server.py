@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import atexit
 import csv
+import gzip
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import traceback
 import urllib.error
 import urllib.parse
@@ -710,11 +712,28 @@ def synthesize_prior_palace_inventory(
     return "\n".join(lines)
 
 
+_GZIP_COMPRESSIBLE_PREFIXES = (
+    "text/",
+    "application/json",
+    "application/javascript",
+    "image/svg+xml",
+)
+
+
 class PalaceHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
     data_dir: Path
     output_dir: Path
     studies_root: Path
     scripts_root: Path
+    _shared_store: PalaceStore | None = None
+    _shared_store_key: tuple[str, str, str] | None = None
+    _shared_store_lock = threading.Lock()
+    _static_cache: dict[str, tuple[int, int, bytes, bytes | None, str]] = {}
+    _static_cache_lock = threading.Lock()
+    _chars_cache: tuple[int, int, list[dict[str, str]]] | None = None
+    _chars_cache_lock = threading.Lock()
     # Drop stalled clients so worker threads cannot pile up forever.
     timeout = 60
 
@@ -735,26 +754,120 @@ class PalaceHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
+    def _accepts_gzip(self) -> bool:
+        enc = self.headers.get("Accept-Encoding") or ""
+        return "gzip" in enc.lower()
+
+    def _is_compressible(self, content_type: str) -> bool:
+        ct = (content_type or "").lower()
+        return ct.startswith(_GZIP_COMPRESSIBLE_PREFIXES)
+
     def _json(self, code: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self._cors()
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        self._bytes(code, body, "application/json; charset=utf-8")
 
     def _bytes(
-        self, code: int, data: bytes, content_type: str, cache: str = ""
+        self,
+        code: int,
+        data: bytes,
+        content_type: str,
+        cache: str = "",
+        *,
+        etag: str = "",
+        precompressed_gzip: bytes | None = None,
     ) -> None:
+        if etag:
+            inm = (self.headers.get("If-None-Match") or "").strip()
+            if inm and (inm == etag or etag in [t.strip() for t in inm.split(",")]):
+                self.send_response(304)
+                self._cors()
+                self.send_header("ETag", etag)
+                if cache:
+                    self.send_header("Cache-Control", cache)
+                self.end_headers()
+                return
+
+        use_gzip = (
+            len(data) >= 1024
+            and self._is_compressible(content_type)
+            and self._accepts_gzip()
+        )
+        out = data
+        if use_gzip:
+            out = (
+                precompressed_gzip
+                if precompressed_gzip is not None
+                else gzip.compress(data, compresslevel=5)
+            )
+
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self._cors()
         if cache:
             self.send_header("Cache-Control", cache)
-        self.send_header("Content-Length", str(len(data)))
+        if etag:
+            self.send_header("ETag", etag)
+        if use_gzip:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(out)))
         self.end_headers()
-        self.wfile.write(data)
+        self.wfile.write(out)
+
+    def _serve_cached_file(
+        self,
+        file_path: Path,
+        content_type: str,
+        cache: str,
+        *,
+        transform_html_title: bool = False,
+    ) -> bool:
+        try:
+            st = file_path.stat()
+        except OSError:
+            return False
+        key = str(file_path)
+        mtime_ns = st.st_mtime_ns
+        size = st.st_size
+        cls = type(self)
+        entry = None
+        with cls._static_cache_lock:
+            cached = cls._static_cache.get(key)
+            if cached is not None and cached[0] == mtime_ns and cached[1] == size:
+                entry = cached
+        if entry is None:
+            try:
+                raw = file_path.read_bytes()
+            except OSError:
+                return False
+            if transform_html_title:
+                html = raw.decode("utf-8", errors="replace")
+                if "<title>Memory Palace</title>" not in html:
+                    html = html.replace("<title>", "<title>Memory Palace — ", 1)
+                    raw = html.encode("utf-8")
+            gz = (
+                gzip.compress(raw, compresslevel=5)
+                if len(raw) >= 1024 and self._is_compressible(content_type)
+                else None
+            )
+            etag = f'"{mtime_ns:x}-{size:x}"'
+            entry = (mtime_ns, size, raw, gz, etag)
+            # Cap static cache to text/JSON/CSS/HTML and small assets (< 4 MB) so gallery blobs don't bloat RAM.
+            if len(raw) <= 4 * 1024 * 1024:
+                with cls._static_cache_lock:
+                    if len(cls._static_cache) > 256:
+                        cls._static_cache.clear()
+                    cls._static_cache[key] = entry
+        _, _, raw_bytes, gz_bytes, etag_val = entry
+        self._bytes(
+            200,
+            raw_bytes,
+            content_type,
+            cache,
+            etag=etag_val,
+            precompressed_gzip=gz_bytes,
+        )
+        return True
 
     def _read_json(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0") or 0)
@@ -764,7 +877,25 @@ class PalaceHandler(BaseHTTPRequestHandler):
         return json.loads(raw.decode("utf-8"))
 
     def _store(self) -> PalaceStore:
-        return PalaceStore(self.data_dir, self.output_dir, self.studies_root)
+        cls = type(self)
+        key = (
+            str(self.data_dir),
+            str(self.output_dir),
+            str(self.studies_root),
+        )
+        store = cls._shared_store
+        if store is not None and cls._shared_store_key == key:
+            return store
+        with cls._shared_store_lock:
+            if cls._shared_store is None or cls._shared_store_key != key:
+                cls._shared_store = PalaceStore(
+                    self.data_dir,
+                    self.output_dir,
+                    self.studies_root,
+                    defer_md_sync=True,
+                )
+                cls._shared_store_key = key
+            return cls._shared_store
 
     def _characters_csv_path(self) -> Path:
         return self.data_dir / "pao_characters.csv"
@@ -781,8 +912,19 @@ class PalaceHandler(BaseHTTPRequestHandler):
 
     def _load_characters(self) -> list[dict[str, str]]:
         csv_file = self._characters_csv_path()
-        if not csv_file.is_file():
+        try:
+            st = csv_file.stat()
+        except OSError:
             return []
+        cls = type(self)
+        with cls._chars_cache_lock:
+            cached = cls._chars_cache
+            if (
+                cached is not None
+                and cached[0] == st.st_mtime_ns
+                and cached[1] == st.st_size
+            ):
+                return [dict(c) for c in cached[2]]
         items: list[dict[str, str]] = []
         try:
             with csv_file.open("r", encoding="utf-8-sig") as f:
@@ -800,9 +942,11 @@ class PalaceHandler(BaseHTTPRequestHandler):
                         "action": (row.get("action") or "").strip(),
                         "object": (row.get("object") or "").strip(),
                     })
+            with cls._chars_cache_lock:
+                cls._chars_cache = (st.st_mtime_ns, st.st_size, items)
         except Exception as e:
             sys.stderr.write(f"Error loading characters: {e}\n")
-        return items
+        return [dict(c) for c in items]
 
     def _save_characters(self, characters: list[dict[str, str]]) -> bool:
         csv_file = self._characters_csv_path()
@@ -819,6 +963,8 @@ class PalaceHandler(BaseHTTPRequestHandler):
                         "action": c.get("action", ""),
                         "object": c.get("object", ""),
                     })
+            with type(self)._chars_cache_lock:
+                type(self)._chars_cache = None
             desk = self._desktop_characters_csv_path()
             if desk:
                 try:
@@ -953,6 +1099,7 @@ class PalaceHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self._cors()
+        self.send_header("Content-Length", "0")
         self.end_headers()
 
     def do_GET(self) -> None:
@@ -983,13 +1130,13 @@ class PalaceHandler(BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html"):
             index = WEB_DIR / "index.html"
-            if not index.is_file():
+            if not self._serve_cached_file(
+                index,
+                "text/html; charset=utf-8",
+                "no-cache",
+                transform_html_title=True,
+            ):
                 self._json(500, {"ok": False, "error": "index.html missing"})
-                return
-            html = index.read_text(encoding="utf-8")
-            if "<title>Memory Palace</title>" not in html:
-                html = html.replace("<title>", "<title>Memory Palace — ", 1)
-            self._bytes(200, html.encode("utf-8"), "text/html; charset=utf-8")
             return
 
         # Static assets next to the SPA (dashboard.css, /assets/…, etc.)
@@ -1017,17 +1164,6 @@ class PalaceHandler(BaseHTTPRequestHandler):
                                 ctype = "image/svg+xml"
                             elif suf == ".json":
                                 ctype = "application/json; charset=utf-8"
-                                if rel in (
-                                    "assets/beast-thumb-manifest.json",
-                                    "assets/bestiary-thumb-map.json",
-                                ):
-                                    self._bytes(
-                                        200,
-                                        asset.read_bytes(),
-                                        ctype,
-                                        "no-cache",
-                                    )
-                                    return
                             elif suf == ".png":
                                 ctype = "image/png"
                             elif suf in (".jpg", ".jpeg"):
@@ -1036,17 +1172,26 @@ class PalaceHandler(BaseHTTPRequestHandler):
                                 ctype = "image/webp"
                             elif suf == ".gif":
                                 ctype = "image/gif"
-                            cache_header = "no-cache" if suf in (".css", ".js", ".html") else "public, max-age=3600"
-                            self._bytes(
-                                200,
-                                asset.read_bytes(),
-                                ctype,
-                                cache_header,
-                            )
-                            return
+                            if rel in (
+                                "assets/beast-thumb-manifest.json",
+                                "assets/bestiary-thumb-map.json",
+                            ) or suf in (".css", ".js", ".html"):
+                                cache_header = "no-cache"
+                            else:
+                                cache_header = "public, max-age=3600"
+                            if self._serve_cached_file(asset, ctype, cache_header):
+                                return
 
         if path == "/api/bootstrap":
-            self._json(200, self._store().bootstrap())
+            raw_b, gz_b, etag_b = self._store().bootstrap_json_bundle()
+            self._bytes(
+                200,
+                raw_b,
+                "application/json; charset=utf-8",
+                "no-cache",
+                etag=etag_b,
+                precompressed_gzip=gz_b,
+            )
             return
 
         if path == "/api/version":
@@ -1060,7 +1205,17 @@ class PalaceHandler(BaseHTTPRequestHandler):
         if path == "/api/state":
             qs = urllib.parse.parse_qs(parsed.query)
             include = (qs.get("include") or [""])[0].strip().lower()
-            self._json(200, self._store().state(include_all=include == "all"))
+            raw_s, gz_s, etag_s = self._store().state_json_bundle(
+                include_all=include == "all"
+            )
+            self._bytes(
+                200,
+                raw_s,
+                "application/json; charset=utf-8",
+                "no-cache",
+                etag=etag_s,
+                precompressed_gzip=gz_s,
+            )
             return
 
         if path == "/api/characters":
@@ -1125,12 +1280,11 @@ class PalaceHandler(BaseHTTPRequestHandler):
                 )
                 return
             slug = slug_filename(study.get("notes_rel_path") or study_id)
-            tables = load_plan_tables(self.data_dir)
             payload = enrich_plan(
                 plan_row_to_payload(
                     plan,
-                    tables["plan_items"],
-                    tables["plan_resources"],
+                    data.get("plan_items", []),
+                    data.get("plan_resources", []),
                     slug,
                 )
             )
@@ -1140,7 +1294,7 @@ class PalaceHandler(BaseHTTPRequestHandler):
                     "ok": True,
                     "study_id": study_id,
                     "plan": payload,
-                    "github_url": store.state()["meta"]["plans_github"],
+                    "github_url": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/plans",
                 },
             )
             return
@@ -1303,7 +1457,6 @@ class PalaceHandler(BaseHTTPRequestHandler):
             self._json(400, {"ok": False, "error": "invalid JSON"})
             return
 
-        store = self._store()
         try:
             if path == "/api/characters":
                 if str(payload.get("action_type") or "").lower() == "delete":
@@ -1326,11 +1479,11 @@ class PalaceHandler(BaseHTTPRequestHandler):
                 return
 
             if path == "/api/regen":
-                self._json(200, store.regen_all())
+                self._json(200, self._store().regen_all())
                 return
 
             if path == "/api/reload":
-                store.invalidate_cache()
+                self._store().invalidate_cache()
                 self._json(200, {"ok": True, "message": "cache invalidated"})
                 return
 
@@ -1414,18 +1567,34 @@ class PalaceHandler(BaseHTTPRequestHandler):
                 desktop = Path(desk) if desk else None
                 self._json(
                     200,
-                    store.quick_image(str(payload.get("palace_id") or ""), desktop),
+                    self._store().quick_image(
+                        str(payload.get("palace_id") or ""), desktop
+                    ),
                 )
                 return
 
             if path in ("/api/plans/save", "/save"):
+                store = self._store()
                 result = save_payload(
-                    payload, self.data_dir, self.studies_root, self.output_dir
+                    payload,
+                    self.data_dir,
+                    self.studies_root,
+                    self.output_dir,
+                    skip_md_sync=True,
                 )
+                if result.get("ok"):
+                    store.invalidate_cache()
+                    sid = str(payload.get("study_id") or "").strip()
+                    if sid:
+                        store.schedule_sync_plans(sid)
+                    elif isinstance(payload.get("plans"), dict):
+                        for k in payload["plans"]:
+                            store.schedule_sync_plans(str(k))
                 self._json(200 if result.get("ok") else 400, result)
                 return
 
             if path in ("/api/palace/notes", "/palace/notes"):
+                store = self._store()
                 result = save_notes(
                     str(payload.get("palace_id") or ""),
                     str(
@@ -1434,11 +1603,16 @@ class PalaceHandler(BaseHTTPRequestHandler):
                     self.data_dir,
                     self.output_dir,
                     self.studies_root,
+                    skip_md_sync=True,
                 )
+                if result.get("ok"):
+                    store.invalidate_cache()
+                    store.schedule_sync_practice(str(result.get("study_id") or ""))
                 self._json(200 if result.get("ok") else 400, result)
                 return
 
             if path in ("/api/palace/name", "/palace/name"):
+                store = self._store()
                 result = save_mnemonic_name(
                     str(payload.get("palace_id") or ""),
                     str(
@@ -1449,21 +1623,36 @@ class PalaceHandler(BaseHTTPRequestHandler):
                     self.data_dir,
                     self.output_dir,
                     self.studies_root,
+                    skip_md_sync=True,
                 )
+                if result.get("ok"):
+                    store.invalidate_cache()
+                    store.schedule_sync_practice(str(result.get("study_id") or ""))
                 self._json(200 if result.get("ok") else 400, result)
                 return
 
             if path in ("/api/palace/images", "/palace/images"):
+                store = self._store()
                 result = save_images(
-                    payload, self.data_dir, self.output_dir, self.studies_root
+                    payload,
+                    self.data_dir,
+                    self.output_dir,
+                    self.studies_root,
+                    skip_md_sync=True,
                 )
+                if result.get("ok"):
+                    store.invalidate_cache()
+                    store.schedule_sync_practice(str(result.get("study_id") or ""))
                 self._json(200 if result.get("ok") else 400, result)
                 return
 
             if path in ("/api/study/images", "/study/images"):
+                store = self._store()
                 result = save_study_images(
                     payload, self.data_dir, self.output_dir, self.studies_root
                 )
+                if result.get("ok"):
+                    store.invalidate_cache()
                 self._json(200 if result.get("ok") else 400, result)
                 return
 
@@ -1505,7 +1694,7 @@ class PalaceHandler(BaseHTTPRequestHandler):
             parts = [p for p in path.split("/") if p]
             if len(parts) == 2 and parts[0] == "api":
                 entity = parts[1]
-                result = store.upsert(entity, payload)
+                result = self._store().upsert(entity, payload)
                 self._json(200 if result.get("ok") else 400, result)
                 return
 
@@ -1562,7 +1751,20 @@ def main(argv: list[str] | None = None) -> int:
     Handler.output_dir = output_dir
     Handler.studies_root = studies_root
     Handler.scripts_root = scripts_root
+    shared_store = PalaceStore(
+        data_dir, output_dir, studies_root, defer_md_sync=True
+    )
+    Handler._shared_store = shared_store
+    Handler._shared_store_key = (str(data_dir), str(output_dir), str(studies_root))
+    atexit.register(shared_store.flush_deferred_sync)
     _install_resident_debug(Handler, "palace")
+
+    # Pre-warm CSV cache + precompressed /api/state gzip bundle in background so first open is <2ms.
+    threading.Thread(
+        target=lambda: shared_store.state_json_bundle(False),
+        name="palace-cache-warmup",
+        daemon=True,
+    ).start()
 
     class PalaceHTTPServer(ThreadingHTTPServer):
         allow_reuse_address = True

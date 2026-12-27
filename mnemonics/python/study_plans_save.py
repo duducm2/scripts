@@ -11,7 +11,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from data_aggregator import load_all  # noqa: E402
+from data_aggregator import _read_csv  # noqa: E402
 from plan_csv import (  # noqa: E402
     BACKLOG_SECTION_PATH,
     load_plan_tables,
@@ -433,40 +433,13 @@ def remove_resource_csv(
     return {"ok": True, "study_id": study_id}
 
 
-def edit_item_notes_csv(
-    data_dir: Path, study_id: str, item_id: str, notes: str
-) -> dict[str, Any]:
-    if not item_id:
-        return {"ok": False, "error": "item_id required", "study_id": study_id}
-
-    tables = load_plan_tables(data_dir)
-    plan = _plan_for_study(tables, study_id)
-    if not plan:
-        return {"ok": False, "error": "plan not found", "study_id": study_id}
-
-    clean_notes = (notes or "").replace("\r\n", "\n").replace("\r", "\n").strip()
-    target = None
-    for row in tables["plan_items"]:
-        if row.get("id") == item_id and row.get("plan_id") == plan["id"]:
-            target = row
-            break
-    if target is None:
-        return {"ok": False, "error": "item not found", "study_id": study_id}
-
-    target["notes"] = clean_notes
-    save_plan_tables(
-        data_dir, tables["plans"], tables["plan_items"], tables["plan_resources"]
-    )
-    return {"ok": True, "study_id": study_id, "item_id": item_id, "notes": clean_notes}
-
-
 def refresh_plan_payload(
     study_id: str,
     studies_root: Path,
     data_dir: Path,
 ) -> dict[str, Any] | None:
-    data = load_all(data_dir)
-    study = next((s for s in data["studies"] if s["id"] == study_id), None)
+    studies = _read_csv(data_dir / "studies.csv")
+    study = next((s for s in studies if s["id"] == study_id), None)
     if not study:
         return None
     slug = (study.get("notes_rel_path") or "").strip()
@@ -483,8 +456,8 @@ def refresh_plan_payload(
 def _sync_study_md(
     study_id: str, data_dir: Path, studies_root: Path, output_dir: Path
 ) -> None:
-    data = load_all(data_dir)
-    study = next((s for s in data["studies"] if s["id"] == study_id), None)
+    studies = _read_csv(data_dir / "studies.csv")
+    study = next((s for s in studies if s["id"] == study_id), None)
     if not study:
         return
     slug = slug_filename(study.get("notes_rel_path") or "")
@@ -500,6 +473,8 @@ def save_study_progress(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     progress = {
         str(t["id"]): (t.get("state") if t.get("state") is not None else bool(t.get("checked")))
@@ -511,7 +486,8 @@ def save_study_progress(
     changed, plan = apply_progress_to_csv(data_dir, study_id, progress)
     if not plan:
         return {"study_id": study_id, "ok": False, "error": "plan not found"}
-    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    if not skip_md_sync:
+        _sync_study_md(study_id, data_dir, studies_root, output_dir)
     return {
         "study_id": study_id,
         "ok": True,
@@ -527,13 +503,16 @@ def add_backlog_item(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     if dry_run:
         return {"ok": True, "dry_run": True, "study_id": study_id}
     result = add_backlog_item_csv(data_dir, study_id, item_text)
     if not result.get("ok"):
         return result
-    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    if not skip_md_sync:
+        _sync_study_md(study_id, data_dir, studies_root, output_dir)
     plan = refresh_plan_payload(study_id, studies_root, data_dir)
     result["plan"] = plan
     return result
@@ -546,13 +525,16 @@ def remove_backlog_item(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     if dry_run:
         return {"ok": True, "dry_run": True, "study_id": study_id}
     result = remove_backlog_item_csv(data_dir, study_id, todo_id)
     if not result.get("ok"):
         return result
-    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    if not skip_md_sync:
+        _sync_study_md(study_id, data_dir, studies_root, output_dir)
     plan = refresh_plan_payload(study_id, studies_root, data_dir)
     result["plan"] = plan
     return result
@@ -566,13 +548,16 @@ def move_phase(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     if dry_run:
         return {"ok": True, "dry_run": True, "study_id": study_id}
     result = move_phase_csv(data_dir, study_id, phase_title, direction)
     if not result.get("ok"):
         return result
-    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    if not skip_md_sync:
+        _sync_study_md(study_id, data_dir, studies_root, output_dir)
     plan = refresh_plan_payload(study_id, studies_root, data_dir)
     result["plan"] = plan
     return result
@@ -587,13 +572,16 @@ def add_resource(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     if dry_run:
         return {"ok": True, "dry_run": True, "study_id": study_id}
     result = add_resource_csv(data_dir, study_id, section_path, title, url)
     if not result.get("ok"):
         return result
-    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    if not skip_md_sync:
+        _sync_study_md(study_id, data_dir, studies_root, output_dir)
     plan = refresh_plan_payload(study_id, studies_root, data_dir)
     result["plan"] = plan
     return result
@@ -608,13 +596,16 @@ def edit_resource(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     if dry_run:
         return {"ok": True, "dry_run": True, "study_id": study_id}
     result = edit_resource_csv(data_dir, study_id, resource_id, title, url)
     if not result.get("ok"):
         return result
-    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    if not skip_md_sync:
+        _sync_study_md(study_id, data_dir, studies_root, output_dir)
     plan = refresh_plan_payload(study_id, studies_root, data_dir)
     result["plan"] = plan
     return result
@@ -627,13 +618,16 @@ def remove_resource(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     if dry_run:
         return {"ok": True, "dry_run": True, "study_id": study_id}
     result = remove_resource_csv(data_dir, study_id, resource_id)
     if not result.get("ok"):
         return result
-    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    if not skip_md_sync:
+        _sync_study_md(study_id, data_dir, studies_root, output_dir)
     plan = refresh_plan_payload(study_id, studies_root, data_dir)
     result["plan"] = plan
     return result
@@ -647,13 +641,16 @@ def edit_item_notes(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     if dry_run:
         return {"ok": True, "dry_run": True, "study_id": study_id}
     result = edit_item_notes_csv(data_dir, study_id, item_id, notes)
     if not result.get("ok"):
         return result
-    _sync_study_md(study_id, data_dir, studies_root, output_dir)
+    if not skip_md_sync:
+        _sync_study_md(study_id, data_dir, studies_root, output_dir)
     plan = refresh_plan_payload(study_id, studies_root, data_dir)
     result["plan"] = plan
     return result
@@ -665,6 +662,8 @@ def save_payload(
     studies_root: Path,
     output_dir: Path,
     dry_run: bool = False,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     if payload.get("action") == "add_backlog":
         return add_backlog_item(
@@ -674,6 +673,7 @@ def save_payload(
             studies_root,
             output_dir,
             dry_run=dry_run,
+            skip_md_sync=skip_md_sync,
         )
     if payload.get("action") == "remove_backlog":
         return remove_backlog_item(
@@ -683,6 +683,7 @@ def save_payload(
             studies_root,
             output_dir,
             dry_run=dry_run,
+            skip_md_sync=skip_md_sync,
         )
     if payload.get("action") == "move_phase":
         return move_phase(
@@ -693,6 +694,7 @@ def save_payload(
             studies_root,
             output_dir,
             dry_run=dry_run,
+            skip_md_sync=skip_md_sync,
         )
     if payload.get("action") == "add_resource":
         return add_resource(
@@ -704,6 +706,7 @@ def save_payload(
             studies_root,
             output_dir,
             dry_run=dry_run,
+            skip_md_sync=skip_md_sync,
         )
     if payload.get("action") == "edit_resource":
         return edit_resource(
@@ -715,6 +718,7 @@ def save_payload(
             studies_root,
             output_dir,
             dry_run=dry_run,
+            skip_md_sync=skip_md_sync,
         )
     if payload.get("action") == "remove_resource":
         return remove_resource(
@@ -724,6 +728,7 @@ def save_payload(
             studies_root,
             output_dir,
             dry_run=dry_run,
+            skip_md_sync=skip_md_sync,
         )
     if payload.get("action") == "edit_item_notes":
         return edit_item_notes(
@@ -734,6 +739,7 @@ def save_payload(
             studies_root,
             output_dir,
             dry_run=dry_run,
+            skip_md_sync=skip_md_sync,
         )
 
     results: list[dict[str, Any]] = []
@@ -751,6 +757,7 @@ def save_payload(
                     studies_root,
                     output_dir,
                     dry_run=dry_run,
+                    skip_md_sync=skip_md_sync,
                 )
             )
     elif payload.get("study_id") and payload.get("todos"):
@@ -762,6 +769,7 @@ def save_payload(
                 studies_root,
                 output_dir,
                 dry_run=dry_run,
+                skip_md_sync=skip_md_sync,
             )
         )
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -35,6 +36,35 @@ def practice_image_dir(practice_dir: Path, notes_rel_path: str) -> Path:
     return practice_dir / "images" / slug_filename(notes_rel_path)
 
 
+def _copy_if_changed(src: Path, dest: Path) -> None:
+    """Copy src -> dest only when paths and (size, mtime) differ (avoids Drive resolve/copy churn)."""
+    if os.path.normcase(os.path.abspath(src)) == os.path.normcase(
+        os.path.abspath(dest)
+    ):
+        return
+    try:
+        src_st = src.stat()
+        dest_st = dest.stat()
+        if (
+            dest_st.st_size == src_st.st_size
+            and abs(dest_st.st_mtime - src_st.st_mtime) < 1.0
+        ):
+            return
+    except OSError:
+        pass
+    try:
+        if src.resolve() == dest.resolve():
+            return
+    except OSError:
+        pass
+    try:
+        shutil.copy2(src, dest)
+    except PermissionError:
+        # Destination locked (e.g. Drive sync) — keep existing dest if present
+        if not dest.exists():
+            raise
+
+
 def copy_palace_image(
     palace: dict[str, Any],
     slug: str,
@@ -55,17 +85,7 @@ def copy_palace_image(
     if src and src.exists():
         ext = src.suffix.lstrip(".") or "png"
         dest = dest_dir / f"{num}.{ext}"
-        try:
-            same = src.resolve() == dest.resolve()
-        except OSError:
-            same = False
-        if not same:
-            try:
-                shutil.copy2(src, dest)
-            except PermissionError:
-                # Destination locked (e.g. Drive sync) — keep existing dest if present
-                if not dest.exists():
-                    raise
+        _copy_if_changed(src, dest)
         return f"images/{slug_filename(slug)}/{num}.{ext}"
 
     # Already under practice/images in CSV — file may exist from prior sync
@@ -108,16 +128,7 @@ def copy_gallery_image(
     dest_dir = practice_dir / "images" / slug_part.replace("/", "\\")
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest = dest_dir / src.name
-    try:
-        same = src.resolve() == dest.resolve()
-    except OSError:
-        same = False
-    if not same:
-        try:
-            shutil.copy2(src, dest)
-        except PermissionError:
-            if not dest.exists():
-                raise
+    _copy_if_changed(src, dest)
     return f"images/{slug_part}/{src.name}"
 
 

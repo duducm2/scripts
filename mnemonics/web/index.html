@@ -1989,13 +1989,8 @@
       }
 
       async function boot() {
-        const bootData = await api("/api/bootstrap");
-        state.data = bootData;
-        state.fullDataLoaded = false;
         state.studyPickerPending = false;
-        invalidateDataIndex();
-        updateStatsHeader();
-        fillStudySelect();
+        // Fetch collectibles in parallel without blocking first palace paint.
         refreshCollectibles().catch(() => {});
         setInterval(() => {
           if (document.visibilityState !== "visible") return;
@@ -2004,7 +1999,13 @@
         try {
           await ensureFullData();
         } catch (e) {
-          console.warn("Full palace state boot load failed", e);
+          console.warn("Full palace state boot load failed; trying bootstrap", e);
+          const bootData = await api("/api/bootstrap");
+          state.data = bootData;
+          state.fullDataLoaded = false;
+          invalidateDataIndex();
+          updateStatsHeader();
+          fillStudySelect();
         }
         let savedPalaceId = "";
         try {
@@ -2919,7 +2920,7 @@
           return state.beastThumbManifestPromise;
         state.beastThumbManifestPromise = fetch(
           "/assets/beast-thumb-manifest.json?v=peg",
-          { cache: "no-store" },
+          { cache: "no-cache" },
         )
           .then((r) => (r.ok ? r.json() : null))
           .then((m) => {
@@ -2940,7 +2941,7 @@
         if (state.bestiaryThumbMapPromise) return state.bestiaryThumbMapPromise;
         state.bestiaryThumbMapPromise = fetch(
           "/assets/bestiary-thumb-map.json?v=peg",
-          { cache: "no-store" },
+          { cache: "no-cache" },
         )
           .then((r) => (r.ok ? r.json() : null))
           .then((m) => {
@@ -3443,15 +3444,22 @@
           return;
         }
         render();
-        // Keep Quick Recall list current if the picker is open (e.g. soft refresh
-        // after an AHK pack import while the SPA was already running).
-        // Refetch thumbs too: a manifest loaded before the import has no new beast ids.
-        reloadBeastThumbs()
-          .then(() => {
-            paintOpenPalaceAtoms();
-            if (studyModalIsOpen()) renderQuickRecall();
-          })
-          .catch(() => {});
+        // Server already decorates beast.thumb_url on /api/state; only reload
+        // fallback JSON maps if a beast is missing thumb_url or maps were loaded.
+        const needsFallbackThumbs = (state.data?.beasts || []).some(
+          (b) => !String(b.thumb_url || "").trim(),
+        );
+        if (
+          needsFallbackThumbs &&
+          (state.beastThumbManifest || state.bestiaryThumbMap)
+        ) {
+          reloadBeastThumbs()
+            .then(() => {
+              paintOpenPalaceAtoms();
+              if (studyModalIsOpen()) renderQuickRecall();
+            })
+            .catch(() => {});
+        }
         if (studyModalIsOpen()) renderQuickRecall();
         if (opts.links) refreshLinkStatus().catch(() => {});
       }
@@ -4027,7 +4035,16 @@
         btnCopy.disabled = !hasPrompt;
         btnCopy.onclick = () => copyImageComposePrompt(p.image_prompt, btnCopy);
         paintOpenPalaceAtoms();
-        reloadBeastThumbs().then(paintOpenPalaceAtoms);
+        if (
+          beasts(id).some((b) => !String(b.thumb_url || "").trim()) &&
+          (!state.beastThumbManifest || !state.bestiaryThumbMap)
+        ) {
+          Promise.all([loadBeastThumbManifest(), loadBestiaryThumbMap()])
+            .then(() => {
+              if (state.overlayPalaceId === id) paintOpenPalaceAtoms();
+            })
+            .catch(() => {});
+        }
         document.getElementById("ovNotesInput").value = p.palace_notes || "";
         setNotesStatus("", "");
         renderGalleryGrid(id);
@@ -6062,6 +6079,13 @@
       // Soft-reload CSV state when the tab is shown again (belt-and-suspenders with
       // AHK post-import F5). Debounced so Alt-Tab chatter does not thrash /api/state.
       async function refreshIfStale() {
+        if (state._fullDataPromise) {
+          try {
+            await state._fullDataPromise;
+          } catch {
+            /* fall through */
+          }
+        }
         try {
           const ver = await api("/api/version");
           if (
@@ -6718,13 +6742,15 @@
         paintGear(hero.querySelector(".hero-sprite"), items, state.gearPop);
       }
 
-      fetch("assets/hero-anchors.json?v=photos")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          heroAnchors = (data && data.anchors) || null;
-          applyGearPaint();
-        })
-        .catch(() => {});
+      (window.requestIdleCallback || ((fn) => setTimeout(fn, 150)))(() => {
+        fetch("assets/hero-anchors.json?v=photos")
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            heroAnchors = (data && data.anchors) || null;
+            applyGearPaint();
+          })
+          .catch(() => {});
+      });
 
       async function refreshCollectibles() {
         const res = await api("/api/collectibles");

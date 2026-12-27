@@ -87,12 +87,12 @@ Palace_PlayOpenSound() {
 }
 
 Palace_LaunchApp() {
-    Palace_EnsureData()
+    ; Fast path first: activate existing Chrome window with zero Google Drive file checks.
     existing := Palace_FindExistingWebHwnd()
     if (existing) {
         if (Palace_ActivateWeb(existing)) {
             Palace_PlayOpenSound()
-            SetTimer((*) => Palace_EnsureServer(false), -1)
+            SetTimer((*) => (Palace_EnsureData(), Palace_EnsureServer(false)), -1)
             return true
         }
         ; Cached HWND went stale — clear and fall through to open/re-find.
@@ -100,10 +100,11 @@ Palace_LaunchApp() {
         existing := Palace_FindExistingWebHwnd()
         if (existing && Palace_ActivateWeb(existing)) {
             Palace_PlayOpenSound()
-            SetTimer((*) => Palace_EnsureServer(false), -1)
+            SetTimer((*) => (Palace_EnsureData(), Palace_EnsureServer(false)), -1)
             return true
         }
     }
+    Palace_EnsureData()
     try StandardLoadingBar_Show("⏳ Opening Memory Palace…", BANNER_ACCENT_INTERMEDIATE, { passive: false })
     catch {
     }
@@ -200,23 +201,43 @@ Palace_PidRead() {
 
 Palace_PidWrite(pid) {
     global g_PalaceServerPid
+    static s_LastDiskPid := -1
     try pid := Integer(pid)
     catch {
         pid := 0
     }
-    g_PalaceServerPid := pid
     path := Palace_PidPath()
     if (pid > 0) {
+        if (g_PalaceServerPid = pid && s_LastDiskPid = pid)
+            return
+        g_PalaceServerPid := pid
+        existingRaw := ""
+        try {
+            if (FileExist(path))
+                existingRaw := Trim(FileRead(path))
+        } catch {
+            existingRaw := ""
+        }
+        if (existingRaw = String(pid)) {
+            s_LastDiskPid := pid
+            return
+        }
         try FileDelete(path)
         catch {
         }
-        try FileAppend(String(pid), path, "UTF-8")
-        catch {
+        try {
+            FileAppend(String(pid), path, "UTF-8")
+            s_LastDiskPid := pid
+        } catch {
         }
         return
     }
-    try FileDelete(path)
-    catch {
+    g_PalaceServerPid := 0
+    s_LastDiskPid := 0
+    try {
+        if (FileExist(path))
+            FileDelete(path)
+    } catch {
     }
 }
 
@@ -473,8 +494,12 @@ Palace_WebHwndCacheGet() {
 
 Palace_WebHwndCacheSet(hwnd) {
     global g_PalaceDashboardHwnd
+    static s_LastSavedHwnd := -1
     hwnd := Palace_WebHwndValid(hwnd)
     g_PalaceDashboardHwnd := hwnd
+    if (s_LastSavedHwnd = hwnd)
+        return
+    s_LastSavedHwnd := hwnd
     try Palace_SetSetting("General", "WebChromeHwnd", hwnd ? String(hwnd) : "")
     catch {
     }
@@ -625,8 +650,8 @@ Palace_OpenWebInChrome(url) {
     g_PalacePickerAnchorHwnd := anchorHwnd
     seen := Palace_ChromeHwndSnapshot()
     ; Suppress AutoSlot BEFORE Run — SHOW/Schedule races SetProp by hundreds of ms.
-    Palace_BeginAutoSlotSuppress(12000)
-    try Run('chrome.exe --new-window "' . url . '"')
+    Palace_BeginAutoSlotSuppress(6000)
+    try Run('chrome.exe --new-window --start-maximized "' . url . '"')
     catch {
         try Run(url)
         catch {
@@ -634,29 +659,43 @@ Palace_OpenWebInChrome(url) {
             return false
         }
     }
-    ; The HTML title is "Memory Palace" before bootstrap finishes. Stay hidden
-    ; until the study picker title is set, then show the window maximized.
+    ; boot() opens directly into Memory Palace study mode ("Memory Palace") rather than
+    ; waiting on the modal picker ("Select a study"). Reveal & focus as soon as Chrome
+    ; exposes the new Memory Palace window instead of stalling invisible for 20s.
     newHwnd := 0
-    deadline := A_TickCount + 20000
+    deadline := A_TickCount + 4000
     while (A_TickCount < deadline) {
         if (!newHwnd || !DllCall("IsWindow", "ptr", newHwnd))
             newHwnd := Palace_FindNewChromeHwnd(seen)
         if (newHwnd) {
-            Palace_HideChromeUntilReady(newHwnd)
+            Palace_PickerMarkAutoSlotExclude(newHwnd)
             title := ""
             try title := WinGetTitle("ahk_id " newHwnd)
             catch {
                 title := ""
             }
-            if (InStr(title, PALACE_PICKER_TITLE_NEEDLE))
+            if (Palace_IsChromeWindowTitle(title))
                 break
+        } else {
+            hit := Palace_FindExistingWebHwnd()
+            if (hit) {
+                newHwnd := hit
+                break
+            }
         }
-        Sleep 50
+        Sleep 25
     }
     if (!newHwnd)
+        newHwnd := Palace_FindExistingWebHwnd()
+    if (!newHwnd) {
+        Palace_EndAutoSlotSuppress()
         return false
+    }
     Palace_WebHwndCacheSet(newHwnd)
-    Palace_RevealReadyChrome(newHwnd)
+    if (Palace_ChromeTitleLooksLikePicker(newHwnd))
+        Palace_BeginPickerPreviewSession(newHwnd, anchorHwnd)
+    else
+        Palace_RevealReadyChrome(newHwnd)
     return true
 }
 

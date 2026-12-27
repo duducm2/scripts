@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -303,17 +304,58 @@ def extract_primary_keyword(raw: str | None) -> str:
     return pairs[0][0] if pairs else ""
 
 
+def _is_ascii_alnum(ch: str) -> bool:
+    return ("0" <= ch <= "9") or ("A" <= ch <= "Z") or ("a" <= ch <= "z")
+
+
 def _term_pattern(term: str) -> str | None:
     if len(term) < 2:
         return None
     return rf"(?i)(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])"
 
 
+@lru_cache(maxsize=4096)
+def _compiled_term_re(term: str) -> re.Pattern[str]:
+    return re.compile(rf"(?i)(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])")
+
+
+def _iter_term_spans(text: str, term: str):
+    """Yield (start, end, matched_slice) with exact (?i)(?<![A-Za-z0-9])...(?![A-Za-z0-9]) parity."""
+    n_term = len(term)
+    if n_term < 2 or not text:
+        return
+    if text.isascii() and term.isascii():
+        hay = text.lower()
+        needle = term.lower()
+        n_text = len(hay)
+        pos = 0
+        while True:
+            idx = hay.find(needle, pos)
+            if idx < 0:
+                return
+            end = idx + n_term
+            left_ok = idx == 0 or not _is_ascii_alnum(text[idx - 1])
+            right_ok = end == n_text or not _is_ascii_alnum(text[end])
+            if left_ok and right_ok:
+                yield (idx, end, text[idx:end])
+                pos = end
+            else:
+                pos = idx + 1
+        return
+    for match in _compiled_term_re(term).finditer(text):
+        yield (match.start(), match.end(), match.group(0))
+
+
+def _find_term_span(text: str, term: str) -> tuple[int, int, str] | None:
+    for span in _iter_term_spans(text, term):
+        return span
+    return None
+
+
 def _find_term(text: str, term: str) -> re.Match[str] | None:
-    pattern = _term_pattern(term)
-    if not pattern:
+    if len(term) < 2:
         return None
-    return re.search(pattern, text)
+    return _compiled_term_re(term).search(text)
 
 
 # Light fields, dark text. GitHub's <mark> wash is too dim on a black page.
@@ -387,16 +429,17 @@ def _embed_aligned(
     reps: list[tuple[int, int, str]] = []
     for index, ((start, end), (mnemonic, term)) in enumerate(zip(spans, pairs)):
         inner = core[start + 1 : end]
-        match = _find_term(inner, term)
-        if match is None:
+        hit = _find_term_span(inner, term)
+        if hit is None:
             continue
+        m_start, m_end, m_text = hit
         lead = len(inner) - len(inner.lstrip())
         trail_end = len(inner.rstrip())
-        chip = _keyword_chip_md(match.group(0), mnemonic, lead=index == 0)
-        if match.start() == lead and match.end() == trail_end:
+        chip = _keyword_chip_md(m_text, mnemonic, lead=index == 0)
+        if m_start == lead and m_end == trail_end:
             reps.append((start, end + 1, chip))
         else:
-            reps.append((start + 1 + match.start(), start + 1 + match.end(), chip))
+            reps.append((start + 1 + m_start, start + 1 + m_end, chip))
     return _apply_span_replacements(core, reps)
 
 
@@ -406,21 +449,20 @@ def _embed_legacy(core: str, pairs: list[tuple[str, str]]) -> str:
     reps: list[tuple[int, int, str]] = []
     lead_chip = True
     for mnemonic, term in pairs:
-        pattern = _term_pattern(term)
-        if not pattern:
+        if len(term) < 2:
             continue
-        for match in re.finditer(pattern, core):
+        for m_start, m_end, m_text in _iter_term_spans(core, term):
             overlaps = any(
-                match.start() < end and match.end() > start for start, end in claimed
+                m_start < end and m_end > start for start, end in claimed
             )
             if overlaps:
                 continue
-            claimed.append((match.start(), match.end()))
+            claimed.append((m_start, m_end))
             reps.append(
                 (
-                    match.start(),
-                    match.end(),
-                    _keyword_chip_md(match.group(0), mnemonic, lead=lead_chip),
+                    m_start,
+                    m_end,
+                    _keyword_chip_md(m_text, mnemonic, lead=lead_chip),
                 )
             )
             lead_chip = False
@@ -446,7 +488,7 @@ def embed_keyword_mnemonics(text: str, keywords: str | None) -> str:
         spans is not None
         and len(spans) == len(pairs)
         and all(
-            _find_term(core[start + 1 : end], term) is not None
+            _find_term_span(core[start + 1 : end], term) is not None
             for (start, end), (_mnemonic, term) in zip(spans, pairs)
         )
     )

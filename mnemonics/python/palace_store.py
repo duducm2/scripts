@@ -9,6 +9,7 @@ import shutil
 import stat
 import sys
 import threading
+import time
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -146,20 +147,32 @@ class PalaceStore:
         data_dir: Path,
         output_dir: Path | None = None,
         studies_root: Path | None = None,
+        *,
+        defer_md_sync: bool | None = None,
     ):
         self.data_dir = data_dir
         self.output_dir = output_dir or (data_dir.parent / "output")
         self.studies_root = studies_root
+        self._defer_md_sync = (
+            PALACE_DEFER_MD_SYNC if defer_md_sync is None else bool(defer_md_sync)
+        )
         ensure_data_dir(data_dir)
+        self._lock = threading.RLock()
         self._cache_tree: dict[str, list[dict[str, str]]] | None = None
         self._cache_stamp: float = -1.0
+        self._cache_sig: tuple[tuple[int, int], ...] | None = None
+        self._last_stat_mono: float = 0.0
+        self._decorated_beasts: list[dict[str, Any]] | None = None
+        self._serialized_cache: dict[str, bytes] = {}
+        self._gzip_cache: dict[str, tuple[bytes, str]] = {}
         self._pending_practice: set[str] = set()
         self._pending_plans: set[str] = set()
         self._sync_lock = threading.Lock()
         self._sync_timer: threading.Timer | None = None
 
-    def _csv_stamp(self) -> float:
+    def _disk_signature(self) -> tuple[float, tuple[tuple[int, int], ...]]:
         mx = 0.0
+        sig: list[tuple[int, int]] = []
         paths = [self.data_dir / f"{kind}.csv" for kind in CACHE_KINDS]
         # Membership lives here, not in the CSVs. A Quick Recall rewrite must
         # change the version the page uses to decide whether to reload.
@@ -168,34 +181,72 @@ class PalaceStore:
             try:
                 st = path.stat()
             except OSError:
+                sig.append((0, 0))
                 continue
-            if stat.S_ISREG(st.st_mode) and st.st_mtime > mx:
-                mx = st.st_mtime
+            if stat.S_ISREG(st.st_mode):
+                if st.st_mtime > mx:
+                    mx = st.st_mtime
+                sig.append((st.st_mtime_ns, st.st_size))
+            else:
+                sig.append((0, 0))
+        return mx, tuple(sig)
+
+    def _csv_stamp(self, *, force_stat: bool = True) -> float:
+        if (
+            not force_stat
+            and self._cache_sig is not None
+            and (time.monotonic() - self._last_stat_mono) < 0.05
+        ):
+            return self._cache_stamp
+        mx, _ = self._disk_signature()
         return mx
 
     def invalidate_cache(self) -> None:
         """Force a full reload from disk on the next access."""
-        self._invalidate_cache()
+        with self._lock:
+            self._invalidate_cache()
 
     def _invalidate_cache(self) -> None:
         self._cache_tree = None
         self._cache_stamp = -1.0
+        self._cache_sig = None
+        self._last_stat_mono = 0.0
+        self._decorated_beasts = None
+        self._serialized_cache.clear()
+        self._gzip_cache.clear()
 
-    def _load_tree(self, *, mutable: bool = False) -> dict[str, list[dict[str, str]]]:
+    def _load_tree(
+        self, *, mutable: bool = False, force_stat: bool = False
+    ) -> dict[str, list[dict[str, str]]]:
         """Return the CSV tree. Reads share the cache; writers pass mutable=True."""
-        stamp = self._csv_stamp()
-        if self._cache_tree is None or stamp != self._cache_stamp:
-            data = load_all(self.data_dir)
-            plans = load_plan_tables(self.data_dir)
-            data["plans"] = plans["plans"]
-            data["plan_items"] = plans["plan_items"]
-            data["plan_resources"] = plans["plan_resources"]
-            data["entertainment"] = _read_entertainment(self.data_dir)
-            self._cache_tree = data
-            self._cache_stamp = stamp
-        if mutable:
-            return deepcopy(self._cache_tree)
-        return self._cache_tree
+        with self._lock:
+            now = time.monotonic()
+            need_stat = (
+                mutable
+                or force_stat
+                or self._cache_tree is None
+                or self._cache_sig is None
+                or (now - self._last_stat_mono) >= 0.05
+            )
+            if need_stat:
+                stamp, sig = self._disk_signature()
+                self._last_stat_mono = now
+                if self._cache_tree is None or sig != self._cache_sig:
+                    data = load_all(self.data_dir)
+                    plans = load_plan_tables(self.data_dir)
+                    data["plans"] = plans["plans"]
+                    data["plan_items"] = plans["plan_items"]
+                    data["plan_resources"] = plans["plan_resources"]
+                    data["entertainment"] = _read_entertainment(self.data_dir)
+                    self._cache_tree = data
+                    self._cache_stamp = stamp
+                    self._cache_sig = sig
+                    self._decorated_beasts = None
+                    self._serialized_cache.clear()
+                    self._gzip_cache.clear()
+            if mutable:
+                return deepcopy(self._cache_tree)  # type: ignore[arg-type]
+            return self._cache_tree  # type: ignore[return-value]
 
     def _write_kind(
         self, kind: str, headers: list[str], rows: list[dict[str, str]]
@@ -215,50 +266,58 @@ class PalaceStore:
         data: dict[str, list[dict[str, str]]],
         kinds: list[str] | None = None,
     ) -> None:
-        # Defense: if the CSV files were modified by another process (AHK import,
-        # another process, or a manual edit) after we cached them, refuse to write
-        # so we do not overwrite fresher data with our stale cache. Callers always
-        # load before saving, so _cache_stamp is set; if it differs from the current
-        # disk stamp, something touched the files in between.
-        if self._csv_stamp() != self._cache_stamp:
-            self._invalidate_cache()
-            raise RuntimeError(
-                "CSV files changed on disk since loaded; cache invalidated, retry"
-            )
+        with self._lock:
+            # Defense: if the CSV files were modified by another process (AHK import,
+            # another process, or a manual edit) after we cached them, refuse to write
+            # so we do not overwrite fresher data with our stale cache.
+            _, cur_sig = self._disk_signature()
+            if self._cache_sig is not None and cur_sig != self._cache_sig:
+                self._invalidate_cache()
+                raise RuntimeError(
+                    "CSV files changed on disk since loaded; cache invalidated, retry"
+                )
 
-        write_all = kinds is None
-        kinds_set = set(kinds or [])
-        if write_all or "studies" in kinds_set:
-            self._write_kind("studies", STUDIES_HEADERS, data.get("studies", []))
-        if write_all or "palaces" in kinds_set:
-            self._write_kind("palaces", PALACES_HEADERS, data.get("palaces", []))
-        if write_all or "palace_images" in kinds_set:
-            self._write_kind(
-                "palace_images", PALACE_IMAGES_HEADERS, data.get("palace_images", [])
-            )
-        if write_all or "study_images" in kinds_set:
-            self._write_kind(
-                "study_images", STUDY_IMAGES_HEADERS, data.get("study_images", [])
-            )
-        if write_all or "beasts" in kinds_set:
-            self._write_kind("beasts", BEASTS_HEADERS, data.get("beasts", []))
-        if write_all or "atoms" in kinds_set:
-            self._write_kind("atoms", ATOMS_HEADERS, data.get("atoms", []))
-        if write_all or "entertainment" in kinds_set:
-            self._write_kind(
-                "entertainment",
-                ENTERTAINMENT_HEADERS,
-                data.get("entertainment", []),
-            )
-        if write_all or kinds_set.intersection(PLAN_KINDS):
-            save_plan_tables(
-                self.data_dir,
-                data.get("plans", []),
-                data.get("plan_items", []),
-                data.get("plan_resources", []),
-            )
-        self._cache_tree = deepcopy(data)
-        self._cache_stamp = self._csv_stamp()
+            write_all = kinds is None
+            kinds_set = set(kinds or [])
+            if write_all or "studies" in kinds_set:
+                self._write_kind("studies", STUDIES_HEADERS, data.get("studies", []))
+            if write_all or "palaces" in kinds_set:
+                self._write_kind("palaces", PALACES_HEADERS, data.get("palaces", []))
+            if write_all or "palace_images" in kinds_set:
+                self._write_kind(
+                    "palace_images",
+                    PALACE_IMAGES_HEADERS,
+                    data.get("palace_images", []),
+                )
+            if write_all or "study_images" in kinds_set:
+                self._write_kind(
+                    "study_images", STUDY_IMAGES_HEADERS, data.get("study_images", [])
+                )
+            if write_all or "beasts" in kinds_set:
+                self._write_kind("beasts", BEASTS_HEADERS, data.get("beasts", []))
+            if write_all or "atoms" in kinds_set:
+                self._write_kind("atoms", ATOMS_HEADERS, data.get("atoms", []))
+            if write_all or "entertainment" in kinds_set:
+                self._write_kind(
+                    "entertainment",
+                    ENTERTAINMENT_HEADERS,
+                    data.get("entertainment", []),
+                )
+            if write_all or kinds_set.intersection(PLAN_KINDS):
+                save_plan_tables(
+                    self.data_dir,
+                    data.get("plans", []),
+                    data.get("plan_items", []),
+                    data.get("plan_resources", []),
+                )
+            self._cache_tree = deepcopy(data)
+            stamp, sig = self._disk_signature()
+            self._cache_stamp = stamp
+            self._cache_sig = sig
+            self._last_stat_mono = time.monotonic()
+            self._decorated_beasts = None
+            self._serialized_cache.clear()
+            self._gzip_cache.clear()
 
     def _arm_sync_timer(self) -> None:
         if self._sync_timer is not None:
@@ -279,10 +338,23 @@ class PalaceStore:
         for study_id in plan_ids:
             self._sync_plans_now(study_id)
 
+    def flush_deferred_sync(self) -> None:
+        with self._sync_lock:
+            if self._sync_timer is not None:
+                self._sync_timer.cancel()
+                self._sync_timer = None
+        self._flush_deferred_sync()
+
+    def schedule_sync_practice(self, study_id: str) -> None:
+        self._schedule_sync_practice(study_id)
+
+    def schedule_sync_plans(self, study_id: str) -> None:
+        self._schedule_sync_plans(study_id)
+
     def _schedule_sync_practice(self, study_id: str) -> None:
         if not study_id:
             return
-        if not PALACE_DEFER_MD_SYNC:
+        if not self._defer_md_sync:
             self._sync_practice_now(study_id)
             return
         with self._sync_lock:
@@ -292,7 +364,7 @@ class PalaceStore:
     def _schedule_sync_plans(self, study_id: str) -> None:
         if not study_id:
             return
-        if not PALACE_DEFER_MD_SYNC:
+        if not self._defer_md_sync:
             self._sync_plans_now(study_id)
             return
         with self._sync_lock:
@@ -400,70 +472,132 @@ class PalaceStore:
                     out.append(pid)
         return out
 
+    def _get_decorated_beasts(
+        self, data: dict[str, list[dict[str, str]]]
+    ) -> list[dict[str, Any]]:
+        with self._lock:
+            if self._decorated_beasts is None:
+                self._decorated_beasts = decorate_beast_thumbs(data["beasts"])
+            return self._decorated_beasts
+
     def bootstrap(self) -> dict[str, Any]:
         """Slim payload for study picker + Quick Recall only (no full engines)."""
-        data = self._load_tree()
-        studies = [s for s in data.get("studies", []) if s.get("active", "1") != "0"]
-        included = self._quick_recall_included_ids(data.get("palaces", []))
-        included_set = set(included)
-        palaces = [p for p in data.get("palaces", []) if p.get("id") in included_set]
-        palace_ids = {p.get("id") for p in palaces}
-        beasts = [b for b in data.get("beasts", []) if b.get("palace_id") in palace_ids]
-        beast_ids = {b.get("id") for b in beasts}
-        atoms = [a for a in data.get("atoms", []) if a.get("beast_id") in beast_ids]
-        return {
-            "ok": True,
-            "bootstrap": True,
-            "studies": studies,
-            "palaces": palaces,
-            "palace_images": [],
-            "study_images": [],
-            "beasts": decorate_beast_thumbs(beasts),
-            "atoms": atoms,
-            "plans": [],
-            "plan_items": [],
-            "plan_resources": [],
-            "quick_recall": {"included_palace_ids": included},
-            "meta": {
-                "practice_github": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/practice",
-                "plans_github": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/plans",
-                "server_port": 8767,
-            },
-        }
+        with self._lock:
+            data = self._load_tree()
+            studies = [s for s in data.get("studies", []) if s.get("active", "1") != "0"]
+            included = self._quick_recall_included_ids(data.get("palaces", []))
+            included_set = set(included)
+            palaces = [p for p in data.get("palaces", []) if p.get("id") in included_set]
+            palace_ids = {p.get("id") for p in palaces}
+            all_decorated = self._get_decorated_beasts(data)
+            beasts = [b for b in all_decorated if b.get("palace_id") in palace_ids]
+            beast_ids = {b.get("id") for b in beasts}
+            atoms = [a for a in data.get("atoms", []) if a.get("beast_id") in beast_ids]
+            return {
+                "ok": True,
+                "bootstrap": True,
+                "studies": studies,
+                "palaces": palaces,
+                "palace_images": [],
+                "study_images": [],
+                "beasts": beasts,
+                "atoms": atoms,
+                "plans": [],
+                "plan_items": [],
+                "plan_resources": [],
+                "quick_recall": {"included_palace_ids": included},
+                "meta": {
+                    "practice_github": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/practice",
+                    "plans_github": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/plans",
+                    "server_port": 8767,
+                },
+            }
+
+    def bootstrap_json_bytes(self) -> bytes:
+        with self._lock:
+            self._load_tree()
+            raw = self._serialized_cache.get("bootstrap")
+            if raw is None:
+                raw = json.dumps(self.bootstrap(), ensure_ascii=False).encode("utf-8")
+                self._serialized_cache["bootstrap"] = raw
+            return raw
+
+    def bootstrap_json_bundle(self) -> tuple[bytes, bytes, str]:
+        import gzip as _gzip
+
+        with self._lock:
+            raw = self.bootstrap_json_bytes()
+            pair = self._gzip_cache.get("bootstrap")
+            if pair is None:
+                gz = _gzip.compress(raw, compresslevel=5)
+                etag = f'"bs-{int(self._cache_stamp * 1_000_000):x}-{len(raw):x}"'
+                pair = (gz, etag)
+                self._gzip_cache["bootstrap"] = pair
+            return raw, pair[0], pair[1]
 
     def data_version(self) -> dict[str, Any]:
-        return {"ok": True, "version": self._csv_stamp()}
+        with self._lock:
+            self._load_tree()
+            return {"ok": True, "version": self._cache_stamp}
 
     def entertainment_payload(self) -> dict[str, Any]:
-        data = self._load_tree()
-        return {"ok": True, "entertainment": data.get("entertainment", [])}
+        with self._lock:
+            data = self._load_tree()
+            return {"ok": True, "entertainment": data.get("entertainment", [])}
 
     def state(self, include_all: bool = False) -> dict[str, Any]:
-        data = self._load_tree()
-        included = self._quick_recall_included_ids(data.get("palaces", []))
-        heavy = include_all
-        return {
-            "ok": True,
-            "bootstrap": False,
-            "version": self._cache_stamp,
-            "studies": data["studies"],
-            "palaces": data["palaces"],
-            "palace_images": data.get("palace_images", []),
-            "study_images": data.get("study_images", []),
-            "beasts": decorate_beast_thumbs(data["beasts"]),
-            "atoms": data["atoms"],
-            "plans": data["plans"],
-            "plan_items": data["plan_items"] if heavy else [],
-            "plan_resources": data["plan_resources"] if heavy else [],
-            "entertainment": data.get("entertainment", []) if heavy else [],
-            "heavy_omitted": not heavy,
-            "quick_recall": {"included_palace_ids": included},
-            "meta": {
-                "practice_github": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/practice",
-                "plans_github": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/plans",
-                "server_port": 8767,
-            },
-        }
+        with self._lock:
+            data = self._load_tree()
+            included = self._quick_recall_included_ids(data.get("palaces", []))
+            heavy = include_all
+            return {
+                "ok": True,
+                "bootstrap": False,
+                "version": self._cache_stamp,
+                "studies": data["studies"],
+                "palaces": data["palaces"],
+                "palace_images": data.get("palace_images", []),
+                "study_images": data.get("study_images", []),
+                "beasts": self._get_decorated_beasts(data),
+                "atoms": data["atoms"],
+                "plans": data["plans"],
+                "plan_items": data["plan_items"] if heavy else [],
+                "plan_resources": data["plan_resources"] if heavy else [],
+                "entertainment": data.get("entertainment", []) if heavy else [],
+                "heavy_omitted": not heavy,
+                "quick_recall": {"included_palace_ids": included},
+                "meta": {
+                    "practice_github": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/practice",
+                    "plans_github": "https://github.com/duducm2/scripts/tree/main/mnemonics/output/plans",
+                    "server_port": 8767,
+                },
+            }
+
+    def state_json_bytes(self, include_all: bool = False) -> bytes:
+        key = "state_all" if include_all else "state_light"
+        with self._lock:
+            self._load_tree()
+            raw = self._serialized_cache.get(key)
+            if raw is None:
+                raw = json.dumps(
+                    self.state(include_all=include_all), ensure_ascii=False
+                ).encode("utf-8")
+                self._serialized_cache[key] = raw
+            return raw
+
+    def state_json_bundle(self, include_all: bool = False) -> tuple[bytes, bytes, str]:
+        import gzip as _gzip
+
+        key = "state_all" if include_all else "state_light"
+        with self._lock:
+            raw = self.state_json_bytes(include_all=include_all)
+            pair = self._gzip_cache.get(key)
+            if pair is None:
+                gz = _gzip.compress(raw, compresslevel=5)
+                etag = f'"{key}-{int(self._cache_stamp * 1_000_000):x}-{len(raw):x}"'
+                pair = (gz, etag)
+                self._gzip_cache[key] = pair
+            return raw, pair[0], pair[1]
 
     def upsert(self, entity: str, payload: dict[str, Any]) -> dict[str, Any]:
         if entity not in ENTITY_HEADERS:

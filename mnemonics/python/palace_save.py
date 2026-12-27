@@ -9,7 +9,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from data_aggregator import load_all, save_all  # noqa: E402
+from data_aggregator import _read_csv, load_all, save_all  # noqa: E402
 from plan_csv import next_id  # noqa: E402
 from study_practice_md import slug_filename, write_study  # noqa: E402
 
@@ -89,26 +89,28 @@ def save_notes(
     data_dir: Path,
     output_dir: Path,
     notes_root: Path | None,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     palace_id = (palace_id or "").strip()
     if not palace_id:
         return {"ok": False, "error": "palace_id required"}
-    data = load_all(data_dir)
-    palace = _find_palace(data, palace_id)
+    palaces = _read_csv(data_dir / "palaces.csv")
+    palace = next((p for p in palaces if p.get("id") == palace_id), None)
     if not palace:
         return {"ok": False, "error": f"unknown palace_id {palace_id}"}
     study_id = palace.get("study_id") or ""
     new_palaces: list[dict[str, str]] = []
-    for row in data["palaces"]:
+    for row in palaces:
         if row.get("id") == palace_id:
             updated = dict(row)
             updated["palace_notes"] = notes if notes is not None else ""
             new_palaces.append(updated)
         else:
             new_palaces.append(row)
-    data["palaces"] = new_palaces
-    save_all(data_dir, data)
-    _sync_study(study_id, data_dir, output_dir, notes_root)
+    save_all(data_dir, {"palaces": new_palaces})
+    if not skip_md_sync:
+        _sync_study(study_id, data_dir, output_dir, notes_root)
     return {"ok": True, "palace_id": palace_id, "study_id": study_id}
 
 
@@ -118,27 +120,29 @@ def save_mnemonic_name(
     data_dir: Path,
     output_dir: Path,
     notes_root: Path | None,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     palace_id = (palace_id or "").strip()
     if not palace_id:
         return {"ok": False, "error": "palace_id required"}
     name = (mnemonic_name or "").strip()
-    data = load_all(data_dir)
-    palace = _find_palace(data, palace_id)
+    palaces = _read_csv(data_dir / "palaces.csv")
+    palace = next((p for p in palaces if p.get("id") == palace_id), None)
     if not palace:
         return {"ok": False, "error": f"unknown palace_id {palace_id}"}
     study_id = palace.get("study_id") or ""
     new_palaces: list[dict[str, str]] = []
-    for row in data["palaces"]:
+    for row in palaces:
         if row.get("id") == palace_id:
             updated = dict(row)
             updated["mnemonic_name"] = name
             new_palaces.append(updated)
         else:
             new_palaces.append(row)
-    data["palaces"] = new_palaces
-    save_all(data_dir, data)
-    _sync_study(study_id, data_dir, output_dir, notes_root)
+    save_all(data_dir, {"palaces": new_palaces})
+    if not skip_md_sync:
+        _sync_study(study_id, data_dir, output_dir, notes_root)
     return {
         "ok": True,
         "palace_id": palace_id,
@@ -183,6 +187,8 @@ def save_images(
     data_dir: Path,
     output_dir: Path,
     notes_root: Path | None,
+    *,
+    skip_md_sync: bool = False,
 ) -> dict[str, Any]:
     action = (payload.get("action") or "").strip().lower()
     palace_id = (payload.get("palace_id") or "").strip()
@@ -191,7 +197,11 @@ def save_images(
     if not palace_id:
         return {"ok": False, "error": "palace_id required"}
 
-    data = load_all(data_dir)
+    data = {
+        "studies": _read_csv(data_dir / "studies.csv"),
+        "palaces": _read_csv(data_dir / "palaces.csv"),
+        "palace_images": _read_csv(data_dir / "palace_images.csv"),
+    }
     palace = _find_palace(data, palace_id)
     if not palace:
         return {"ok": False, "error": f"unknown palace_id {palace_id}"}
@@ -226,8 +236,7 @@ def save_images(
                 new_palaces.append(updated)
             else:
                 new_palaces.append(row)
-        data["palaces"] = new_palaces
-        save_all(data_dir, data)
+        save_all(data_dir, {"palaces": new_palaces})
         all_rels = {
             (r.get("image_rel_path") or "").strip()
             for r in images
@@ -235,7 +244,8 @@ def save_images(
         }
         all_rels.add(rel)
         _delete_image_file(output_dir, old_hero, all_rels)
-        _sync_study(study_id, data_dir, output_dir, notes_root)
+        if not skip_md_sync:
+            _sync_study(study_id, data_dir, output_dir, notes_root)
         return {
             "ok": True,
             "action": "set_hero",
@@ -271,9 +281,9 @@ def save_images(
             "sort_order": sort_order,
         }
         images.append(row)
-        data["palace_images"] = images
-        save_all(data_dir, data)
-        _sync_study(study_id, data_dir, output_dir, notes_root)
+        save_all(data_dir, {"palace_images": images})
+        if not skip_md_sync:
+            _sync_study(study_id, data_dir, output_dir, notes_root)
         return {
             "ok": True,
             "action": "add",
@@ -295,8 +305,7 @@ def save_images(
 
     if action == "delete":
         removed = images.pop(idx)
-        data["palace_images"] = images
-        save_all(data_dir, data)
+        save_all(data_dir, {"palace_images": images})
         all_rels = {
             (r.get("image_rel_path") or "").strip()
             for r in images
@@ -306,7 +315,8 @@ def save_images(
         if hero:
             all_rels.add(hero)
         _delete_image_file(output_dir, removed.get("image_rel_path") or "", all_rels)
-        _sync_study(study_id, data_dir, output_dir, notes_root)
+        if not skip_md_sync:
+            _sync_study(study_id, data_dir, output_dir, notes_root)
         return {
             "ok": True,
             "action": "delete",
@@ -347,9 +357,9 @@ def save_images(
             all_rels.add(rel)
         _delete_image_file(output_dir, old_rel, all_rels)
     images[idx] = row
-    data["palace_images"] = images
-    save_all(data_dir, data)
-    _sync_study(study_id, data_dir, output_dir, notes_root)
+    save_all(data_dir, {"palace_images": images})
+    if not skip_md_sync:
+        _sync_study(study_id, data_dir, output_dir, notes_root)
     return {
         "ok": True,
         "action": "update",
@@ -403,7 +413,10 @@ def save_study_images(
     if not study_id:
         return {"ok": False, "error": "study_id required"}
 
-    data = load_all(data_dir)
+    data = {
+        "studies": _read_csv(data_dir / "studies.csv"),
+        "study_images": _read_csv(data_dir / "study_images.csv"),
+    }
     study = _find_study(data, study_id)
     if not study:
         return {"ok": False, "error": f"unknown study_id {study_id}"}
@@ -433,8 +446,7 @@ def save_study_images(
                 new_images.append(by_id[r["id"]])
             else:
                 new_images.append(r)
-        data["study_images"] = new_images
-        save_all(data_dir, data)
+        save_all(data_dir, {"study_images": new_images})
         return {
             "ok": True,
             "action": "reorder",
@@ -469,8 +481,7 @@ def save_study_images(
             "sort_order": sort_order,
         }
         images.append(row)
-        data["study_images"] = images
-        save_all(data_dir, data)
+        save_all(data_dir, {"study_images": images})
         return {
             "ok": True,
             "action": "add",
@@ -491,18 +502,17 @@ def save_study_images(
 
     if action == "delete":
         removed = images.pop(idx)
-        data["study_images"] = images
-        save_all(data_dir, data)
+        save_all(data_dir, {"study_images": images})
         all_rels = {
             (r.get("image_rel_path") or "").strip()
             for r in images
             if (r.get("image_rel_path") or "").strip()
         }
-        for p in data.get("palaces") or []:
+        for p in _read_csv(data_dir / "palaces.csv"):
             hero = (p.get("image_rel_path") or "").strip()
             if hero:
                 all_rels.add(hero)
-        for gi in data.get("palace_images") or []:
+        for gi in _read_csv(data_dir / "palace_images.csv"):
             grel = (gi.get("image_rel_path") or "").strip()
             if grel:
                 all_rels.add(grel)
@@ -540,18 +550,17 @@ def save_study_images(
             if (r.get("image_rel_path") or "").strip()
         }
         all_rels.add(rel)
-        for p in data.get("palaces") or []:
+        for p in _read_csv(data_dir / "palaces.csv"):
             hero = (p.get("image_rel_path") or "").strip()
             if hero:
                 all_rels.add(hero)
-        for gi in data.get("palace_images") or []:
+        for gi in _read_csv(data_dir / "palace_images.csv"):
             grel = (gi.get("image_rel_path") or "").strip()
             if grel:
                 all_rels.add(grel)
         _delete_image_file(output_dir, old_rel, all_rels)
     images[idx] = row
-    data["study_images"] = images
-    save_all(data_dir, data)
+    save_all(data_dir, {"study_images": images})
     return {
         "ok": True,
         "action": "update",

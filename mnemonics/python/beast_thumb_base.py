@@ -11,6 +11,7 @@ Rules:
 from __future__ import annotations
 
 import json
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -232,10 +233,35 @@ def unique_canonical_targets() -> list[dict]:
 
 
 THUMBS_DIR = ROOT / "web" / "assets" / "beast-thumbs"
+_THUMB_DIR_STAMP: int = -1
+_THUMB_DIR_FILES: frozenset[str] = frozenset()
+_DECORATE_CACHE_STAMP: int = -1
+_DECORATE_PAIR_CACHE: dict[tuple[str, str, str | None], tuple[str, str]] = {}
 
 
 def thumb_png_path(canonical: str) -> Path:
     return THUMBS_DIR / f"{canonical}.png"
+
+
+def _thumb_png_exists(canonical: str) -> bool:
+    """O(1) directory-cached PNG existence check (1 stat instead of 1,170 per request)."""
+    global _THUMB_DIR_STAMP, _THUMB_DIR_FILES, _DECORATE_CACHE_STAMP
+    try:
+        stamp = THUMBS_DIR.stat().st_mtime_ns
+    except OSError:
+        return False
+    if stamp != _THUMB_DIR_STAMP:
+        try:
+            _THUMB_DIR_FILES = frozenset(
+                name for name in os.listdir(THUMBS_DIR) if name.lower().endswith(".png")
+            )
+            _THUMB_DIR_STAMP = stamp
+            if _DECORATE_CACHE_STAMP != stamp:
+                _DECORATE_PAIR_CACHE.clear()
+                _DECORATE_CACHE_STAMP = stamp
+        except OSError:
+            return False
+    return f"{canonical}.png" in _THUMB_DIR_FILES
 
 
 def icon_adj_fields(
@@ -248,7 +274,7 @@ def icon_adj_fields(
     if not adj:
         return {"adjective": None, "adj_filename": None, "adj_url": None}
     s = f"adj_{slug(adj)}"
-    if not thumb_png_path(s).is_file():
+    if not _thumb_png_exists(s):
         return {"adjective": adj, "adj_filename": None, "adj_url": None}
     return {
         "adjective": adj,
@@ -288,7 +314,7 @@ def beast_thumb_md_src(
       - \"output\" → file under output/*.md (e.g. Quick Recall.md)
     """
     s = canonical_slug(name, code=code, source=source)
-    if not thumb_png_path(s).is_file():
+    if not _thumb_png_exists(s):
         return None
     return _md_rel_src(f"{s}.png", from_dir=from_dir)
 
@@ -302,7 +328,7 @@ def adjective_thumb_md_src(
 ) -> str | None:
     """Relative markdown src for the adjective modifier icon, or None."""
     s = adjective_slug(name, code=code, source=source)
-    if not s or not thumb_png_path(s).is_file():
+    if not s or not _thumb_png_exists(s):
         return None
     return _md_rel_src(f"{s}.png", from_dir=from_dir)
 
@@ -341,18 +367,28 @@ def decorate_beast_thumbs(beasts: list[dict]) -> list[dict]:
     beast-thumb-manifest.json. URLs are omitted when the PNG is not on disk.
     Stored CSV rows are not modified.
     """
+    # Touch directory stamp once up front so _DECORATE_PAIR_CACHE is fresh.
+    _thumb_png_exists("")
     out: list[dict] = []
     for beast in beasts:
         row = dict(beast)
         label = short_label(str(beast.get("beast_name") or ""))
         peg = str(beast.get("peg_code") or "").strip()
         source = str(beast.get("beast_source") or "").strip() or None
-        slug_name = canonical_slug(label, code=peg or None, source=source)
-        if thumb_png_path(slug_name).is_file():
-            row["thumb_url"] = f"/assets/beast-thumbs/{slug_name}.png"
-        else:
-            row["thumb_url"] = ""
-        adj = icon_adj_fields(label, code=peg or None, source=source)
-        row["adj_thumb_url"] = adj.get("adj_url") or ""
+        cache_key = (label, peg, source)
+        cached = _DECORATE_PAIR_CACHE.get(cache_key)
+        if cached is None:
+            slug_name = canonical_slug(label, code=peg or None, source=source)
+            thumb_url = (
+                f"/assets/beast-thumbs/{slug_name}.png"
+                if _thumb_png_exists(slug_name)
+                else ""
+            )
+            adj = icon_adj_fields(label, code=peg or None, source=source)
+            adj_url = adj.get("adj_url") or ""
+            cached = (thumb_url, adj_url)
+            _DECORATE_PAIR_CACHE[cache_key] = cached
+        row["thumb_url"] = cached[0]
+        row["adj_thumb_url"] = cached[1]
         out.append(row)
     return out

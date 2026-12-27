@@ -131,7 +131,10 @@ Palace_IsLocalSettingKey(section, key) {
     return (key = "WebChromeHwnd" || key = "DashboardChromeHwnd" || key = "LastStudyId")
 }
 
-Palace_EnsureSettings() {
+Palace_EnsureSettings(force := false) {
+    static s_SettingsEnsured := false
+    if (s_SettingsEnsured && !force)
+        return
     path := Palace_SettingsPath()
     if (!FileExist(path)) {
         content := "[Dashboard]`n"
@@ -150,17 +153,22 @@ Palace_EnsureSettings() {
             . "WebChromeHwnd=`n"
         Palace_WriteUtf8(localPath, localContent)
     }
+    s_SettingsEnsured := true
 }
 
-Palace_EnsureData() {
+Palace_EnsureData(force := false) {
+    static s_DataEnsured := false
+    if (s_DataEnsured && !force && DirExist(A_ScriptDir . "\mnemonics\data"))
+        return
     Palace_DataDir()
-    Palace_EnsureSettings()
+    Palace_EnsureSettings(force)
     for kind in ["studies", "palaces", "palace_images", "study_images", "beasts", "atoms", "plans", "plan_items",
         "plan_resources", "entertainment"] {
         path := Palace_DataDir() . "\" . kind . ".csv"
         if (!FileExist(path))
             Palace_Save(kind, [])
     }
+    s_DataEnsured := true
 }
 
 Palace_Setting(section, key, default := "") {
