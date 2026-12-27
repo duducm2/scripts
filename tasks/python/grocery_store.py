@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import threading
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -602,12 +604,38 @@ def resolve_highlighted_brand(
     return best if best is not None else active[0]
 
 
+def _scan_png_dir(dir_path: Path) -> tuple[list[str], str]:
+    entries: list[tuple[str, int]] = []
+    try:
+        with os.scandir(dir_path) as it:
+            for entry in it:
+                name = entry.name
+                if len(name) > 4 and name[-4:].lower() == ".png":
+                    try:
+                        if not entry.is_file():
+                            continue
+                        mt_ns = entry.stat().st_mtime_ns
+                    except OSError:
+                        continue
+                    entries.append((name[:-4], mt_ns))
+    except OSError:
+        return ([], "0")
+    entries.sort(key=lambda x: x[0])
+    ids = [stem for stem, _ in entries]
+    max_mtime = max((mt for _, mt in entries), default=0)
+    ver = f"{len(ids)}-{max_mtime}" if ids else "0"
+    return (ids, ver)
+
+
 class GroceryStore:
     def __init__(self, data_dir: Path):
         self.data_dir = Path(data_dir)
+        self._lock = threading.RLock()
         self._row_cache: dict[str, list[dict[str, str]]] = {}
         self._by_id: dict[str, dict[str, dict[str, str]]] = {}
-        self._mtime: dict[str, float] = {}
+        self._sig: dict[str, tuple[int, int]] = {}
+        self._state_cache_sig: tuple | None = None
+        self._state_cache_val: dict[str, Any] | None = None
         self._icon_ids_cache: list[str] | None = None
         self._icon_ver_cache: str = "0"
         self._icon_dir_mtime: int = -1
@@ -615,6 +643,27 @@ class GroceryStore:
         self._smkt_logo_ver_cache: str = "0"
         self._smkt_logo_dir_mtime: int = -1
         self.ensure_files()
+
+    @staticmethod
+    def _file_sig(path: Path) -> tuple[int, int]:
+        try:
+            st = os.stat(path)
+            return (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return (-1, -1)
+
+    @staticmethod
+    def _dir_mtime_ns(path: Path) -> int:
+        try:
+            return os.stat(path).st_mtime_ns
+        except OSError:
+            return -1
+
+    def disk_signature(self) -> tuple:
+        csv_sigs = tuple(self._file_sig(self.path(k)) for k in GROCERY_HEADERS)
+        icon_mt = self._dir_mtime_ns(self.data_dir / "attachments" / "grocery-icons")
+        logo_mt = self._dir_mtime_ns(self.supermarket_logos_dir())
+        return (*csv_sigs, icon_mt, logo_mt)
 
     def path(self, kind: str) -> Path:
         return self.data_dir / f"{kind}.csv"
@@ -633,67 +682,55 @@ class GroceryStore:
         }
 
     def load(self, kind: str) -> list[dict[str, str]]:
-        path = self.path(kind)
-        if not path.exists():
-            write_csv(path, GROCERY_HEADERS[kind], [])
-        if not TASK_STORE_CACHE:
-            return read_csv(path)
-        try:
-            mt = path.stat().st_mtime if path.exists() else -1.0
-        except OSError:
-            mt = -1.0
-        cached = self._row_cache.get(kind)
-        if cached is not None and self._mtime.get(kind) == mt:
-            return [dict(r) for r in cached]
-        rows = read_csv(path)
-        self._remember(kind, rows)
-        self._mtime[kind] = mt
-        return [dict(r) for r in rows]
+        with self._lock:
+            path = self.path(kind)
+            if not path.exists():
+                write_csv(path, GROCERY_HEADERS[kind], [])
+            if not TASK_STORE_CACHE:
+                return read_csv(path)
+            sig = self._file_sig(path)
+            cached = self._row_cache.get(kind)
+            if cached is not None and self._sig.get(kind) == sig:
+                return [dict(r) for r in cached]
+            rows = read_csv(path)
+            self._remember(kind, rows)
+            self._sig[kind] = sig
+            self._state_cache_sig = None
+            return [dict(r) for r in rows]
 
     def save(self, kind: str, rows: list[dict[str, Any]]) -> None:
-        headers = GROCERY_HEADERS[kind]
-        path = self.path(kind)
-        write_csv(path, headers, rows)
-        copied = [{h: str(r.get(h, "") or "") for h in headers} for r in rows]
-        if TASK_STORE_CACHE:
-            self._remember(kind, copied)
-            try:
-                self._mtime[kind] = path.stat().st_mtime
-            except OSError:
-                self._mtime[kind] = 0.0
+        with self._lock:
+            headers = GROCERY_HEADERS[kind]
+            path = self.path(kind)
+            write_csv(path, headers, rows)
+            copied = [{h: str(r.get(h, "") or "") for h in headers} for r in rows]
+            self._state_cache_sig = None
+            if TASK_STORE_CACHE:
+                self._remember(kind, copied)
+                self._sig[kind] = self._file_sig(path)
 
     def find(self, kind: str, rid: str) -> dict[str, str] | None:
-        self.load(kind)
-        hit = self._by_id.get(kind, {}).get(rid)
-        return dict(hit) if hit else None
+        with self._lock:
+            self.load(kind)
+            hit = self._by_id.get(kind, {}).get(rid)
+            return dict(hit) if hit else None
 
     def _refresh_icon_cache(self) -> None:
-        icon_dir = self.data_dir / "attachments" / "grocery-icons"
-        if not icon_dir.is_dir():
-            self._icon_ids_cache = []
-            self._icon_ver_cache = "0"
-            self._icon_dir_mtime = -1
-            return
-        try:
-            mt = icon_dir.stat().st_mtime_ns
-        except OSError:
-            mt = -1
-        if self._icon_ids_cache is not None and self._icon_dir_mtime == mt:
-            return
-        pngs = sorted(
-            (p for p in icon_dir.iterdir() if p.is_file() and p.suffix.lower() == ".png"),
-            key=lambda p: p.stem,
-        )
-        ids = [p.stem for p in pngs]
-        max_mtime = 0
-        for p in pngs:
-            try:
-                max_mtime = max(max_mtime, p.stat().st_mtime_ns)
-            except OSError:
-                pass
-        self._icon_ids_cache = ids
-        self._icon_ver_cache = f"{len(ids)}-{max_mtime}" if ids else "0"
-        self._icon_dir_mtime = mt
+        with self._lock:
+            icon_dir = self.data_dir / "attachments" / "grocery-icons"
+            mt = self._dir_mtime_ns(icon_dir)
+            if mt < 0:
+                self._icon_ids_cache = []
+                self._icon_ver_cache = "0"
+                self._icon_dir_mtime = -1
+                return
+            if self._icon_ids_cache is not None and self._icon_dir_mtime == mt:
+                return
+            ids, ver = _scan_png_dir(icon_dir)
+            self._icon_ids_cache = ids
+            self._icon_ver_cache = ver
+            self._icon_dir_mtime = mt
+            self._state_cache_sig = None
 
     def icon_ids(self) -> list[str]:
         self._refresh_icon_cache()
@@ -707,32 +744,21 @@ class GroceryStore:
         return self.data_dir / "attachments" / "supermarket-logos"
 
     def _refresh_supermarket_logo_cache(self) -> None:
-        logo_dir = self.supermarket_logos_dir()
-        if not logo_dir.is_dir():
-            self._smkt_logo_ids_cache = []
-            self._smkt_logo_ver_cache = "0"
-            self._smkt_logo_dir_mtime = -1
-            return
-        try:
-            mt = logo_dir.stat().st_mtime_ns
-        except OSError:
-            mt = -1
-        if self._smkt_logo_ids_cache is not None and self._smkt_logo_dir_mtime == mt:
-            return
-        pngs = sorted(
-            (p for p in logo_dir.iterdir() if p.is_file() and p.suffix.lower() == ".png"),
-            key=lambda p: p.stem,
-        )
-        ids = [p.stem for p in pngs]
-        max_mtime = 0
-        for p in pngs:
-            try:
-                max_mtime = max(max_mtime, p.stat().st_mtime_ns)
-            except OSError:
-                pass
-        self._smkt_logo_ids_cache = ids
-        self._smkt_logo_ver_cache = f"{len(ids)}-{max_mtime}" if ids else "0"
-        self._smkt_logo_dir_mtime = mt
+        with self._lock:
+            logo_dir = self.supermarket_logos_dir()
+            mt = self._dir_mtime_ns(logo_dir)
+            if mt < 0:
+                self._smkt_logo_ids_cache = []
+                self._smkt_logo_ver_cache = "0"
+                self._smkt_logo_dir_mtime = -1
+                return
+            if self._smkt_logo_ids_cache is not None and self._smkt_logo_dir_mtime == mt:
+                return
+            ids, ver = _scan_png_dir(logo_dir)
+            self._smkt_logo_ids_cache = ids
+            self._smkt_logo_ver_cache = ver
+            self._smkt_logo_dir_mtime = mt
+            self._state_cache_sig = None
 
     def supermarket_logo_ids(self) -> list[str]:
         self._refresh_supermarket_logo_cache()
@@ -789,15 +815,31 @@ class GroceryStore:
         except Exception:
             out_path.write_bytes(raw_bytes)
         self._smkt_logo_dir_mtime = -1
+        self._state_cache_sig = None
         self.sync_supermarket_catalog_snapshot()
         return out_path
 
+    def state_readonly(self) -> tuple[tuple, dict[str, Any]]:
+        """Return (disk_signature, cached_state_dict) without copying/sorting on cache hit."""
+        with self._lock:
+            if not TASK_STORE_CACHE:
+                return ((), self.state())
+            sig = self.disk_signature()
+            if self._state_cache_val is not None and self._state_cache_sig == sig:
+                return (sig, self._state_cache_val)
+            val = self.state()
+            new_sig = self.disk_signature()
+            self._state_cache_sig = new_sig
+            self._state_cache_val = val
+            return (new_sig, val)
+
     def state(self) -> dict[str, Any]:
-        items = [
-            r
-            for r in self.load("grocery_items")
-            if (r.get("active") or "1") != "0"
-        ]
+        with self._lock:
+            items = [
+                r
+                for r in self.load("grocery_items")
+                if (r.get("active") or "1") != "0"
+            ]
         brands = [
             r
             for r in self.load("grocery_brands")
@@ -1396,6 +1438,7 @@ class GroceryStore:
             try:
                 logo_file.unlink()
                 self._smkt_logo_dir_mtime = -1
+                self._state_cache_sig = None
             except OSError:
                 pass
         self.sync_supermarket_catalog_snapshot()

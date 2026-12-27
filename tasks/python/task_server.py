@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+from collections import OrderedDict
+import gzip
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,6 +28,21 @@ DEFAULT_PORT = 8766
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 _STORE: TaskStore | None = None
 _GROCERY_STORE: GroceryStore | None = None
+_STORE_LOCK = threading.RLock()
+_STORES_BY_DIR: dict[str, TaskStore] = {}
+_GROCERY_STORES_BY_DIR: dict[str, GroceryStore] = {}
+_SERVER_DEFER_EXPORTS = False
+
+_CACHE_LOCK = threading.RLock()
+_INDEX_BUNDLE_CACHE: tuple[tuple[int, int], bytes, bytes, str] | None = None
+_STATE_BUNDLE_CACHE: dict[str, tuple[tuple, bytes, bytes, str]] = {}
+_GROCERIES_BUNDLE_CACHE: dict[str, tuple[tuple, bytes, bytes, str]] = {}
+_ENV_FOCUS_CACHE: dict[str, tuple[tuple[int, int], str]] = {}
+_ATTACHMENT_MEM_CACHE: "OrderedDict[str, tuple[tuple[int, int], bytes, str, str]]" = OrderedDict()
+_ATTACHMENT_MEM_BYTES = 0
+_ATTACHMENT_MEM_MAX_FILES = 256
+_ATTACHMENT_MEM_MAX_BYTES = 32 * 1024 * 1024
+_ATTACHMENT_SINGLE_MAX_BYTES = 512 * 1024
 _CONVERT_TO_TASK_NAME = "convert-to-task.txt"
 _GROCERIES_PROMPT_NAME = "groceries-pack.txt"
 _TASK_FILTERS = ("work", "personal", "habits")
@@ -42,16 +61,37 @@ def _one_line(value: str) -> str:
     return " ".join((value or "").split())
 
 
+def _file_sig(path: Path) -> tuple[int, int]:
+    try:
+        st = os.stat(path)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return (-1, -1)
+
+
+def _norm_dir_key(data_dir: Path) -> str:
+    return os.path.normcase(os.path.abspath(str(data_dir)))
+
+
 def read_environment_focus(env_path: Path, default: str = "work") -> str:
     """Column to open on this PC. AHK writes environment.txt as UTF-8 with a BOM."""
+    key = os.path.normcase(os.path.abspath(str(env_path)))
+    sig = _file_sig(env_path)
+    if sig == (-1, -1):
+        return default
+    with _CACHE_LOCK:
+        cached = _ENV_FOCUS_CACHE.get(key)
+        if cached is not None and cached[0] == sig:
+            return cached[1]
     try:
         raw = env_path.read_text(encoding="utf-8-sig")
     except OSError:
         return default
     env = raw.strip().lower().lstrip("\ufeff")
-    if env in {"work", "personal", "habits"}:
-        return env
-    return default
+    result = env if env in {"work", "personal", "habits"} else default
+    with _CACHE_LOCK:
+        _ENV_FOCUS_CACHE[key] = (sig, result)
+    return result
 
 
 def prompt_asset_path(scripts_root: Path, filename: str) -> Path:
@@ -206,20 +246,153 @@ def build_groceries_clipboard(scripts_root: Path, gstore: GroceryStore) -> str:
     return _DATA_OUTPUT_CONTRACT_CODE + body + "\n\n" + context_block
 
 
-def get_store(data_dir: Path) -> TaskStore:
+def get_store(data_dir: Path, *, defer_exports: bool | None = None) -> TaskStore:
     global _STORE
-    resolved = data_dir.resolve()
-    if _STORE is None or _STORE.data_dir.resolve() != resolved:
-        _STORE = TaskStore(resolved)
-    return _STORE
+    key = _norm_dir_key(data_dir)
+    use_defer = _SERVER_DEFER_EXPORTS if defer_exports is None else defer_exports
+    with _STORE_LOCK:
+        store = _STORES_BY_DIR.get(key)
+        if store is None:
+            store = TaskStore(Path(os.path.abspath(str(data_dir))), defer_exports=use_defer)
+            _STORES_BY_DIR[key] = store
+        _STORE = store
+        return store
 
 
 def get_grocery_store(data_dir: Path) -> GroceryStore:
     global _GROCERY_STORE
-    resolved = data_dir.resolve()
-    if _GROCERY_STORE is None or _GROCERY_STORE.data_dir.resolve() != resolved:
-        _GROCERY_STORE = GroceryStore(resolved)
-    return _GROCERY_STORE
+    key = _norm_dir_key(data_dir)
+    with _STORE_LOCK:
+        gstore = _GROCERY_STORES_BY_DIR.get(key)
+        if gstore is None:
+            gstore = GroceryStore(Path(os.path.abspath(str(data_dir))))
+            _GROCERY_STORES_BY_DIR[key] = gstore
+        _GROCERY_STORE = gstore
+        return gstore
+
+
+def _make_etag(raw: bytes) -> str:
+    digest = hashlib.blake2b(raw, digest_size=12).hexdigest()
+    return f'W/"{digest}"'
+
+
+def _get_index_bundle() -> tuple[bytes, bytes, str] | None:
+    global _INDEX_BUNDLE_CACHE
+    index = WEB_DIR / "index.html"
+    sig = _file_sig(index)
+    if sig == (-1, -1):
+        return None
+    with _CACHE_LOCK:
+        if _INDEX_BUNDLE_CACHE is not None and _INDEX_BUNDLE_CACHE[0] == sig:
+            return (_INDEX_BUNDLE_CACHE[1], _INDEX_BUNDLE_CACHE[2], _INDEX_BUNDLE_CACHE[3])
+    try:
+        html = index.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    if "<title>Tasks</title>" not in html:
+        html = html.replace("<title>", "<title>Tasks — ", 1)
+    raw = html.encode("utf-8")
+    gz = gzip.compress(raw, compresslevel=5)
+    etag = f'W/"idx-{sig[0]}-{sig[1]}"'
+    with _CACHE_LOCK:
+        _INDEX_BUNDLE_CACHE = (sig, raw, gz, etag)
+    return (raw, gz, etag)
+
+
+def _get_state_bundle(data_dir: Path) -> tuple[bytes, bytes, str]:
+    key = _norm_dir_key(data_dir)
+    store = get_store(data_dir)
+    gstore = get_grocery_store(data_dir)
+    ts_sig, ts_state = store.state_readonly()
+    gs_sig, gs_state = gstore.state_readonly()
+    env_path = data_dir / "environment.txt"
+    env_sig = _file_sig(env_path)
+    full_sig = (ts_sig, gs_sig, env_sig)
+    with _CACHE_LOCK:
+        cached = _STATE_BUNDLE_CACHE.get(key)
+        if cached is not None and cached[0] == full_sig and ts_sig and gs_sig:
+            return (cached[1], cached[2], cached[3])
+    env = read_environment_focus(env_path)
+    payload = {
+        **ts_state,
+        "groceries": gs_state,
+        "environment": env,
+        "default_focus": env,
+    }
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    gz = gzip.compress(raw, compresslevel=5)
+    etag = _make_etag(raw)
+    with _CACHE_LOCK:
+        _STATE_BUNDLE_CACHE[key] = (full_sig, raw, gz, etag)
+    return (raw, gz, etag)
+
+
+def _get_groceries_bundle(data_dir: Path) -> tuple[bytes, bytes, str]:
+    key = _norm_dir_key(data_dir)
+    gstore = get_grocery_store(data_dir)
+    gs_sig, gs_state = gstore.state_readonly()
+    with _CACHE_LOCK:
+        cached = _GROCERIES_BUNDLE_CACHE.get(key)
+        if cached is not None and cached[0] == gs_sig and gs_sig:
+            return (cached[1], cached[2], cached[3])
+    payload = {"ok": True, **gs_state}
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    gz = gzip.compress(raw, compresslevel=5)
+    etag = _make_etag(raw)
+    with _CACHE_LOCK:
+        _GROCERIES_BUNDLE_CACHE[key] = (gs_sig, raw, gz, etag)
+    return (raw, gz, etag)
+
+
+def _attachment_content_type(suffix: str) -> str:
+    ext = suffix.lower()
+    if ext in {".jpg", ".jpeg"}:
+        return "image/jpeg"
+    if ext == ".webp":
+        return "image/webp"
+    if ext == ".gif":
+        return "image/gif"
+    if ext == ".svg":
+        return "image/svg+xml"
+    if ext == ".json":
+        return "application/json; charset=utf-8"
+    return "image/png"
+
+
+def _get_cached_attachment(file_path: Path) -> tuple[bytes, str, str] | None:
+    global _ATTACHMENT_MEM_BYTES
+    sig = _file_sig(file_path)
+    if sig == (-1, -1):
+        return None
+    key = os.path.normcase(str(file_path))
+    with _CACHE_LOCK:
+        hit = _ATTACHMENT_MEM_CACHE.get(key)
+        if hit is not None and hit[0] == sig:
+            _ATTACHMENT_MEM_CACHE.move_to_end(key)
+            return (hit[1], hit[2], hit[3])
+    try:
+        data = file_path.read_bytes()
+    except OSError:
+        return None
+    etag = f'W/"{sig[0]}-{sig[1]}"'
+    ctype = _attachment_content_type(file_path.suffix)
+    if len(data) <= _ATTACHMENT_SINGLE_MAX_BYTES:
+        with _CACHE_LOCK:
+            old = _ATTACHMENT_MEM_CACHE.pop(key, None)
+            if old is not None:
+                _ATTACHMENT_MEM_BYTES -= len(old[1])
+            while (
+                _ATTACHMENT_MEM_CACHE
+                and (
+                    len(_ATTACHMENT_MEM_CACHE) >= _ATTACHMENT_MEM_MAX_FILES
+                    or _ATTACHMENT_MEM_BYTES + len(data) > _ATTACHMENT_MEM_MAX_BYTES
+                )
+            ):
+                _, evicted = _ATTACHMENT_MEM_CACHE.popitem(last=False)
+                _ATTACHMENT_MEM_BYTES -= len(evicted[1])
+            _ATTACHMENT_MEM_CACHE[key] = (sig, data, etag, ctype)
+            _ATTACHMENT_MEM_BYTES += len(data)
+    return (data, etag, ctype)
 
 
 def open_user_target(raw: str) -> dict[str, Any]:
@@ -271,6 +444,8 @@ def _os_open(target: str) -> None:
 
 
 class TaskHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
     data_dir: Path
     scripts_root: Path
 
@@ -279,14 +454,75 @@ class TaskHandler(BaseHTTPRequestHandler):
 
     def _cors(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, If-None-Match")
+        self.send_header("Access-Control-Expose-Headers", "ETag")
+
+    def _accepts_gzip(self) -> bool:
+        return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+
+    def _etag_matches(self, etag: str) -> bool:
+        if not etag:
+            return False
+        raw = (self.headers.get("If-None-Match") or "").strip()
+        if not raw:
+            return False
+        if raw == "*":
+            return True
+        candidates = [tok.strip() for tok in raw.split(",") if tok.strip()]
+        return etag in candidates
+
+    def _send_not_modified(self, etag: str, cache_control: str = "no-cache") -> None:
+        self.send_response(304)
+        self._cors()
+        if etag:
+            self.send_header("ETag", etag)
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _serve_bundle(
+        self,
+        raw: bytes,
+        gz: bytes,
+        etag: str,
+        content_type: str,
+        cache_control: str = "no-cache",
+    ) -> None:
+        if self._etag_matches(etag):
+            self._send_not_modified(etag, cache_control=cache_control)
+            return
+        use_gz = self._accepts_gzip() and len(gz) < len(raw)
+        body = gz if use_gz else raw
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self._cors()
+        if etag:
+            self.send_header("ETag", etag)
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("Vary", "Accept-Encoding")
+        if use_gz:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def _json(self, code: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        use_gz = code == 200 and len(body) >= 512 and self._accepts_gzip()
+        if use_gz:
+            gz = gzip.compress(body, compresslevel=5)
+            if len(gz) < len(body):
+                body = gz
+            else:
+                use_gz = False
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self._cors()
+        self.send_header("Vary", "Accept-Encoding")
+        if use_gz:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -318,6 +554,7 @@ class TaskHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self._cors()
+        self.send_header("Content-Length", "0")
         self.end_headers()
 
     def do_GET(self) -> None:
@@ -413,13 +650,19 @@ class TaskHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/groceries":
-            gstore = get_grocery_store(self.data_dir)
-            self._json(200, {"ok": True, **gstore.state()})
+            raw, gz, etag = _get_groceries_bundle(self.data_dir)
+            self._serve_bundle(
+                raw,
+                gz,
+                etag,
+                "application/json; charset=utf-8",
+                cache_control="no-cache",
+            )
             return
 
         if path == "/api/groceries/supermarkets":
             gstore = get_grocery_store(self.data_dir)
-            st = gstore.state()
+            _, st = gstore.state_readonly()
             self._json(
                 200,
                 {
@@ -483,54 +726,56 @@ class TaskHandler(BaseHTTPRequestHandler):
             return
 
         if path in ("/", "/index.html"):
-            index = WEB_DIR / "index.html"
-            if not index.is_file():
+            bundle = _get_index_bundle()
+            if bundle is None:
                 self._json(500, {"ok": False, "error": "index.html missing"})
                 return
-            html = index.read_text(encoding="utf-8")
-            # document title for Chrome HWND matching
-            if "<title>Tasks</title>" not in html:
-                html = html.replace("<title>", "<title>Tasks — ", 1)
-            self._bytes(200, html.encode("utf-8"), "text/html; charset=utf-8")
+            self._serve_bundle(
+                bundle[0],
+                bundle[1],
+                bundle[2],
+                "text/html; charset=utf-8",
+                cache_control="no-cache",
+            )
             return
 
         if path.startswith("/data/attachments/"):
-            rel = path[len("/data/") :]
-            file_path = (self.data_dir / rel.replace("/", "\\")).resolve()
-            attach_root = (self.data_dir / "attachments").resolve()
-            try:
-                file_path.relative_to(attach_root)
-            except ValueError:
+            rel = path[len("/data/") :].replace("/", os.sep).replace("\\", os.sep)
+            attach_root_str = os.path.abspath(str(self.data_dir / "attachments"))
+            file_abs_str = os.path.abspath(os.path.join(str(self.data_dir), rel))
+            if not os.path.normcase(file_abs_str).startswith(
+                os.path.normcase(attach_root_str) + os.sep
+            ):
                 self._json(403, {"ok": False, "error": "forbidden"})
                 return
-            if not file_path.is_file():
-                self._json(404, {"ok": False, "error": "not found"})
+            file_path = Path(file_abs_str)
+            hit = _get_cached_attachment(file_path)
+            if hit is None:
+                if not file_path.is_file():
+                    self._json(404, {"ok": False, "error": "not found"})
+                else:
+                    self._json(500, {"ok": False, "error": "read failed"})
                 return
-            try:
-                st = file_path.stat()
-                etag = f'W/"{st.st_mtime_ns}-{st.st_size}"'
-            except OSError:
-                etag = ""
+            data, etag, ctype = hit
             cache_ctrl = "public, max-age=86400"
-            if etag and self.headers.get("If-None-Match", "").strip() == etag:
-                self.send_response(304)
-                self._cors()
-                self.send_header("ETag", etag)
-                self.send_header("Cache-Control", cache_ctrl)
-                self.end_headers()
+            if self._etag_matches(etag):
+                self._send_not_modified(etag, cache_control=cache_ctrl)
                 return
-            data = file_path.read_bytes()
-            ctype = "image/png"
-            if file_path.suffix.lower() in {".jpg", ".jpeg"}:
-                ctype = "image/jpeg"
-            elif file_path.suffix.lower() == ".webp":
-                ctype = "image/webp"
-            elif file_path.suffix.lower() == ".gif":
-                ctype = "image/gif"
-            elif file_path.suffix.lower() == ".svg":
-                ctype = "image/svg+xml"
-            elif file_path.suffix.lower() == ".json":
-                ctype = "application/json; charset=utf-8"
+            if ctype.startswith(("application/json", "image/svg+xml")) and len(data) >= 512 and self._accepts_gzip():
+                gz = gzip.compress(data, compresslevel=5)
+                if len(gz) < len(data):
+                    self._bytes(
+                        200,
+                        gz,
+                        ctype,
+                        extra_headers={
+                            "Cache-Control": cache_ctrl,
+                            "ETag": etag,
+                            "Content-Encoding": "gzip",
+                            "Vary": "Accept-Encoding",
+                        },
+                    )
+                    return
             extra = {"Cache-Control": cache_ctrl}
             if etag:
                 extra["ETag"] = etag
@@ -612,14 +857,14 @@ class TaskHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/state":
-            store = get_store(self.data_dir)
-            gstore = get_grocery_store(self.data_dir)
-            payload = store.state()
-            payload["groceries"] = gstore.state()
-            env = read_environment_focus(self.data_dir / "environment.txt")
-            payload["environment"] = env
-            payload["default_focus"] = env
-            self._json(200, payload)
+            raw, gz, etag = _get_state_bundle(self.data_dir)
+            self._serve_bundle(
+                raw,
+                gz,
+                etag,
+                "application/json; charset=utf-8",
+                cache_control="no-cache",
+            )
             return
 
         self._json(404, {"ok": False, "error": "not found"})
@@ -627,7 +872,6 @@ class TaskHandler(BaseHTTPRequestHandler):
     def do_DELETE(self) -> None:
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
-        store = get_store(self.data_dir)
         try:
             if path.startswith("/api/groceries/items/"):
                 gid = path[len("/api/groceries/items/") :].strip("/")
@@ -649,6 +893,7 @@ class TaskHandler(BaseHTTPRequestHandler):
                 gstore = get_grocery_store(self.data_dir)
                 self._json(200, gstore.delete_supermarket(sid))
                 return
+            store = get_store(self.data_dir)
             if path.startswith("/api/projects/") and path.endswith("/icon"):
                 pid = path[len("/api/projects/") : -len("/icon")]
                 self._json(200, store.clear_project_icon(pid))
@@ -710,13 +955,65 @@ class TaskHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
-        store = get_store(self.data_dir)
         try:
             payload = self._read_json()
         except json.JSONDecodeError:
             self._json(400, {"ok": False, "error": "invalid JSON"})
             return
         try:
+            if path == "/api/open":
+                self._json(200, open_user_target(str(payload.get("target") or "")))
+                return
+            if path.startswith("/api/groceries/"):
+                gstore = get_grocery_store(self.data_dir)
+                if path == "/api/groceries/items":
+                    self._json(200, gstore.upsert_item(payload))
+                    return
+                if path == "/api/groceries/brands":
+                    self._json(200, gstore.upsert_brand(payload))
+                    return
+                if path == "/api/groceries/cart":
+                    self._json(200, gstore.add_or_update_cart(payload))
+                    return
+                if path == "/api/groceries/cart/clear":
+                    self._json(200, gstore.clear_cart(str(payload.get("store") or "")))
+                    return
+                if path == "/api/groceries/supermarkets":
+                    res = gstore.upsert_supermarket(payload)
+                    if res.get("ok") and res.get("supermarket"):
+                        sid = res["supermarket"]["id"]
+                        if payload.get("clear_logo"):
+                            logo_p = gstore.supermarket_logos_dir() / f"{sid}.png"
+                            if logo_p.is_file():
+                                try:
+                                    logo_p.unlink()
+                                except OSError:
+                                    pass
+                            gstore._smkt_logo_dir_mtime = -1
+                            gstore._state_cache_sig = None
+                            gstore.sync_supermarket_catalog_snapshot()
+                            res["state"] = gstore.state()
+                        elif payload.get("logo_base64"):
+                            raw_b64 = str(payload.get("logo_base64") or "").strip()
+                            if "," in raw_b64 and raw_b64.startswith("data:"):
+                                raw_b64 = raw_b64.split(",", 1)[1]
+                            raw = base64.b64decode(raw_b64)
+                            gstore.save_supermarket_logo_bytes(sid, raw)
+                            res["state"] = gstore.state()
+                        elif payload.get("fetch_logo_url"):
+                            fetch_u = str(payload.get("fetch_logo_url") or "").strip()
+                            if fetch_u.startswith(("http://", "https://")):
+                                try:
+                                    data, _ = icon_commons.download_image(url=fetch_u)
+                                    gstore.save_supermarket_logo_bytes(sid, data)
+                                    res["state"] = gstore.state()
+                                except Exception as logo_exc:
+                                    res["logo_warning"] = str(logo_exc)
+                    self._json(200, res)
+                    return
+                self._json(404, {"ok": False, "error": "not found"})
+                return
+            store = get_store(self.data_dir)
             if path == "/api/projects":
                 self._json(200, store.upsert_project(payload))
                 return
@@ -815,58 +1112,6 @@ class TaskHandler(BaseHTTPRequestHandler):
                         direction = 1
                 self._json(200, store.move_info(iid, direction))
                 return
-            if path == "/api/groceries/items":
-                gstore = get_grocery_store(self.data_dir)
-                self._json(200, gstore.upsert_item(payload))
-                return
-            if path == "/api/groceries/brands":
-                gstore = get_grocery_store(self.data_dir)
-                self._json(200, gstore.upsert_brand(payload))
-                return
-            if path == "/api/groceries/cart":
-                gstore = get_grocery_store(self.data_dir)
-                self._json(200, gstore.add_or_update_cart(payload))
-                return
-            if path == "/api/groceries/cart/clear":
-                gstore = get_grocery_store(self.data_dir)
-                self._json(200, gstore.clear_cart(str(payload.get("store") or "")))
-                return
-            if path == "/api/groceries/supermarkets":
-                gstore = get_grocery_store(self.data_dir)
-                res = gstore.upsert_supermarket(payload)
-                if res.get("ok") and res.get("supermarket"):
-                    sid = res["supermarket"]["id"]
-                    if payload.get("clear_logo"):
-                        logo_p = gstore.supermarket_logos_dir() / f"{sid}.png"
-                        if logo_p.is_file():
-                            try:
-                                logo_p.unlink()
-                            except OSError:
-                                pass
-                        gstore._smkt_logo_dir_mtime = -1
-                        gstore.sync_supermarket_catalog_snapshot()
-                        res["state"] = gstore.state()
-                    elif payload.get("logo_base64"):
-                        raw_b64 = str(payload.get("logo_base64") or "").strip()
-                        if "," in raw_b64 and raw_b64.startswith("data:"):
-                            raw_b64 = raw_b64.split(",", 1)[1]
-                        raw = base64.b64decode(raw_b64)
-                        gstore.save_supermarket_logo_bytes(sid, raw)
-                        res["state"] = gstore.state()
-                    elif payload.get("fetch_logo_url"):
-                        fetch_u = str(payload.get("fetch_logo_url") or "").strip()
-                        if fetch_u.startswith(("http://", "https://")):
-                            try:
-                                data, _ = icon_commons.download_image(url=fetch_u)
-                                gstore.save_supermarket_logo_bytes(sid, data)
-                                res["state"] = gstore.state()
-                            except Exception as logo_exc:
-                                res["logo_warning"] = str(logo_exc)
-                self._json(200, res)
-                return
-            if path == "/api/open":
-                self._json(200, open_user_target(str(payload.get("target") or "")))
-                return
             if path == "/api/attachments":
                 parent_type = payload.get("parent_type") or ""
                 parent_id = payload.get("parent_id") or ""
@@ -920,7 +1165,22 @@ def _install_resident_debug(handler_cls: type, name: str) -> None:
     install(handler_cls, name)
 
 
+def _prewarm_server(data_dir: Path) -> None:
+    try:
+        _get_index_bundle()
+        _get_state_bundle(data_dir)
+        _get_groceries_bundle(data_dir)
+        store = get_store(data_dir)
+        folder = store.project_json_dir()
+        has_project_json = any(p.name != "projects.json" for p in folder.glob("*.json"))
+        if not has_project_json:
+            store.sync_project_json_files()
+    except Exception:
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    global _SERVER_DEFER_EXPORTS
     p = argparse.ArgumentParser(description="Tasks web HTTP server")
     p.add_argument("--data-dir", type=Path, required=True)
     p.add_argument("--scripts-root", type=Path, required=True)
@@ -928,6 +1188,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = p.parse_args(argv)
 
+    _SERVER_DEFER_EXPORTS = True
     data_dir = args.data_dir.resolve()
     data_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / "attachments").mkdir(exist_ok=True)
@@ -935,19 +1196,20 @@ def main(argv: list[str] | None = None) -> int:
 
     handler = make_handler(data_dir, args.scripts_root.resolve())
     _install_resident_debug(handler, "tasks")
-    store = get_store(data_dir)
-    store.migrate_sections()
-    folder = store.project_json_dir()
-    has_project_json = any(p.name != "projects.json" for p in folder.glob("*.json"))
-    if not has_project_json:
-        store.sync_project_json_files()
     server = ThreadingHTTPServer((args.host, args.port), handler)
+    threading.Thread(target=_prewarm_server, args=(data_dir,), daemon=True).start()
     print(f"Tasks server listening on http://{args.host}:{args.port}", file=sys.stderr)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        try:
+            store = _STORES_BY_DIR.get(_norm_dir_key(data_dir))
+            if store is not None:
+                store.flush_deferred_exports()
+        except Exception:
+            pass
         server.shutdown()
     return 0
 

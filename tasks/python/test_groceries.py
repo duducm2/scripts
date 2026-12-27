@@ -918,6 +918,7 @@ class SeededGroceriesIntegrityTest(unittest.TestCase):
         smkts = st["supermarkets"]
         self.assertEqual(len(smkts), 22)
         logo_ids = set(st["supermarket_logo_ids"])
+        prev_fav: bool | None = None
         prev_score = 101
         scores_by_name: dict[str, int] = {}
         for sm in smkts:
@@ -925,6 +926,12 @@ class SeededGroceriesIntegrityTest(unittest.TestCase):
             self.assertIn(sm["id"], logo_ids, f"Missing logo PNG for {sm['id']} ({sm['name']})")
             self.assertRegex(sm["min_order"], r"^\d+\.\d{2}$")
             self.assertIn(sm["ifood_club"], {"0", "1"})
+            is_fav = sm.get("favorite") == "1"
+            if prev_fav is False:
+                self.assertFalse(is_fav, "Favorites must precede non-favorite supermarkets")
+            if prev_fav is not None and prev_fav != is_fav:
+                prev_score = 101
+            prev_fav = is_fav
             sc = int(sm["cheap_score"])
             self.assertGreaterEqual(sc, 0)
             self.assertLessEqual(sc, 100)
@@ -938,13 +945,13 @@ class SeededGroceriesIntegrityTest(unittest.TestCase):
         self.assertGreater(scores_by_name["Assaí Atacadista"], scores_by_name["São Vicente"])
         by_name = {s["name"]: s for s in smkts}
         self.assertEqual(by_name["Assaí Atacadista"]["ifood_club"], "1")
-        self.assertEqual(by_name["Assaí Atacadista"]["min_order"], "70.00")
+        self.assertEqual(by_name["Assaí Atacadista"]["min_order"], "150.00")
         self.assertEqual(by_name["Assaí Atacadista"]["free_delivery_min"], "150.00")
         self.assertEqual(by_name["Pague Menos"]["min_order"], "60.00")
         self.assertEqual(by_name["Pague Menos"]["free_delivery_min"], "60.00")
         self.assertEqual(by_name["Oba Hortifruti"]["min_order"], "60.00")
         self.assertEqual(by_name["Oba Hortifruti"]["free_delivery_min"], "100.00")
-        self.assertEqual(by_name["São Vicente"]["free_delivery_min"], "")
+        self.assertEqual(by_name["São Vicente"]["free_delivery_min"], "40.00")
         self.assertEqual(by_name["São Vicente"]["delivery_fee"], "4.50")
         self.assertEqual(by_name["Atacadão"]["delivery_fee"], "12.49")
         self.assertEqual(by_name["Savegnago"]["delivery_fee"], "14.99")

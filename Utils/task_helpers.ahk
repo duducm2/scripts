@@ -15,7 +15,10 @@ global g_TaskLv := false
 global g_TaskRows := []
 
 Task_DataDir() {
+    static s_DirsReady := false
     dir := A_ScriptDir . "\tasks\data"
+    if (s_DirsReady)
+        return dir
     if (!DirExist(dir))
         DirCreate(dir)
     imported := dir . "\imported"
@@ -24,6 +27,7 @@ Task_DataDir() {
     attach := dir . "\attachments"
     if (!DirExist(attach))
         DirCreate(attach)
+    s_DirsReady := true
     return dir
 }
 
@@ -119,8 +123,11 @@ Task_SettingsDefaults() {
     ]
 }
 
-Task_EnsureSettings() {
+Task_EnsureSettings(force := false) {
+    static s_SettingsReady := false
     path := Task_SettingsPath()
+    if (!force && s_SettingsReady && FileExist(path))
+        return
     missing := Chr(1)
     for item in Task_SettingsDefaults() {
         current := missing
@@ -133,18 +140,37 @@ Task_EnsureSettings() {
         catch {
         }
     }
+    s_SettingsReady := true
 }
 
-; Dashboard default column. Rewritten on each ensure so a pulled copy cannot stick.
+; Dashboard default column. Only writes when on-disk text differs to avoid Google Drive sync churn.
 Task_WriteEnvDefaultFocus() {
+    static s_LastCheckTick := 0
+    static s_LastFocus := ""
     focus := Task_DefaultFilterForEnv()
+    now := A_TickCount
+    if (s_LastFocus = focus && (now - s_LastCheckTick) < 5000)
+        return focus
+    s_LastCheckTick := now
     path := Task_DataDir() . "\environment.txt"
+    if (FileExist(path)) {
+        cur := ""
+        try cur := Trim(Task_ReadUtf8(path))
+        catch {
+            cur := ""
+        }
+        if (StrLower(cur) = focus) {
+            s_LastFocus := focus
+            return focus
+        }
+    }
     ; UTF-8-RAW: FileAppend UTF-8 writes a BOM, and a BOM made the server treat "personal" as work.
     try {
         f := FileOpen(path, "w", "UTF-8-RAW")
         if (f) {
             f.Write(focus)
             f.Close()
+            s_LastFocus := focus
         }
     } catch {
     }
@@ -366,10 +392,13 @@ Task_Load(kind) {
     return Task_ReadCsv(kind . ".csv")
 }
 
-Task_EnsureData() {
+Task_EnsureData(force := false) {
+    static s_DataReady := false
     Task_DataDir()
-    Task_EnsureSettings()
+    Task_EnsureSettings(force)
     Task_WriteEnvDefaultFocus()
+    if (!force && s_DataReady)
+        return
     for kind in ["projects", "sections", "tasks", "info_points", "attachments"] {
         path := Task_DataDir() . "\" . kind . ".csv"
         if (!FileExist(path)) {
@@ -388,6 +417,7 @@ Task_EnsureData() {
     g_TaskFilter := Task_Setting("General", "Filter", envFilt)
     if (g_TaskFilter = "" || g_TaskFilter = "all")
         g_TaskFilter := envFilt
+    s_DataReady := true
 }
 
 Task_FindById(rows, id) {

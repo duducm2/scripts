@@ -17,17 +17,17 @@ Task_EnvDefaultFocus() {
 }
 
 Task_LaunchApp() {
-    Task_EnsureData()
     existing := Task_FindExistingDashboardHwnd()
     if (existing) {
-        ; Activate existing window immediately while ensuring server health in parallel.
+        ; Activate existing window immediately with zero synchronous Drive I/O.
         Task_ActivateDashboard(existing)
         try ScriptSoundPlay(A_ScriptDir . "\assets\sounds\task-opened.wav")
         catch {
         }
-        SetTimer((*) => Task_EnsureServer(false), -1)
+        SetTimer((*) => (Task_EnsureData(), Task_EnsureServer(false)), -1)
         return
     }
+    Task_EnsureData()
     try StandardLoadingBar_Show("⏳ Opening Tasks…", BANNER_ACCENT_INTERMEDIATE, { passive: false })
     catch {
     }
@@ -127,6 +127,7 @@ Task_PidRead() {
 
 Task_PidWrite(pid) {
     global g_TaskServerPid
+    static s_LastWrittenPid := -1
     try pid := Integer(pid)
     catch {
         pid := 0
@@ -134,16 +135,33 @@ Task_PidWrite(pid) {
     g_TaskServerPid := pid
     path := Task_PidPath()
     if (pid > 0) {
-        try FileDelete(path)
-        catch {
+        if (pid = s_LastWrittenPid && FileExist(path))
+            return
+        if (FileExist(path)) {
+            existingRaw := ""
+            try existingRaw := Trim(FileRead(path))
+            catch {
+                existingRaw := ""
+            }
+            if (existingRaw = String(pid)) {
+                s_LastWrittenPid := pid
+                return
+            }
+            try FileDelete(path)
+            catch {
+            }
         }
         try FileAppend(String(pid), path, "UTF-8")
         catch {
         }
+        s_LastWrittenPid := pid
         return
     }
-    try FileDelete(path)
-    catch {
+    s_LastWrittenPid := 0
+    if (FileExist(path)) {
+        try FileDelete(path)
+        catch {
+        }
     }
 }
 
@@ -391,9 +409,13 @@ Task_DashboardHwndValid(hwnd) {
 
 Task_DashboardHwndCacheGet() {
     global g_TaskDashboardHwnd
+    static s_IniLoaded := false
     hwnd := Task_DashboardHwndValid(g_TaskDashboardHwnd)
     if (hwnd)
         return hwnd
+    if (s_IniLoaded)
+        return 0
+    s_IniLoaded := true
     raw := Trim(Task_Setting("General", "DashboardChromeHwnd", ""))
     if (raw = "")
         return 0
@@ -404,8 +426,12 @@ Task_DashboardHwndCacheGet() {
 
 Task_DashboardHwndCacheSet(hwnd) {
     global g_TaskDashboardHwnd
+    static s_LastSavedHwnd := -1
     hwnd := Task_DashboardHwndValid(hwnd)
     g_TaskDashboardHwnd := hwnd
+    if (hwnd = s_LastSavedHwnd)
+        return
+    s_LastSavedHwnd := hwnd
     Task_SetSetting("General", "DashboardChromeHwnd", hwnd ? String(hwnd) : "")
 }
 
@@ -430,6 +456,21 @@ Task_FindExistingDashboardHwnd() {
     hwnd := Task_HwndLooksLikeDashboard(Task_DashboardHwndCacheGet())
     if (hwnd)
         return hwnd
+    prevMode := A_TitleMatchMode
+    try {
+        SetTitleMatchMode(1)
+        fastHit := WinExist("Tasks ahk_exe chrome.exe")
+        if (fastHit) {
+            hwnd := Task_HwndLooksLikeDashboard(fastHit)
+            if (hwnd) {
+                Task_DashboardHwndCacheSet(hwnd)
+                return hwnd
+            }
+        }
+    } catch {
+    } finally {
+        SetTitleMatchMode(prevMode)
+    }
     for h in WinGetList("ahk_exe chrome.exe") {
         hwnd := Task_HwndLooksLikeDashboard(h)
         if (hwnd) {
@@ -462,7 +503,7 @@ Task_ActivateDashboard(hwnd) {
 }
 
 Task_OpenInChrome(url) {
-    try Run('chrome.exe --new-window "' . url . '"')
+    try Run('chrome.exe --new-window --start-maximized "' . url . '"')
     catch {
         try Run(url)
         catch {
@@ -488,7 +529,7 @@ Task_OpenInChrome(url) {
                         break 2
                 }
             }
-            Sleep 100
+            Sleep 25
         }
     } finally {
         SetTitleMatchMode(prev)

@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import atexit
 import csv
 import json
+import os
 import re
 import shutil
+import threading
+import weakref
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -146,6 +150,30 @@ VALID_RECURRENCE = {
 
 # Rollback: set False if Drive mtime is flaky (always read CSV from disk).
 TASK_STORE_CACHE = True
+
+_DEFERRED_STORES_LOCK = threading.Lock()
+_DEFERRED_STORES: "list[weakref.ref[TaskStore]]" = []
+
+
+def _register_deferred_store(store: "TaskStore") -> None:
+    with _DEFERRED_STORES_LOCK:
+        _DEFERRED_STORES[:] = [r for r in _DEFERRED_STORES if r() is not None]
+        _DEFERRED_STORES.append(weakref.ref(store))
+
+
+def _flush_all_deferred_stores() -> None:
+    with _DEFERRED_STORES_LOCK:
+        refs = list(_DEFERRED_STORES)
+    for ref in refs:
+        st = ref()
+        if st is not None:
+            try:
+                st.flush_deferred_exports()
+            except Exception:
+                pass
+
+
+atexit.register(_flush_all_deferred_stores)
 
 INBOX_TITLES = {
     "work": "Work inbox",
@@ -426,18 +454,38 @@ def swap_sort_order(
 
 
 class TaskStore:
-    def __init__(self, data_dir: Path):
+    def __init__(self, data_dir: Path, *, defer_exports: bool = False):
         self.data_dir = data_dir
         self.attach_dir = data_dir / "attachments"
         self.imported_dir = data_dir / "imported"
         self.attach_dir.mkdir(parents=True, exist_ok=True)
         self.imported_dir.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
         self._row_cache: dict[str, list[dict[str, str]]] = {}
         self._by_id: dict[str, dict[str, dict[str, str]]] = {}
-        self._mtime: dict[str, float] = {}
+        self._sig: dict[str, tuple[int, int]] = {}
+        self._state_cache_sig: tuple | None = None
+        self._state_cache_val: dict[str, Any] | None = None
+        self._defer_exports = defer_exports
+        self._pending_export_pids: set[str] = set()
+        self._pending_export_index: bool = False
+        self._export_timer: threading.Timer | None = None
         self._export_follow = False
         self.ensure_files()
         self._export_follow = True
+        if defer_exports:
+            _register_deferred_store(self)
+
+    @staticmethod
+    def _file_sig(path: Path) -> tuple[int, int]:
+        try:
+            st = os.stat(path)
+            return (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return (-1, -1)
+
+    def disk_signature(self) -> tuple[tuple[int, int], ...]:
+        return tuple(self._file_sig(self.path(k)) for k in HEADERS)
 
     def path(self, kind: str) -> Path:
         return self.data_dir / f"{kind}.csv"
@@ -688,74 +736,87 @@ class TaskStore:
         return gen["id"], ""
 
     def load(self, kind: str) -> list[dict[str, str]]:
-        path = self.path(kind)
-        if not TASK_STORE_CACHE:
-            return read_csv(path)
-        try:
-            mt = path.stat().st_mtime if path.exists() else -1.0
-        except OSError:
-            mt = -1.0
-        cached = self._row_cache.get(kind)
-        if cached is not None and self._mtime.get(kind) == mt:
-            return [dict(r) for r in cached]
-        rows = read_csv(path)
-        self._remember(kind, rows)
-        self._mtime[kind] = mt
-        return [dict(r) for r in rows]
+        with self._lock:
+            path = self.path(kind)
+            if not TASK_STORE_CACHE:
+                return read_csv(path)
+            sig = self._file_sig(path)
+            cached = self._row_cache.get(kind)
+            if cached is not None and self._sig.get(kind) == sig:
+                return [dict(r) for r in cached]
+            rows = read_csv(path)
+            self._remember(kind, rows)
+            self._sig[kind] = sig
+            self._state_cache_sig = None
+            return [dict(r) for r in rows]
 
     def save(self, kind: str, rows: list[dict]) -> None:
-        headers = HEADERS[kind]
-        path = self.path(kind)
-        old_rows = None
-        if self._export_follow and kind not in {"projects", "habit_categories"}:
-            cached = self._row_cache.get(kind) if TASK_STORE_CACHE else None
-            old_rows = (
-                [dict(r) for r in cached] if cached is not None else read_csv(path)
-            )
-        write_csv(path, headers, rows)
-        copied = [{h: str(r.get(h, "") or "") for h in headers} for r in rows]
-        if TASK_STORE_CACHE:
-            self._remember(kind, copied)
-            try:
-                self._mtime[kind] = path.stat().st_mtime
-            except OSError:
-                self._mtime[kind] = 0.0
-        if old_rows is not None:
-            self._refresh_exports_after_save(kind, old_rows, copied)
+        with self._lock:
+            headers = HEADERS[kind]
+            path = self.path(kind)
+            old_rows = None
+            if self._export_follow and kind not in {"projects", "habit_categories"}:
+                cached = self._row_cache.get(kind) if TASK_STORE_CACHE else None
+                old_rows = (
+                    [dict(r) for r in cached] if cached is not None else read_csv(path)
+                )
+            write_csv(path, headers, rows)
+            copied = [{h: str(r.get(h, "") or "") for h in headers} for r in rows]
+            self._state_cache_sig = None
+            if TASK_STORE_CACHE:
+                self._remember(kind, copied)
+                self._sig[kind] = self._file_sig(path)
+            if old_rows is not None:
+                self._refresh_exports_after_save(kind, old_rows, copied)
+
+    def state_readonly(self) -> tuple[tuple, dict[str, Any]]:
+        """Return (disk_signature, cached_state_dict) without copying rows on cache hit."""
+        with self._lock:
+            if not TASK_STORE_CACHE:
+                return ((), self.state())
+            sig = self.disk_signature()
+            if self._state_cache_val is not None and self._state_cache_sig == sig:
+                return (sig, self._state_cache_val)
+            val = self.state()
+            new_sig = self.disk_signature()
+            self._state_cache_sig = new_sig
+            self._state_cache_val = val
+            return (new_sig, val)
 
     def state(self) -> dict[str, Any]:
-        projects = self.load("projects")
-        sections = self.load("sections")
-        tasks = self.load("tasks")
-        infos = self.load("info_points")
-        attachments = self.load("attachments")
-        habit_categories = self.list_habit_categories()
-        open_n = sum(
-            1
-            for t in tasks
-            if t.get("active", "1") != "0"
-            and t.get("kind") != "habitual"
-            and t.get("emoji") != "✅"
-        )
-        return {
-            "ok": True,
-            "projects": projects,
-            "sections": sections,
-            "tasks": tasks,
-            "info_points": infos,
-            "attachments": attachments,
-            "habit_categories": habit_categories,
-            "counts": {
-                "projects": len(projects),
-                "sections": len(sections),
-                "tasks": len(tasks),
-                "info": len(infos),
-                "attachments": len(attachments),
-                "habit_categories": len(habit_categories),
-                "open": open_n,
-            },
-            "status_emojis": STATUS_EMOJIS,
-        }
+        with self._lock:
+            projects = self.load("projects")
+            sections = self.load("sections")
+            tasks = self.load("tasks")
+            infos = self.load("info_points")
+            attachments = self.load("attachments")
+            habit_categories = self.list_habit_categories()
+            open_n = sum(
+                1
+                for t in tasks
+                if t.get("active", "1") != "0"
+                and t.get("kind") != "habitual"
+                and t.get("emoji") != "✅"
+            )
+            return {
+                "ok": True,
+                "projects": projects,
+                "sections": sections,
+                "tasks": tasks,
+                "info_points": infos,
+                "attachments": attachments,
+                "habit_categories": habit_categories,
+                "counts": {
+                    "projects": len(projects),
+                    "sections": len(sections),
+                    "tasks": len(tasks),
+                    "info": len(infos),
+                    "attachments": len(attachments),
+                    "habit_categories": len(habit_categories),
+                    "open": open_n,
+                },
+                "status_emojis": STATUS_EMOJIS,
+            }
 
     def _remember(self, kind: str, rows: list[dict[str, str]]) -> None:
         self._row_cache[kind] = rows
@@ -764,9 +825,10 @@ class TaskStore:
         }
 
     def find(self, kind: str, rid: str) -> dict | None:
-        self.load(kind)
-        hit = self._by_id.get(kind, {}).get(rid)
-        return dict(hit) if hit else None
+        with self._lock:
+            self.load(kind)
+            hit = self._by_id.get(kind, {}).get(rid)
+            return dict(hit) if hit else None
 
     # --- projects ---
     def upsert_project(self, payload: dict) -> dict:
@@ -796,7 +858,7 @@ class TaskStore:
                 return {"ok": False, "error": "project not found"}
             self.save("projects", out)
             self.ensure_general_section(rid)
-            self.write_project_json(rid)
+            self._schedule_project_json_write(rid)
             return {"ok": True, "project": next(x for x in out if x["id"] == rid)}
         row = {
             "id": next_id("PROJ_", rows),
@@ -813,7 +875,7 @@ class TaskStore:
         rows.append(row)
         self.save("projects", rows)
         gen = self.ensure_general_section(row["id"])
-        self.write_project_json(row["id"])
+        self._schedule_project_json_write(row["id"])
         return {"ok": True, "project": row, "section": gen}
 
     def _icon_file_path(self, icon_ref: str) -> Path | None:
@@ -982,7 +1044,7 @@ class TaskStore:
         if not found:
             return {"ok": False, "error": "project not found"}
         self.save("projects", out)
-        self.write_project_json(pid)
+        self._schedule_project_json_write(pid)
         return {"ok": True, "project": found}
 
     def delete_project(self, project_id: str) -> dict:
@@ -2318,10 +2380,64 @@ class TaskStore:
             path.unlink(missing_ok=True)
         self.write_projects_index()
 
+    def _schedule_project_json_write(
+        self, project_id: str, *, update_index: bool = True
+    ) -> None:
+        if not self._defer_exports:
+            self.write_project_json(project_id, update_index=update_index)
+            return
+        with self._lock:
+            if project_id:
+                self._pending_export_pids.add(project_id)
+            if update_index:
+                self._pending_export_index = True
+            if self._export_timer is not None:
+                self._export_timer.cancel()
+            timer = threading.Timer(0.25, self.flush_deferred_exports)
+            timer.daemon = True
+            self._export_timer = timer
+            timer.start()
+
+    def flush_deferred_exports(self) -> None:
+        with self._lock:
+            if self._export_timer is not None:
+                self._export_timer.cancel()
+                self._export_timer = None
+            pids = list(self._pending_export_pids)
+            do_index = self._pending_export_index
+            self._pending_export_pids.clear()
+            self._pending_export_index = False
+            if not pids and not do_index:
+                return
+            for pid in pids:
+                try:
+                    if self.find("projects", pid):
+                        self.write_project_json(pid, update_index=False)
+                    else:
+                        token = re.sub(r"[^A-Za-z0-9_-]+", "", pid)
+                        if token:
+                            for old in self.project_json_dir().glob(f"*__{token}.json"):
+                                old.unlink(missing_ok=True)
+                        do_index = True
+                except OSError:
+                    pass
+            if do_index or pids:
+                try:
+                    self.write_projects_index()
+                except OSError:
+                    pass
+
     def _refresh_exports_after_save(
         self, kind: str, old_rows: list[dict], new_rows: list[dict]
     ) -> None:
-        for pid in self._changed_project_ids(kind, old_rows, new_rows):
+        changed_pids = self._changed_project_ids(kind, old_rows, new_rows)
+        if not changed_pids:
+            return
+        if self._defer_exports:
+            for pid in changed_pids:
+                self._schedule_project_json_write(pid, update_index=True)
+            return
+        for pid in changed_pids:
             if self.find("projects", pid):
                 self.write_project_json(pid)
             else:

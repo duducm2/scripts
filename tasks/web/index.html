@@ -4910,19 +4910,37 @@
           }, 2800);
         }
 
+        const apiEtagCache = new Map();
+
         async function api(path, opts = {}) {
+          const { etagKey, headers: optHeaders, ...restOpts } = opts;
+          const method = (restOpts.method || "GET").toUpperCase();
+          const reqHeaders = {
+            "Content-Type": "application/json",
+            ...(optHeaders || {}),
+          };
+          if (etagKey && method === "GET") {
+            const prevEtag = apiEtagCache.get(etagKey);
+            if (prevEtag) reqHeaders["If-None-Match"] = prevEtag;
+          }
           const res = await fetch(path, {
-            headers: {
-              "Content-Type": "application/json",
-              ...(opts.headers || {}),
-            },
-            ...opts,
+            ...restOpts,
+            headers: reqHeaders,
           });
+          if (etagKey && method === "GET" && res.status === 304) {
+            return { ok: true, __notModified: true };
+          }
           const data = await res
             .json()
             .catch(() => ({ ok: false, error: "bad json" }));
           if (!res.ok || data.ok === false)
             throw new Error(data.error || res.statusText);
+          if (etagKey && method === "GET") {
+            const nextEtag = res.headers.get("ETag");
+            if (nextEtag) apiEtagCache.set(etagKey, nextEtag);
+          } else if (method !== "GET") {
+            apiEtagCache.clear();
+          }
           return data;
         }
 
@@ -4931,20 +4949,28 @@
           await ensureSupermarketsLoaded(state.data?.groceries);
           invalidateDataIndex();
           applyEnvDefaultFromState(state.data);
+          // Pre-resolve default environment column before initial render to avoid double DOM build + double Bento layout on boot.
+          if (opts.focusNew && opts.envIfQuiet && !pickFirstNewImportTask()) {
+            const home = machineEnvironmentFocus(state.data);
+            if (home) {
+              state.envDefaultFocus = home;
+              state.pwSide = home === "work" ? "work" : "personal";
+              if (state.sectionFocus !== home) {
+                if (state.projectFocusId) {
+                  state.projectFocusId = "";
+                  state.sectionFocusBeforeProject = "";
+                  document.body.classList.remove("project-focus-mode");
+                }
+                if (state.sectionFocus === "habits" && home !== "habits") {
+                  state.habitCategoryFilter = "";
+                }
+                state.sectionFocus = home;
+              }
+            }
+          }
           render();
           if (!opts.focusNew) return;
           if (focusFirstNewImportTask()) return;
-          // No visible new tasks: stay on this computer's column (personal / work).
-          if (!opts.envIfQuiet) return;
-          const home = machineEnvironmentFocus(state.data);
-          if (!home) return;
-          state.envDefaultFocus = home;
-          state.pwSide = home === "work" ? "work" : "personal";
-          if (state.sectionFocus !== home)
-            applySectionFocus(home, {
-              scrollHeader: false,
-              selectScroll: false,
-            });
         }
 
         function projectsFor(filt) {
@@ -5826,6 +5852,7 @@
 
         function setGroceriesState(newGroc) {
           if (!state.data) return;
+          apiEtagCache.delete("groceries");
           applySmktFavFallback(newGroc);
           state.data.groceries = newGroc;
           const scrollY = window.scrollY;
@@ -7836,9 +7863,10 @@
 
         async function refreshGroceriesSilent() {
           try {
+            const res = await api("/api/groceries", { etagKey: "groceries" });
+            if (!res || res.__notModified) return;
             const prevSig = groceriesSignature(state.data?.groceries);
-            const res = await api("/api/groceries");
-            if (res && res.ok && state.data) {
+            if (res.ok && state.data) {
               const nextGroc = {
                 items: res.items || [],
                 brands: res.brands || [],
@@ -8673,7 +8701,7 @@
               .join(" ")
               .toLowerCase();
             return `<div role="button" tabindex="0" class="groc-tile groc-item groc-smkt-tile${isFav ? " is-favorite" : ""}${reached ? " is-min-reached" : ""}" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(sm.name)}" data-groc-tip-brand="${esc(tipBrandParts.join(" · "))}" data-groc-tip-status="${esc(tipStatus)}">
-              ${logoSrc ? `<img class="groc-tile-img" src="${logoSrc}" alt="" decoding="async" />` : `<span class="groc-tile-fallback">${esc(sm.name)}</span>`}
+              ${logoSrc ? `<img class="groc-tile-img" src="${logoSrc}" alt="" loading="lazy" decoding="async" />` : `<span class="groc-tile-fallback">${esc(sm.name)}</span>`}
               <button type="button" class="groc-smkt-fav-btn${isFav ? " is-active" : ""}" data-groc-act="toggle-supermarket-fav" data-sid="${esc(sm.id)}" title="${isFav ? "Unpin favorite supermarket" : "Pin as favorite supermarket"}">📌</button>
               ${feeBadge ? `<span class="groc-smkt-fee-badge" title="Paid delivery (no free delivery)">${esc(feeBadge)}</span>` : ""}
             </div>`;
@@ -8751,7 +8779,7 @@
             return `<li class="groc-item groc-smkt-item${isFav ? " is-favorite" : ""}${reached ? " is-min-reached" : ""}" data-sid="${esc(sm.id)}" data-search="${esc(searchBlob)}">
               ${
                 logoSrc
-                  ? `<img class="groc-smkt-logo" src="${logoSrc}" alt="" decoding="async" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" data-groc-tip-name="${esc(sm.name)}" data-groc-tip-brand="${esc(tipBrand)}" data-groc-tip-status="${esc(tipStatus)}" />`
+                  ? `<img class="groc-smkt-logo" src="${logoSrc}" alt="" loading="lazy" decoding="async" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" data-groc-tip-name="${esc(sm.name)}" data-groc-tip-brand="${esc(tipBrand)}" data-groc-tip-status="${esc(tipStatus)}" />`
                   : `<span class="groc-smkt-logo-fallback" data-groc-act="edit-supermarket" data-sid="${esc(sm.id)}" title="${esc(sm.name)}">${esc(supermarketMonogram(sm.name))}</span>`
               }
               <div class="groc-smkt-body">
@@ -8850,7 +8878,7 @@
                             .join(" ")
                             .toLowerCase();
                           return `<button type="button" class="groc-tile groc-item${inCart ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(hlBrand?.id || "")}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(it.name)}" data-groc-tip-brand="${esc(hlLabel)}">
-                              ${hasIcon ? `<img class="groc-tile-img" src="${groceryIconSrc(it.id)}" alt="" decoding="async" />` : `<span class="groc-tile-fallback">${esc(it.name)}</span>`}
+                              ${hasIcon ? `<img class="groc-tile-img" src="${groceryIconSrc(it.id)}" alt="" loading="lazy" decoding="async" />` : `<span class="groc-tile-fallback">${esc(it.name)}</span>`}
                             </button>`;
                         };
                         const tilesHtml = grocerySubclusterItems(cl.items)
@@ -8910,7 +8938,7 @@
                     .toLowerCase();
                   return `<li class="groc-item${parts.otherCount ? " has-more-brands" : ""}" data-iid="${esc(it.id)}" data-search="${esc(searchBlob)}">
                     <div class="groc-item-head">
-                      ${hasIcon ? `<img class="groc-item-icon" src="${groceryIconSrc(it.id)}" alt="" decoding="async" data-groc-tip-name="${esc(it.name)}" />` : ""}
+                      ${hasIcon ? `<img class="groc-item-icon" src="${groceryIconSrc(it.id)}" alt="" loading="lazy" decoding="async" data-groc-tip-name="${esc(it.name)}" />` : ""}
                       <span class="groc-item-name${inCartItemIds.has(it.id) ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="" title="Click to toggle highlighted brand for ${esc(it.name)} in cart">${highlightTitle(it.name)}</span>
                       ${parts.moreBadgeHtml}
                       <span class="groc-item-acts">
