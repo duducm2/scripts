@@ -402,14 +402,17 @@ header.top .sub {
   animation-delay: calc(var(--i, 0) * -2.2s);
 }
 .palace-frame-trophies {
+  position: absolute;
+  left: 50%;
+  bottom: 0.25rem;
+  transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  margin-top: -0.25rem;
-  margin-bottom: 0.25rem;
-  position: relative;
+  margin: 0;
+  max-width: min(44rem, 90%);
   z-index: 6;
 }
 .palace-frame-trophies:empty,

@@ -538,6 +538,13 @@
         overflow: visible;
         flex: 0 0 auto;
       }
+      #overlay:not(.image-expanded) .overlay-portrait {
+        height: 38vh;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
       #overlay .overlay-image {
         --palace-frame: clamp(22px, 4.8vh, 76px);
         --palace-frame-out: calc(var(--palace-frame) * 0.93);
@@ -750,6 +757,9 @@
           min-height: auto;
           max-height: none;
           overflow: auto;
+        }
+        #overlay:not(.image-expanded) .overlay-portrait {
+          height: 32vh;
         }
         #overlay .overlay-image {
           --palace-frame: clamp(18px, 3.6vh, 44px);
