@@ -1761,6 +1761,15 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Ctrl+Alt+Win+Shift+R] > Minimize window on monitor 4
     [Ctrl+Alt+Win+Shift+B] > DEV: log taskbar-minimized background window scan (WindowManagement.ahk)
     
+    === MOUSEMASTER (Ctrl+Alt+Win+C) ===
+    [Ctrl+Alt+Win+C] > 1× foreground hints across all 4 monitors (M1 AA..FZ · M2 GA..LZ · M3 MA..RZ · M4 SA..XZ · overflow YAA..ZZZ) · 2× active-window text-range search
+    [Letters] > Left-click element (cascades)
+    [Ctrl] + Letters > Click + paste Ctrl+V (tap or hold Ctrl; pauses timer; cascades)
+    [Shift] + Letters > Double left-click (tap or hold Shift; pauses timer; cascades)
+    [Alt] + Letters > Right-click context menu (tap or hold Alt; pauses timer; cascades)
+    [Alt+Shift] + Letters > Move cursor only / no click (pauses timer; ends session)
+    [Backspace / Esc] > Undo last letter / cancel & exit (while paused, Esc closes)
+    
     === COMMAND PALETTE BOOKMARKS ===
     [Ctrl+Alt+Win+Y] > Show bookmarks (PowerToys Command Palette; not bound in AHK)
     [Ctrl+Alt+Win+M] > Add bookmark (Command Palette Bookmark extension)

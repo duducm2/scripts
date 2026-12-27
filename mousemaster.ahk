@@ -7,6 +7,7 @@
 ListLines(false)
 SetWinDelay(-1)
 SetControlDelay(-1)
+A_MenuMaskKey := "vkE8"
 CoordMode("ToolTip", "Screen")
 
 ; Enable Per-Monitor DPI Awareness v2 on the main thread before UIA / overlay init so
@@ -66,6 +67,8 @@ global MM_ThreeLetterTable := []
 global MM_HintTable := []
 global MM_ActivateTimerFn := 0
 global MM_SessionGen := 0
+global MM_TimeoutPaused := false
+global MM_ActiveActionMode := "click"
 global MM_WindowScanCache := Map()       ; hwnd -> { l, t, r, b, title, rects: [{l,t,r,b}, ...] }
 global MM_SelfPid := DllCall("kernel32\GetCurrentProcessId", "uint")
 
@@ -76,6 +79,7 @@ global MM_DoubleTapThresholdMs := 330
 global MM_DoubleTapTimer := 0
 global MM_DoubleTapOverlayGui := ""
 global MM_TriggerKeyPhysDown := false
+global MM_TriggerModsStillReleasing := false
 
 MM_ClearEscapeSentinels()
 OnExit((*) => MM_ClearEscapeSentinels())
@@ -89,11 +93,14 @@ MM_SetPerMonitorDpi() {
 }
 
 MM_WatchTriggerRelease() {
-    global MM_TriggerKeyPhysDown
-    if (!GetKeyState("c", "P")) {
+    global MM_TriggerKeyPhysDown, MM_TriggerModsStillReleasing
+    if (!GetKeyState("c", "P"))
         MM_TriggerKeyPhysDown := false
+    if (!GetKeyState("c", "P") && !GetKeyState("Ctrl", "P") && !GetKeyState("Alt", "P")
+        && !GetKeyState("LWin", "P") && !GetKeyState("RWin", "P"))
+        MM_TriggerModsStillReleasing := false
+    if (!MM_TriggerKeyPhysDown && !MM_TriggerModsStillReleasing)
         SetTimer(MM_WatchTriggerRelease, 0)
-    }
 }
 
 ; ==============================================================================
@@ -103,13 +110,14 @@ MM_WatchTriggerRelease() {
 $^!#c:: {
     global MousemasterActive, ActiveWinID, MM_DoubleTapArmed, MM_LastPressTick, MM_DoubleTapThresholdMs,
         MM_DoubleTapTimer, MM_CascadePending, MM_CancelRequested, MM_ActivateTimerFn, MM_WindowScanCache,
-        MM_TriggerKeyPhysDown
+        MM_TriggerKeyPhysDown, MM_TriggerModsStillReleasing
 
     ; Ignore OS keyboard auto-repeat while 'C' is still physically held down from the initial press.
     ; Prevents holding Ctrl+Alt+Win+C > 330ms from blanking/restarting the active hint overlay.
     if (MM_TriggerKeyPhysDown && GetKeyState("c", "P"))
         return
     MM_TriggerKeyPhysDown := true
+    MM_TriggerModsStillReleasing := true
     SetTimer(MM_WatchTriggerRelease, 25)
 
     MM_SetPerMonitorDpi()
@@ -1109,17 +1117,81 @@ MM_CheckCancelInterrupt() {
     return false
 }
 
+MM_GetActionChordMode(vk := 0, physical := false) {
+    local winHeld := (physical ? (GetKeyState("LWin", "P") || GetKeyState("RWin", "P")) : (GetKeyState("LWin") || GetKeyState("RWin"))) || (vk = 0x5B || vk = 0x5C)
+    if (winHeld)
+        return ""
+    local ctrlHeld := (physical ? GetKeyState("Ctrl", "P") : GetKeyState("Ctrl")) || (vk = 0xA2 || vk = 0xA3 || vk = 0x11)
+    local altHeld := (physical ? GetKeyState("Alt", "P") : GetKeyState("Alt")) || (vk = 0xA4 || vk = 0xA5 || vk = 0x12)
+    local shiftHeld := (physical ? GetKeyState("Shift", "P") : GetKeyState("Shift")) || (vk = 0xA0 || vk = 0xA1 || vk = 0x10)
+
+    if (ctrlHeld && !altHeld && !shiftHeld)
+        return "click_paste"
+    if (!ctrlHeld && !altHeld && shiftHeld)
+        return "double_click"
+    if (!ctrlHeld && altHeld && !shiftHeld)
+        return "right_click"
+    if (!ctrlHeld && altHeld && shiftHeld)
+        return "hover"
+    return ""
+}
+
+MM_PauseSessionTimeout(chordAction := "") {
+    global MousemasterActive, MM_TimeoutPaused, MM_ActiveActionMode, MM_TriggerModsStillReleasing
+    if (!MousemasterActive || chordAction = "")
+        return
+    if ((chordAction = "click_paste" || chordAction = "right_click") && MM_TriggerModsStillReleasing)
+        return
+    if (!MM_TimeoutPaused || chordAction != MM_ActiveActionMode) {
+        MM_TimeoutPaused := true
+        MM_ActiveActionMode := chordAction
+        SetTimer(MM_OnSessionTimeout, 0)
+        if (chordAction = "right_click" || chordAction = "hover")
+            SendInput("{Blind}{vkE8}")
+        local tipText := "⏸️ Timer pausado (Esc p/ fechar)"
+        if (chordAction = "click_paste")
+            tipText := "⏸️ Clicar e colar [Ctrl] — Esc p/ fechar"
+        else if (chordAction = "double_click")
+            tipText := "⏸️ Duplo clique [Shift] — Esc p/ fechar"
+        else if (chordAction = "right_click")
+            tipText := "⏸️ Menu contexto [Alt] — Esc p/ fechar"
+        else if (chordAction = "hover")
+            tipText := "⏸️ Mover sem clicar [Alt+Shift] — Esc p/ fechar"
+        ToolTip(tipText, 200, 40)
+        SetTimer(() => ToolTip(), -1500)
+    }
+}
+
+MM_OnSessionTimeout() {
+    global MousemasterActive, MM_TimeoutPaused, MM_WindowScanCache
+    if (!MousemasterActive || MM_TimeoutPaused)
+        return
+    ToolTip("❌ Mousemaster Expirou", 200, 40)
+    SetTimer(() => ToolTip(), -1500)
+    MM_WindowScanCache := Map()
+    Mousemaster_Deactivate(false)
+}
+
 MM_StartInputHookIfNeeded() {
-    global MM_InputHook, Mousemaster_TimeoutSec
+    global MM_InputHook, Mousemaster_TimeoutSec, MM_TimeoutPaused, MM_ActiveActionMode, MM_TriggerModsStillReleasing
     if (MM_InputHook && MM_InputHook.InProgress)
         return
-    MM_InputHook := InputHook("T" Mousemaster_TimeoutSec)
+    MM_InputHook := InputHook()
     MM_InputHook.KeyOpt("{Escape}", "ES")
     MM_InputHook.KeyOpt("{Backspace}", "NS")
     MM_InputHook.KeyOpt("abcdefghijklmnopqrstuvwxyz", "NS")
+    MM_InputHook.KeyOpt("{LAlt}{RAlt}{LShift}{RShift}{LCtrl}{RCtrl}", "N")
     MM_InputHook.OnKeyDown := Mousemaster_OnKeyDown
     MM_InputHook.OnEnd := Mousemaster_OnEnd
+    MM_TimeoutPaused := false
+    MM_ActiveActionMode := "click"
     MM_InputHook.Start()
+    local initChord := MM_GetActionChordMode(0, true)
+    if (initChord != "" && !((initChord = "click_paste" || initChord = "right_click") && MM_TriggerModsStillReleasing)) {
+        MM_PauseSessionTimeout(initChord)
+    } else {
+        SetTimer(MM_OnSessionTimeout, -(Mousemaster_TimeoutSec * 1000))
+    }
 }
 
 Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
@@ -1190,15 +1262,26 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
 ; Phase 4: Prefix-Free Input Interception (2 & 3 Letters + Delta Badge Filtering)
 ; ==============================================================================
 Mousemaster_OnKeyDown(hook, vk, sc) {
-    global MM_ExactHintMap, MM_ValidPrefixMap, UserInputBuffer
+    global MM_ExactHintMap, MM_ValidPrefixMap, UserInputBuffer, MM_ActiveActionMode, MM_TriggerModsStillReleasing
 
-    ; Ignore Ctrl/Win combos and Alt-without-Shift
-    if (GetKeyState("Ctrl") || GetKeyState("LWin") || GetKeyState("RWin"))
+    if (GetKeyState("LWin") || GetKeyState("RWin") || vk = 0x5B || vk = 0x5C)
         return
 
-    local altHeld := GetKeyState("Alt")
-    local shiftHeld := GetKeyState("Shift")
-    if (altHeld && !shiftHeld)
+    local isModKey := (vk = 0xA2 || vk = 0xA3 || vk = 0x11
+        || vk = 0xA4 || vk = 0xA5 || vk = 0x12
+        || vk = 0xA0 || vk = 0xA1 || vk = 0x10)
+
+    local chordAction := MM_GetActionChordMode(vk, false)
+    if (chordAction != "") {
+        if (isModKey || MM_ActiveActionMode = "click")
+            MM_PauseSessionTimeout(chordAction)
+        if (!isModKey && (chordAction = "right_click" || chordAction = "hover"))
+            SendInput("{Blind}{vkE8}")
+    } else if (GetKeyState("Ctrl") || GetKeyState("Alt")) {
+        return
+    }
+
+    if (isModKey)
         return
 
     ; Backspace Undo: restore badges smoothly without blinking
@@ -1219,9 +1302,9 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
 
     if (MM_ExactHintMap.Has(UserInputBuffer)) {
         local exactElement := MM_ExactHintMap[UserInputBuffer]
-        local doClick := !(altHeld && shiftHeld)
+        local actionMode := MM_ActiveActionMode
         hook.Stop()
-        Mousemaster_PerformAction(exactElement, doClick)
+        Mousemaster_PerformAction(exactElement, actionMode)
         return
     }
 
@@ -1253,9 +1336,13 @@ Mousemaster_OnEnd(hook) {
 
 Mousemaster_Deactivate(keepCascade := false) {
     global MousemasterActive, MM_MonitorOverlays, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
-        MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn, MM_WindowScanCache, MM_SessionGen
+        MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn, MM_WindowScanCache, MM_SessionGen,
+        MM_TimeoutPaused, MM_ActiveActionMode
 
     MM_SessionGen++
+    SetTimer(MM_OnSessionTimeout, 0)
+    MM_TimeoutPaused := false
+    MM_ActiveActionMode := "click"
 
     if (MM_ActivateTimerFn) {
         SetTimer(MM_ActivateTimerFn, 0)
@@ -1534,7 +1621,11 @@ Mousemaster_ExecuteDoubleTapSearch() {
 ; ==============================================================================
 ; Phase 5: Cross-Monitor Action Execution & Cascade Loop
 ; ==============================================================================
-Mousemaster_PerformAction(elementObject, doClick := true) {
+MM_ReleaseModifiersForAction() {
+    SendInput("{Blind}{vkE8}{LCtrl Up}{RCtrl Up}{LShift Up}{RShift Up}{LAlt Up}{RAlt Up}")
+}
+
+Mousemaster_PerformAction(elementObject, actionMode := "click") {
     global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs, MM_CancelRequested, MM_WindowScanCache
 
     MM_SetPerMonitorDpi()
@@ -1557,7 +1648,7 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
     local cx := elementObject.cx
     local cy := elementObject.cy
 
-    if (doClick) {
+    if (actionMode = "click") {
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
         Sleep(35)
 
@@ -1567,7 +1658,52 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
         DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
         Sleep(25)
         DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
-    } else {
+    } else if (actionMode = "double_click") {
+        MM_ReleaseModifiersForAction()
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        Sleep(35)
+
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
+        DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(20)
+        DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(50)
+        DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(20)
+        DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+    } else if (actionMode = "right_click") {
+        MM_ReleaseModifiersForAction()
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        Sleep(35)
+
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
+        DllCall("user32\mouse_event", "uint", 0x0008, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(25)
+        DllCall("user32\mouse_event", "uint", 0x0010, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+    } else if (actionMode = "click_paste") {
+        MM_ReleaseModifiersForAction()
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        Sleep(35)
+
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
+        DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(25)
+        DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(60)
+
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
+        MM_ReleaseModifiersForAction()
+        SendInput("^v")
+    } else if (actionMode = "hover") {
+        SendInput("{Blind}{vkE8}")
         if (targetHwnd && DllCall("user32\GetForegroundWindow", "ptr") != targetHwnd) {
             local exStyle := DllCall("user32\GetWindowLongPtrW", "ptr", targetHwnd, "int", -20, "ptr")
             if !(exStyle & 0x08000000) {
@@ -1582,7 +1718,7 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
     if (MM_CancelRequested || !MM_CascadePending)
         return
 
-    if (!doClick) {
+    if (actionMode = "hover") {
         Mousemaster_Deactivate(false)
         return
     }
@@ -1684,10 +1820,16 @@ MM_UnbindEscape() {
 }
 
 MM_EscapePoll() {
-    global MousemasterActive, MM_CascadePending, MM_DoubleTapArmed, MM_EscPollPrev, MM_SentinelCloseReqFile
+    global MousemasterActive, MM_CascadePending, MM_DoubleTapArmed, MM_EscPollPrev, MM_SentinelCloseReqFile,
+        MM_TriggerModsStillReleasing, MM_TimeoutPaused
     if (!MousemasterActive && !MM_CascadePending && !MM_DoubleTapArmed) {
         MM_UnbindEscape()
         return
+    }
+    if (MousemasterActive && !MM_TimeoutPaused) {
+        local pollChord := MM_GetActionChordMode(0, true)
+        if (pollChord != "" && !((pollChord = "click_paste" || pollChord = "right_click") && MM_TriggerModsStillReleasing))
+            MM_PauseSessionTimeout(pollChord)
     }
     if (FileExist(MM_SentinelCloseReqFile)) {
         MM_EscPollPrev := true

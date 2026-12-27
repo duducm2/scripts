@@ -3,7 +3,7 @@
 <details open>
 <summary><strong>Daojia vs. Daojiao, Celestial Masters, Three Pure Ones, Jade Emperor, and Quanzhen</strong> · Memory Palace 4: Religious Development & Pantheon · Character: — · 5 beasts · 5 atoms</summary>
 
-![Memory Palace 4](images/taoism/4.jpg)
+![Memory Palace 4](images/taoism/4.jpeg)
 
 <p><em>5 beasts · 5 Knowledge Atoms</em></p>
 
