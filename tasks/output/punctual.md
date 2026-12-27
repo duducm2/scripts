@@ -34,6 +34,9 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ Get back to doctor Luiz (2027-04-01)
 
+🔲 You need to understand what can be causing your laptop slowliness.
+ℹ️ image.png
+
 ## Job Search
 
 ⏳ Check Job openings

@@ -225,6 +225,46 @@ OpenClipboardLinkInChrome() {
 
 RegisterMacro(OpenClipboardLinkInChrome, "🔗 Open selected/clipboard text/link in Chrome / Google search", "l")
 
+; Macros [T] — Copy text between two words/strings on screen (Mousemaster double-tap search).
+MacroCopyTextBetweenWords(*) {
+    global g_UtilitySelectorRestoreHwnd
+    targetHwnd := 0
+    try {
+        if (g_UtilitySelectorRestoreHwnd && DllCall("IsWindow", "ptr", g_UtilitySelectorRestoreHwnd))
+            targetHwnd := g_UtilitySelectorRestoreHwnd
+    } catch {
+        targetHwnd := 0
+    }
+    if (!targetHwnd) {
+        try targetHwnd := WinGetID("A")
+        catch {
+            targetHwnd := 0
+        }
+    }
+    prevDetect := A_DetectHiddenWindows
+    prevMatch := A_TitleMatchMode
+    DetectHiddenWindows(true)
+    SetTitleMatchMode(2)
+    mmHwnd := 0
+    try {
+        mmHwnd := WinExist("mousemaster.ahk ahk_class AutoHotkey")
+    } finally {
+        DetectHiddenWindows(prevDetect)
+        SetTitleMatchMode(prevMatch)
+    }
+    if (!mmHwnd) {
+        ShowCenteredOverlay_Utils("❌ mousemaster.ahk is not running.", 2000, BANNER_ACCENT_ERROR)
+        return
+    }
+    try {
+        SendMessage(0x8001, targetHwnd, 0, , "ahk_id " mmHwnd)
+    } catch as e {
+        ShowCenteredOverlay_Utils("❌ Failed to trigger text copy: " . e.Message, 2000, BANNER_ACCENT_ERROR)
+    }
+}
+
+RegisterMacro(MacroCopyTextBetweenWords, "✂️ Copy text between two words (start → end)", "t")
+
 ; Study links — one-shot set (clipboard URL) / open (new Chrome). Keys: 1/2/3 set, v/a/f open.
 MacroStudyLink_SetVideo(*) {
     StudyLink_SetFromClipboard(STUDYLINK_KEY_YOUTUBE, "video link")

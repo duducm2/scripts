@@ -477,6 +477,22 @@ MM_DoubleTap_HideOverlay() {
 ; ==============================================================================
 ; Phase 4.5: Double-Tap Text Selection Macro
 ; ==============================================================================
+OnMessage(0x8001, MM_OnTriggerDoubleTapSearch)
+
+MM_OnTriggerDoubleTapSearch(wParam, lParam, msg, hwnd) {
+    global ActiveWinID
+    if (wParam && DllCall("IsWindow", "ptr", wParam)) {
+        ActiveWinID := wParam
+    } else {
+        try ActiveWinID := WinGetID("A")
+        catch {
+            ActiveWinID := 0
+        }
+    }
+    SetTimer(Mousemaster_ExecuteDoubleTapSearch, -1)
+    return 1
+}
+
 Mousemaster_ExecuteDoubleTapSearch() {
     ; Initialize logging (safe: creates dir, checks file exists, try/catch)
     static logFile := A_AppData "\..\Local\AutoHotkey\logs\mousemaster.log"
