@@ -201,7 +201,7 @@ _No gallery images._
 <details open>
 <summary><strong>Laozi, Tao Te Ching, Zhuangzi, and The Yellow Emperor</strong> · Memory Palace 2: Foundational Texts & Figures · Character: — · 5 beasts · 5 atoms</summary>
 
-![Memory Palace 2](images/taoism/2.jpg)
+![Memory Palace 2](images/taoism/2.jpeg)
 
 <p><em>5 beasts · 5 Knowledge Atoms</em></p>
 
