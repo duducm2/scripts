@@ -102,7 +102,7 @@ _No gallery images._
 <details open>
 <summary><strong>Yin and Yang, Qi, Wuxing Five Phases, Neidan Inner Alchemy, and Xian Immortals</strong> · Memory Palace 3: Cosmology & The Body · Character: — · 5 beasts · 5 atoms</summary>
 
-![Memory Palace 3](images/taoism/3.jpg)
+![Memory Palace 3](images/taoism/3.jpeg)
 
 <p><em>5 beasts · 5 Knowledge Atoms</em></p>
 

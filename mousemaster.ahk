@@ -1,30 +1,56 @@
 ; AutoHotkey Mouse Navigation Tool - Mousemaster.ahk (AutoHotkey v2)
-; Based on architectural plan in mousemaster_ahk_plan.md
+; Multi-monitor foreground & popup UIA hint overlay with atomic DWM reveal & monitor-anchored prefix-free 2/3-letter codes
 #Requires AutoHotkey v2.0
+#SingleInstance Force
 #Warn
 
 ListLines(false)
 SetWinDelay(-1)
 SetControlDelay(-1)
+CoordMode("ToolTip", "Screen")
+
+; Enable Per-Monitor DPI Awareness v2 on the main thread before UIA / overlay init so
+; MonitorGet, GetWindowRect/DWM bounds, UIA BoundingRectangle, Gui(-DPIScale), and SetCursorPos
+; all operate in exact 1:1 physical screen pixels across mixed-DPI monitors (100% / 125% / 150%).
+MM_SetPerMonitorDpi()
 
 ; Incluindo a biblioteca UIA-v2 que você já possui instalada
 #Include %A_ScriptDir%\vendor\UIA-v2\Lib\UIA.ahk
 #Include %A_ScriptDir%\vendor\UIA-v2\Lib\UIA_Browser.ahk
+
+MM_SetPerMonitorDpi()
 
 ; ==============================================================================
 ; Phase 1: Activation and Initialization
 ; ==============================================================================
 
 global MousemasterActive := false
-global MousemasterOverlayGui := ""
+global MousemasterOverlayGui := ""       ; Primary overlay reference (kept for backwards compatibility)
+global MM_MonitorOverlays := []          ; Per-monitor overlay pool
+global MM_OverlayHwndMap := Map()        ; Fast O(1) self-exclusion lookup for overlay HWNDs
 global MousemasterElements := []
+global MM_ExactHintMap := Map()          ; O(1) hint -> element lookup
+global MM_ValidPrefixMap := Map()        ; O(1) prefix -> true lookup
 global UserInputBuffer := ""
 global MM_InputHook := ""
 global ActiveWinID := ""
-; Cap hints after UIA FindElements (trade-off: faster overlay build vs incomplete hint coverage on huge trees).
-global Mousemaster_MaxHints := 350
-global Mousemaster_TimeoutSec := 3        ; Expiration timeout in seconds
-global Mousemaster_CascadeDelayMs := 1000 ; Delay before re-triggering after click
+
+; Monitor-anchored prefix-free code tables:
+;   - 24 starting letters (A..X) * 26 = 624 two-letter hints (AA..XZ), partitioned into 4 stable per-monitor banks:
+;       Monitor 1: AA..FZ (156) | Monitor 2: GA..LZ (156) | Monitor 3: MA..RZ (156) | Monitor 4: SA..XZ (156)
+;     So changes or focus shifts on one monitor NEVER shift letter combinations on your other monitors!
+;   -  2 starting letters (Y..Z) * 676 = 1,352 three-letter hints (YAA..ZZZ) for dense overflow (>156/624 elements).
+; Total strictly prefix-free capacity = 1,976 hints (every code triggers immediately on its final letter).
+global MM_TwoLetterPrefixes := "ABCDEFGHIJKLMNOPQRSTUVWX"
+global MM_ThreeLetterPrefixes := "YZ"
+global MM_Alphabet := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+global MM_BankSizePerMonitor := 156          ; 6 prefixes * 26 letters per monitor bank
+global Mousemaster_MaxHints := 1520          ; Global cap across all visible windows on 4 monitors
+global Mousemaster_MaxHintsPerWin := 300     ; Per-window cap so one huge DOM never starves other monitors
+global Mousemaster_MaxControlsPerMon := 380  ; Pre-allocated badge controls per monitor overlay GUI
+global Mousemaster_TimeoutSec := 4           ; Expiration timeout in seconds
+global Mousemaster_CascadeDelayMs := 1000    ; Delay before re-triggering after click
+
 global MM_CascadePending := false
 global MM_CancelRequested := false
 global MM_EscapeBound := false
@@ -32,37 +58,65 @@ global MM_EscPollPrev := false
 global MM_SentinelOpenFile := A_ScriptDir "\.cursor\mm_session_open"
 global MM_SentinelCloseReqFile := A_ScriptDir "\.cursor\mm_session_close_request"
 
-; Pre-warmed UIA condition/cache and pre-allocated overlay pool for instant first-trigger response
+; Pre-warmed UIA condition/cache, static prefix-free hint tables, and cascade delta cache
 global MM_UIA_Condition := ""
 global MM_UIA_CacheRequest := ""
+global MM_TwoLetterTable := []
+global MM_ThreeLetterTable := []
 global MM_HintTable := []
-global MM_HintCtrlHwnds := []
-global MM_VisibleHintCount := 0
 global MM_ActivateTimerFn := 0
+global MM_SessionGen := 0
+global MM_WindowScanCache := Map()       ; hwnd -> { l, t, r, b, title, rects: [{l,t,r,b}, ...] }
+global MM_SelfPid := DllCall("kernel32\GetCurrentProcessId", "uint")
 
-MM_ClearEscapeSentinels()
-OnExit((*) => MM_ClearEscapeSentinels())
-MM_InitUIA()
-MM_InitOverlay()
-
-; ==============================================================================
-; Phase 0.5: Double-Tap State (Ctrl+Alt+Win+C)
-; ==============================================================================
+; Double-tap & key-repeat protection state (Ctrl+Alt+Win+C)
 global MM_DoubleTapArmed := false
 global MM_LastPressTick := 0
 global MM_DoubleTapThresholdMs := 330
 global MM_DoubleTapTimer := 0
 global MM_DoubleTapOverlayGui := ""
+global MM_TriggerKeyPhysDown := false
 
+MM_ClearEscapeSentinels()
+OnExit((*) => MM_ClearEscapeSentinels())
+OnMessage(0x8001, MM_OnTriggerDoubleTapSearch)
+MM_BuildPrefixFreeHintTable()
+MM_InitUIA()
+MM_InitOverlay()
+
+MM_SetPerMonitorDpi() {
+    try DllCall("user32\SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
+}
+
+MM_WatchTriggerRelease() {
+    global MM_TriggerKeyPhysDown
+    if (!GetKeyState("c", "P")) {
+        MM_TriggerKeyPhysDown := false
+        SetTimer(MM_WatchTriggerRelease, 0)
+    }
+}
+
+; ==============================================================================
+; Phase 0.5: Hotkey Entry (Key-Repeat Safe + Instant Single-Tap / 330ms Double-Tap)
+; ==============================================================================
 #MaxThreadsPerHotkey 2
 $^!#c:: {
     global MousemasterActive, ActiveWinID, MM_DoubleTapArmed, MM_LastPressTick, MM_DoubleTapThresholdMs,
-        MM_DoubleTapTimer, MM_CascadePending, MM_CancelRequested, MM_ActivateTimerFn
+        MM_DoubleTapTimer, MM_CascadePending, MM_CancelRequested, MM_ActivateTimerFn, MM_WindowScanCache,
+        MM_TriggerKeyPhysDown
 
+    ; Ignore OS keyboard auto-repeat while 'C' is still physically held down from the initial press.
+    ; Prevents holding Ctrl+Alt+Win+C > 330ms from blanking/restarting the active hint overlay.
+    if (MM_TriggerKeyPhysDown && GetKeyState("c", "P"))
+        return
+    MM_TriggerKeyPhysDown := true
+    SetTimer(MM_WatchTriggerRelease, 25)
+
+    MM_SetPerMonitorDpi()
     local now := A_TickCount
     local elapsed := (MM_LastPressTick > 0) ? (now - MM_LastPressTick) : 9999
 
-    ; === Double-tap detection FIRST (second press within 330ms switches immediately to text search) ===
+    ; === Double-tap detection FIRST (second physical tap within 330ms -> active-window text search) ===
     if (MM_DoubleTapArmed && elapsed >= 0 && elapsed < MM_DoubleTapThresholdMs) {
         MM_DoubleTapArmed := false
         MM_LastPressTick := 0
@@ -83,24 +137,18 @@ $^!#c:: {
 
     if (MousemasterActive || MM_CascadePending) {
         Mousemaster_Deactivate(false)
-        ToolTip("🔄 Mousemaster Reiniciado", 200, 200)
-        SetTimer(() => ToolTip(), -1500)
     }
+
+    ; Fresh manual invocation clears session cascade cache so all monitors get a fresh UIA snapshot
+    MM_WindowScanCache := Map()
 
     try {
         ActiveWinID := WinGetID("A")
-        if (!ActiveWinID) {
-            ToolTip("❌ Nenhuma janela ativa encontrada!", 200, 200)
-            SetTimer(() => ToolTip(), -2000)
-            return
-        }
-    } catch as e {
-        ToolTip("❌ Erro ao obter janela ativa: " e.Message, 200, 200)
-        SetTimer(() => ToolTip(), -2000)
-        return
+    } catch {
+        ActiveWinID := 0
     }
 
-    ; Arm double-tap window in background WITHOUT delaying hint activation (saves 330ms!)
+    ; Arm double-tap window in background WITHOUT delaying hint activation
     MM_CancelRequested := false
     MM_LastPressTick := now
     MM_DoubleTapArmed := true
@@ -113,7 +161,7 @@ $^!#c:: {
     if (MM_ActivateTimerFn)
         SetTimer(MM_ActivateTimerFn, 0)
     local targetWin := ActiveWinID
-    MM_ActivateTimerFn := () => (MM_ActivateTimerFn := 0, Mousemaster_Activate(targetWin))
+    MM_ActivateTimerFn := () => (MM_ActivateTimerFn := 0, Mousemaster_Activate(targetWin, false))
     SetTimer(MM_ActivateTimerFn, -1)
 }
 #MaxThreadsPerHotkey 1
@@ -126,12 +174,47 @@ class MM_DoubleTapTimerObj {
     }
 }
 
+; ==============================================================================
+; Phase 1.2: Prefix-Free Hint Tables & UIA / Per-Monitor Overlay Pools
+; ==============================================================================
+MM_BuildPrefixFreeHintTable() {
+    global MM_TwoLetterTable, MM_ThreeLetterTable, MM_HintTable
+    global MM_TwoLetterPrefixes, MM_ThreeLetterPrefixes, MM_Alphabet
+
+    MM_TwoLetterTable := []
+    MM_ThreeLetterTable := []
+    MM_HintTable := []
+
+    ; Tier 1: 624 two-letter prefix-free hints (AA..XZ)
+    loop parse MM_TwoLetterPrefixes {
+        local p1 := A_LoopField
+        loop parse MM_Alphabet {
+            local code2 := p1 . A_LoopField
+            MM_TwoLetterTable.Push(code2)
+            MM_HintTable.Push(code2)
+        }
+    }
+
+    ; Tier 2: 1,352 three-letter prefix-free hints (YAA..ZZZ)
+    loop parse MM_ThreeLetterPrefixes {
+        local p1 := A_LoopField
+        loop parse MM_Alphabet {
+            local p12 := p1 . A_LoopField
+            loop parse MM_Alphabet {
+                local code3 := p12 . A_LoopField
+                MM_ThreeLetterTable.Push(code3)
+                MM_HintTable.Push(code3)
+            }
+        }
+    }
+}
+
 MM_InitUIA() {
     global MM_UIA_Condition, MM_UIA_CacheRequest
     ; Pre-warm CUIAutomation COM and compile native C++ filter + lightweight cache request once at startup
-    ; 50000=Button, 50002=CheckBox, 50003=RadioButton, 50004=Edit, 50005=Hyperlink, 50009=MenuItem
+    ; 50000=Button, 50002=CheckBox, 50003=RadioButton, 50004=Edit, 50005=Hyperlink, 50009=MenuItem, 50019=TabItem
     local typeCond := UIA.CreatePropertyCondition(30003, 50000)
-    for cType in [50002, 50003, 50004, 50005, 50009]
+    for cType in [50002, 50003, 50004, 50005, 50009, 50019]
         typeCond := UIA.CreateOrCondition(typeCond, UIA.CreatePropertyCondition(30003, cType))
 
     ; 30022=IsOffscreen, 30010=IsEnabled
@@ -148,92 +231,502 @@ MM_InitUIA() {
     )
 }
 
+MM_QueryCurrentMonitors() {
+    MM_SetPerMonitorDpi()
+    local count := 0
+    try count := MonitorGetCount()
+    catch {
+        count := 0
+    }
+    local raw := []
+    loop count {
+        local ml := 0, mt := 0, mr := 0, mb := 0
+        MonitorGet(A_Index, &ml, &mt, &mr, &mb)
+        local cx := (ml + mr) // 2
+        local cy := (mt + mb) // 2
+        local pt64 := ((cy & 0xFFFFFFFF) << 32) | (cx & 0xFFFFFFFF)
+        local hMon := DllCall("user32\MonitorFromPoint", "int64", pt64, "uint", 2, "ptr")
+        local dpiX := A_ScreenDPI, dpiY := A_ScreenDPI
+        if (hMon) {
+            try DllCall("Shcore\GetDpiForMonitor", "ptr", hMon, "int", 0, "uint*", &dpiX, "uint*", &dpiY)
+        }
+        raw.Push({
+            ahkIdx: A_Index,
+            hMon: Integer(hMon),
+            l: ml,
+            t: mt,
+            r: mr,
+            b: mb,
+            w: mr - ml,
+            h: mb - mt,
+            cx: cx,
+            cy: cy,
+            dpi: dpiX ? dpiX : A_ScreenDPI
+        })
+    }
+
+    ; Sort left-to-right by center (cx, then cy), matching WindowManagement ordinal monitors 1..4
+    local n := raw.Length
+    if (n > 1) {
+        loop n - 1 {
+            local i := A_Index
+            loop n - i {
+                local j := A_Index
+                if (raw[j].cx > raw[j + 1].cx || (raw[j].cx = raw[j + 1].cx && raw[j].cy > raw[j + 1].cy)) {
+                    local tmp := raw[j]
+                    raw[j] := raw[j + 1]
+                    raw[j + 1] := tmp
+                }
+            }
+        }
+    }
+    loop raw.Length
+        raw[A_Index].ord := A_Index
+    return raw
+}
+
 MM_InitOverlay() {
-    global MousemasterOverlayGui, Mousemaster_MaxHints, MM_HintTable, MM_HintCtrlHwnds, MM_VisibleHintCount
-    MM_HintTable := []
-    MM_HintCtrlHwnds := []
-    MM_VisibleHintCount := 0
+    global MousemasterOverlayGui, MM_MonitorOverlays, MM_OverlayHwndMap, Mousemaster_MaxControlsPerMon,
+        MM_HintTable, MM_BankSizePerMonitor
 
-    MousemasterOverlayGui := Gui("+ToolWindow +AlwaysOnTop -Caption +E0x20 -DPIScale", "MousemasterOverlay")
-    MousemasterOverlayGui.BackColor := "00FF00"
-    WinSetTransColor("00FF00", MousemasterOverlayGui.Hwnd)
-    MousemasterOverlayGui.SetFont("s12 w700 cBlack", "Arial")
+    MM_SetPerMonitorDpi()
 
-    loop Mousemaster_MaxHints {
-        local hText := Mousemaster_GenerateHint(A_Index)
-        MM_HintTable.Push(hText)
-        local hW := (StrLen(hText) > 1) ? 40 : 25
-        local ctrl := MousemasterOverlayGui.Add("Text",
-            "x0 y0 w" hW " h20 0x200 Border Background0xFFFFFF Center Hidden", hText)
-        MM_HintCtrlHwnds.Push(ctrl.Hwnd)
+    for ov in MM_MonitorOverlays {
+        try ov.gui.Destroy()
+    }
+    MM_MonitorOverlays := []
+    MM_OverlayHwndMap := Map()
+    MousemasterOverlayGui := ""
+
+    local mons := MM_QueryCurrentMonitors()
+    local baseScreenDpi := A_ScreenDPI ? A_ScreenDPI : 96
+
+    for mon in mons {
+        local scale := mon.dpi / 96.0
+        local fontPt := Max(8, Round(11 * mon.dpi / baseScreenDpi))
+        local bh := Max(18, Round(19 * scale))
+        local w2 := Max(28, Round(30 * scale))
+        local w3 := Max(38, Round(41 * scale))
+
+        local g := Gui("+ToolWindow +AlwaysOnTop -Caption +E0x20 -DPIScale", "MousemasterOverlay_M" mon.ord)
+        g.BackColor := "00FF00"
+        WinSetTransColor("00FF00", g.Hwnd)
+        ; Start cloaked at alpha=0 so first Show() never flashes stale/uninitialized GDI surface
+        DllCall("user32\SetLayeredWindowAttributes", "ptr", g.Hwnd, "uint", 0x00FF00, "uchar", 0, "uint", 3)
+        g.SetFont("s" fontPt " w700 cBlack", "Arial")
+
+        local bankOffset := (mon.ord <= 4) ? ((mon.ord - 1) * MM_BankSizePerMonitor) : 0
+        local ctrls := []
+        loop Mousemaster_MaxControlsPerMon {
+            local defIdx := (A_Index <= MM_BankSizePerMonitor && bankOffset + A_Index <= MM_HintTable.Length)
+                ? (bankOffset + A_Index)
+                : Min(A_Index, MM_HintTable.Length)
+            local defText := MM_HintTable[defIdx]
+            local defW := (StrLen(defText) > 2) ? w3 : w2
+            local ctrl := g.Add("Text",
+                "x0 y0 w" defW " h" bh " 0x200 Border Background0xFFFFFF Center Hidden", defText)
+            ctrls.Push({
+                hwnd: ctrl.Hwnd,
+                lastText: defText,
+                lastW: defW,
+                currentlyShown: false
+            })
+        }
+
+        local ovObj := {
+            ord: mon.ord,
+            ahkIdx: mon.ahkIdx,
+            hMon: mon.hMon,
+            l: mon.l,
+            t: mon.t,
+            r: mon.r,
+            b: mon.b,
+            w: mon.w,
+            h: mon.h,
+            dpi: mon.dpi,
+            bh: bh,
+            w2: w2,
+            w3: w3,
+            gui: g,
+            hwnd: g.Hwnd,
+            ctrls: ctrls,
+            elems: [],
+            visibleCount: 0,
+            isShown: false
+        }
+        MM_MonitorOverlays.Push(ovObj)
+        MM_OverlayHwndMap[g.Hwnd] := true
+        if (!MousemasterOverlayGui)
+            MousemasterOverlayGui := g
     }
 }
 
-Mousemaster_Activate(WinID) {
-    global MousemasterActive, MousemasterOverlayGui, MousemasterElements, UserInputBuffer, MM_InputHook,
-        MM_CancelRequested, MM_CascadePending, MM_SentinelCloseReqFile, Mousemaster_MaxHints,
-        MM_UIA_Condition, MM_UIA_CacheRequest, MM_HintTable, MM_HintCtrlHwnds, MM_VisibleHintCount,
-        Mousemaster_TimeoutSec
-
-    if (MM_CancelRequested)
+MM_EnsureOverlayTopology() {
+    global MM_MonitorOverlays
+    local mons := MM_QueryCurrentMonitors()
+    if (mons.Length != MM_MonitorOverlays.Length) {
+        MM_InitOverlay()
         return
+    }
+    loop mons.Length {
+        local m := mons[A_Index]
+        local o := MM_MonitorOverlays[A_Index]
+        if (m.l != o.l || m.t != o.t || m.r != o.r || m.b != o.b || m.dpi != o.dpi) {
+            MM_InitOverlay()
+            return
+        }
+    }
+}
 
-    MousemasterActive := true
-    MM_CascadePending := false
-    MM_BindEscape()
-    MousemasterElements := []
-    UserInputBuffer := ""
+; ==============================================================================
+; Phase 1.5: Multi-Monitor Foreground & Popup Discovery (Z-Order + Occlusion)
+; ==============================================================================
+MM_GetProcessNameFast(hwnd) {
+    static pidCache := Map(), lastPruneTick := 0
+    local pid := 0
+    DllCall("user32\GetWindowThreadProcessId", "ptr", hwnd, "uint*", &pid)
+    if (!pid)
+        return ""
+    local now := A_TickCount
+    if (pidCache.Count > 256 || (lastPruneTick && (now - lastPruneTick) > 30000)) {
+        pidCache := Map()
+        lastPruneTick := now
+    } else if (!lastPruneTick) {
+        lastPruneTick := now
+    }
+    if pidCache.Has(pid)
+        return pidCache[pid]
+    local exe := ""
+    try exe := StrLower(WinGetProcessName("ahk_id " hwnd))
+    catch {
+        return ""
+    }
+    if (exe != "")
+        pidCache[pid] := exe
+    return exe
+}
 
-    local ActiveWinX := 0, ActiveWinY := 0, ActiveWinW := 0, ActiveWinH := 0
-    WinGetPos(&ActiveWinX, &ActiveWinY, &ActiveWinW, &ActiveWinH, "ahk_id " WinID)
+MM_IsExcludedWindow(hwnd, cls, title, exe) {
+    if (cls = "Progman" || cls = "WorkerW" || cls = "Shell_TrayWnd" || cls = "Shell_SecondaryTrayWnd"
+        || cls = "tooltips_class32" || cls = "SysShadow" || cls = "CursorShadow"
+        || cls = "DummyDWMListenerWindow" || cls = "EdgeUiInputTopWndClass"
+        || cls = "MSCTFIME UI" || cls = "IME" || cls = "#32774")
+        return true
 
-    ; ==============================================================================
-    ; Phase 2: Single-Pass Native UIA FindAllBuildCache (Zero per-element IPC)
-    ; ==============================================================================
+    if (exe = "handy.exe" || exe = "clipangel.exe"
+        || exe = "screenclippinghost.exe" || exe = "snippingtool.exe" || exe = "screensketch.exe")
+        return true
+
+    local t := StrLower(title)
+    if (t != "") {
+        if (exe = "ms-teams.exe" || exe = "teams.exe" || exe = "msteams.exe" || cls = "TeamsWebView") {
+            if (InStr(t, "sharing control bar")
+                || InStr(t, "barra de controle de compartilhamento")
+                || InStr(t, "screen sharing toolbar")
+                || InStr(t, "meeting compact view")
+                || InStr(t, "modo de exibição compacto da reunião")
+                || InStr(t, "modo de exibicao compacto da reuniao"))
+                return true
+        }
+        if ((exe = "autohotkey64.exe" || exe = "autohotkey.exe")
+            && (InStr(t, "windowmanagement.ahk") || InStr(t, "mousemaster.ahk")))
+            return true
+    }
+    return false
+}
+
+MM_IsEligiblePopupOrMenu(hwnd, style, exStyle, cls, pid, forePid, w, h) {
+    if (w < 36 || h < 22)
+        return false
+    if (cls = "#32768" || cls = "DropDown" || cls = "Net UI Tool Window" || cls = "MsoCommandBarPopup"
+        || cls = "Xaml_WindowedPopupClass" || cls = "Microsoft.UI.Content.PopupWindowSiteBridge")
+        return true
+    if (forePid && pid = forePid && (style & 0x80000000))
+        return true
+    return false
+}
+
+MM_FindMonitorOrdForPoint(x, y) {
+    global MM_MonitorOverlays
+    for ov in MM_MonitorOverlays {
+        if (x >= ov.l && x < ov.r && y >= ov.t && y < ov.b)
+            return ov.ord
+    }
+    return 0
+}
+
+MM_RectIntersectsAnyMonitor(l, t, r, b, &primaryOrd := 0, &clampedL := 0, &clampedT := 0, &clampedR := 0, &clampedB := 0) {
+    global MM_MonitorOverlays
+    primaryOrd := 0
+    local bestArea := 0
+    local hasAny := false
+    local uL := 999999, uT := 999999, uR := -999999, uB := -999999
+
+    for ov in MM_MonitorOverlays {
+        local il := Max(l, ov.l)
+        local it := Max(t, ov.t)
+        local ir := Min(r, ov.r)
+        local ib := Min(b, ov.b)
+        if (ir > il && ib > it) {
+            hasAny := true
+            if (il < uL)
+                uL := il
+            if (it < uT)
+                uT := it
+            if (ir > uR)
+                uR := ir
+            if (ib > uB)
+                uB := ib
+            local area := (ir - il) * (ib - it)
+            if (area > bestArea) {
+                bestArea := area
+                primaryOrd := ov.ord
+            }
+        }
+    }
+    clampedL := uL, clampedT := uT, clampedR := uR, clampedB := uB
+    return hasAny
+}
+
+MM_IsRectOccludedByUnion(l, t, r, b, occluders) {
+    if (occluders.Length = 0)
+        return false
+    local w := r - l
+    local h := b - t
+    if (w <= 0 || h <= 0)
+        return true
+
+    for occ in occluders {
+        if (l >= occ.l && r <= occ.r && t >= occ.t && b <= occ.b)
+            return true
+    }
+
+    if (occluders.Length < 2)
+        return false
+
+    loop 5 {
+        local iy := A_Index
+        local py := t + ((h * (iy * 2 - 1)) // 10)
+        loop 5 {
+            local ix := A_Index
+            local px := l + ((w * (ix * 2 - 1)) // 10)
+            local ptCovered := false
+            for occ in occluders {
+                if (px >= occ.l && px <= occ.r && py >= occ.t && py <= occ.b) {
+                    ptCovered := true
+                    break
+                }
+            }
+            if (!ptCovered)
+                return false
+        }
+    }
+    return true
+}
+
+MM_CollectVisibleForegroundTargets(foreHwnd) {
+    global MM_OverlayHwndMap, MM_DoubleTapOverlayGui, MM_SelfPid, MM_MonitorOverlays
+
+    local forePid := 0
+    if (foreHwnd)
+        DllCall("user32\GetWindowThreadProcessId", "ptr", foreHwnd, "uint*", &forePid)
+
+    local dtHwnd := (MM_DoubleTapOverlayGui && IsObject(MM_DoubleTapOverlayGui)) ? MM_DoubleTapOverlayGui.Hwnd : 0
+    local hwnds := WinGetList()
+    local rectBuf := Buffer(16, 0)
+    local globalOccluders := []
+    local accepted := []
+
+    for hwnd in hwnds {
+        if (hwnd = dtHwnd || MM_OverlayHwndMap.Has(hwnd))
+            continue
+
+        local pid := 0
+        DllCall("user32\GetWindowThreadProcessId", "ptr", hwnd, "uint*", &pid)
+        if (pid = MM_SelfPid)
+            continue
+
+        try {
+            if (!DllCall("user32\IsWindowVisible", "ptr", hwnd, "int")
+                || DllCall("user32\IsIconic", "ptr", hwnd, "int"))
+                continue
+
+            local exStyle := DllCall("user32\GetWindowLongPtrW", "ptr", hwnd, "int", -20, "ptr")
+            local cloaked := 0
+            if (DllCall("dwmapi\DwmGetWindowAttribute", "ptr", hwnd, "uint", 14, "int*", &cloaked, "uint", 4) = 0
+                && cloaked != 0)
+                continue
+
+            if (DllCall("dwmapi\DwmGetWindowAttribute", "ptr", hwnd, "uint", 9, "ptr", rectBuf, "uint", 16) != 0) {
+                if (!DllCall("user32\GetWindowRect", "ptr", hwnd, "ptr", rectBuf))
+                    continue
+            }
+
+            local l := NumGet(rectBuf, 0, "int")
+            local t := NumGet(rectBuf, 4, "int")
+            local r := NumGet(rectBuf, 8, "int")
+            local b := NumGet(rectBuf, 12, "int")
+            local w := r - l
+            local h := b - t
+            if (w < 36 || h < 22)
+                continue
+
+            ; Click-through windows (WS_EX_TRANSPARENT = 0x20):
+            ;   - Layered (WS_EX_LAYERED = 0x80000): transparent HUD/flash -> skip.
+            ;   - Non-layered: solid opaque curtain (e.g. Focus Mode #!+Y blackout) -> occludes monitor underneath.
+            if (exStyle & 0x00000020) {
+                if !(exStyle & 0x00080000) {
+                    local bOrd := 0, bl := 0, bt := 0, br := 0, bb := 0
+                    if (MM_RectIntersectsAnyMonitor(l, t, r, b, &bOrd, &bl, &bt, &br, &bb))
+                        globalOccluders.Push({ l: bl, t: bt, r: br, b: bb })
+                }
+                continue
+            }
+
+            local cls := WinGetClass("ahk_id " hwnd)
+            local title := WinGetTitle("ahk_id " hwnd)
+            local exe := MM_GetProcessNameFast(hwnd)
+            if (MM_IsExcludedWindow(hwnd, cls, title, exe))
+                continue
+
+            local style := DllCall("user32\GetWindowLongPtrW", "ptr", hwnd, "int", -16, "ptr")
+            local isTool := !!(exStyle & 0x00000080)
+            local isPopup := false
+
+            if (isTool || title = "") {
+                if (!MM_IsEligiblePopupOrMenu(hwnd, style, exStyle, cls, pid, forePid, w, h))
+                    continue
+                isPopup := true
+            } else if (w < 100 || h < 60) {
+                if (!MM_IsEligiblePopupOrMenu(hwnd, style, exStyle, cls, pid, forePid, w, h))
+                    continue
+                isPopup := true
+            }
+
+            local monOrd := 0, cl := 0, ct := 0, cr := 0, cb := 0
+            if (!MM_RectIntersectsAnyMonitor(l, t, r, b, &monOrd, &cl, &ct, &cr, &cb))
+                continue
+
+            if (MM_IsRectOccludedByUnion(cl, ct, cr, cb, globalOccluders))
+                continue
+
+            local myOccluders := []
+            for occ in globalOccluders {
+                if (occ.r > cl && occ.l < cr && occ.b > ct && occ.t < cb)
+                    myOccluders.Push(occ)
+            }
+
+            local isActive := (hwnd = foreHwnd) || (isPopup && forePid && pid = forePid)
+            accepted.Push({
+                hwnd: hwnd,
+                pid: pid,
+                title: title,
+                l: cl,
+                t: ct,
+                r: cr,
+                b: cb,
+                rawL: l,
+                rawT: t,
+                rawR: r,
+                rawB: b,
+                cx: (cl + cr) // 2,
+                cy: (ct + cb) // 2,
+                monOrd: monOrd,
+                isPopup: isPopup,
+                isActiveGroup: isActive,
+                zRank: accepted.Length + 1,
+                occluders: myOccluders
+            })
+
+            local occL := cl, occT := ct, occR := cr, occB := cb
+            if (!isPopup && monOrd >= 1 && monOrd <= MM_MonitorOverlays.Length) {
+                local mOv := MM_MonitorOverlays[monOrd]
+                occL := (cl >= mOv.l) ? Max(mOv.l, cl - 8) : cl - 8
+                occT := (ct >= mOv.t) ? Max(mOv.t, ct - 8) : ct - 8
+                occR := (cr <= mOv.r) ? Min(mOv.r, cr + 8) : cr + 8
+                occB := (cb <= mOv.b) ? Min(mOv.b, cb + 8) : cb + 8
+            }
+            globalOccluders.Push({
+                l: occL,
+                t: occT,
+                r: occR,
+                b: occB
+            })
+        } catch {
+            continue
+        }
+    }
+
+    ; Sort targets deterministically by Monitor 1 -> 4, popups ahead of main windows, then top-to-bottom / left-to-right.
+    ; (Never reorder monitors based on which window is active — keeps per-monitor hint letters 100% stable across focus changes!)
+    local n := accepted.Length
+    if (n > 1) {
+        loop n - 1 {
+            local i := A_Index
+            loop n - i {
+                local j := A_Index
+                if (MM_CompareTargetSpatialOrder(accepted[j], accepted[j + 1]) > 0) {
+                    local tmp := accepted[j]
+                    accepted[j] := accepted[j + 1]
+                    accepted[j + 1] := tmp
+                }
+            }
+        }
+    }
+    return accepted
+}
+
+MM_CompareTargetSpatialOrder(a, b) {
+    if (a.monOrd != b.monOrd)
+        return a.monOrd - b.monOrd
+    if (a.isPopup != b.isPopup)
+        return a.isPopup ? -1 : 1
+    local rowDiff := a.cy - b.cy
+    if (Abs(rowDiff) > 40)
+        return rowDiff
+    if (a.cx != b.cx)
+        return a.cx - b.cx
+    return a.zRank - b.zRank
+}
+
+; ==============================================================================
+; Phase 2: UIA Scan + Spatial Sort + Monitor-Anchored Prefix-Free Assignment
+; ==============================================================================
+MM_ScanTargetWindowRects(target, useCache) {
+    global MM_UIA_Condition, MM_UIA_CacheRequest, MM_WindowScanCache, Mousemaster_MaxHintsPerWin
     static rectBuf := Buffer(16, 0)
+
+    local hwnd := target.hwnd
+    if (useCache && !target.isActiveGroup && !target.isPopup && MM_WindowScanCache.Has(hwnd)) {
+        local cached := MM_WindowScanCache[hwnd]
+        if (cached.l = target.rawL && cached.t = target.rawT
+            && cached.r = target.rawR && cached.b = target.rawB
+            && cached.title = target.title) {
+            return cached.rects
+        }
+    }
+
+    local rawRects := []
     local foundPtr := 0
     try {
-        local RootElement := UIA.ElementFromHandle(WinID)
-        if (!RootElement) {
-            ToolTip("❌ UIA: Não foi possível obter o RootElement da janela.", 200, 200)
-            SetTimer(() => ToolTip(), -2000)
-            Mousemaster_Deactivate()
-            return
-        }
+        local rootEl := UIA.ElementFromHandle(hwnd)
+        if (!rootEl)
+            return rawRects
 
         ; ComCall 8 = IUIAutomationElement::FindAllBuildCache (TreeScope_Descendants = 4)
-        ComCall(8, RootElement, "int", 4, "ptr", MM_UIA_Condition, "ptr", MM_UIA_CacheRequest, "ptr*", &foundPtr := 0)
-
-        if (FileExist(MM_SentinelCloseReqFile)
-            || (DllCall("user32\GetAsyncKeyState", "int", 0x1B, "short") & 0x8001)) {
-            Mousemaster_CancelSession()
-            return
-        }
-        if (MM_CancelRequested || !MousemasterActive) {
-            Mousemaster_Deactivate()
-            return
-        }
-
+        ComCall(8, rootEl, "int", 4, "ptr", MM_UIA_Condition, "ptr", MM_UIA_CacheRequest, "ptr*", &foundPtr := 0)
         local arrLen := 0
         if (foundPtr)
-            ComCall(3, foundPtr, "int*", &arrLen := 0) ; IUIAutomationElementArray::get_Length
+            ComCall(3, foundPtr, "int*", &arrLen := 0)
 
-        if (arrLen = 0) {
-            ToolTip("❌ UIA: Nenhum elemento interativo encontrado.", 200, 200)
-            SetTimer(() => ToolTip(), -2000)
-            Mousemaster_Deactivate()
-            return
-        }
-
-        local count := 0
         local i := 0
+        local rawCap := Mousemaster_MaxHintsPerWin * 2
         while (i < arrLen) {
             local elPtr := 0
-            ComCall(4, foundPtr, "int", i, "ptr*", &elPtr := 0) ; GetElement(i)
+            ComCall(4, foundPtr, "int", i, "ptr*", &elPtr := 0)
             i++
             if (!elPtr)
                 continue
-            ; ComCall 75 = IUIAutomationElement::get_CachedBoundingRectangle (local memory read)
             local hr := ComCall(75, elPtr, "ptr", rectBuf, "int")
             ObjRelease(elPtr)
             if (hr < 0)
@@ -241,94 +734,463 @@ Mousemaster_Activate(WinID) {
 
             local l := NumGet(rectBuf, 0, "int")
             local t := NumGet(rectBuf, 4, "int")
-            local w := NumGet(rectBuf, 8, "int") - l
-            local h := NumGet(rectBuf, 12, "int") - t
-
-            if (w > 5 && h > 5) {
-                count++
-                MousemasterElements.Push({
-                    hint: MM_HintTable[count],
-                    x: l,
-                    y: t,
-                    cx: l + (w // 2),
-                    cy: t + (h // 2)
-                })
-                if (count >= Mousemaster_MaxHints)
+            local r := NumGet(rectBuf, 8, "int")
+            local b := NumGet(rectBuf, 12, "int")
+            if ((r - l) > 5 && (b - t) > 5) {
+                rawRects.Push({ l: l, t: t, r: r, b: b })
+                if (rawRects.Length >= rawCap)
                     break
             }
         }
 
-        if (count = 0) {
-            ToolTip("❌ UIA: Nenhum elemento válido/clicável encontrado.", 200, 200)
-            SetTimer(() => ToolTip(), -2000)
-            Mousemaster_Deactivate()
-            return
+        if (!target.isPopup) {
+            MM_WindowScanCache[hwnd] := {
+                l: target.rawL,
+                t: target.rawT,
+                r: target.rawR,
+                b: target.rawB,
+                title: target.title,
+                rects: rawRects
+            }
         }
-
-    } catch as e {
-        ToolTip("❌ UIA Erro (Ativação): " e.Message, 200, 200)
-        SetTimer(() => ToolTip(), -2000)
-        Mousemaster_Deactivate()
-        return
+    } catch {
     } finally {
         if (foundPtr)
             ObjRelease(foundPtr)
     }
+    return rawRects
+}
 
-    ; ==============================================================================
-    ; Phase 3: Batch Visual Overlay Update (Pre-allocated pool + DeferWindowPos)
-    ; ==============================================================================
-    local newCount := MousemasterElements.Length
-    local updateCount := (newCount > MM_VisibleHintCount) ? newCount : MM_VisibleHintCount
-    local overlayHwnd := MousemasterOverlayGui.Hwnd
+MM_CollectFilteredWindowElements(target, rawRects) {
+    global MM_MonitorOverlays, Mousemaster_MaxHintsPerWin
 
-    ; Freeze child redraws during batch move/show/hide
-    DllCall("SendMessage", "ptr", overlayHwnd, "uint", 0x000B, "ptr", 0, "ptr", 0)
-    local hdwp := DllCall("BeginDeferWindowPos", "int", updateCount, "ptr")
+    local items := []
+    local wl := target.l, wt := target.t, wr := target.r, wb := target.b
+    local occluders := target.occluders
+    local hasOcc := (occluders.Length > 0)
 
-    loop newCount {
-        local el := MousemasterElements[A_Index]
-        local hx := el.x - ActiveWinX + 2
-        local hy := el.y - ActiveWinY + 2
-        ; 0x0055 = SWP_NOSIZE (0x1) | SWP_NOZORDER (0x4) | SWP_NOACTIVATE (0x10) | SWP_SHOWWINDOW (0x40)
-        if (hdwp)
-            hdwp := DllCall("DeferWindowPos", "ptr", hdwp, "ptr", MM_HintCtrlHwnds[A_Index], "ptr", 0,
-                "int", hx, "int", hy, "int", 0, "int", 0, "uint", 0x0055, "ptr")
+    for rc in rawRects {
+        if (items.Length >= Mousemaster_MaxHintsPerWin)
+            break
+
+        local cx := (rc.l + rc.r) // 2
+        local cy := (rc.t + rc.b) // 2
+
+        if (cx < wl || cx >= wr || cy < wt || cy >= wb)
+            continue
+
+        if (hasOcc) {
+            local covered := false
+            for occ in occluders {
+                if (cx >= occ.l && cx <= occ.r && cy >= occ.t && cy <= occ.b) {
+                    covered := true
+                    break
+                }
+            }
+            if (covered)
+                continue
+        }
+
+        local monOrd := MM_FindMonitorOrdForPoint(cx, cy)
+        if (!monOrd || monOrd > MM_MonitorOverlays.Length)
+            continue
+
+        items.Push({
+            hwnd: target.hwnd,
+            monOrd: monOrd,
+            x: rc.l,
+            y: rc.t,
+            cx: cx,
+            cy: cy,
+            rowBand: cy // 18
+        })
     }
 
-    if (MM_VisibleHintCount > newCount) {
-        local hideIdx := newCount + 1
-        while (hideIdx <= MM_VisibleHintCount) {
-            ; 0x0097 = SWP_NOSIZE (0x1) | SWP_NOMOVE (0x2) | SWP_NOZORDER (0x4) | SWP_NOACTIVATE (0x10) | SWP_HIDEWINDOW (0x80)
-            if (hdwp)
-                hdwp := DllCall("DeferWindowPos", "ptr", hdwp, "ptr", MM_HintCtrlHwnds[hideIdx], "ptr", 0,
-                    "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0097, "ptr")
-            hideIdx++
+    ; Spatial row-major sort (top-to-bottom 18px bands, left-to-right) so hint order follows visual layout
+    ; and stays deterministic even if React/Chromium mutates internal DOM node order.
+    local n := items.Length
+    if (n > 1) {
+        ; Insertion sort: O(n) on nearly-sorted UIA pre-order trees (< 0.2ms for 250 items)
+        local i := 2
+        while (i <= n) {
+            local cur := items[i]
+            local j := i - 1
+            while (j >= 1 && (items[j].rowBand > cur.rowBand
+                || (items[j].rowBand = cur.rowBand && items[j].cx > cur.cx))) {
+                items[j + 1] := items[j]
+                j--
+            }
+            items[j + 1] := cur
+            i++
+        }
+    }
+    return items
+}
+
+MM_AssignMonitorAnchoredHints(perMonCandidates, activeMonOrd) {
+    global MousemasterElements, MM_ExactHintMap, MM_ValidPrefixMap, MM_MonitorOverlays,
+        MM_TwoLetterTable, MM_ThreeLetterTable, MM_BankSizePerMonitor,
+        Mousemaster_MaxHints, Mousemaster_MaxControlsPerMon
+
+    MousemasterElements := []
+    MM_ExactHintMap := Map()
+    MM_ValidPrefixMap := Map()
+
+    for ov in MM_MonitorOverlays
+        ov.elems := []
+
+    local monCount := MM_MonitorOverlays.Length
+    local spareTwoLetter := []
+
+    ; Pass 1: Assign each monitor M1..M4 its dedicated 156 two-letter bank
+    ;   M1 -> AA..FZ | M2 -> GA..LZ | M3 -> MA..RZ | M4 -> SA..XZ
+    loop Min(4, monCount) {
+        local m := A_Index
+        local list := perMonCandidates.Has(m) ? perMonCandidates[m] : []
+        local cap := Min(list.Length, Mousemaster_MaxControlsPerMon)
+        local bankStart := (m - 1) * MM_BankSizePerMonitor + 1
+        local bankEnd := m * MM_BankSizePerMonitor
+        local takeBank := Min(cap, MM_BankSizePerMonitor)
+
+        loop takeBank {
+            if (MousemasterElements.Length >= Mousemaster_MaxHints)
+                break
+            local item := list[A_Index]
+            local code := MM_TwoLetterTable[bankStart + A_Index - 1]
+            MM_RegisterAssignedElement(item, code)
+        }
+
+        ; Collect unused 2-letter codes from this monitor's bank into spare pool for dense-window overflow
+        local unusedIdx := bankStart + takeBank
+        while (unusedIdx <= bankEnd) {
+            spareTwoLetter.Push(MM_TwoLetterTable[unusedIdx])
+            unusedIdx++
         }
     }
 
-    if (hdwp)
-        DllCall("EndDeferWindowPos", "ptr", hdwp)
-    MM_VisibleHintCount := newCount
+    ; If fewer than 4 monitors are connected, add remaining 2-letter banks (up to 624) to spare pool
+    if (monCount < 4) {
+        local extraIdx := monCount * MM_BankSizePerMonitor + 1
+        while (extraIdx <= MM_TwoLetterTable.Length) {
+            spareTwoLetter.Push(MM_TwoLetterTable[extraIdx])
+            extraIdx++
+        }
+    }
 
-    DllCall("SendMessage", "ptr", overlayHwnd, "uint", 0x000B, "ptr", 1, "ptr", 0)
-    MousemasterOverlayGui.Show("NoActivate x" ActiveWinX " y" ActiveWinY " w" ActiveWinW " h" ActiveWinH)
-    ; Force immediate synchronous repaint of all hint badges in a single frame
-    DllCall("RedrawWindow", "ptr", overlayHwnd, "ptr", 0, "ptr", 0, "uint", 0x0585)
+    ; Pass 2: Overflow (>156 items on a monitor, or monitors >4)
+    ; Active monitor gets first priority on spare 2-letter codes before 3-letter codes (YAA..ZZZ) are used.
+    local overflowOrder := []
+    if (activeMonOrd >= 1 && activeMonOrd <= monCount)
+        overflowOrder.Push(activeMonOrd)
+    loop monCount {
+        if (A_Index != activeMonOrd)
+            overflowOrder.Push(A_Index)
+    }
 
-    ; ==============================================================================
-    ; Phase 4: Input Interception using InputHook
-    ; ==============================================================================
+    local sparePos := 1
+    local threePos := 1
+
+    for m in overflowOrder {
+        local list := perMonCandidates.Has(m) ? perMonCandidates[m] : []
+        local cap := Min(list.Length, Mousemaster_MaxControlsPerMon)
+        local startIdx := (m <= 4) ? (MM_BankSizePerMonitor + 1) : 1
+        if (cap < startIdx)
+            continue
+
+        local idx := startIdx
+        while (idx <= cap && MousemasterElements.Length < Mousemaster_MaxHints) {
+            local code := ""
+            if (sparePos <= spareTwoLetter.Length) {
+                code := spareTwoLetter[sparePos]
+                sparePos++
+            } else if (threePos <= MM_ThreeLetterTable.Length) {
+                code := MM_ThreeLetterTable[threePos]
+                threePos++
+            } else {
+                break
+            }
+            MM_RegisterAssignedElement(list[idx], code)
+            idx++
+        }
+    }
+}
+
+MM_RegisterAssignedElement(item, hintCode) {
+    global MousemasterElements, MM_ExactHintMap, MM_ValidPrefixMap, MM_MonitorOverlays
+
+    local ov := MM_MonitorOverlays[item.monOrd]
+    local slot := ov.elems.Length + 1
+    local el := {
+        hint: hintCode,
+        hwnd: item.hwnd,
+        monOrd: item.monOrd,
+        ctrlSlot: slot,
+        x: item.x,
+        y: item.y,
+        cx: item.cx,
+        cy: item.cy
+    }
+    ov.elems.Push(el)
+    MousemasterElements.Push(el)
+    MM_ExactHintMap[hintCode] := el
+    MM_ValidPrefixMap[SubStr(hintCode, 1, 1)] := true
+    if (StrLen(hintCode) = 3)
+        MM_ValidPrefixMap[SubStr(hintCode, 1, 2)] := true
+}
+
+; ==============================================================================
+; Phase 3: Atomic Zero-Flicker Reveal & Flicker-Free Keystroke Prefix Filter
+; ==============================================================================
+MM_ShowInitialOverlays() {
+    global MM_MonitorOverlays
+
+    MM_SetPerMonitorDpi()
+
+    for ov in MM_MonitorOverlays {
+        local elems := ov.elems
+        local used := elems.Length
+        local prevCount := ov.visibleCount
+
+        if (used = 0) {
+            if (ov.isShown) {
+                DllCall("user32\SetLayeredWindowAttributes", "ptr", ov.hwnd, "uint", 0x00FF00, "uchar", 0, "uint", 3)
+                try ov.gui.Hide()
+                ov.isShown := false
+            }
+            if (prevCount > 0) {
+                local hdwpHide := DllCall("user32\BeginDeferWindowPos", "int", prevCount, "ptr")
+                loop prevCount {
+                    local cHide := ov.ctrls[A_Index]
+                    cHide.currentlyShown := false
+                    if (hdwpHide)
+                        hdwpHide := DllCall("user32\DeferWindowPos", "ptr", hdwpHide, "ptr", cHide.hwnd, "ptr", 0,
+                            "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0097, "ptr")
+                }
+                if (hdwpHide)
+                    DllCall("user32\EndDeferWindowPos", "ptr", hdwpHide)
+                ov.visibleCount := 0
+            }
+            continue
+        }
+
+        local overlayHwnd := ov.hwnd
+
+        ; 1. Cloak layered window to alpha=0 BEFORE mutating controls or calling ShowWindow so DWM NEVER
+        ;    presents a stale previous-session bitmap or an intermediate half-erased frame!
+        DllCall("user32\SetLayeredWindowAttributes", "ptr", overlayHwnd, "uint", 0x00FF00, "uchar", 0, "uint", 3)
+
+        local updateCount := (used > prevCount) ? used : prevCount
+        local hdwp := DllCall("user32\BeginDeferWindowPos", "int", updateCount, "ptr")
+
+        loop used {
+            local el := elems[A_Index]
+            local ctrlEntry := ov.ctrls[A_Index]
+            local targetW := (StrLen(el.hint) > 2) ? ov.w3 : ov.w2
+
+            if (ctrlEntry.lastText != el.hint) {
+                DllCall("user32\SetWindowTextW", "ptr", ctrlEntry.hwnd, "wstr", el.hint)
+                ctrlEntry.lastText := el.hint
+            }
+
+            local hx := el.x - ov.l + 2
+            local hy := el.y - ov.t + 2
+            if (hx < 0)
+                hx := 0
+            else if (hx + targetW > ov.w)
+                hx := Max(0, ov.w - targetW)
+            if (hy < 0)
+                hy := 0
+            else if (hy + ov.bh > ov.h)
+                hy := Max(0, ov.h - ov.bh)
+
+            ctrlEntry.currentlyShown := true
+            if (hdwp) {
+                if (ctrlEntry.lastW != targetW) {
+                    ctrlEntry.lastW := targetW
+                    ; 0x0054 = SWP_NOZORDER (0x4) | SWP_NOACTIVATE (0x10) | SWP_SHOWWINDOW (0x40)
+                    hdwp := DllCall("user32\DeferWindowPos", "ptr", hdwp, "ptr", ctrlEntry.hwnd, "ptr", 0,
+                        "int", hx, "int", hy, "int", targetW, "int", ov.bh, "uint", 0x0054, "ptr")
+                } else {
+                    ; 0x0055 = SWP_NOSIZE (0x1) | SWP_NOZORDER (0x4) | SWP_NOACTIVATE (0x10) | SWP_SHOWWINDOW (0x40)
+                    hdwp := DllCall("user32\DeferWindowPos", "ptr", hdwp, "ptr", ctrlEntry.hwnd, "ptr", 0,
+                        "int", hx, "int", hy, "int", 0, "int", 0, "uint", 0x0055, "ptr")
+                }
+            }
+        }
+
+        if (prevCount > used) {
+            local hideIdx := used + 1
+            while (hideIdx <= prevCount) {
+                local cExtra := ov.ctrls[hideIdx]
+                cExtra.currentlyShown := false
+                if (hdwp)
+                    hdwp := DllCall("user32\DeferWindowPos", "ptr", hdwp, "ptr", cExtra.hwnd, "ptr", 0,
+                        "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0097, "ptr")
+                hideIdx++
+            }
+        }
+
+        if (hdwp)
+            DllCall("user32\EndDeferWindowPos", "ptr", hdwp)
+        ov.visibleCount := used
+
+        ; 2. Realize window as WS_VISIBLE while still cloaked at alpha=0 so Win32 executes WM_PAINT synchronously
+        if (!ov.isShown) {
+            ov.gui.Show("NoActivate x" ov.l " y" ov.t " w" ov.w " h" ov.h)
+            ov.isShown := true
+        }
+
+        ; 3. Synchronously erase background to color-key 0x00FF00 and paint every badge onto the offscreen surface
+        DllCall("user32\RedrawWindow", "ptr", overlayHwnd, "ptr", 0, "ptr", 0, "uint", 0x0585)
+
+        ; 4. Atomic single-frame reveal: switch from alpha=0 to full opacity color-key (LWA_COLORKEY = 1)
+        DllCall("user32\SetLayeredWindowAttributes", "ptr", overlayHwnd, "uint", 0x00FF00, "uchar", 255, "uint", 1)
+    }
+}
+
+; Delta-only visibility filter while typing 1st/2nd letter (or Backspace):
+; Never calls WM_SETREDRAW or RDW_ERASE, and never touches already-matching controls -> zero blink!
+MM_ApplyPrefixFilter() {
+    global MM_MonitorOverlays, UserInputBuffer
+
+    local prefixLen := StrLen(UserInputBuffer)
+
+    for ov in MM_MonitorOverlays {
+        local elems := ov.elems
+        local used := elems.Length
+        if (used = 0)
+            continue
+
+        local changedCount := 0
+        loop used {
+            local el := elems[A_Index]
+            local ctrlEntry := ov.ctrls[A_Index]
+            local shouldShow := (prefixLen = 0) || (SubStr(el.hint, 1, prefixLen) = UserInputBuffer)
+            if (ctrlEntry.currentlyShown != shouldShow)
+                changedCount++
+        }
+
+        if (changedCount = 0)
+            continue
+
+        local hdwp := DllCall("user32\BeginDeferWindowPos", "int", changedCount, "ptr")
+        loop used {
+            local el := elems[A_Index]
+            local ctrlEntry := ov.ctrls[A_Index]
+            local shouldShow := (prefixLen = 0) || (SubStr(el.hint, 1, prefixLen) = UserInputBuffer)
+            if (ctrlEntry.currentlyShown = shouldShow)
+                continue
+
+            ctrlEntry.currentlyShown := shouldShow
+            if (hdwp) {
+                ; 0x0057 = SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_SHOWWINDOW
+                ; 0x0097 = SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_HIDEWINDOW
+                local flags := shouldShow ? 0x0057 : 0x0097
+                hdwp := DllCall("user32\DeferWindowPos", "ptr", hdwp, "ptr", ctrlEntry.hwnd, "ptr", 0,
+                    "int", 0, "int", 0, "int", 0, "int", 0, "uint", flags, "ptr")
+            }
+        }
+        if (hdwp)
+            DllCall("user32\EndDeferWindowPos", "ptr", hdwp)
+    }
+}
+
+MM_CheckCancelInterrupt() {
+    global MM_CancelRequested, MousemasterActive, MM_SentinelCloseReqFile
+    if (FileExist(MM_SentinelCloseReqFile)
+        || (DllCall("user32\GetAsyncKeyState", "int", 0x1B, "short") & 0x8001)) {
+        Mousemaster_CancelSession()
+        return true
+    }
+    if (MM_CancelRequested || !MousemasterActive) {
+        Mousemaster_Deactivate()
+        return true
+    }
+    return false
+}
+
+MM_StartInputHookIfNeeded() {
+    global MM_InputHook, Mousemaster_TimeoutSec
+    if (MM_InputHook && MM_InputHook.InProgress)
+        return
     MM_InputHook := InputHook("T" Mousemaster_TimeoutSec)
     MM_InputHook.KeyOpt("{Escape}", "ES")
+    MM_InputHook.KeyOpt("{Backspace}", "NS")
     MM_InputHook.KeyOpt("abcdefghijklmnopqrstuvwxyz", "NS")
     MM_InputHook.OnKeyDown := Mousemaster_OnKeyDown
     MM_InputHook.OnEnd := Mousemaster_OnEnd
     MM_InputHook.Start()
 }
 
+Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
+    global MousemasterActive, MousemasterElements, UserInputBuffer,
+        MM_CancelRequested, MM_CascadePending, MM_SessionGen
+
+    MM_SetPerMonitorDpi()
+    if (MM_CancelRequested)
+        return
+
+    MM_EnsureOverlayTopology()
+
+    MousemasterActive := true
+    MM_CascadePending := false
+    MM_SessionGen++
+    local myGen := MM_SessionGen
+    MM_BindEscape()
+    UserInputBuffer := ""
+
+    if (!WinID) {
+        try WinID := WinGetID("A")
+        catch {
+            WinID := 0
+        }
+    }
+
+    local targets := MM_CollectVisibleForegroundTargets(WinID)
+    if (targets.Length = 0) {
+        ToolTip("❌ Nenhuma janela visível encontrada nos monitores.", 200, 40)
+        SetTimer(() => ToolTip(), -2000)
+        Mousemaster_Deactivate()
+        return
+    }
+
+    local perMonCandidates := Map()
+    local activeMonOrd := 1
+    for tgt in targets {
+        if (tgt.isActiveGroup)
+            activeMonOrd := tgt.monOrd
+
+        local rawRects := MM_ScanTargetWindowRects(tgt, useCascadeCache)
+        if (MM_CheckCancelInterrupt() || myGen != MM_SessionGen)
+            return
+
+        local winItems := MM_CollectFilteredWindowElements(tgt, rawRects)
+        for item in winItems {
+            if !perMonCandidates.Has(item.monOrd)
+                perMonCandidates[item.monOrd] := []
+            perMonCandidates[item.monOrd].Push(item)
+        }
+    }
+
+    MM_AssignMonitorAnchoredHints(perMonCandidates, activeMonOrd)
+
+    if (MousemasterElements.Length = 0) {
+        ToolTip("❌ UIA: Nenhum elemento interativo encontrado nas janelas visíveis.", 200, 40)
+        SetTimer(() => ToolTip(), -2000)
+        Mousemaster_Deactivate()
+        return
+    }
+
+    ; Atomic single-frame reveal across all monitors (zero blanking, zero shifting letters)
+    MM_ShowInitialOverlays()
+    MM_StartInputHookIfNeeded()
+}
+
+; ==============================================================================
+; Phase 4: Prefix-Free Input Interception (2 & 3 Letters + Delta Badge Filtering)
+; ==============================================================================
 Mousemaster_OnKeyDown(hook, vk, sc) {
-    global MousemasterElements, UserInputBuffer
+    global MM_ExactHintMap, MM_ValidPrefixMap, UserInputBuffer
 
     ; Ignore Ctrl/Win combos and Alt-without-Shift
     if (GetKeyState("Ctrl") || GetKeyState("LWin") || GetKeyState("RWin"))
@@ -339,6 +1201,15 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
     if (altHeld && !shiftHeld)
         return
 
+    ; Backspace Undo: restore badges smoothly without blinking
+    if (vk = 0x08) {
+        if (StrLen(UserInputBuffer) > 0) {
+            UserInputBuffer := SubStr(UserInputBuffer, 1, StrLen(UserInputBuffer) - 1)
+            MM_ApplyPrefixFilter()
+        }
+        return
+    }
+
     if (vk < 0x41 || vk > 0x5A)
         return
 
@@ -346,53 +1217,45 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
     UserInputBuffer .= letter
     OutputDebug("Mousemaster_OnKeyDown: Received '" letter "', Buffer: '" UserInputBuffer "'")
 
-    local foundPartialMatch := false
-    local foundExactMatch := false
-    local exactElement := ""
-    local potentialCount := 0
-
-    for index, element in MousemasterElements {
-        if (SubStr(element.hint, 1, StrLen(UserInputBuffer)) = UserInputBuffer) {
-            foundPartialMatch := true
-            potentialCount++
-            if (element.hint = UserInputBuffer) {
-                foundExactMatch := true
-                exactElement := element
-            }
-        }
-    }
-
-    if (foundExactMatch && potentialCount = 1) {
+    if (MM_ExactHintMap.Has(UserInputBuffer)) {
+        local exactElement := MM_ExactHintMap[UserInputBuffer]
         local doClick := !(altHeld && shiftHeld)
         hook.Stop()
         Mousemaster_PerformAction(exactElement, doClick)
-    } else if (!foundPartialMatch) {
-        ToolTip("❌ Não há correspondência para: " UserInputBuffer, 200, 200)
-        SetTimer(() => ToolTip(), -2000)
+        return
+    }
+
+    if (!MM_ValidPrefixMap.Has(UserInputBuffer)) {
+        ToolTip("❌ Sem correspondência: " UserInputBuffer, 200, 40)
+        SetTimer(() => ToolTip(), -1500)
         hook.Stop()
         Mousemaster_Deactivate()
     } else {
-        ToolTip("❓ Correspondência parcial para: " UserInputBuffer, 200, 200)
-        SetTimer(() => ToolTip(), -2000)
+        ; Delta-only hide of non-matching badges — matching badges stay untouched with zero flicker
+        MM_ApplyPrefixFilter()
     }
 }
 
 Mousemaster_OnEnd(hook) {
+    global MM_WindowScanCache
     if (hook.EndReason = "Stopped")
         return
     if (hook.EndReason = "EndKey" && hook.EndKey = "Escape") {
-        ToolTip("❌ Mousemaster Cancelado", 200, 200)
-        SetTimer(() => ToolTip(), -2000)
+        ToolTip("❌ Mousemaster Cancelado", 200, 40)
+        SetTimer(() => ToolTip(), -1500)
     } else if (hook.EndReason = "Timeout") {
-        ToolTip("❌ Mousemaster Expirou", 200, 200)
-        SetTimer(() => ToolTip(), -2000)
+        ToolTip("❌ Mousemaster Expirou", 200, 40)
+        SetTimer(() => ToolTip(), -1500)
     }
+    MM_WindowScanCache := Map()
     Mousemaster_Deactivate()
 }
 
 Mousemaster_Deactivate(keepCascade := false) {
-    global MousemasterActive, MousemasterOverlayGui, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
-        MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn
+    global MousemasterActive, MM_MonitorOverlays, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
+        MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn, MM_WindowScanCache, MM_SessionGen
+
+    MM_SessionGen++
 
     if (MM_ActivateTimerFn) {
         SetTimer(MM_ActivateTimerFn, 0)
@@ -413,6 +1276,7 @@ Mousemaster_Deactivate(keepCascade := false) {
             SetTimer(Mousemaster_CascadeRetrigger, 0)
             MM_CascadePending := false
         }
+        MM_WindowScanCache := Map()
         MM_UnbindEscape()
     }
 
@@ -427,8 +1291,14 @@ Mousemaster_Deactivate(keepCascade := false) {
         MM_InputHook := ""
     }
 
-    if (MousemasterOverlayGui)
-        MousemasterOverlayGui.Hide()
+    for ov in MM_MonitorOverlays {
+        if (ov.isShown) {
+            ; Cloak alpha=0 first so DWM never retains/flashes stale frame on next Show()
+            DllCall("user32\SetLayeredWindowAttributes", "ptr", ov.hwnd, "uint", 0x00FF00, "uchar", 0, "uint", 3)
+            try ov.gui.Hide()
+            ov.isShown := false
+        }
+    }
 }
 
 ; ==============================================================================
@@ -475,10 +1345,8 @@ MM_DoubleTap_HideOverlay() {
 }
 
 ; ==============================================================================
-; Phase 4.5: Double-Tap Text Selection Macro
+; Phase 4.5: Double-Tap Text Selection Macro (Active Window Scoped)
 ; ==============================================================================
-OnMessage(0x8001, MM_OnTriggerDoubleTapSearch)
-
 MM_OnTriggerDoubleTapSearch(wParam, lParam, msg, hwnd) {
     global ActiveWinID
     if (wParam && DllCall("IsWindow", "ptr", wParam)) {
@@ -494,33 +1362,23 @@ MM_OnTriggerDoubleTapSearch(wParam, lParam, msg, hwnd) {
 }
 
 Mousemaster_ExecuteDoubleTapSearch() {
-    ; Initialize logging (safe: creates dir, checks file exists, try/catch)
     static logFile := A_AppData "\..\Local\AutoHotkey\logs\mousemaster.log"
 
-    ; 1. Dynamically extract the directory path from the logFile variable
     SplitPath(logFile, , &logDir)
-
-    ; 2. If the folder structure doesn't exist, create it first
     if (!DirExist(logDir))
         DirCreate(logDir)
-
-    ; 3. Only attempt to delete the file if it actually exists on disk
     if (FileExist(logFile))
         FileDelete(logFile)
-
-    ; 4. Now line 313 can execute safely without throwing Error (3)
     FileAppend("Starting Mousemaster_ExecuteDoubleTapSearch...`n", logFile)
 
     global ActiveWinID
 
-    ; 0. Validate target window still exists
     if (!ActiveWinID || !WinExist("ahk_id " ActiveWinID)) {
-        ToolTip("❌ Target window no longer exists.", 200, 200)
+        ToolTip("❌ Target window no longer exists.", 200, 40)
         SetTimer(() => ToolTip(), -2000)
         return
     }
 
-    ; 1. Prompt for start and end text
     local startSeq := ""
     local endSeq := ""
     local ibResult := 0
@@ -530,7 +1388,7 @@ Mousemaster_ExecuteDoubleTapSearch() {
         return
     startSeq := Trim(ibResult.Value)
     if (startSeq = "") {
-        ToolTip("❌ Start text cannot be empty.", 200, 200)
+        ToolTip("❌ Start text cannot be empty.", 200, 40)
         SetTimer(() => ToolTip(), -2000)
         return
     }
@@ -540,12 +1398,11 @@ Mousemaster_ExecuteDoubleTapSearch() {
         return
     endSeq := Trim(ibResult.Value)
     if (endSeq = "") {
-        ToolTip("❌ End text cannot be empty.", 200, 200)
+        ToolTip("❌ End text cannot be empty.", 200, 40)
         SetTimer(() => ToolTip(), -2000)
         return
     }
 
-    ; 2. Save clipboard + capture full text via Ctrl+A → Ctrl+C
     local clipSaved := ""
     try clipSaved := ClipboardAll()
 
@@ -560,7 +1417,6 @@ Mousemaster_ExecuteDoubleTapSearch() {
         local seqBefore := DllCall("GetClipboardSequenceNumber", "uint")
         Send("^c")
 
-        ; Bounded wait for clipboard change
         local deadline := A_TickCount + 2000
         local changed := false
         while (A_TickCount < deadline) {
@@ -572,25 +1428,24 @@ Mousemaster_ExecuteDoubleTapSearch() {
             Sleep(20)
         }
         if (!changed) {
-            ToolTip("❌ Clipboard capture timed out.", 200, 200)
+            ToolTip("❌ Clipboard capture timed out.", 200, 40)
             SetTimer(() => ToolTip(), -2000)
             return
         }
 
         local fullText := A_Clipboard
         if (Trim(fullText) = "") {
-            ToolTip("❌ No text content found in active window.", 200, 200)
+            ToolTip("❌ No text content found in active window.", 200, 40)
             SetTimer(() => ToolTip(), -2000)
             return
         }
 
-        ; 3. Search loop — up to 4 start-text occurrences
         local searchPos := 1
         local maxAttempts := 4
         loop maxAttempts {
             local startAt := InStr(fullText, startSeq, , searchPos)
             if (!startAt) {
-                ToolTip("❌ Start text '" startSeq "' not found.", 200, 200)
+                ToolTip("❌ Start text '" startSeq "' not found.", 200, 40)
                 SetTimer(() => ToolTip(), -2000)
                 return
             }
@@ -604,26 +1459,23 @@ Mousemaster_ExecuteDoubleTapSearch() {
         }
 
         if (foundResult = "") {
-            ToolTip("❌ End text '" endSeq "' not found after any start occurrence.", 200, 200)
+            ToolTip("❌ End text '" endSeq "' not found after any start occurrence.", 200, 40)
             SetTimer(() => ToolTip(), -2000)
             return
         }
 
         if (StrLen(foundResult) < 3) {
-            ToolTip("❌ Extracted text too short (" StrLen(foundResult) " chars).", 200, 200)
+            ToolTip("❌ Extracted text too short (" StrLen(foundResult) " chars).", 200, 40)
             SetTimer(() => ToolTip(), -2000)
             return
         }
 
-        ; Success — extraction passed all checks
         extractionSuccess := true
 
     } finally {
-        ; Restore original clipboard content (only here, not duplicated after)
         try A_Clipboard := clipSaved
     }
 
-    ; 4. Visual selection — adaptive per app type
     if (extractionSuccess) {
         A_Clipboard := foundResult
         Sleep(80)
@@ -632,7 +1484,6 @@ Mousemaster_ExecuteDoubleTapSearch() {
         Send("{Escape}")
         Sleep(60)
 
-        ; Detecta se é Cursor ou VS Code
         local isMonacoEditor := false
         try {
             local procName := WinGetProcessName("ahk_id " ActiveWinID)
@@ -642,8 +1493,6 @@ Mousemaster_ExecuteDoubleTapSearch() {
         }
 
         if (isMonacoEditor) {
-            ; VS Code/Cursor: Ctrl+F, cola texto, clica checkbox "Find in Selection"
-            ; via UIA (Alt+L tem bug no VS Code), depois Escape — seleção permanece.
             Send("^f")
             Sleep(80)
             Send("^v")
@@ -656,7 +1505,6 @@ Mousemaster_ExecuteDoubleTapSearch() {
                         Name: "Find in Selection (Alt+L)"
                     })
                     if (!findCheckbox) {
-                        ; Tenta nome alternativo (EN vs locale)
                         findCheckbox := mmUia.FindFirst({
                             Type: 50002,
                             Name: "Find in Selection"
@@ -668,69 +1516,68 @@ Mousemaster_ExecuteDoubleTapSearch() {
                     }
                 }
             } catch {
-                ; Fallback se UIA falhar — tenta Alt+L
                 Send("!l")
             }
             Send("{Escape}")
         } else {
-            ; Demais apps: Ctrl+F, cola o texto, mantém find bar aberta
             Send("^f")
             Sleep(80)
             Send("^v")
             Sleep(80)
         }
 
-        ToolTip("✅ Texto capturado (" StrLen(foundResult) " chars)", 200, 200)
+        ToolTip("✅ Texto capturado (" StrLen(foundResult) " chars)", 200, 40)
         SetTimer(() => ToolTip(), -2000)
     }
 }
-Mousemaster_PerformAction(elementObject, doClick := true) {
-    global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs, MM_CancelRequested
 
-    ; Mantém Escape monitorado continuamente durante o clique e o intervalo de cascata
+; ==============================================================================
+; Phase 5: Cross-Monitor Action Execution & Cascade Loop
+; ==============================================================================
+Mousemaster_PerformAction(elementObject, doClick := true) {
+    global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs, MM_CancelRequested, MM_WindowScanCache
+
+    MM_SetPerMonitorDpi()
+
     MM_CascadePending := true
     MM_CancelRequested := false
     MM_BindEscape()
 
-    ; 0. Destrói a interface gráfica para limpar o caminho (preservando MM_CascadePending)
+    local targetHwnd := elementObject.hwnd
+    ActiveWinID := targetHwnd
+    if (targetHwnd && MM_WindowScanCache.Has(targetHwnd))
+        MM_WindowScanCache.Delete(targetHwnd)
+
     Mousemaster_Deactivate(true)
-    Sleep(80)
+    Sleep(35)
 
     if (MM_CancelRequested || !MM_CascadePending)
         return
 
-    ; 1. Garante que a janela correta está ativa e recebendo comandos
-    if (ActiveWinID) {
-        try WinActivate("ahk_id " ActiveWinID)
-        Sleep(40)
-    }
+    local cx := elementObject.cx
+    local cy := elementObject.cy
 
-    if (MM_CancelRequested || !MM_CascadePending)
-        return
-
-    cx := elementObject.cx
-    cy := elementObject.cy
-
-    ; 2. API Nativa do Windows: Move o cursor para as coordenadas físicas exatas.
-    ; Ignora completamente a escala de DPI do Windows ou do AutoHotkey.
-    DllCall("SetCursorPos", "int", cx, "int", cy)
-
-    ; Pequena pausa para os listeners Javascript ('hover') da página web ou app detectarem o cursor
-    Sleep(40)
-
-    ; 3. API Nativa do Windows: Envia o evento de clique físico (apenas se Alt+Shift não estiver pressionado).
     if (doClick) {
-        ; 0x0002 = MOUSEEVENTF_LEFTDOWN
-        ; 0x0004 = MOUSEEVENTF_LEFTUP
-        DllCall("mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
-        Sleep(25) ; Duração realística da pressão de um dedo
-        DllCall("mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        Sleep(35)
 
-        ToolTip("✅ Clique hardware nativo via DllCall.", 200, 200)
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
+        DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(25)
+        DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
     } else {
-        ToolTip("🖱️ Cursor movido (sem clique).", 200, 200)
+        if (targetHwnd && DllCall("user32\GetForegroundWindow", "ptr") != targetHwnd) {
+            local exStyle := DllCall("user32\GetWindowLongPtrW", "ptr", targetHwnd, "int", -20, "ptr")
+            if !(exStyle & 0x08000000) {
+                try WinActivate("ahk_id " targetHwnd)
+                Sleep(60)
+            }
+        }
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        SetTimer(() => DllCall("user32\SetCursorPos", "int", cx, "int", cy), -70)
     }
-    SetTimer(() => ToolTip(), -2000)
 
     if (MM_CancelRequested || !MM_CascadePending)
         return
@@ -744,10 +1591,13 @@ Mousemaster_PerformAction(elementObject, doClick := true) {
 }
 
 Mousemaster_CascadeRetrigger() {
-    global MousemasterActive, MM_DoubleTapArmed, MM_CascadePending, ActiveWinID, MM_CancelRequested
+    global MousemasterActive, MM_DoubleTapArmed, MM_CascadePending, ActiveWinID, MM_CancelRequested, MM_WindowScanCache
+
+    MM_SetPerMonitorDpi()
 
     if (MM_CancelRequested) {
         MM_CascadePending := false
+        MM_WindowScanCache := Map()
         MM_UnbindEscape()
         return
     }
@@ -757,33 +1607,31 @@ Mousemaster_CascadeRetrigger() {
         return
     }
 
-    try {
-        local currentWinID := WinGetID("A")
-        if (!currentWinID) {
-            MM_CascadePending := false
-            MM_UnbindEscape()
-            return
-        }
+    local currentWinID := 0
+    try currentWinID := WinGetID("A")
+    catch {
+        currentWinID := 0
+    }
+    if (currentWinID) {
         ActiveWinID := currentWinID
-    } catch {
-        MM_CascadePending := false
-        MM_UnbindEscape()
-        return
+        if (MM_WindowScanCache.Has(currentWinID))
+            MM_WindowScanCache.Delete(currentWinID)
     }
 
-    Mousemaster_Activate(ActiveWinID)
+    Mousemaster_Activate(ActiveWinID, true)
 }
 
 Mousemaster_CancelSession(*) {
-    global MM_CancelRequested, MousemasterActive, MM_CascadePending, MM_DoubleTapArmed
+    global MM_CancelRequested, MousemasterActive, MM_CascadePending, MM_DoubleTapArmed, MM_WindowScanCache
     if (!MousemasterActive && !MM_CascadePending && !MM_DoubleTapArmed) {
         MM_UnbindEscape()
         return
     }
     MM_CancelRequested := true
+    MM_WindowScanCache := Map()
     Mousemaster_Deactivate(false)
-    ToolTip("❌ Mousemaster Cancelado", 200, 200)
-    SetTimer(() => ToolTip(), -2000)
+    ToolTip("❌ Mousemaster Cancelado", 200, 40)
+    SetTimer(() => ToolTip(), -1500)
 }
 
 MM_ClearEscapeSentinels() {
@@ -796,7 +1644,6 @@ MM_BindEscape() {
     global MM_EscapeBound, MM_EscPollPrev, MM_InputHook, MM_SentinelOpenFile, MM_SentinelCloseReqFile
     if (MM_EscapeBound)
         return
-    ; Flush any stale 0x0001 async transition bit from before Mousemaster started
     local state := DllCall("user32\GetAsyncKeyState", "int", 0x1B, "short")
     MM_EscPollPrev := !!(GetKeyState("Escape", "P") || (state & 0x8000))
     MM_EscapeBound := true
@@ -810,7 +1657,6 @@ MM_BindEscape() {
     try {
         HotIf()
         Hotkey("*Escape", Mousemaster_CancelSession, "I10 On")
-        ; Refresh mousemaster's WH_KEYBOARD_LL hook to the top of the OS hook chain so *Escape is suppressed first
         if (!MM_InputHook || !MM_InputHook.InProgress) {
             Suspend(true)
             Suspend(false)
@@ -859,25 +1705,9 @@ MM_EscapePoll() {
     }
 }
 
-; ==============================================================================
-; Helper Functions
-; ==============================================================================
 Mousemaster_GenerateHint(index) {
-    local hint := ""
-    local alphabet := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-    local base := StrLen(alphabet)
-
-    index--
-
-    if (index < 0)
-        return ""
-
-    while (true) {
-        local remainder := Mod(index, base)
-        hint := SubStr(alphabet, remainder + 1, 1) . hint
-        index := Floor(index / base) - 1
-        if (index < 0)
-            break
-    }
-    return hint
+    global MM_HintTable
+    if (index >= 1 && index <= MM_HintTable.Length)
+        return MM_HintTable[index]
+    return ""
 }
