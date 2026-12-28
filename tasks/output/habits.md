@@ -4,7 +4,7 @@
 
 ⏳ Medications (daily adherence):
 ⏳ Sleep: target 7–9 hours; fixed wake time
-⏳ Mental health hygiene: brief check-in (mood, anxiety, BDD triggers, coping plan for the day)
+⏳ Mental health hygiene: brief check-in (mood, anxiety, BDD triggers)
 ⏳ Balanced diet; avoid milk and added sugar; maintain hydration and consistent salt intake
 ⏳ Track daily nutrition targets (2,500 kcal, 165g P, 80g F, 280g C)
 ⏳ Physical activity: at least 30 minutes moderate movement
@@ -13,7 +13,7 @@
 
 ## Weekly
 
-⏳ Mental health reflection: track mood/BDD patterns; update coping strategies; review therapy notes if applicable
+⏳ Mental health reflection: track mood/BDD patterns; review therapy notes if applicable
 ⏳ Exercise long session (≥60–90 minutes) or two shorter sessions
 🔲 Check your grocery list
 ⏳ Deep brush Moka's undercoat
@@ -108,6 +108,8 @@
 🔲 Moka has to sunbath every day
 ### Monthly
 
+🔲 Prepare your vegan butter.
+🔲 Cut fruits for smoothies
 🔲 Add R$350 to your private pension plan and R$50 for any emergency
 🔲 You need to check if you made something good to add to your my personal repo just for historical purposes
 ### Quarterly
@@ -122,7 +124,7 @@
 ### Yearly
 
 🔲 Early rabies vaccine for my dog
-🔲 Polivalente Felina (V4 or V5): This core vaccine must be administered annually. It protects against feline viral rhinotracheitis, calicivirus, panleukopenia, and chlamydia. The V5 includes protection against Feline Leukemia (FeLV) and is highly recommended if Baby and the orange cat have outdoor access, though a negative test is required before their first dose.
+🔲 Polivalente Felina (V4 or V5)
 🔲 Cats — Raiva (Rabies): This is required annually in Brazil to maintain immunity and comply with local laws.
 🔲 Early V10 vaccine for my dog
 🔲 Early gripe canina vaccine for my dog

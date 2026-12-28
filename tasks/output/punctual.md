@@ -28,13 +28,9 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ 📷 Imprimir as fotos do último ano
 
-⚡ Levar a almofada do sofá e a calça na costureira.
-
 ⏳ Download again your voting app so you can see your new picture.
 
 ⏳ Get back to doctor Luiz (2027-04-01)
-
-⚡ I need to take my shirt to get a tear sewn up
 
 ⏳ Comprar mais cabides de madeira marrom, barra gancho italiano.
 
@@ -45,6 +41,11 @@ Show things that were big deliverables that are still active and not dead.
 ⏳ Buy a new trash can?
 
 🔲 O seu Rubens precisa vir em casa para consertar os azulejos do banheiro.
+
+🔲 Fix your electrical pressure pan.
+
+⚡ Costureira
+ℹ️ You have the dog your shirt and pets.
 
 ## Job Search
 
@@ -100,7 +101,7 @@ She will be fully protected and ready for public outdoor walks 15 days after thi
 
 ⏳ perform a full audit before the bank engineer comes into the house.
 
-⚡ Corte na parede, passagem de fios e troca de interruptores na casinha
+🔲 Corte na parede, passagem de fios e troca de interruptores na casinha
 ℹ️ Prazo
 Acontece na semana que vem (a partir de 14/12/2026).
 ℹ️ Corte na parede e passagem de fios
@@ -123,6 +124,8 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 ⏳ Week 8: transfer R$300 to the mason
 
+🔲 Adjust the bathroom tiles of your own apartment.
+
 ### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
 
 ⏳ Link
@@ -134,11 +137,11 @@ Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualizaç�
 
 🔲 Azulejos (banheiro e parte externa)
 
-🔲 Janelas e Portão (checar se o portão será chumbado ou soldado)
+⏳ Janelas e Portão (checar se o portão será chumbado ou soldado)
 
 🔲 Quebrar o fundo
 
-🔲 Infiltração do quarto
+⏳ Infiltração do quarto
 
 🔲 Corte das tomadas
 
