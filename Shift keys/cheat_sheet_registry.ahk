@@ -1767,6 +1767,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Ctrl] + Letters > Click + paste Ctrl+V (tap or hold Ctrl; pauses timer; cascades)
     [Shift] + Letters > Double left-click (tap or hold Shift; pauses timer; cascades)
     [Alt] + Letters > Right-click context menu (tap or hold Alt; pauses timer; cascades)
+    [Tab] + Letters > Middle-click / mouse wheel press (tap or hold Tab; pauses timer; cascades)
     [CapsLock] (or Alt+Shift) + Letters > Move cursor only / no click (keeps CapsLock case; pauses timer; ends session)
     [Backspace / Esc] > Undo last letter / cancel & exit (while paused, Esc closes)
     

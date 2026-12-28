@@ -508,6 +508,7 @@ MM_InitInputHook() {
     MM_InputHook.KeyOpt("abcdefghijklmnopqrstuvwxyz", "NS")
     MM_InputHook.KeyOpt("{LAlt}{RAlt}{LShift}{RShift}{LCtrl}{RCtrl}", "N")
     MM_InputHook.KeyOpt("{CapsLock}", "NS")
+    MM_InputHook.KeyOpt("{Tab}", "NS")
     MM_InputHook.OnKeyDown := Mousemaster_OnKeyDown
     MM_InputHook.OnEnd := Mousemaster_OnEnd
 }
@@ -1444,7 +1445,10 @@ MM_GetActionChordMode(vk := 0, physical := false) {
     local altHeld := (physical ? GetKeyState("Alt", "P") : GetKeyState("Alt")) || (vk = 0xA4 || vk = 0xA5 || vk = 0x12)
     local shiftHeld := (physical ? GetKeyState("Shift", "P") : GetKeyState("Shift")) || (vk = 0xA0 || vk = 0xA1 || vk = 0x10)
     local capsHeld := (vk = 0x14) || GetKeyState("CapsLock", "P")
+    local tabHeld := (vk = 0x09) || GetKeyState("Tab", "P")
 
+    if (tabHeld && !ctrlHeld && !altHeld && !shiftHeld && !capsHeld)
+        return "middle_click"
     if (capsHeld && !ctrlHeld && !altHeld && !shiftHeld)
         return "hover"
     if (ctrlHeld && !altHeld && !shiftHeld)
@@ -1478,6 +1482,8 @@ MM_PauseSessionTimeout(chordAction := "") {
             tipText := "⏸️ Duplo clique [Shift] — Esc p/ fechar"
         else if (chordAction = "right_click")
             tipText := "⏸️ Menu contexto [Alt] — Esc p/ fechar"
+        else if (chordAction = "middle_click")
+            tipText := "⏸️ Clique do meio [Tab] — Esc p/ fechar"
         else if (chordAction = "hover")
             tipText := "⏸️ Mover sem clicar [CapsLock] — Esc p/ fechar"
         ToolTip(tipText, 200, 40)
@@ -1698,7 +1704,7 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
     local isModKey := (vk = 0xA2 || vk = 0xA3 || vk = 0x11
         || vk = 0xA4 || vk = 0xA5 || vk = 0x12
         || vk = 0xA0 || vk = 0xA1 || vk = 0x10
-        || vk = 0x14)
+        || vk = 0x14 || vk = 0x09)
 
     local chordAction := MM_GetActionChordMode(vk, false)
     if (chordAction != "") {
@@ -2161,6 +2167,17 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
         DllCall("user32\mouse_event", "uint", 0x0008, "int", 0, "int", 0, "uint", 0, "uptr", 0)
         Sleep(16)
         DllCall("user32\mouse_event", "uint", 0x0010, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+    } else if (actionMode = "middle_click") {
+        MM_ReleaseModifiersForAction()
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        Sleep(18)
+
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
+        DllCall("user32\mouse_event", "uint", 0x0020, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        Sleep(16)
+        DllCall("user32\mouse_event", "uint", 0x0040, "int", 0, "int", 0, "uint", 0, "uptr", 0)
     } else if (actionMode = "click_paste") {
         MM_ReleaseModifiersForAction()
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)

@@ -34,10 +34,23 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ Get back to doctor Luiz (2027-04-01)
 
-🔲 You need to understand what can be causing your laptop slowliness.
-ℹ️ image.png
-
 ⚡ I need to take my shirt to get a tear sewn up
+
+⏳ Comprar mais cabides de madeira marrom, barra gancho italiano.
+
+🔲 Comprar flanelas
+
+⏳ Deny the vacuum cleaner.
+
+🔲 Fix the oven.
+
+🔲 By a pressure pan.
+
+⏳ Buy a new trash can?
+
+🔲 Tem um vídeo da Jane apontando o dedo pra você. Coloque este vídeo no documento também.
+
+🔲 O seu Rubens precisa vir em casa para consertar os azulejos do banheiro.
 
 ## Job Search
 
@@ -111,12 +124,10 @@ Comprar uma régua de aproximadamente R$ 50.
 ℹ️ Contato do eletricista
 Ligar para o Júnior (eletricista) para ir até a casinha realizar a atualização para 220V.
 
-⚡ Comprar azulejos
-
-🔲 Week 6: transfer R$775 to the mason (2026-12-25)
+🔲 Week 7: transfer R$625 to the mason (2027-01-01)
 ℹ️ Week 5: transfer R$1550 to the mason
 
-⏳ Week 7: transfer R$300 to the mason
+⏳ Week 8: transfer R$300 to the mason
 
 ### DOSSIÊ PROBATÓRIO E MEMORIAL JURÍDICO BASE PARA AÇÃO INDENIZATÓRIA POR FALHA NA INTERMEDIAÇÃO IMOBILIÁRIA
 
