@@ -311,6 +311,7 @@ MM_InitInputHook() {
     MM_InputHook.KeyOpt("{Backspace}", "NS")
     MM_InputHook.KeyOpt("abcdefghijklmnopqrstuvwxyz", "NS")
     MM_InputHook.KeyOpt("{LAlt}{RAlt}{LShift}{RShift}{LCtrl}{RCtrl}", "N")
+    MM_InputHook.KeyOpt("{CapsLock}", "NS")
     MM_InputHook.OnKeyDown := Mousemaster_OnKeyDown
     MM_InputHook.OnEnd := Mousemaster_OnEnd
 }
@@ -1228,7 +1229,10 @@ MM_GetActionChordMode(vk := 0, physical := false) {
     local ctrlHeld := (physical ? GetKeyState("Ctrl", "P") : GetKeyState("Ctrl")) || (vk = 0xA2 || vk = 0xA3 || vk = 0x11)
     local altHeld := (physical ? GetKeyState("Alt", "P") : GetKeyState("Alt")) || (vk = 0xA4 || vk = 0xA5 || vk = 0x12)
     local shiftHeld := (physical ? GetKeyState("Shift", "P") : GetKeyState("Shift")) || (vk = 0xA0 || vk = 0xA1 || vk = 0x10)
+    local capsHeld := (vk = 0x14) || GetKeyState("CapsLock", "P")
 
+    if (capsHeld && !ctrlHeld && !altHeld && !shiftHeld)
+        return "hover"
     if (ctrlHeld && !altHeld && !shiftHeld)
         return "click_paste"
     if (!ctrlHeld && !altHeld && shiftHeld)
@@ -1250,7 +1254,8 @@ MM_PauseSessionTimeout(chordAction := "") {
         MM_TimeoutPaused := true
         MM_ActiveActionMode := chordAction
         SetTimer(MM_OnSessionTimeout, 0)
-        if (chordAction = "right_click" || chordAction = "hover")
+        if ((chordAction = "right_click" || chordAction = "hover")
+            && (GetKeyState("Alt") || GetKeyState("Alt", "P")))
             SendInput("{Blind}{vkE8}")
         local tipText := "⏸️ Timer pausado (Esc p/ fechar)"
         if (chordAction = "click_paste")
@@ -1260,7 +1265,7 @@ MM_PauseSessionTimeout(chordAction := "") {
         else if (chordAction = "right_click")
             tipText := "⏸️ Menu contexto [Alt] — Esc p/ fechar"
         else if (chordAction = "hover")
-            tipText := "⏸️ Mover sem clicar [Alt+Shift] — Esc p/ fechar"
+            tipText := "⏸️ Mover sem clicar [CapsLock] — Esc p/ fechar"
         ToolTip(tipText, 200, 40)
         SetTimer(() => ToolTip(), -1500)
     }
@@ -1373,13 +1378,15 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
 
     local isModKey := (vk = 0xA2 || vk = 0xA3 || vk = 0x11
         || vk = 0xA4 || vk = 0xA5 || vk = 0x12
-        || vk = 0xA0 || vk = 0xA1 || vk = 0x10)
+        || vk = 0xA0 || vk = 0xA1 || vk = 0x10
+        || vk = 0x14)
 
     local chordAction := MM_GetActionChordMode(vk, false)
     if (chordAction != "") {
         if (isModKey || MM_ActiveActionMode = "click")
             MM_PauseSessionTimeout(chordAction)
-        if (!isModKey && (chordAction = "right_click" || chordAction = "hover"))
+        if (!isModKey && (chordAction = "right_click" || chordAction = "hover")
+            && (GetKeyState("Alt") || GetKeyState("Alt", "P")))
             SendInput("{Blind}{vkE8}")
     } else if (!MM_TriggerModsStillReleasing && (GetKeyState("Ctrl") || GetKeyState("Alt"))) {
         return
