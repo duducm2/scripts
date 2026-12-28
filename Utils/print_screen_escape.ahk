@@ -119,6 +119,31 @@ Utils_TryCloseViaSentinel(sentinelPath, closeReqPath) {
 
 ; Cross-process Mousemaster IPC: consume Escape whenever a live Mousemaster process owns an active/cascade session.
 Utils_TryCloseMousemasterSentinel() {
+    ; Fast primary path: named manual-reset kernel event (zero disk I/O, ~3 us)
+    hEvt := DllCall("kernel32\OpenEventW", "uint", 0x00100000, "int", 0,
+        "wstr", "Local\EDU_Mousemaster_SessionOpen", "ptr")
+    if (hEvt) {
+        isSignaled := (DllCall("kernel32\WaitForSingleObject", "ptr", hEvt, "uint", 0, "uint") = 0)
+        DllCall("kernel32\CloseHandle", "ptr", hEvt)
+        if (isSignaled) {
+            prevDetect := A_DetectHiddenWindows
+            prevMatch := A_TitleMatchMode
+            DetectHiddenWindows(true)
+            SetTitleMatchMode(2)
+            mmHwnd := 0
+            try mmHwnd := WinExist("mousemaster.ahk ahk_class AutoHotkey")
+            finally {
+                DetectHiddenWindows(prevDetect)
+                SetTitleMatchMode(prevMatch)
+            }
+            if (mmHwnd) {
+                try PostMessage(0x8002, 0, 0, , "ahk_id " mmHwnd)
+            }
+            return true
+        }
+    }
+
+    ; Legacy file-sentinel fallback for older Mousemaster processes
     sentinelPath := A_ScriptDir "\.cursor\mm_session_open"
     closeReqPath := A_ScriptDir "\.cursor\mm_session_close_request"
     if (!FileExist(sentinelPath))
