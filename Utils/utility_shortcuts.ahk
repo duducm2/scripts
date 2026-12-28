@@ -805,6 +805,48 @@ MacroAICompanionCloseTab(*) {
 
 RegisterMacro(MacroAICompanionCloseTab, "🗂 Close AI companion tab (keep ≥1)", "x")
 
+; Macros [B] — open a new tab in the AI companion window with a fresh companion page (transferred from #!+I 2×).
+MacroAICompanionNewTab(*) {
+    companion := ""
+    try companion := ResolveGlobalAICompanionFast()
+    catch {
+        companion := ResolveGlobalAICompanion()
+    }
+    compLabel := (companion = "enterprise" ? "Enterprise" : "Gemini")
+    warmHwnd := 0
+    if (companion != "copilot") {
+        try warmHwnd := AiCompanionCDP_FindWindowHwnd(0, companion, true)
+        catch {
+            warmHwnd := 0
+        }
+    }
+    showedLoading := false
+    if (!warmHwnd) {
+        try {
+            StandardLoadingBar_Show("🌐 Opening new " . compLabel . " tab (CDP)…", BANNER_ACCENT_INTERMEDIATE)
+            showedLoading := true
+        } catch {
+        }
+    }
+    res := AiCompanionCDP_Ensure(companion, true, true)
+    if (showedLoading) {
+        try StandardLoadingBar_Hide(0)
+        catch {
+        }
+    }
+    if (!res.ok)
+        AiCompanionCDP_NotifyError("Open new tab", res.error, companion)
+    else {
+        Utils_PlayGeminiFocusedChime()
+        try ShowCenteredOverlay_Utils("🌐 Opened new " . compLabel . " tab (CDP)", 1200, BANNER_ACCENT_SUCCESS)
+        catch {
+        }
+    }
+    return res.ok
+}
+
+RegisterMacro(MacroAICompanionNewTab, "🌐 New AI companion tab", "b")
+
 ; Utility Shortcuts [Q] — paste OS clipboard to active / resolved AI companion (no submit)
 UtilityShortcuts_AICompanionPaste(originHwnd := 0) {
     if (!originHwnd) {

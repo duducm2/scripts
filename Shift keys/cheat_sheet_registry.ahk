@@ -1678,7 +1678,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [Win+Alt+Shift+7] > Clip Angel: tap = Paste file into focused Explorer / Cursor·VS Code Files Explorer (Desktop fallback), then hide; hold 200ms+ = Edit Text (F4)
     
     === AI CHAT (Chrome) ===
-    [Win+Alt+Shift+I] > {AI_PROVIDER}: 1× open/focus; 2× (within 400ms) new tab with a fresh page in that window
+    [Win+Alt+Shift+I] > {AI_PROVIDER}: open/focus
     [Win+Alt+Shift+8] > Pronunciation lookup ({AI_PROVIDER}): 1× English, 2× German, hold = EN/DE/PT ListView
     [Win+Alt+Shift+P] > {AI_PROVIDER}: 1× copy last message; 2× (within 400ms) copy last code; then 5s [Y] Desktop [F] Favorite [R] Read (1× only) [W] Paste window [O] Clip Angel [N] No
     
@@ -1777,7 +1777,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     
     === GENERAL ===
     [Win+Alt+Shift+U] > Utility Shortcuts (Prompts, Projects, Macros, Hotstrings, Sequences, Finance, Memory Palace, Push [G] scripts+notes, [C] Handy AI Models)
-    [Win+Alt+Shift+W] > Utility Shortcuts → Macros (same as #!+U then M); [1]/[2]/[3] set video/article/favorite from clipboard; [4] open pinned link (URL/file/other); select [4] then Shift+E = set pinned link from clipboard; [V]/[A]/[F] open stored video/article/favorite in new Chrome; [Q]/[M] Shift+L Fast/Deep for the current AI companion; [N] open companion + new chat (same as Shift+N); [U] Release stuck Control; [P] Turn off PC (confirm, commit & push scripts; aborts on failure)
+    [Win+Alt+Shift+W] > Utility Shortcuts → Macros (same as #!+U then M); [1]/[2]/[3] set video/article/favorite from clipboard; [4] open pinned link (URL/file/other); select [4] then Shift+E = set pinned link from clipboard; [V]/[A]/[F] open stored video/article/favorite in new Chrome; [Q]/[M] Shift+L Fast/Deep for the current AI companion; [N] open companion + new chat (same as Shift+N); [B] open new AI companion tab; [U] Release stuck Control; [P] Turn off PC (confirm, commit & push scripts; aborts on failure)
     [Win+Alt+Shift+L] > Paste OS clipboard (^v) to window (visible picker; [Q] close mode: slot key closes that window, [Q] leaves close mode, Esc closes the picker; after pick: Y=paste+Enter, N=paste only, Esc=abort, timeout=paste; focus learned main field if saved; Y/N to save when unknown; then return to previous window; same as D2C [W])
     [Win+Alt+Q] > AI companion Quick / Fast model (global; resolved companion)
     [Win+Alt+M] > AI companion Deep model (global; resolved companion)
