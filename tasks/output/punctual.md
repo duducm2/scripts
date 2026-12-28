@@ -38,13 +38,9 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ Comprar mais cabides de madeira marrom, barra gancho italiano.
 
-🔲 Comprar flanelas
-
 ⏳ Deny the vacuum cleaner.
 
 🔲 Fix the oven.
-
-🔲 By a pressure pan.
 
 ⏳ Buy a new trash can?
 
