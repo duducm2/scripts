@@ -425,7 +425,7 @@ AiModelSelector_DeleteEntry(*) {
         msgOpts .= " Owner" . hwnd
 
     AiModelSelector_UnbindModalHotkeys()
-    confirmed := (MsgBox("Delete model '" . name . "'?", "Delete Handy AI model", msgOpts) = "Yes")
+    confirmed := (MsgBoxYesNo("Delete model '" . name . "'?", "Delete Handy AI model", msgOpts) = "Yes")
     if (!confirmed) {
         g_AiModelSelectorFocusSlot := slot
         AiModelSelector_Rebuild()

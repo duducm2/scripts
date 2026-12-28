@@ -35,7 +35,7 @@ QuickSnooze(t) {
 
 ; caixa de confirmaÃ§Ã£o antes de executar
 Confirm(t) {
-    if MsgBox("Snooze for " t "?", "Confirm Snooze", "YesNo Icon?") = "Yes"
+    if MsgBoxYesNo("Snooze for " t "?", "Confirm Snooze", "YesNo Icon?") = "Yes"
         QuickSnooze(t)
 }
 
@@ -1427,7 +1427,7 @@ Reminders_ExecuteItemAction(action) {
 ; Shift + X : Dismiss all reminders - Dismiss (confirm first: New Outlook + classic)
 +X:: {
     if Reminders_IsNewOutlookWindow() {
-        if MsgBox("Dismiss all reminders?", "Confirm Dismiss", "YesNo Icon?") != "Yes"
+        if MsgBoxYesNo("Dismiss all reminders?", "Confirm Dismiss", "YesNo Icon?") != "Yes"
             return
         ; Ensure loading indicator can't get stuck on exceptions.
         try {

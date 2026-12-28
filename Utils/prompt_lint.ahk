@@ -109,6 +109,6 @@ PromptLint_ConfirmSave(prompt, personalEntries, workEntries) {
         UtilitySelector_Notify("Lint failed:`n" lines)
         return false
     }
-    result := MsgBox(lines "`n`nSave anyway?", "Prompt lint warnings", "YesNo Icon!")
+    result := MsgBoxYesNo(lines "`n`nSave anyway?", "Prompt lint warnings", "YesNo Icon!")
     return (result = "Yes")
 }

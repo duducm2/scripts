@@ -1199,7 +1199,7 @@ PromptEditor_OnPromoteDraft(*) {
         UtilitySelector_Notify("Live prompt file path is missing.")
         return
     }
-    if (MsgBox("Copy draft over live prompt file?`n`nDraft: " g_PromptEditorDraftPath "`nLive: " g_PromptEditorFilePath,
+    if (MsgBoxYesNo("Copy draft over live prompt file?`n`nDraft: " g_PromptEditorDraftPath "`nLive: " g_PromptEditorFilePath,
         "Promote draft", "YesNo Icon!") != "Yes")
         return
     try {

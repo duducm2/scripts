@@ -100,7 +100,7 @@
 #HotIf
 
 ConfirmDismissAll() {
-    if MsgBox("Dismiss all reminders?", "Confirm Dismiss", "YesNo Icon?") = "Yes"
+    if MsgBoxYesNo("Dismiss all reminders?", "Confirm Dismiss", "YesNo Icon?") = "Yes"
         DismissAllReminders()
 }
 

@@ -807,7 +807,7 @@ ProjectSelector_OnDelete(*) {
     if (hwnd)
         msgOpts .= " Owner" . hwnd
     ProjectSelector_DialogsBegin()
-    confirmed := (MsgBox("Delete project '" . label . "'?`nThis frees its assigned character.",
+    confirmed := (MsgBoxYesNo("Delete project '" . label . "'?`nThis frees its assigned character.",
         "Delete project", msgOpts) = "Yes")
     ProjectSelector_DialogsEnd()
     if (!confirmed) {

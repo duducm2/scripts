@@ -273,7 +273,7 @@ Utility_GitStatusDiscard(*) {
     } catch {
     }
 
-    answer := MsgBox(
+    answer := MsgBoxYesNo(
         "Discard ALL local changes in Scripts and Notes?`n`n"
         . "Runs git reset --hard and git clean -fd on both main repos.`n"
         . "Tracked modifications and untracked files are permanently removed.`n"

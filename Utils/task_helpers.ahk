@@ -784,7 +784,7 @@ Task_OwnerOpt() {
 
 Task_Confirm(msg, title := "Tasks") {
     Task_DialogsBegin()
-    result := MsgBox(msg, title, "YesNo Icon?" . Task_OwnerOpt())
+    result := MsgBoxYesNo(msg, title, "YesNo Icon?" . Task_OwnerOpt())
     Task_DialogsEnd()
     return result = "Yes"
 }

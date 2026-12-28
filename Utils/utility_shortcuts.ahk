@@ -72,7 +72,7 @@ MacroShutdownPc(*) {
             "Turn off PC", "Icon! 0x40000")
         return
     }
-    answer := MsgBox(
+    answer := MsgBoxYesNo(
         "Are you sure you want to turn off the PC?`n`n"
         . "Before shutting down, this will commit and push changes in the scripts repository (and personal repo if present).`n"
         . "If commit or push fails, the PC will NOT turn off.",

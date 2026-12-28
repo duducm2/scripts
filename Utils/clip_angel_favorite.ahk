@@ -3168,7 +3168,7 @@ ClipAngel_UnfavoriteAllClips() {
         ownerOpt := wasShown ? (" Owner" . hwnd) : ""
         ; Default1 + timer focus so Enter confirms without Tab.
         SetTimer(ClipAngel_FocusUnfavoriteAllConfirmYes, -50)
-        response := MsgBox(
+        response := MsgBoxYesNo(
             "Remove favorite status from ALL currently favorited clips?`n`n"
             . "Clips stay in history; only the favorite mark is cleared.",
             "Clip Angel — unfavorite all",

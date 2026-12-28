@@ -36,7 +36,7 @@ Excel_CSVToColumns(autoSelectSemicolon := false) {
         Sleep 100
     } else {
         ; Show confirmation dialog for user to decide
-        if MsgBox("If 'semicolon' is not selected, hit yes", "Confirm", "YesNo Icon?") = "Yes" {
+        if MsgBoxYesNo("If 'semicolon' is not selected, hit yes", "Confirm", "YesNo Icon?") = "Yes" {
             Send "m"
             Sleep 100
         }
@@ -1259,7 +1259,7 @@ Excel_FillSeriesToUsedRange() {
     }
 
     filled := lastRow - srcEndRow
-    if MsgBox(
+    if MsgBoxYesNo(
         "Fill series down +" . filled . " row(s) to last table/used row?`n`n"
         . "This may clear Excel's undo history (Ctrl+Z).",
         "Confirm fill series",

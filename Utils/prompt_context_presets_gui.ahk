@@ -553,7 +553,7 @@ PromptContextPresets_OnDelete(*) {
         return
     }
     name := g_PresetMgrPresets[row].name
-    if (MsgBox("Delete preset '" name "'?", "Delete preset", "YesNo Icon!") != "Yes")
+    if (MsgBoxYesNo("Delete preset '" name "'?", "Delete preset", "YesNo Icon!") != "Yes")
         return
     keep := []
     idx := 0

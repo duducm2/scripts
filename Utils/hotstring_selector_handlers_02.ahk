@@ -790,7 +790,7 @@ UtilitySelector_PromptsDelete() {
     if (hwnd)
         msgOpts .= " Owner" . hwnd
     UtilitySelector_DialogsBegin()
-    confirmed := (MsgBox("Delete prompt '" . label . "'?`nThe prompt file is not deleted.", "Delete prompt", msgOpts) =
+    confirmed := (MsgBoxYesNo("Delete prompt '" . label . "'?`nThe prompt file is not deleted.", "Delete prompt", msgOpts) =
     "Yes")
     UtilitySelector_DialogsEnd()
     if (!confirmed) {
@@ -934,7 +934,7 @@ UtilitySelector_HotstringsDelete() {
     if (hwnd)
         msgOpts .= " Owner" . hwnd
     UtilitySelector_DialogsBegin()
-    confirmed := (MsgBox("Delete hotstring '" . label . "'?", "Delete hotstring", msgOpts) = "Yes")
+    confirmed := (MsgBoxYesNo("Delete hotstring '" . label . "'?", "Delete hotstring", msgOpts) = "Yes")
     UtilitySelector_DialogsEnd()
     if (!confirmed) {
         UtilitySelector_RefocusGui()

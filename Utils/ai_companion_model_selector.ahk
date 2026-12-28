@@ -556,7 +556,7 @@ AiCompanionModelSelector_DeleteEntry(*) {
 
     AiCompanionModelSelector_UnbindKeys()
     AiCompanionModelSelector_UnbindRobustEscape()
-    confirmed := (MsgBox("Delete model '" . t.name . "'?", "Delete AI model", msgOpts) = "Yes")
+    confirmed := (MsgBoxYesNo("Delete model '" . t.name . "'?", "Delete AI model", msgOpts) = "Yes")
     if (!confirmed) {
         AiCompanionModelSelector_Rebuild()
         return
@@ -773,7 +773,7 @@ AiCompanionModelSelector_ClearButton(t) {
 
     AiCompanionModelSelector_UnbindKeys()
     AiCompanionModelSelector_UnbindRobustEscape()
-    confirmed := (MsgBox("Clear saved " . action.label . " button and use the built-in finder?",
+    confirmed := (MsgBoxYesNo("Clear saved " . action.label . " button and use the built-in finder?",
         "Clear button mapping", msgOpts) = "Yes")
     if (!confirmed) {
         AiCompanionModelSelector_Rebuild()

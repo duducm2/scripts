@@ -580,7 +580,7 @@ OutlookMeeting_ClickDecline() {
 
 ; True if user confirms (Yes). Default button is Yes (Enter confirms).
 OutlookMeeting_ConfirmDecline() {
-    return MsgBox("Decline this meeting invitation?", "Confirm decline", "Icon? YesNo Default1") = "Yes"
+    return MsgBoxYesNo("Decline this meeting invitation?", "Confirm decline", "Icon? YesNo Default1") = "Yes"
 }
 
 ; Canceled meeting: Button "Remove event" (see outlook-remove-evet.md). No confirmation in script.

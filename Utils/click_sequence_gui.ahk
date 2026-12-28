@@ -188,7 +188,7 @@ ClickSeqGui_DialogsEnd() {
 
 ClickSeqGui_Confirm(msg) {
     ClickSeqGui_DialogsBegin()
-    result := MsgBox(msg, "Click Sequences", "YesNo Icon?" . ClickSeqGui_OwnerOpt())
+    result := MsgBoxYesNo(msg, "Click Sequences", "YesNo Icon?" . ClickSeqGui_OwnerOpt())
     ClickSeqGui_DialogsEnd()
     return result = "Yes"
 }

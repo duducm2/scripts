@@ -87,7 +87,7 @@ CheckPomodoroStatus() {
 
     ; Check if log file exists
     if (!FileExist(g_PomodoroLogFile)) {
-        result := MsgBox("No pomodoro records found.`n`nWould you like to start a new Pomodoro?",
+        result := MsgBoxYesNo("No pomodoro records found.`n`nWould you like to start a new Pomodoro?",
             "Pomodoro Status", "YesNo Icon?")
         if (result = "Yes") {
             StartPomodoroTimer()
@@ -112,7 +112,7 @@ CheckPomodoroStatus() {
         }
 
         if (lastLine = "") {
-            result := MsgBox("No pomodoro records found.`n`nWould you like to start a new Pomodoro?",
+            result := MsgBoxYesNo("No pomodoro records found.`n`nWould you like to start a new Pomodoro?",
                 "Pomodoro Status", "YesNo Icon?")
             if (result = "Yes") {
                 StartPomodoroTimer()
@@ -123,7 +123,7 @@ CheckPomodoroStatus() {
         ; Parse the last entry
         parts := StrSplit(lastLine, ",")
         if (parts.Length < 2) {
-            result := MsgBox("Invalid pomodoro record format.`n`nWould you like to start a new Pomodoro?",
+            result := MsgBoxYesNo("Invalid pomodoro record format.`n`nWould you like to start a new Pomodoro?",
                 "Pomodoro Status", "YesNo Icon?")
             if (result = "Yes") {
                 StartPomodoroTimer()
@@ -146,7 +146,7 @@ CheckPomodoroStatus() {
         ; timeDiffMinutes = 0 means same minute (just started), which is valid
         ; Negative means calculation error or future date (shouldn't happen)
         if (timeDiffMinutes < 0) {
-            result := MsgBox("Could not calculate time difference.`n`nWould you like to start a new Pomodoro?",
+            result := MsgBoxYesNo("Could not calculate time difference.`n`nWould you like to start a new Pomodoro?",
                 "Pomodoro Status", "YesNo Icon?")
             if (result = "Yes") {
                 StartPomodoroTimer()
@@ -175,14 +175,14 @@ CheckPomodoroStatus() {
         if (probablyInPomodoro) {
             MsgBox(statusMsg, "Pomodoro Status", "Iconi")
         } else {
-            result := MsgBox(statusMsg, "Pomodoro Status", "YesNo Icon?")
+            result := MsgBoxYesNo(statusMsg, "Pomodoro Status", "YesNo Icon?")
             if (result = "Yes") {
                 StartPomodoroTimer()
             }
         }
 
     } catch Error as err {
-        result := MsgBox("Error reading pomodoro log: " . err.Message . "`n`nWould you like to start a new Pomodoro?",
+        result := MsgBoxYesNo("Error reading pomodoro log: " . err.Message . "`n`nWould you like to start a new Pomodoro?",
             "Pomodoro Status", "YesNo Icon?")
         if (result = "Yes") {
             StartPomodoroTimer()
@@ -386,7 +386,7 @@ OnPomodoroComplete() {
     PlayCompletionChime(30000)
 
     ; Show completion message box immediately (this is blocking, but chime continues in background)
-    result := MsgBox("Pomodoro session complete!`n`nTrigger another Pomodoro?", "Pomodoro Complete",
+    result := MsgBoxYesNo("Pomodoro session complete!`n`nTrigger another Pomodoro?", "Pomodoro Complete",
         "YesNo Icon?")
 
     ; Stop chime when message box is dismissed (works for both Yes and No)

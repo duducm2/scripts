@@ -6,6 +6,7 @@
 #include %A_ScriptDir%\Utils\process_ownership.ahk
 #include %A_ScriptDir%\lib\study\StudyLinkHelpers.ahk
 #include %A_ScriptDir%\Utils\git_cli.ahk
+#include %A_ScriptDir%\Utils\confirm_yes_no.ahk
 
 global g_StudyLinkSubmenuGui := ""
 

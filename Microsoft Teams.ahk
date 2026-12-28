@@ -475,7 +475,7 @@ Teams_SharePollTick() {
 
     if !ActivateTeamsMeetingWindow()
         return
-    response := MsgBox("Tem certeza de que deseja sair da reunião?", "Sair da reunião?", "YesNo Icon!")
+    response := MsgBoxYesNo("Are you sure you want to leave the meeting?", "Leave meeting?", "YesNo Icon!")
     if response = "Yes"
         Send "^+h"
 }

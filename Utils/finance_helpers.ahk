@@ -1566,7 +1566,7 @@ Finance_OwnerOpt() {
 
 Finance_Confirm(msg, title := "Finance") {
     Finance_DialogsBegin()
-    result := MsgBox(msg, title, "YesNo Icon?" . Finance_OwnerOpt())
+    result := MsgBoxYesNo(msg, title, "YesNo Icon?" . Finance_OwnerOpt())
     Finance_DialogsEnd()
     return result = "Yes"
 }

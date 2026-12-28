@@ -11,6 +11,7 @@
 ; leave Act owning post-dictation UX with stale in-memory code while children load new Utils.
 ; See Utils/dictation_toggle.ahk Dictation_IsOwnerProcess (AppLaunchers only).
 #Include %A_ScriptDir%\Utils\git_cli.ahk
+#Include %A_ScriptDir%\Utils\confirm_yes_no.ahk
 #Include %A_ScriptDir%\Utils\standard_loading_bar.ahk
 
 ; standard_loading_bar keys-overlay paths reference this; Act never uses ShowWithKeys.
@@ -71,7 +72,7 @@ GitInRepoOrFail(repoDir, gitArgs, timeoutMs := 120000) {
 }
 
 if (IS_WORK_ENVIRONMENT) {
-    response := MsgBox("Can we proceed with Act?", "Act automation", "YesNo")
+    response := MsgBoxYesNo("Can we proceed with Act?", "Act automation", "YesNo")
     if (response = "No") {
         ExitApp
     }

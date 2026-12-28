@@ -102,3 +102,70 @@ def test_utils_submodules_do_not_leave_dangling_hotif_context():
             leaking.append(ahk.name)
 
     assert not leaking, f"Utils modules leaving open #HotIf context at EOF: {leaking}"
+
+
+def test_yesno_msgbox_calls_use_msgbox_yesno_helper():
+    """All Yes/No MsgBox calls must go through MsgBoxYesNo() to guarantee English &Yes/&No buttons."""
+    violations: list[str] = []
+    yesno_flag_re = re.compile(r"\b(?:YesNoCancel|YesNo|YNC|YN|Y/N/C|Y/N)\b", re.IGNORECASE)
+    yesno_cmp_re = re.compile(r'(?:=|!=|==)\s*["\'](?:Yes|No)["\']', re.IGNORECASE)
+    msgopts_yesno_re = re.compile(r"\bmsgOpts\s*:=\s*[\"'][^\"']*\bYesNo", re.IGNORECASE)
+
+    for ahk in sorted(REPO_ROOT.rglob("*.ahk")):
+        parts_lower = {p.lower() for p in ahk.parts}
+        if "vendor" in parts_lower or "scratch" in parts_lower:
+            continue
+        rel = ahk.relative_to(REPO_ROOT).as_posix()
+        if rel == "Utils/confirm_yes_no.ahk":
+            continue
+
+        raw_lines = ahk.read_text(encoding="utf-8", errors="replace").splitlines()
+        cleaned_lines = [
+            "" if line.lstrip().startswith(";") else line for line in raw_lines
+        ]
+        cleaned_text = "\n".join(cleaned_lines)
+        has_msgopts_yesno = bool(msgopts_yesno_re.search(cleaned_text))
+
+        for m in re.finditer(r"(?<!\w)MsgBox\b", cleaned_text, flags=re.IGNORECASE):
+            start = m.start()
+            lineno = cleaned_text.count("\n", 0, start) + 1
+            # Extract full call statement up to matching ')' for parenthesized calls, else current line.
+            after = cleaned_text[m.end():]
+            if after.startswith("("):
+                depth = 0
+                end_offset = len(after)
+                in_str = None
+                for i, ch in enumerate(after):
+                    if in_str:
+                        if ch == in_str:
+                            in_str = None
+                        continue
+                    if ch in ('"', "'"):
+                        in_str = ch
+                    elif ch == "(":
+                        depth += 1
+                    elif ch == ")":
+                        depth -= 1
+                        if depth == 0:
+                            end_offset = i + 1
+                            break
+                line_end = cleaned_text.find("\n", m.end() + end_offset)
+                if line_end == -1:
+                    line_end = len(cleaned_text)
+                stmt = cleaned_text[start:line_end]
+            else:
+                line_end = cleaned_text.find("\n", start)
+                if line_end == -1:
+                    line_end = len(cleaned_text)
+                stmt = cleaned_text[start:line_end]
+
+            is_yesno = bool(yesno_flag_re.search(stmt) or yesno_cmp_re.search(stmt))
+            if not is_yesno and has_msgopts_yesno and re.search(r"\bmsgOpts\b", stmt):
+                is_yesno = True
+            if is_yesno:
+                preview = " ".join(stmt.split())[:140]
+                violations.append(f"{rel}:{lineno}: {preview}")
+
+    assert not violations, (
+        "Raw Yes/No MsgBox() calls found (use MsgBoxYesNo() instead):\n" + "\n".join(violations)
+    )

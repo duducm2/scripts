@@ -331,7 +331,7 @@ TeamsChat_AttachAndUploadFromDevice() {
         +v::
         {
             ; Show confirmation popup
-            if MsgBox("Do you want to call this person?", "Confirm Call", "YesNo Icon?") = "Yes" {
+            if MsgBoxYesNo("Do you want to call this person?", "Confirm Call", "YesNo Icon?") = "Yes" {
                 try {
                     win := WinExist("A")
                     root := UIA.ElementFromHandle(win)

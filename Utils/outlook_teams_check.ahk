@@ -45,7 +45,7 @@ CheckAndOpenOutlookTeams(checkOutlook := false, checkTeams := false, waitAfterLa
         message := teamsClosed
             ? "Outlook and Teams are closed. Do you want to open them?"
             : "Outlook is closed. Do you want to open it?"
-        response := MsgBox(message, "Open Applications?", "YesNo Icon?")
+        response := MsgBoxYesNo(message, "Open Applications?", "YesNo Icon?")
     }
 
     ; If user confirms, open the applications (only open, don't toggle)

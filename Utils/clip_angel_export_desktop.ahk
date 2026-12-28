@@ -868,7 +868,7 @@ ClipAngelExport_OwnerOpt() {
 
 ClipAngelExport_Confirm(msg) {
     ClipAngelExport_DialogsBegin()
-    result := MsgBox(msg, "ClipAngel names", "YesNo Icon?" . ClipAngelExport_OwnerOpt())
+    result := MsgBoxYesNo(msg, "ClipAngel names", "YesNo Icon?" . ClipAngelExport_OwnerOpt())
     ClipAngelExport_DialogsEnd()
     return result = "Yes"
 }

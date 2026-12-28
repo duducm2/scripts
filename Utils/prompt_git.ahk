@@ -178,7 +178,7 @@ PromptGit_OnRollback(lv, diffCtrl, relPath, absPath) {
         UtilitySelector_Notify("Could not resolve commit.")
         return
     }
-    if (MsgBox("Restore prompt file from commit " short "?", "Rollback", "YesNo Icon!") != "Yes")
+    if (MsgBoxYesNo("Restore prompt file from commit " short "?", "Rollback", "YesNo Icon!") != "Yes")
         return
     if PromptGit_RollbackFile(absPath, fullHash) {
         UtilitySelector_Notify("Rolled back to " short ".")
