@@ -44,8 +44,6 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ Buy a new trash can?
 
-🔲 Tem um vídeo da Jane apontando o dedo pra você. Coloque este vídeo no documento também.
-
 🔲 O seu Rubens precisa vir em casa para consertar os azulejos do banheiro.
 
 ## Job Search
