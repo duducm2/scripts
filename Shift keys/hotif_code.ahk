@@ -101,4 +101,46 @@ $^+l:: {
 ; Leave Ctrl+L unbound so the IDE owns agent line-ref / focus.
 $^i:: Send "^l"
 
+; Shift+Left / Shift+Up and Shift+Right / Shift+Down : Jump to previous / next AI answer when
+; any element inside the Antigravity Agent sidebar / AI tab has focus; otherwise relay natively.
+$+Left:: {
+    if (Antigravity_IsAgentPaneFocused()) {
+        try Antigravity_NavigateResponse(-1)
+        catch {
+        }
+        return
+    }
+    Send "{Blind}{Left}"
+}
+
+$+Up:: {
+    if (Antigravity_IsAgentPaneFocused()) {
+        try Antigravity_NavigateResponse(-1)
+        catch {
+        }
+        return
+    }
+    Send "{Blind}{Up}"
+}
+
+$+Right:: {
+    if (Antigravity_IsAgentPaneFocused()) {
+        try Antigravity_NavigateResponse(1)
+        catch {
+        }
+        return
+    }
+    Send "{Blind}{Right}"
+}
+
+$+Down:: {
+    if (Antigravity_IsAgentPaneFocused()) {
+        try Antigravity_NavigateResponse(1)
+        catch {
+        }
+        return
+    }
+    Send "{Blind}{Down}"
+}
+
 #HotIf

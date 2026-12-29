@@ -4588,6 +4588,153 @@ body.view-playlists #playlistsPanel {
   color: #f4dfab;
   background: rgba(230, 204, 138, 0.1);
 }
+.proj-legend {
+  border-top: 1px solid rgba(138, 115, 68, 0.3);
+  padding-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.proj-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.proj-legend-head .proj-block-label {
+  margin-bottom: 0;
+}
+.proj-legend-clear {
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #f4dfab;
+  background: rgba(212, 160, 23, 0.12);
+  border: 1px solid rgba(212, 179, 106, 0.42);
+  border-radius: 99px;
+  padding: 0.1rem 0.45rem;
+  cursor: pointer;
+}
+.proj-legend-clear:hover {
+  background: rgba(212, 160, 23, 0.24);
+  color: #fff2cc;
+}
+.proj-legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.26rem;
+}
+.proj-legend-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: left;
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.28rem 0.48rem;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(138, 115, 68, 0.22);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+.proj-legend-item:hover {
+  background: rgba(212, 179, 106, 0.09);
+  border-color: rgba(212, 179, 106, 0.45);
+}
+.proj-legend-item.is-active {
+  border-color: #ffe29a;
+  background: rgba(212, 160, 23, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 154, 0.35);
+}
+.proj-legend-item.is-empty {
+  opacity: 0.48;
+}
+.proj-legend-emoji {
+  font-size: 0.92rem;
+  line-height: 1;
+  width: 1.25rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+.proj-legend-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proj-legend-count {
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: #dec899;
+  font-variant-numeric: tabular-nums;
+  padding: 0.06rem 0.36rem;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(212, 179, 106, 0.22);
+}
+.proj-legend-item.is-cat-setup .proj-legend-count {
+  color: #c7d4e2;
+  border-color: rgba(148, 168, 192, 0.35);
+}
+.proj-legend-item.is-cat-build .proj-legend-count {
+  color: #a9d6ff;
+  border-color: rgba(120, 185, 255, 0.38);
+}
+.proj-legend-item.is-cat-validate .proj-legend-count {
+  color: #9fe3c4;
+  border-color: rgba(96, 200, 152, 0.38);
+}
+.proj-legend-item.is-cat-doc .proj-legend-count {
+  color: #f0dfb0;
+  border-color: rgba(226, 195, 118, 0.38);
+}
+.proj-legend-item.is-cat-screenshot {
+  border-color: rgba(245, 184, 92, 0.38);
+}
+.proj-legend-item.is-cat-screenshot .proj-legend-count {
+  color: #ffd38c;
+  background: rgba(245, 184, 92, 0.14);
+  border-color: rgba(245, 184, 92, 0.5);
+}
+.proj-legend-item.is-cat-record {
+  border-color: rgba(216, 134, 245, 0.38);
+}
+.proj-legend-item.is-cat-record .proj-legend-count {
+  color: #efc4ff;
+  background: rgba(216, 134, 245, 0.14);
+  border-color: rgba(216, 134, 245, 0.5);
+}
+.proj-cat-filter-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 3px;
+  background: rgba(212, 160, 23, 0.12);
+  border: 1px solid rgba(255, 226, 154, 0.55);
+  color: #f6e7c1;
+  font-size: 0.84rem;
+}
+.proj-cat-filter-banner button {
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  padding: 0.2rem 0.6rem;
+  border-radius: 99px;
+  background: #2f2518;
+  border: 1px solid #d4b36a;
+  color: #fff2cc;
+  cursor: pointer;
+}
+.proj-cat-filter-banner button:hover {
+  background: #423522;
+}
 .proj-side-note {
   margin: 0;
   font-size: 0.73rem;
@@ -4938,8 +5085,29 @@ body.view-playlists #playlistsPanel {
   border-color: #a8d7ff;
   color: #ffffff;
 }
+.proj-agent-ref-btn {
+  display: none;
+  font: inherit;
+  font-size: 0.73rem;
+  font-weight: 650;
+  padding: 0.18rem 0.6rem;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #1b382e 0%, #12251f 100%);
+  border: 1px solid rgba(126, 214, 178, 0.62);
+  color: #d4f7e7;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.3rem;
+}
+.proj-agent-ref-btn:hover {
+  background: #244b3e;
+  border-color: #a6ebd0;
+  color: #ffffff;
+}
 .proj-step-card.is-step-focused .proj-ask-ai-btn,
-.proj-step-card:focus-within .proj-ask-ai-btn {
+.proj-step-card:focus-within .proj-ask-ai-btn,
+.proj-step-card.is-step-focused .proj-agent-ref-btn,
+.proj-step-card:focus-within .proj-agent-ref-btn {
   display: inline-flex;
 }
 
@@ -5022,6 +5190,61 @@ body.view-playlists #playlistsPanel {
   color: #cbb582;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
+}
+.proj-action-cat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  height: 1.32rem;
+  padding: 0 0.24rem;
+  margin-top: 0.1rem;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  line-height: 1;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.proj-action-cat.is-cat-setup {
+  background: rgba(148, 168, 192, 0.12);
+  border-color: rgba(148, 168, 192, 0.36);
+}
+.proj-action-cat.is-cat-build {
+  background: rgba(120, 185, 255, 0.12);
+  border-color: rgba(120, 185, 255, 0.38);
+}
+.proj-action-cat.is-cat-validate {
+  background: rgba(96, 200, 152, 0.12);
+  border-color: rgba(96, 200, 152, 0.4);
+}
+.proj-action-cat.is-cat-doc {
+  background: rgba(226, 195, 118, 0.12);
+  border-color: rgba(226, 195, 118, 0.4);
+}
+.proj-action-cat.is-cat-screenshot {
+  background: rgba(245, 184, 92, 0.16);
+  border-color: rgba(245, 184, 92, 0.55);
+}
+.proj-action-cat.is-cat-record {
+  background: rgba(216, 134, 245, 0.16);
+  border-color: rgba(216, 134, 245, 0.55);
+}
+.proj-action-item[data-action-cat="screenshot"]:not(.is-nav-active) {
+  background: rgba(245, 184, 92, 0.055);
+  border-left: 2px solid rgba(245, 184, 92, 0.65);
+}
+.proj-action-item[data-action-cat="record"]:not(.is-nav-active) {
+  background: rgba(216, 134, 245, 0.06);
+  border-left: 2px solid rgba(216, 134, 245, 0.68);
+}
+.proj-action-item[data-action-cat="screenshot"].is-done:not(.is-nav-active),
+.proj-action-item[data-action-cat="record"].is-done:not(.is-nav-active) {
+  background: rgba(255, 255, 255, 0.015);
+  border-left-color: rgba(114, 184, 122, 0.45);
+}
+.proj-action-item.is-done .proj-action-cat {
+  opacity: 0.55;
 }
 .proj-action-text {
   flex: 1;

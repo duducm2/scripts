@@ -613,6 +613,7 @@ cheatSheets["Antigravity IDE.exe"] := "
     ✅ [V]Commit (Git)
     ⬆️ [B]Push (Git)
     ✅ [J] Quick commit — generic timestamp, commit + push (ahk)
+    ⬅️➡️ [Shift+Left/Right · Shift+Up/Down] Previous / Next AI answer — Agent pane (ahk)
     
     === Alt (ahk = AutoHotkey) ===
     📉 [x] Shri[X]nk selection (ahk)
@@ -1333,6 +1334,7 @@ cheatSheets["Memory Palace"] := "
     ⬅️➡️ [Shift+←] / [Shift+→] Previous / next activity (1.1 → 1.1.1 → 1.1.2 → …)
     ☑ [Space] Toggle focused step or sub-activity checkbox
     🤖 [Shift+Q] Stage focused step context in AI companion composer (no send — ready for your question)
+    🧭 [Shift+R] Copy repo reference for focused step to clipboard (for agentic AIs — paste manually & add question)
     📁 [Shift+J] Return to Practice
     
     === Palace overlay ===
@@ -1820,7 +1822,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     Entertainment: type a letter to jump to the next visible title (The / A / An skipped; keep typing to narrow) · Ctrl+C copies the title · click 1–10 to score and mark watched
     Study switcher (Shift+S): [a-z] focus by first letter (press again to cycle) · arrows move · Enter/Space confirm · Esc close
     Practice grid: [Ctrl+Click] toggle selection (does not open) · [Delete] delete selected palace(s)
-    Projects (Shift+J): [Shift+←/→] previous/next activity (1.1, 1.1.1, …) · [Space] toggle checkbox · [Shift+Q] stage focused step context in AI companion (draft only)
+    Projects (Shift+J): [Shift+←/→] previous/next activity (1.1, 1.1.1, …) · [Space] toggle checkbox · [Shift+Q] stage focused step context in AI companion (draft only) · [Shift+R] copy repo reference for agentic AI (clipboard only)
     Story Reduction: [Shift+R] toggle (Practice overview or palace overlay) · drag beasts to Delete/Merge (max 4/group) · Generate Prompt (context + filled prompt)
     Overlay: [Shift+Z] full-screen snapshot · [Shift+D] toggle Quote/Story (default Concept-only) · [Shift+C] toggle image generation, then send compose prompt plus the newest Desktop image · [Shift+G] find a relic themed to this palace · ← older · → newer
     Overlay Esc: exit full-screen first, then close overlay; Esc elsewhere returns toward Practice

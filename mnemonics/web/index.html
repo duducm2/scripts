@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Memory Palace</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/dashboard.css?v=projects_v5" />
+    <link rel="stylesheet" href="/dashboard.css?v=projects_v6" />
     <style>
       /* Secondary app chrome — does not override Practice/Plans dashboard look */
       .app-more {
@@ -1884,6 +1884,7 @@
         projectsRenderGen: 0,
         projectCoverageContext: null,
         projectNavKey: "",
+        projectCategoryFilter: "",
         studyPickerPending: true,
         methodLoaded: false,
         methodCanon: null,
@@ -7375,7 +7376,7 @@
         const plansGh = state.data.meta?.plans_github || "#";
         root.innerHTML = `<div class="spa-panel">
           <h2 style="margin-top:0">Help / glossary</h2>
-          <p class="muted" style="margin-top:0">Keyboard: <b>Esc</b> Practice · <b>Shift+S</b> Switch study (type first letter + Enter) · <b>Shift+P</b> Plans · <b>Shift+J</b> Projects (<b>Shift+←/→</b> prev/next activity like 1.1, 1.1.1 · <b>Space</b> toggle checkbox · <b>Shift+Q</b> stage focused step context in AI companion) · <b>Shift+T</b> / <b>Alt+W</b> Trophy Hall · <b>Alt+C</b> Characters (PAO catalog) · <b>Shift+N</b> first empty phase task (skips done, for-later, and backlog) · <b>Shift+Up/Down</b> move that phase and renumber · <b>Shift+I</b> Images backlog · <b>Shift+B</b> Browse · <b>Shift+Y</b> YouTube playlists · <b>Shift+M</b> Method · <b>Shift+H</b> Help · <b>Shift+1</b> Links · <b>Shift+L</b> Latest palace. Practice grid: <b>Ctrl+Click</b> select · <b>Delete</b> remove selected. <b>Shift+R</b> Story Update toggle · drag the beasts this change is about · one note can update some and delete others · <b>Generate Prompt</b> sends that instruction plus palace context to the AI companion. <b>Shift+Q</b> Ask · drag knowledge atoms · write a question · <b>Generate Prompt</b> copies it, pastes it into the open AI companion, and sends it. Overlay: <b>Shift+Z</b> full image · <b>Shift+C</b> toggle image generation, then send the compose prompt and the newest Desktop image to the AI companion · <b>Shift+G</b> find a palace trophy.</p>
+          <p class="muted" style="margin-top:0">Keyboard: <b>Esc</b> Practice · <b>Shift+S</b> Switch study (type first letter + Enter) · <b>Shift+P</b> Plans · <b>Shift+J</b> Projects (<b>Shift+←/→</b> prev/next activity like 1.1, 1.1.1 · <b>Space</b> toggle checkbox · <b>Shift+Q</b> stage focused step context in AI companion · <b>Shift+R</b> copy repo reference for agentic AI) · <b>Shift+T</b> / <b>Alt+W</b> Trophy Hall · <b>Alt+C</b> Characters (PAO catalog) · <b>Shift+N</b> first empty phase task (skips done, for-later, and backlog) · <b>Shift+Up/Down</b> move that phase and renumber · <b>Shift+I</b> Images backlog · <b>Shift+B</b> Browse · <b>Shift+Y</b> YouTube playlists · <b>Shift+M</b> Method · <b>Shift+H</b> Help · <b>Shift+1</b> Links · <b>Shift+L</b> Latest palace. Practice grid: <b>Ctrl+Click</b> select · <b>Delete</b> remove selected. <b>Shift+R</b> Story Update toggle · drag the beasts this change is about · one note can update some and delete others · <b>Generate Prompt</b> sends that instruction plus palace context to the AI companion. <b>Shift+Q</b> Ask · drag knowledge atoms · write a question · <b>Generate Prompt</b> copies it, pastes it into the open AI companion, and sends it. Overlay: <b>Shift+Z</b> full image · <b>Shift+C</b> toggle image generation, then send the compose prompt and the newest Desktop image to the AI companion · <b>Shift+G</b> find a palace trophy.</p>
           <div class="spa-row" style="margin-bottom:1rem">
             <a class="spa-btn" data-ico="external" target="_blank" href="${escAttr(practiceGh)}">Practice GitHub</a>
             <a class="spa-btn" data-ico="external" target="_blank" href="${escAttr(plansGh)}">Plans GitHub</a>
@@ -7555,7 +7556,9 @@
       function projectNavItems() {
         const panel = document.getElementById("projectsPanel");
         if (!panel) return [];
-        return Array.from(panel.querySelectorAll("[data-proj-nav-item]"));
+        return Array.from(panel.querySelectorAll("[data-proj-nav-item]")).filter(
+          (el) => !el.hidden && !el.closest("[hidden]"),
+        );
       }
 
       function syncProjectFocusedStep(panel) {
@@ -7691,13 +7694,75 @@
         }
       }
 
-      function triggerFocusedProjectStepAsk() {
-        const projects = state.projectsViewCache?.projects || [];
-        const activeId = state.projectsSelectedByStudy[state.studyId] || projects[0]?.id || "";
-        if (!activeId) {
-          toast("Select a project first");
+      function buildProjectStepAgentRefPrompt(proj, stage, step, focusedActionIndex = null) {
+        const lines = [];
+        const sourceFile = state.projectsViewCache?.source_file || "mnemonics/data/projects.json";
+        const studyTitle = (typeof studyById === "function" ? studyById(proj?.study_id)?.title : "") || proj?.study_id || "";
+        lines.push("Read the referenced project step from the scripts repo for full context before answering my question below.");
+        lines.push("");
+        lines.push(`File: ${sourceFile} (repo path: scripts/mnemonics/data/projects.json)`);
+        if (proj?.study_id) lines.push(`Study: ${studyTitle} (${proj.study_id})`);
+        lines.push(`Project: ${proj.title || ""} (id: ${proj.id || ""})`);
+        if (stage) lines.push(`Stage: Stage ${stage.stage_number} — ${stage.title} (id: ${stage.id})`);
+        lines.push(`Step: ${step.step_number} — ${step.title} (id: ${step.id})`);
+        if (focusedActionIndex !== null && Number.isInteger(Number(focusedActionIndex)) && Number(focusedActionIndex) >= 0) {
+          const idx = Number(focusedActionIndex);
+          const actItem = (step.action_items || [])[idx];
+          const actLabel = actItem?.number || `${step.step_number}.${idx + 1}`;
+          lines.push(`Focused Activity: ${actLabel} (actions[${idx}])`);
+        }
+        lines.push("");
+        lines.push("=== MY QUESTION ===");
+        lines.push("");
+        return lines.join("\n");
+      }
+
+      async function copyTextToClipboardWithFallback(text) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {
+          // Fall through to execCommand copy.
+        }
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch {
+          ok = false;
+        } finally {
+          ta.remove();
+        }
+        return ok;
+      }
+
+      async function copyAgentRefForProjectStep(projectId, stepId, focusedActionIndex = null) {
+        const { proj, stage, step } = findProjectStepContext(projectId, stepId);
+        if (!proj || !step) {
+          toast("Could not locate this project step");
           return;
         }
+        const text = buildProjectStepAgentRefPrompt(proj, stage, step, focusedActionIndex);
+        const ok = await copyTextToClipboardWithFallback(text);
+        if (ok) {
+          toast("Agent reference copied to clipboard — paste in your agentic AI and add your question", 3200);
+        } else {
+          toast("Could not copy agent reference to clipboard", 3200);
+        }
+      }
+
+      function resolveFocusedProjectStep() {
+        const projects = state.projectsViewCache?.projects || [];
+        const activeId = state.projectsSelectedByStudy[state.studyId] || projects[0]?.id || "";
+        if (!activeId) return { activeId: "", stepId: "", actionIdx: null, error: "Select a project first" };
         let stepId = "";
         let actionIdx = null;
         const navKey = String(state.projectNavKey || "");
@@ -7714,10 +7779,27 @@
           if (card) stepId = card.getAttribute("data-step-card") || "";
         }
         if (!stepId) {
-          toast("Focus a project step first (Shift+←/→ or click a step)");
+          return { activeId, stepId: "", actionIdx: null, error: "Focus a project step first (Shift+←/→ or click a step)" };
+        }
+        return { activeId, stepId, actionIdx, error: "" };
+      }
+
+      function triggerFocusedProjectStepAsk() {
+        const { activeId, stepId, actionIdx, error } = resolveFocusedProjectStep();
+        if (error) {
+          toast(error);
           return;
         }
         askCompanionAboutProjectStep(activeId, stepId, actionIdx);
+      }
+
+      function triggerFocusedProjectStepAgentRef() {
+        const { activeId, stepId, actionIdx, error } = resolveFocusedProjectStep();
+        if (error) {
+          toast(error);
+          return;
+        }
+        copyAgentRefForProjectStep(activeId, stepId, actionIdx);
       }
 
       function focusProjectNavItem(el, { focusInput = true } = {}) {
@@ -7774,6 +7856,16 @@
         if (!stepId) return;
         const card = document.querySelector(`[data-step-card="${CSS.escape(stepId)}"]`);
         if (!card) return;
+        if (state.projectCategoryFilter && card.hidden) {
+          state.projectCategoryFilter = "";
+          const panel = document.getElementById("projectsPanel");
+          const cats =
+            state.projectsViewCache?.action_categories &&
+            state.projectsViewCache.action_categories.length
+              ? state.projectsViewCache.action_categories
+              : DEFAULT_PROJ_ACTION_CATEGORIES;
+          applyProjectCategoryFilter(panel, cats);
+        }
         const head = card.querySelector(".proj-step-head");
         if (head) {
           focusProjectNavItem(head, { focusInput: true });
@@ -7991,7 +8083,132 @@
         return out;
       }
 
-      function renderActiveProjectHtml(proj) {
+      const DEFAULT_PROJ_ACTION_CATEGORIES = [
+        {
+          id: "setup",
+          emoji: "⚙️",
+          label: "Setup",
+          description: "Workspace, repo, credentials, or data download/upload",
+        },
+        {
+          id: "build",
+          emoji: "🛠️",
+          label: "Build",
+          description: "Code, SQL, DAX, transforms, pipelines, or dashboards",
+        },
+        {
+          id: "validate",
+          emoji: "🧪",
+          label: "Validate",
+          description: "Checks, audits, constraints, recovery, or testing",
+        },
+        {
+          id: "doc",
+          emoji: "📝",
+          label: "Document & Ship",
+          description: "README, logbook, narrative, commit/PR, or publish",
+        },
+        {
+          id: "screenshot",
+          emoji: "📸",
+          label: "Screenshot",
+          description: "Take a print screen or export visual for portfolio",
+        },
+        {
+          id: "record",
+          emoji: "🎥",
+          label: "Record",
+          description: "Record a short demo clip or GIF walkthrough",
+        },
+      ];
+
+      function resolveActionCategory(act, categories) {
+        if (act && act.category) {
+          return {
+            category: act.category,
+            emoji: act.category_emoji || "",
+            label: act.category_label || act.category,
+            displayText: act.display_text || act.text || "",
+          };
+        }
+        const raw = String(act?.text ?? "");
+        const trimmed = raw.trimStart();
+        const cats =
+          categories && categories.length ? categories : DEFAULT_PROJ_ACTION_CATEGORIES;
+        for (const cat of cats) {
+          const base = cat.emoji.replace(/\uFE0F/g, "");
+          for (const prefix of [cat.emoji, base]) {
+            if (trimmed.startsWith(prefix)) {
+              let rest = trimmed.slice(prefix.length);
+              if (rest.startsWith("\uFE0F")) rest = rest.slice(1);
+              return {
+                category: cat.id,
+                emoji: cat.emoji,
+                label: cat.label,
+                displayText: rest.trimStart(),
+              };
+            }
+          }
+        }
+        return { category: "", emoji: "", label: "", displayText: raw };
+      }
+
+      function applyProjectCategoryFilter(panel, categories) {
+        if (!panel) return;
+        const cats =
+          categories && categories.length ? categories : DEFAULT_PROJ_ACTION_CATEGORIES;
+        const filter = state.projectCategoryFilter || "";
+        const clearBtn = panel.querySelector("#btnProjLegendClear");
+        if (clearBtn) clearBtn.hidden = !filter;
+        panel.querySelectorAll(".proj-legend-item").forEach((btn) => {
+          const isAct = (btn.getAttribute("data-cat-filter") || "") === filter && !!filter;
+          btn.classList.toggle("is-active", isAct);
+          btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+        });
+
+        let visibleActions = 0;
+        panel.querySelectorAll(".proj-action-item").forEach((li) => {
+          const match = !filter || (li.getAttribute("data-action-cat") || "") === filter;
+          li.hidden = !match;
+          if (match) visibleActions += 1;
+        });
+        panel.querySelectorAll(".proj-step-card").forEach((card) => {
+          const hasVisible = Array.from(card.querySelectorAll(".proj-action-item")).some(
+            (li) => !li.hidden,
+          );
+          card.hidden = !!filter && !hasVisible;
+        });
+        panel.querySelectorAll(".proj-stage").forEach((stageEl) => {
+          const hasVisible = Array.from(stageEl.querySelectorAll(".proj-step-card")).some(
+            (card) => !card.hidden,
+          );
+          stageEl.hidden = !!filter && !hasVisible;
+        });
+
+        const banner = panel.querySelector("#projCatFilterBanner");
+        if (!banner) return;
+        if (!filter) {
+          banner.hidden = true;
+          banner.innerHTML = "";
+          return;
+        }
+        const meta = cats.find((c) => c.id === filter) || {
+          emoji: "",
+          label: filter,
+        };
+        banner.hidden = false;
+        banner.innerHTML =
+          `<span>Showing <strong>${esc(meta.emoji)} ${esc(meta.label)}</strong> activities (${visibleActions})</span>` +
+          `<button type="button" id="btnProjBannerClear">Show all</button>`;
+        banner.querySelector("#btnProjBannerClear")?.addEventListener("click", () => {
+          state.projectCategoryFilter = "";
+          applyProjectCategoryFilter(panel, cats);
+        });
+      }
+
+      function renderActiveProjectHtml(proj, categories) {
+        const cats =
+          categories && categories.length ? categories : DEFAULT_PROJ_ACTION_CATEGORIES;
         const cov = proj.coverage || { phase_count: 0, task_count: 0 };
         const ds = proj.dataset || {};
         const stackHtml = (proj.stack || [])
@@ -8016,16 +8233,22 @@
                 const doneActCount = actionItems.filter((a) => a.done).length;
                 const totalActCount = actionItems.length;
                 const actionsHtml = actionItems
-                  .map(
-                    (act) =>
-                      `<li class="proj-action-item${act.done ? " is-done" : ""}" data-proj-nav-item="1" data-nav-key="action:${escAttr(step.id)}:${act.index}">` +
+                  .map((act) => {
+                    const cat = resolveActionCategory(act, cats);
+                    const catBadge = cat.emoji
+                      ? `<span class="proj-action-cat is-cat-${escAttr(cat.category)}" title="${escAttr(cat.label)}">${esc(cat.emoji)}</span>`
+                      : "";
+                    return (
+                      `<li class="proj-action-item${act.done ? " is-done" : ""}" data-action-cat="${escAttr(cat.category)}" data-proj-nav-item="1" data-nav-key="action:${escAttr(step.id)}:${act.index}">` +
                       `<label class="proj-action-check">` +
                       `<input type="checkbox" data-proj-action="${act.index}" data-proj-step="${escAttr(step.id)}" data-proj-id="${escAttr(proj.id)}"${act.done ? " checked" : ""}/>` +
                       `<span class="proj-action-num">${esc(act.number)}</span>` +
-                      `<span class="proj-action-text">${renderProjectRichText(act.text)}</span>` +
+                      catBadge +
+                      `<span class="proj-action-text">${renderProjectRichText(cat.displayText)}</span>` +
                       `</label>` +
-                      `</li>`,
-                  )
+                      `</li>`
+                    );
+                  })
                   .join("");
                 let snippetHtml = "";
                 if (step.snippet && step.snippet.code) {
@@ -8065,6 +8288,7 @@
                   `Practicing ${taskCount} task${taskCount === 1 ? "" : "s"}` +
                   `</button>` +
                   `<button type="button" class="proj-ask-ai-btn" data-proj-ask-step="${escAttr(step.id)}" title="Stage project & step context in AI companion composer (Shift+Q)">Ask AI (Shift+Q)</button>` +
+                  `<button type="button" class="proj-agent-ref-btn" data-proj-agent-ref-step="${escAttr(step.id)}" title="Copy lightweight repo reference to clipboard for an agentic AI (Shift+R)">Agent Ref (Shift+R)</button>` +
                   `</div>` +
                   `</div>` +
                   `<div class="proj-step-body">` +
@@ -8127,6 +8351,7 @@
           `<div class="proj-ov-card"><h4>Dataset</h4><p class="proj-ds-name">${renderProjectRichText(ds.name || "")}</p><p class="proj-ds-src">${renderProjectRichText(ds.source || "")}</p><p class="proj-ds-get">${renderProjectRichText(ds.how_to_get || "")}</p></div>` +
           `<div class="proj-ov-card"><h4>Deliverables</h4><ul class="proj-deliv-list">${delivHtml}</ul></div>` +
           `</div>` +
+          `<div class="proj-cat-filter-banner" id="projCatFilterBanner" hidden></div>` +
           `<div class="proj-stages">${stagesHtml}</div>`
         );
       }
@@ -8168,6 +8393,44 @@
             );
           })
           .join("");
+        const categories =
+          view?.action_categories && view.action_categories.length
+            ? view.action_categories
+            : DEFAULT_PROJ_ACTION_CATEGORIES;
+        const catCounts = {};
+        for (const c of categories) {
+          catCounts[c.id] =
+            activeProj.category_counts && activeProj.category_counts[c.id] !== undefined
+              ? Number(activeProj.category_counts[c.id])
+              : 0;
+        }
+        if (!activeProj.category_counts) {
+          for (const stg of activeProj.stages || []) {
+            for (const step of stg.steps || []) {
+              const items =
+                step.action_items && step.action_items.length
+                  ? step.action_items
+                  : (step.actions || []).map((a) => ({ text: a }));
+              for (const act of items) {
+                const { category } = resolveActionCategory(act, categories);
+                if (category && category in catCounts) catCounts[category] += 1;
+              }
+            }
+          }
+        }
+        const legendHtml = categories
+          .map((c) => {
+            const cnt = catCounts[c.id] || 0;
+            const isAct = state.projectCategoryFilter === c.id;
+            return (
+              `<button type="button" class="proj-legend-item is-cat-${escAttr(c.id)}${isAct ? " is-active" : ""}${cnt === 0 ? " is-empty" : ""}" data-cat-filter="${escAttr(c.id)}" aria-pressed="${isAct ? "true" : "false"}" title="${escAttr(c.description || c.label)}">` +
+              `<span class="proj-legend-emoji">${esc(c.emoji)}</span>` +
+              `<span class="proj-legend-label">${esc(c.label)}</span>` +
+              `<span class="proj-legend-count">${cnt}</span>` +
+              `</button>`
+            );
+          })
+          .join("");
         const stageJumpHtml = (activeProj.stages || [])
           .map(
             (s) =>
@@ -8181,9 +8444,16 @@
           `<div class="proj-side-head"><h2>Projects</h2><span class="proj-side-study">${esc(studyTitle)}</span></div>` +
           `<div class="proj-nav-list">${navItemsHtml}</div>` +
           `<div class="proj-stage-nav"><div class="proj-block-label">Stages</div>${stageJumpHtml}</div>` +
-          `<p class="proj-side-note">Shift+J Projects · Shift+←/→ Next/Prev activity · Space Toggle · Shift+Q Ask AI · Esc Practice.</p>` +
+          `<div class="proj-legend" aria-label="Activity category legend">` +
+          `<div class="proj-legend-head">` +
+          `<div class="proj-block-label">Activity Legend</div>` +
+          `<button type="button" class="proj-legend-clear" id="btnProjLegendClear"${state.projectCategoryFilter ? "" : " hidden"}>Show all</button>` +
+          `</div>` +
+          `<div class="proj-legend-list">${legendHtml}</div>` +
+          `</div>` +
+          `<p class="proj-side-note">Shift+J Projects · Shift+←/→ Next/Prev activity · Space Toggle · Shift+Q Ask AI · Shift+R Agent Ref · Esc Practice.</p>` +
           `</aside>` +
-          `<main class="projects-main">${renderActiveProjectHtml(activeProj)}</main>` +
+          `<main class="projects-main">${renderActiveProjectHtml(activeProj, categories)}</main>` +
           `</div>`;
 
         panel.querySelectorAll(".proj-nav-item").forEach((btn) => {
@@ -8192,9 +8462,23 @@
             if (!pid) return;
             state.projectsSelectedByStudy[sid] = pid;
             state.projectNavKey = "";
+            state.projectCategoryFilter = "";
             paintProjectsPanel(view, sid);
             panel.querySelector(".projects-main")?.scrollTo?.(0, 0);
           });
+        });
+        panel.querySelectorAll(".proj-legend-item").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cid = btn.getAttribute("data-cat-filter") || "";
+            if (!cid) return;
+            state.projectCategoryFilter =
+              state.projectCategoryFilter === cid ? "" : cid;
+            applyProjectCategoryFilter(panel, categories);
+          });
+        });
+        panel.querySelector("#btnProjLegendClear")?.addEventListener("click", () => {
+          state.projectCategoryFilter = "";
+          applyProjectCategoryFilter(panel, categories);
         });
         panel.querySelector("#btnProjCoverage")?.addEventListener("click", () => {
           openProjectCoverageModal(activeProj.id, "");
@@ -8251,6 +8535,20 @@
             askCompanionAboutProjectStep(activeProj.id, stepId, actionIdx);
           });
         });
+        panel.querySelectorAll("[data-proj-agent-ref-step]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const stepId = btn.getAttribute("data-proj-agent-ref-step") || "";
+            if (!stepId) return;
+            let actionIdx = null;
+            const navKey = String(state.projectNavKey || "");
+            if (navKey.startsWith(`action:${stepId}:`)) {
+              const parsedIdx = Number(navKey.split(":")[2]);
+              if (Number.isInteger(parsedIdx) && parsedIdx >= 0) actionIdx = parsedIdx;
+            }
+            copyAgentRefForProjectStep(activeProj.id, stepId, actionIdx);
+          });
+        });
         panel.querySelectorAll("[data-proj-nav-item]").forEach((node) => {
           node.addEventListener("click", (e) => {
             if (e.target.closest("a, button")) return;
@@ -8303,6 +8601,7 @@
               .catch(() => toast("Copy failed"));
           });
         });
+        applyProjectCategoryFilter(panel, categories);
       }
 
       async function renderProjects() {
@@ -9280,6 +9579,24 @@
         ) {
           e.preventDefault();
           triggerFocusedProjectStepAsk();
+          return;
+        }
+        if (
+          state.view === "projects" &&
+          !projectCoverageModalOpen() &&
+          !studyModalIsOpen() &&
+          e.shiftKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          (e.key === "R" || e.key === "r") &&
+          !(
+            e.target.matches("textarea, select") ||
+            (e.target.tagName === "INPUT" && e.target.type !== "checkbox")
+          )
+        ) {
+          e.preventDefault();
+          triggerFocusedProjectStepAgentRef();
           return;
         }
         if (e.target.matches("input, textarea, select")) return;

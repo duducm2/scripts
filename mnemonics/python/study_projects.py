@@ -11,6 +11,59 @@ from plan_csv import _item_state, load_plan_tables
 
 PROJECTS_FILENAME = "projects.json"
 
+ACTION_CATEGORIES: tuple[dict[str, str], ...] = (
+    {
+        "id": "setup",
+        "emoji": "⚙️",
+        "label": "Setup",
+        "description": "Workspace, repo, credentials, or data download/upload",
+    },
+    {
+        "id": "build",
+        "emoji": "🛠️",
+        "label": "Build",
+        "description": "Code, SQL, DAX, transforms, pipelines, or dashboards",
+    },
+    {
+        "id": "validate",
+        "emoji": "🧪",
+        "label": "Validate",
+        "description": "Checks, audits, constraints, recovery, or testing",
+    },
+    {
+        "id": "doc",
+        "emoji": "📝",
+        "label": "Document & Ship",
+        "description": "README, logbook, narrative, commit/PR, or publish",
+    },
+    {
+        "id": "screenshot",
+        "emoji": "📸",
+        "label": "Screenshot",
+        "description": "Take a print screen or export visual for portfolio",
+    },
+    {
+        "id": "record",
+        "emoji": "🎥",
+        "label": "Record",
+        "description": "Record a short demo clip or GIF walkthrough",
+    },
+)
+
+
+def _parse_action_category(text: str) -> tuple[str, str, str, str]:
+    stripped = (text or "").lstrip()
+    for cat in ACTION_CATEGORIES:
+        emoji = cat["emoji"]
+        base = emoji.replace("\ufe0f", "")
+        for prefix in (emoji, base):
+            if stripped.startswith(prefix):
+                rest = stripped[len(prefix) :]
+                if rest.startswith("\ufe0f"):
+                    rest = rest[1:]
+                return cat["id"], emoji, cat["label"], rest.lstrip()
+    return "", "", "", text
+
 
 def projects_path(data_dir: Path) -> Path:
     return Path(data_dir) / PROJECTS_FILENAME
@@ -112,6 +165,7 @@ def _enrich_project(
     done_steps = 0
     total_actions = 0
     done_actions = 0
+    category_counts: dict[str, int] = {c["id"]: 0 for c in ACTION_CATEGORIES}
     step_refs_by_item: dict[str, list[dict[str, str]]] = {}
 
     for s_idx, raw_stage in enumerate(raw_stages, start=1):
@@ -169,16 +223,24 @@ def _enrich_project(
 
             raw_actions = [str(a) for a in (raw_step.get("actions") or [])]
             actions_done = _resolve_actions_done(raw_step, len(raw_actions))
-            action_items = [
-                {
-                    "index": a_idx,
-                    "id": f"{step_id}__a{a_idx + 1}",
-                    "number": f"{step_number}.{a_idx + 1}",
-                    "text": text,
-                    "done": actions_done[a_idx],
-                }
-                for a_idx, text in enumerate(raw_actions)
-            ]
+            action_items = []
+            for a_idx, text in enumerate(raw_actions):
+                cat_id, cat_emoji, cat_label, display_text = _parse_action_category(text)
+                if cat_id:
+                    category_counts[cat_id] += 1
+                action_items.append(
+                    {
+                        "index": a_idx,
+                        "id": f"{step_id}__a{a_idx + 1}",
+                        "number": f"{step_number}.{a_idx + 1}",
+                        "text": text,
+                        "display_text": display_text,
+                        "category": cat_id,
+                        "category_emoji": cat_emoji,
+                        "category_label": cat_label,
+                        "done": actions_done[a_idx],
+                    }
+                )
             step_done_actions = sum(1 for d in actions_done if d)
             step_total_actions = len(actions_done)
             total_actions += step_total_actions
@@ -309,6 +371,7 @@ def _enrich_project(
         "done_steps": done_steps,
         "total_actions": total_actions,
         "done_actions": done_actions,
+        "category_counts": category_counts,
         "pct": pct,
         "stages": stages,
         "coverage": {
@@ -337,8 +400,10 @@ def build_projects_view(data_dir: Path, study_id: str) -> dict[str, Any]:
     return {
         "ok": True,
         "study_id": study_id,
+        "source_file": str(projects_path(data_dir).resolve()),
         "projects": enriched,
         "count": len(enriched),
+        "action_categories": [dict(c) for c in ACTION_CATEGORIES],
     }
 
 

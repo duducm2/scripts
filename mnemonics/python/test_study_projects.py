@@ -229,6 +229,9 @@ def test_real_data_analyst_projects_integrity() -> None:
     view = build_projects_view(REAL_DATA_DIR, "STUDY_DATAANALYST")
     assert view["ok"] is True
     assert view["count"] == 3
+    src = Path(view["source_file"])
+    assert src.name == "projects.json"
+    assert src.is_file()
     seen_phases = set()
     for p in view["projects"]:
         for ph in p["coverage"]["phases"]:
@@ -354,3 +357,89 @@ def test_send_ask_prompt_draft_flag(tmp_path: Path, monkeypatch) -> None:
     assert res_empty["ok"] is False
     assert not image_flag.exists()
     assert not draft_flag.exists()
+
+
+def test_action_categories_parsing_and_legend(tmp_path: Path) -> None:
+    _seed_mini_data(tmp_path)
+    doc = load_projects_raw(tmp_path)
+    doc["projects"][0]["stages"][0]["steps"][0]["actions"] = [
+        "⚙ Open workspace without VS16",
+        "🛠 Build query without VS16",
+        "📸 Take a screenshot",
+        "🎥 Record a quick demo",
+        "Run LEFT JOIN",
+    ]
+    save_projects_raw(tmp_path, doc)
+
+    view = build_projects_view(tmp_path, "STUDY_DEMO")
+    cats = view["action_categories"]
+    assert [c["id"] for c in cats] == [
+        "setup",
+        "build",
+        "validate",
+        "doc",
+        "screenshot",
+        "record",
+    ]
+
+    proj = view["projects"][0]
+    assert proj["category_counts"] == {
+        "setup": 1,
+        "build": 1,
+        "validate": 0,
+        "doc": 0,
+        "screenshot": 1,
+        "record": 1,
+    }
+    items = proj["stages"][0]["steps"][0]["action_items"]
+    assert (items[0]["category"], items[0]["category_emoji"], items[0]["display_text"]) == (
+        "setup",
+        "⚙️",
+        "Open workspace without VS16",
+    )
+    assert (items[1]["category"], items[1]["category_emoji"], items[1]["display_text"]) == (
+        "build",
+        "🛠️",
+        "Build query without VS16",
+    )
+    assert (items[2]["category"], items[2]["category_emoji"], items[2]["display_text"]) == (
+        "screenshot",
+        "📸",
+        "Take a screenshot",
+    )
+    assert (items[3]["category"], items[3]["category_emoji"], items[3]["display_text"]) == (
+        "record",
+        "🎥",
+        "Record a quick demo",
+    )
+    # Uncategorized action stays intact with empty category metadata.
+    assert items[4]["category"] == ""
+    assert items[4]["category_emoji"] == ""
+    assert items[4]["category_label"] == ""
+    assert items[4]["display_text"] == "Run LEFT JOIN"
+    # Raw text preserved for backwards compatibility and AI prompts.
+    assert items[2]["text"] == "📸 Take a screenshot"
+
+
+def test_real_projects_all_actions_categorized() -> None:
+    view = build_projects_view(REAL_DATA_DIR, "STUDY_DATAANALYST")
+    valid_ids = {c["id"] for c in view["action_categories"]}
+    assert valid_ids == {"setup", "build", "validate", "doc", "screenshot", "record"}
+
+    for proj in view["projects"]:
+        counts = proj["category_counts"]
+        assert counts["screenshot"] >= 1, f"{proj['id']} missing screenshot action"
+        assert counts["record"] >= 1, f"{proj['id']} missing record action"
+        for stage in proj["stages"]:
+            for step in stage["steps"]:
+                for act in step["action_items"]:
+                    assert act["category"] in valid_ids, (
+                        f"Uncategorized action in {proj['id']} {step['id']}: {act['text']}"
+                    )
+                    assert not act["display_text"].startswith(act["category_emoji"]), (
+                        f"Duplicate emoji prefix in {proj['id']} {step['id']}: {act['display_text']}"
+                    )
+                    assert "Portfolio Capture:" not in act["display_text"], (
+                        f"Redundant label left in {proj['id']} {step['id']}: {act['display_text']}"
+                    )
+
