@@ -277,8 +277,18 @@ MacroCopyTextBetweenWords(*) {
     DetectHiddenWindows(true)
     SetTitleMatchMode(2)
     mmHwnd := 0
+    sendErr := ""
     try {
         mmHwnd := WinExist("mousemaster.ahk ahk_class AutoHotkey")
+        if (!mmHwnd)
+            mmHwnd := WinExist("Mousemaster.ahk ahk_class AutoHotkey")
+        if (mmHwnd) {
+            try {
+                SendMessage(0x8001, targetHwnd, 0, , "ahk_id " mmHwnd)
+            } catch as e {
+                sendErr := e.Message
+            }
+        }
     } finally {
         DetectHiddenWindows(prevDetect)
         SetTitleMatchMode(prevMatch)
@@ -287,10 +297,8 @@ MacroCopyTextBetweenWords(*) {
         ShowCenteredOverlay_Utils("❌ mousemaster.ahk is not running.", 2000, BANNER_ACCENT_ERROR)
         return
     }
-    try {
-        SendMessage(0x8001, targetHwnd, 0, , "ahk_id " mmHwnd)
-    } catch as e {
-        ShowCenteredOverlay_Utils("❌ Failed to trigger text copy: " . e.Message, 2000, BANNER_ACCENT_ERROR)
+    if (sendErr != "") {
+        ShowCenteredOverlay_Utils("❌ Failed to trigger text copy: " . sendErr, 2000, BANNER_ACCENT_ERROR)
     }
 }
 
