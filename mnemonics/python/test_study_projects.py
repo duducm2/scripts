@@ -201,7 +201,7 @@ def test_real_data_analyst_projects_integrity() -> None:
 
     doc = load_projects_raw(REAL_DATA_DIR)
     projects = doc["projects"]
-    assert len(projects) == 3
+    assert len(projects) == 4
     assert all(p["study_id"] == "STUDY_DATAANALYST" for p in projects)
 
     with (REAL_DATA_DIR / "plan_items.csv").open(encoding="utf-8-sig", newline="") as f:
@@ -228,7 +228,7 @@ def test_real_data_analyst_projects_integrity() -> None:
     # Verify JSON view resolves cleanly with all 6 completed phases.
     view = build_projects_view(REAL_DATA_DIR, "STUDY_DATAANALYST")
     assert view["ok"] is True
-    assert view["count"] == 3
+    assert view["count"] == 4
     src = Path(view["source_file"])
     assert src.name == "projects.json"
     assert src.is_file()

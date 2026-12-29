@@ -2303,7 +2303,7 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
     if (MM_CancelRequested || !MM_CascadePending)
         return
 
-    if (actionMode = "hover" || actionMode = "page_up" || actionMode = "page_down"
+    if (actionMode = "hover" || actionMode = "click_paste" || actionMode = "page_up" || actionMode = "page_down"
         || actionMode = "scroll_top" || actionMode = "scroll_bottom") {
         Mousemaster_Deactivate(false)
         return

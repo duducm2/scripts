@@ -1767,7 +1767,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     === MOUSEMASTER (Ctrl+Alt+Win+C) ===
     [Ctrl+Alt+Win+C] > 1× foreground hints across all 4 monitors (M1 AA..FZ · M2 GA..LZ · M3 MA..RZ · M4 SA..XZ · overflow YAA..ZZZ) · 2× active-window text-range search
     [Letters] > Left-click element (cascades)
-    [Ctrl] + Letters > Click + paste Ctrl+V (tap or hold Ctrl; pauses timer; cascades)
+    [Ctrl] + Letters > Click + paste Ctrl+V (tap or hold Ctrl; pauses timer; ends session)
     [Shift] + Letters > Double left-click (tap or hold Shift; pauses timer; cascades)
     [Alt] + Letters > Right-click context menu (tap or hold Alt; pauses timer; cascades)
     [Tab] + Letters > Middle-click / mouse wheel press (tap or hold Tab; pauses timer; cascades)
