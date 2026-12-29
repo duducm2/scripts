@@ -391,7 +391,10 @@ if (Utils_ShouldSpawnWebWarmup()) {
 #include %A_ScriptDir%\Utils\import_watcher.ahk
 ; [Utils module] Pack pipeline (auto companion fetch off; manual save + import) -> Utils\pack_pipeline.ahk
 #include %A_ScriptDir%\Utils\pack_pipeline.ahk
-; [Utils module] Utility Shortcuts [G] background push scripts+notes (+ Tasks/Palace MD export) -> Utils\utility_git_push.ahk
+; [Utils module] Configurable git push repos list & CRUD (#!+W [Y]) -> Utils\git_push_repos_data.ahk / gui
+#include %A_ScriptDir%\Utils\git_push_repos_data.ahk
+#include %A_ScriptDir%\Utils\git_push_repos_gui.ahk
+; [Utils module] Utility Shortcuts [G] / #!+9 / shutdown background push (+ Tasks/Palace MD export) -> Utils\utility_git_push.ahk
 #include %A_ScriptDir%\Utils\utility_git_push.ahk
 ; [Utils module] Main Repos status window (#!+Y 2×) -> Utils\utility_git_status.ahk
 #include %A_ScriptDir%\Utils\utility_git_status.ahk

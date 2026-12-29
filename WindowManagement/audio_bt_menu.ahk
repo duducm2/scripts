@@ -2125,7 +2125,7 @@ AudioBt_Show() {
 }
 
 ; Win+Alt+Shift+9 tap / double-tap / hold (400 ms = AI_QD_DOUBLE_TAP_MS / ZMK tap-dance):
-;   1× = Utility_GitSyncPush scripts + personal (Utility Shortcuts [G]); task markdown → tasks\output; refresh mnemonics\output\entertainment.md
+;   1× = Utility_GitSyncPush configured repos (Utility Shortcuts [G], list managed in #!+W [Y]); when Scripts is included: task markdown → tasks\output & refresh mnemonics\output\entertainment.md
 ;   2× = Audio / Bluetooth quick selector (toggle)
 ;   hold 700ms+ = AI Companion Quick Download (#!+P name list first → click sequences → Desktop wait → rename → cut)
 AUDIO_BT_HOLD_MS := 700

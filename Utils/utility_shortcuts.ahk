@@ -55,9 +55,37 @@ RegisterMacro(MacroReleaseStuckControl, "🔓 Release stuck Control", "u")
 ; Implementation lives in Utils\soft_reset_wipe.ahk (MacroWipeHeavyApps* and WipeKillProcessTree).
 RegisterMacro(MacroWipeHeavyApps, "🧹 Soft reset — wipe apps & free RAM", "w")
 
-; Macros [P] — confirm via MsgBox, commit & push Scripts (+ Personal if present), then shut down PC.
-; Counterpart to Act.ahk; aborts shutdown with an error MsgBox if commit or push fails.
+; Macros [P] — confirm via MsgBox, commit & push all configured repos (assets\data\git_push_repos.ini), then shut down PC.
+; Counterpart to Act.ahk; aborts shutdown with an error MsgBox if ANY repo commit or push fails.
 global g_MacroShutdownPcBusy := false
+
+MacroShutdownPc_RepoSummary() {
+    targets := []
+    try targets := GitPushRepos_ActiveForCurrentEnv(GitPushRepos_Load(true))
+    catch {
+        targets := []
+    }
+    if (targets.Length = 0)
+        return "No repositories are enabled for this environment (nothing will be pushed)."
+    shown := []
+    limit := Min(targets.Length, 7)
+    loop limit {
+        entry := targets[A_Index]
+        nm := (entry.HasProp("name") && Trim(entry.name) != "") ? Trim(entry.name) : ("Repo " . A_Index)
+        shown.Push(nm)
+    }
+    listText := ""
+    for i, nm in shown {
+        if (i > 1)
+            listText .= ", "
+        listText .= nm
+    }
+    if (targets.Length > limit)
+        listText .= " … and " . (targets.Length - limit) . " more"
+    return "Before shutting down, this will commit and push " . targets.Length
+        . (targets.Length = 1 ? " repository:`n" : " repositories:`n")
+        . listText
+}
 
 MacroShutdownPc(*) {
     global g_MacroShutdownPcBusy, g_UtilityGitPushBusy
@@ -74,8 +102,9 @@ MacroShutdownPc(*) {
     }
     answer := MsgBoxYesNo(
         "Are you sure you want to turn off the PC?`n`n"
-        . "Before shutting down, this will commit and push changes in the scripts repository (and personal repo if present).`n"
-        . "If commit or push fails, the PC will NOT turn off.",
+        . MacroShutdownPc_RepoSummary() . "`n`n"
+        . "If ANY commit or push fails, the PC will NOT turn off.`n"
+        . "(Manage repos in Win+Alt+Shift+W → [Y])",
         "Turn off PC",
         "YesNo Icon! Default2 0x40000"
     )
@@ -122,10 +151,11 @@ MacroShutdownPc_Run(*) {
 
     if (!res.ok) {
         Utility_GitChimeEnd(false)
+        failBody := (res.HasProp("details") && res.details != "") ? res.details : res.msg
         MsgBox(
-            "Turn off PC aborted — failed to commit and push changes.`n`n"
-            . res.msg . "`n`n"
-            . "The PC will NOT turn off. Fix the git issue and try again.",
+            "Turn off PC aborted — failed to commit and push all repositories.`n`n"
+            . failBody . "`n`n"
+            . "The PC will NOT turn off. Fix the git issue(s) (or adjust the list in #!+W → [Y]) and try again.",
             "Turn off PC — Push failed",
             "IconX 0x40000"
         )
@@ -162,6 +192,7 @@ MacroShutdownPc_ExecuteShutdown() {
 }
 
 RegisterMacro(MacroShutdownPc, "🔌 Turn off PC (commit & push)", "p")
+RegisterMacro(GitPushReposGui_Show, "📦 Push repos — manage git push list", "y")
 
 ; Extract the first http(s) URL from plain text; normalize bare www. hosts.
 OpenClipboardLinkInChrome_ExtractHttpUrl(text) {

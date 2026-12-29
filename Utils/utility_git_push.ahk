@@ -1,9 +1,11 @@
 ; =============================================================================
 ; Utils module: utility_git_push.ahk
-; Commit and push scripts (+ personal when present) from Utility [G] / #!+9 tap.
-; Exports personal → tasks/output/punctual.md and habits → tasks/output/habits.md
-; in this scripts repo (never work, never the notes repo);
-; syncs Palace MD when mnemonics/data is dirty.
+; Commit and push configured repositories (assets\data\git_push_repos.ini)
+; from Utility [G], #!+9 tap, #!+W [P] Turn off PC, and Main Repos [G]/[P].
+; Manage the list from #!+W [Y].
+; When the scripts repo is in the list, exports personal → tasks/output/punctual.md
+; and habits → tasks/output/habits.md in this scripts repo (never work, never the notes repo),
+; refreshes mnemonics/output/entertainment.md, and syncs Palace MD when mnemonics/data is dirty.
 ; Runs in the background; no mid-run loading bar — final 3s banner on all monitors.
 ; =============================================================================
 
@@ -264,6 +266,12 @@ Utility_GitAheadOrPush(repo, label) {
     return Utility_GitPushBranch(repo, label)
 }
 
+Utility_GitIsSamePath(a, b) {
+    ak := GitPushRepos_NormalizePathKey(a)
+    bk := GitPushRepos_NormalizePathKey(b)
+    return (ak != "" && bk != "" && ak = bk)
+}
+
 ; Returns "pushed", "noop", or "error:…"
 Utility_GitSyncPushOne(repoDir, label, commitMsg) {
     repo := GitCli_RevParseTopLevel(repoDir)
@@ -286,7 +294,10 @@ Utility_GitSyncPushOne(repoDir, label, commitMsg) {
     if (add.exitCode != 0)
         return "error:" . label . " add failed: " . Utility_GitFirstErrorLine(add)
 
-    msgFile := A_Temp . "\utility-git-msg-" . A_TickCount . "-" . label . ".txt"
+    safeLabel := RegExReplace(label, "[^A-Za-z0-9_-]", "_")
+    if (safeLabel = "")
+        safeLabel := "repo"
+    msgFile := A_Temp . "\utility-git-msg-" . A_TickCount . "-" . safeLabel . ".txt"
     try FileDelete(msgFile)
     catch {
     }
@@ -316,10 +327,11 @@ Utility_GitPushCancelWatchdog() {
     g_UtilityGitPushWatchdogArmed := false
 }
 
-Utility_GitPushArmWatchdog() {
+Utility_GitPushArmWatchdog(timeoutMs := 0) {
     global g_UtilityGitPushWatchdogArmed, UTILITY_GIT_PUSH_WATCHDOG_MS
+    ms := (timeoutMs > 0) ? timeoutMs : UTILITY_GIT_PUSH_WATCHDOG_MS
     Utility_GitPushCancelWatchdog()
-    SetTimer(Utility_GitPushWatchdog, -UTILITY_GIT_PUSH_WATCHDOG_MS)
+    SetTimer(Utility_GitPushWatchdog, -ms)
     g_UtilityGitPushWatchdogArmed := true
 }
 
@@ -364,16 +376,22 @@ Utility_GitSyncPushScheduleResult(msg, accent) {
     SetTimer(Utility_GitSyncPushShowResult, -50)
 }
 
-; Entry from Utility Shortcuts [G] — arms background worker immediately.
+; Entry from Utility Shortcuts [G] / #!+9 tap — arms background worker immediately.
 Utility_GitSyncPush() {
-    global g_UtilityGitPushBusy
+    global g_UtilityGitPushBusy, UTILITY_GIT_PUSH_WATCHDOG_MS
     if (g_UtilityGitPushBusy) {
         Utility_GitNotify("ℹ Push already running", , BANNER_ACCENT_INFO)
         return
     }
+    activeCount := 1
+    try activeCount := GitPushRepos_ActiveForCurrentEnv(GitPushRepos_Load(true)).Length
+    catch {
+        activeCount := 1
+    }
+    watchdogMs := Max(UTILITY_GIT_PUSH_WATCHDOG_MS, Min(900000, Max(1, activeCount) * 120000))
     g_UtilityGitPushBusy := true
     Utility_GitChimeStart()
-    Utility_GitPushArmWatchdog()
+    Utility_GitPushArmWatchdog(watchdogMs)
     SetTimer(Utility_GitSyncPushWorker, -1)
 }
 
@@ -385,86 +403,192 @@ Utility_GitReportStatus(onStatus, text) {
     }
 }
 
-; Synchronous commit & push for Scripts (+ Personal if present).
-; Returns { ok, msg, accent, scriptsResult, personalResult }.
-Utility_GitSyncPushCore(onStatus := "") {
+Utility_GitJoinNames(arr, sep := " + ") {
+    out := ""
+    for i, item in arr {
+        if (i > 1)
+            out .= sep
+        out .= item
+    }
+    return out
+}
+
+Utility_GitBuildDetails(pushed, noop, failed) {
+    lines := []
+    if (failed.Length > 0) {
+        lines.Push("Failed (" . failed.Length . "):")
+        for f in failed
+            lines.Push("• ❌ " . f.error)
+    }
+    if (pushed.Length > 0) {
+        if (lines.Length > 0)
+            lines.Push("")
+        lines.Push("Pushed (" . pushed.Length . "): " . Utility_GitJoinNames(pushed, ", "))
+    }
+    if (noop.Length > 0) {
+        if (lines.Length > 0)
+            lines.Push("")
+        lines.Push("Clean (" . noop.Length . "): " . Utility_GitJoinNames(noop, ", "))
+    }
+    out := ""
+    for i, lineText in lines {
+        if (i > 1)
+            out .= "`n"
+        out .= lineText
+    }
+    return out
+}
+
+; Synchronous commit & push for all enabled repos in git_push_repos.ini
+; (or reposOverride array for tests).
+; Returns { ok, msg, accent, pushed, noop, failed, details, scriptsResult, personalResult }.
+Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
     commitMsg := Format("{:04d}-{:02d}-{:02d} {:02d}:{:02d}:{:02d}",
         A_YYYY, A_MM, A_DD, A_Hour, A_Min, A_Sec)
 
-    scriptsRoot := GitCli_RevParseTopLevel(A_ScriptDir)
-    if (scriptsRoot = "") {
-        return {
-            ok: false,
-            msg: "❌ Scripts not a git repository",
-            accent: BANNER_ACCENT_ERROR,
-            scriptsResult: "error",
-            personalResult: "noop"
-        }
-    }
+    allRepos := IsObject(reposOverride) ? reposOverride : GitPushRepos_Load(true)
+    targets := GitPushRepos_ActiveForCurrentEnv(allRepos)
 
-    Utility_GitReportStatus(onStatus, "⏳ Preparing scripts exports…")
-    prep := Utility_GitPrepareExports(scriptsRoot)
-    if (SubStr(prep, 1, 6) = "error:") {
-        return {
-            ok: false,
-            msg: "❌ " . SubStr(prep, 7),
-            accent: BANNER_ACCENT_ERROR,
-            scriptsResult: "error",
-            personalResult: "noop"
-        }
-    }
-
-    Utility_GitReportStatus(onStatus, "⏳ Committing & pushing scripts…")
-    scriptsResult := Utility_GitSyncPushOne(scriptsRoot, "Scripts", commitMsg)
-    if (SubStr(scriptsResult, 1, 6) = "error:") {
-        return {
-            ok: false,
-            msg: "❌ " . SubStr(scriptsResult, 7),
-            accent: BANNER_ACCENT_ERROR,
-            scriptsResult: scriptsResult,
-            personalResult: "noop"
-        }
-    }
-
-    ; Soft-skip when the personal-repo folder is absent (GetPersonalRepoPath in git_cli.ahk).
-    personalRoot := GetPersonalRepoPath()
-    personalResult := "noop"
-    if (personalRoot != "") {
-        Utility_GitReportStatus(onStatus, "⏳ Committing & pushing personal repo…")
-        personalResult := Utility_GitSyncPushOne(personalRoot, "Personal", commitMsg)
-        if (SubStr(personalResult, 1, 6) = "error:") {
-            return {
-                ok: false,
-                msg: "❌ " . SubStr(personalResult, 7),
-                accent: BANNER_ACCENT_ERROR,
-                scriptsResult: scriptsResult,
-                personalResult: personalResult
-            }
-        }
-    }
-
-    if (scriptsResult = "noop" && personalResult = "noop") {
+    if (targets.Length = 0) {
         return {
             ok: true,
-            msg: "ℹ Nothing to commit",
+            msg: "ℹ No push repos configured",
             accent: BANNER_ACCENT_INFO,
+            pushed: [],
+            noop: [],
+            failed: [],
+            details: "No enabled repositories configured for this environment.",
+            scriptsResult: "noop",
+            personalResult: "noop"
+        }
+    }
+
+    scriptsRoot := GitCli_RevParseTopLevel(A_ScriptDir)
+    pushed := []
+    noop := []
+    failed := []
+    seenTops := Map()
+    scriptsResult := "noop"
+    personalResult := "noop"
+    isWork := GitPushRepos_IsWorkEnv()
+
+    for idx, entry in targets {
+        label := (entry.HasProp("name") && Trim(entry.name) != "") ? Trim(entry.name) : ("Repo " . idx)
+        rawPath := GitPushRepos_EnvPath(entry, isWork)
+        prefix := (targets.Length > 1) ? ("[" . idx . "/" . targets.Length . "] ") : ""
+        lowerLabel := StrLower(label)
+
+        if (!DirExist(rawPath)) {
+            errText := label . ": folder not found (" . rawPath . ")"
+            failed.Push({ name: label, error: errText })
+            if (lowerLabel = "scripts")
+                scriptsResult := "error:" . errText
+            else if (lowerLabel = "personal")
+                personalResult := "error:" . errText
+            continue
+        }
+
+        repoTop := GitCli_RevParseTopLevel(rawPath)
+        if (repoTop = "") {
+            errText := label . ": not a git repository (" . rawPath . ")"
+            failed.Push({ name: label, error: errText })
+            if (lowerLabel = "scripts")
+                scriptsResult := "error:" . errText
+            else if (lowerLabel = "personal")
+                personalResult := "error:" . errText
+            continue
+        }
+
+        topKey := GitPushRepos_NormalizePathKey(repoTop)
+        if (seenTops.Has(topKey))
+            continue
+        seenTops[topKey] := true
+
+        isScriptsRepo := (scriptsRoot != "" && Utility_GitIsSamePath(repoTop, scriptsRoot))
+        if (isScriptsRepo) {
+            Utility_GitReportStatus(onStatus, "⏳ " . prefix . "Preparing " . label . " exports…")
+            prep := Utility_GitPrepareExports(repoTop)
+            if (SubStr(prep, 1, 6) = "error:") {
+                errText := SubStr(prep, 7)
+                failed.Push({ name: label, error: errText })
+                scriptsResult := prep
+                continue
+            }
+        }
+
+        Utility_GitReportStatus(onStatus, "⏳ " . prefix . "Committing & pushing " . label . "…")
+        oneRes := Utility_GitSyncPushOne(repoTop, label, commitMsg)
+
+        if (isScriptsRepo || lowerLabel = "scripts")
+            scriptsResult := oneRes
+        else if (lowerLabel = "personal")
+            personalResult := oneRes
+
+        if (SubStr(oneRes, 1, 6) = "error:") {
+            failed.Push({ name: label, error: SubStr(oneRes, 7) })
+        } else if (oneRes = "pushed") {
+            pushed.Push(label)
+        } else {
+            noop.Push(label)
+        }
+    }
+
+    details := Utility_GitBuildDetails(pushed, noop, failed)
+
+    if (failed.Length > 0) {
+        if (failed.Length = 1) {
+            msg := "❌ " . failed[1].error
+        } else {
+            msg := "❌ " . failed.Length . " repos failed: " . failed[1].name . ", " . failed[2].name
+            if (failed.Length > 2)
+                msg .= "…"
+        }
+        if (pushed.Length > 0)
+            msg .= " (" . pushed.Length . " pushed)"
+        return {
+            ok: false,
+            msg: msg,
+            accent: BANNER_ACCENT_ERROR,
+            pushed: pushed,
+            noop: noop,
+            failed: failed,
+            details: details,
             scriptsResult: scriptsResult,
             personalResult: personalResult
         }
     }
 
-    parts := []
-    if (scriptsResult = "pushed")
-        parts.Push("Scripts")
-    if (personalResult = "pushed")
-        parts.Push("Personal")
-    resultMsg := (parts.Length = 1)
-        ? ("✅ " . parts[1] . " pushed")
-        : ("✅ " . parts[1] . " + " . parts[2] . " pushed")
+    if (pushed.Length = 0) {
+        msg := (seenTops.Count > 2)
+            ? ("ℹ Nothing to commit (" . seenTops.Count . " repos clean)")
+            : "ℹ Nothing to commit"
+        return {
+            ok: true,
+            msg: msg,
+            accent: BANNER_ACCENT_INFO,
+            pushed: pushed,
+            noop: noop,
+            failed: failed,
+            details: details,
+            scriptsResult: scriptsResult,
+            personalResult: personalResult
+        }
+    }
+
+    if (pushed.Length <= 3) {
+        resultMsg := "✅ " . Utility_GitJoinNames(pushed, " + ") . " pushed"
+    } else {
+        resultMsg := "✅ " . pushed.Length . " repos pushed (" . pushed[1] . ", " . pushed[2]
+            . ", +" . (pushed.Length - 2) . ")"
+    }
     return {
         ok: true,
         msg: resultMsg,
         accent: BANNER_ACCENT_SUCCESS,
+        pushed: pushed,
+        noop: noop,
+        failed: failed,
+        details: details,
         scriptsResult: scriptsResult,
         personalResult: personalResult
     }
