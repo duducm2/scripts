@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Memory Palace</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/dashboard.css?v=projects_v4" />
+    <link rel="stylesheet" href="/dashboard.css?v=projects_v5" />
     <style>
       /* Secondary app chrome — does not override Practice/Plans dashboard look */
       .app-more {
@@ -7375,7 +7375,7 @@
         const plansGh = state.data.meta?.plans_github || "#";
         root.innerHTML = `<div class="spa-panel">
           <h2 style="margin-top:0">Help / glossary</h2>
-          <p class="muted" style="margin-top:0">Keyboard: <b>Esc</b> Practice · <b>Shift+S</b> Switch study (type first letter + Enter) · <b>Shift+P</b> Plans · <b>Shift+J</b> Projects (<b>Shift+←/→</b> prev/next activity like 1.1, 1.1.1 · <b>Space</b> toggle checkbox) · <b>Shift+T</b> / <b>Alt+W</b> Trophy Hall · <b>Alt+C</b> Characters (PAO catalog) · <b>Shift+N</b> first empty phase task (skips done, for-later, and backlog) · <b>Shift+Up/Down</b> move that phase and renumber · <b>Shift+I</b> Images backlog · <b>Shift+B</b> Browse · <b>Shift+Y</b> YouTube playlists · <b>Shift+M</b> Method · <b>Shift+H</b> Help · <b>Shift+1</b> Links · <b>Shift+L</b> Latest palace. Practice grid: <b>Ctrl+Click</b> select · <b>Delete</b> remove selected. <b>Shift+R</b> Story Update toggle · drag the beasts this change is about · one note can update some and delete others · <b>Generate Prompt</b> sends that instruction plus palace context to the AI companion. <b>Shift+Q</b> Ask · drag knowledge atoms · write a question · <b>Generate Prompt</b> copies it, pastes it into the open AI companion, and sends it. Overlay: <b>Shift+Z</b> full image · <b>Shift+C</b> toggle image generation, then send the compose prompt and the newest Desktop image to the AI companion · <b>Shift+G</b> find a palace trophy.</p>
+          <p class="muted" style="margin-top:0">Keyboard: <b>Esc</b> Practice · <b>Shift+S</b> Switch study (type first letter + Enter) · <b>Shift+P</b> Plans · <b>Shift+J</b> Projects (<b>Shift+←/→</b> prev/next activity like 1.1, 1.1.1 · <b>Space</b> toggle checkbox · <b>Shift+Q</b> stage focused step context in AI companion) · <b>Shift+T</b> / <b>Alt+W</b> Trophy Hall · <b>Alt+C</b> Characters (PAO catalog) · <b>Shift+N</b> first empty phase task (skips done, for-later, and backlog) · <b>Shift+Up/Down</b> move that phase and renumber · <b>Shift+I</b> Images backlog · <b>Shift+B</b> Browse · <b>Shift+Y</b> YouTube playlists · <b>Shift+M</b> Method · <b>Shift+H</b> Help · <b>Shift+1</b> Links · <b>Shift+L</b> Latest palace. Practice grid: <b>Ctrl+Click</b> select · <b>Delete</b> remove selected. <b>Shift+R</b> Story Update toggle · drag the beasts this change is about · one note can update some and delete others · <b>Generate Prompt</b> sends that instruction plus palace context to the AI companion. <b>Shift+Q</b> Ask · drag knowledge atoms · write a question · <b>Generate Prompt</b> copies it, pastes it into the open AI companion, and sends it. Overlay: <b>Shift+Z</b> full image · <b>Shift+C</b> toggle image generation, then send the compose prompt and the newest Desktop image to the AI companion · <b>Shift+G</b> find a palace trophy.</p>
           <div class="spa-row" style="margin-bottom:1rem">
             <a class="spa-btn" data-ico="external" target="_blank" href="${escAttr(practiceGh)}">Practice GitHub</a>
             <a class="spa-btn" data-ico="external" target="_blank" href="${escAttr(plansGh)}">Plans GitHub</a>
@@ -7558,6 +7558,168 @@
         return Array.from(panel.querySelectorAll("[data-proj-nav-item]"));
       }
 
+      function syncProjectFocusedStep(panel) {
+        const root = panel || document.getElementById("projectsPanel");
+        if (!root) return;
+        root.querySelectorAll(".proj-step-card.is-step-focused").forEach((c) => {
+          c.classList.remove("is-step-focused");
+        });
+        const active = root.querySelector(".is-nav-active");
+        const card = active?.closest?.(".proj-step-card");
+        if (card) card.classList.add("is-step-focused");
+      }
+
+      function findProjectStepContext(projectId, stepId) {
+        const projects = state.projectsViewCache?.projects || [];
+        const proj = projects.find((p) => p.id === projectId);
+        if (!proj) return { proj: null, stage: null, step: null };
+        for (const stage of proj.stages || []) {
+          const step = (stage.steps || []).find((s) => s.id === stepId);
+          if (step) return { proj, stage, step };
+        }
+        return { proj, stage: null, step: null };
+      }
+
+      function buildProjectStepPrompt(proj, stage, step, focusedActionIndex = null) {
+        const lines = [];
+        const studyTitle = (typeof studyById === "function" ? studyById(proj?.study_id)?.title : "") || proj?.study_id || "";
+        const ds = proj?.dataset || {};
+        lines.push("=== ROLE & INSTRUCTIONS ===");
+        lines.push("Act as a senior hands-on mentor helping me complete this specific step of my portfolio project.");
+        lines.push("Use the exact tools, dataset, files, progress, and step details below.");
+        lines.push("Do not repeat the project spec back — directly answer my question at the bottom with concrete, step-by-step troubleshooting or guidance.");
+        lines.push("");
+
+        lines.push("=== PROJECT CONTEXT ===");
+        if (studyTitle) lines.push(`Study: ${studyTitle}`);
+        lines.push(`Project: ${proj.title || ""}`);
+        if (proj.tagline) lines.push(`Tagline: ${proj.tagline}`);
+        if ((proj.stack || []).length) lines.push(`Stack: ${proj.stack.join(", ")}`);
+        if (proj.business_goal) lines.push(`Business Goal: ${proj.business_goal}`);
+        if (ds.name || ds.source || ds.how_to_get) {
+          lines.push(`Dataset: ${[ds.name, ds.source, ds.how_to_get].filter(Boolean).join(" — ")}`);
+        }
+        if ((proj.deliverables || []).length) {
+          lines.push("Deliverables:");
+          for (const d of proj.deliverables) lines.push(`- ${d}`);
+        }
+        const doneSteps = proj.done_steps ?? 0;
+        const totalSteps = proj.total_steps ?? 0;
+        const doneActions = proj.done_actions ?? 0;
+        const totalActions = proj.total_actions ?? 0;
+        lines.push(`Progress: ${doneSteps}/${totalSteps} steps · ${doneActions}/${totalActions} activities`);
+        lines.push("Project Roadmap:");
+        for (const stg of proj.stages || []) {
+          lines.push(`  Stage ${stg.stage_number}: ${stg.title}`);
+          for (const st of stg.steps || []) {
+            const mark = st.done ? "x" : " ";
+            const marker = st.id === step.id ? "  << CURRENT STEP" : "";
+            lines.push(`    [${mark}] ${st.step_number} ${st.title}${marker}`);
+          }
+        }
+        lines.push("");
+
+        lines.push("=== CURRENT STAGE & STEP ===");
+        if (stage) {
+          lines.push(`Stage ${stage.stage_number}: ${stage.title}`);
+          if (stage.summary) lines.push(`Stage Summary: ${stage.summary}`);
+        }
+        lines.push(`Step ${step.step_number}: ${step.title}`);
+        if (step.tool) lines.push(`Tool: ${step.tool}`);
+        lines.push(`Step Status: ${step.done ? "Done" : "In progress / pending"}`);
+
+        const actionItems =
+          step.action_items && step.action_items.length
+            ? step.action_items
+            : (step.actions || []).map((a, idx) => ({
+                index: idx,
+                number: `${step.step_number}.${idx + 1}`,
+                text: a,
+                done: !!step.done,
+              }));
+        if (actionItems.length) {
+          lines.push("Sub-Activities:");
+          for (const act of actionItems) {
+            const mark = act.done ? "x" : " ";
+            const isFocused = focusedActionIndex !== null && Number(act.index) === Number(focusedActionIndex);
+            const focusTag = isFocused ? "  << FOCUSED ACTIVITY" : "";
+            lines.push(`  [${mark}] ${act.number} ${act.text}${focusTag}`);
+          }
+        }
+
+        if (step.snippet && step.snippet.code) {
+          const lang = step.snippet.lang || "";
+          const label = step.snippet.label ? ` (${step.snippet.label})` : "";
+          lines.push(`Starter Snippet${label}:`);
+          lines.push("```" + lang);
+          lines.push(step.snippet.code);
+          lines.push("```");
+        }
+
+        if (step.practicing) lines.push(`What I'm practicing: ${step.practicing}`);
+        const practicedTopics = (step.practiced_items || []).map((it) => it.text).filter(Boolean);
+        if (practicedTopics.length) {
+          lines.push(`Linked Study Plan topics: ${practicedTopics.join("; ")}`);
+        }
+        if (step.done_check) lines.push(`Done Check: ${step.done_check}`);
+        lines.push("");
+
+        lines.push("=== MY QUESTION ===");
+        return lines.join("\n");
+      }
+
+      async function askCompanionAboutProjectStep(projectId, stepId, focusedActionIndex = null) {
+        const { proj, stage, step } = findProjectStepContext(projectId, stepId);
+        if (!proj || !step) {
+          toast("Could not locate this project step");
+          return;
+        }
+        const text = buildProjectStepPrompt(proj, stage, step, focusedActionIndex);
+        try {
+          const result = await api("/api/ask/send", {
+            method: "POST",
+            body: JSON.stringify({ text, submit: false }),
+          });
+          toast(result.message || "Pasted to AI companion — type your question");
+        } catch (e) {
+          try {
+            await navigator.clipboard.writeText(text);
+            toast("Prompt copied. " + String(e.message || e));
+          } catch {
+            toast(String(e.message || e));
+          }
+        }
+      }
+
+      function triggerFocusedProjectStepAsk() {
+        const projects = state.projectsViewCache?.projects || [];
+        const activeId = state.projectsSelectedByStudy[state.studyId] || projects[0]?.id || "";
+        if (!activeId) {
+          toast("Select a project first");
+          return;
+        }
+        let stepId = "";
+        let actionIdx = null;
+        const navKey = String(state.projectNavKey || "");
+        if (navKey.startsWith("step:")) {
+          stepId = navKey.slice("step:".length);
+        } else if (navKey.startsWith("action:")) {
+          const parts = navKey.split(":");
+          stepId = parts[1] || "";
+          const parsedIdx = Number(parts[2]);
+          if (Number.isInteger(parsedIdx) && parsedIdx >= 0) actionIdx = parsedIdx;
+        }
+        if (!stepId) {
+          const card = document.activeElement?.closest?.("[data-step-card]");
+          if (card) stepId = card.getAttribute("data-step-card") || "";
+        }
+        if (!stepId) {
+          toast("Focus a project step first (Shift+←/→ or click a step)");
+          return;
+        }
+        askCompanionAboutProjectStep(activeId, stepId, actionIdx);
+      }
+
       function focusProjectNavItem(el, { focusInput = true } = {}) {
         if (!el) return;
         const panel = document.getElementById("projectsPanel");
@@ -7566,6 +7728,7 @@
         });
         el.classList.add("is-nav-active");
         state.projectNavKey = el.getAttribute("data-nav-key") || "";
+        syncProjectFocusedStep(panel);
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         if (focusInput) {
           const box = el.querySelector('input[type="checkbox"]');
@@ -7901,6 +8064,7 @@
                   `<button type="button" class="proj-step-cov-btn" data-open-cov-step="${escAttr(step.id)}" title="See exact Study Plan tasks practiced in Step ${escAttr(step.step_number)}">` +
                   `Practicing ${taskCount} task${taskCount === 1 ? "" : "s"}` +
                   `</button>` +
+                  `<button type="button" class="proj-ask-ai-btn" data-proj-ask-step="${escAttr(step.id)}" title="Stage project & step context in AI companion composer (Shift+Q)">Ask AI (Shift+Q)</button>` +
                   `</div>` +
                   `</div>` +
                   `<div class="proj-step-body">` +
@@ -8017,7 +8181,7 @@
           `<div class="proj-side-head"><h2>Projects</h2><span class="proj-side-study">${esc(studyTitle)}</span></div>` +
           `<div class="proj-nav-list">${navItemsHtml}</div>` +
           `<div class="proj-stage-nav"><div class="proj-block-label">Stages</div>${stageJumpHtml}</div>` +
-          `<p class="proj-side-note">Shift+J Projects · Shift+←/→ Next/Prev activity · Space Toggle · Esc Practice.</p>` +
+          `<p class="proj-side-note">Shift+J Projects · Shift+←/→ Next/Prev activity · Space Toggle · Shift+Q Ask AI · Esc Practice.</p>` +
           `</aside>` +
           `<main class="projects-main">${renderActiveProjectHtml(activeProj)}</main>` +
           `</div>`;
@@ -8073,16 +8237,48 @@
             toggleProjectAction(pid, stepId, idx, box.checked, box);
           });
         });
+        panel.querySelectorAll("[data-proj-ask-step]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const stepId = btn.getAttribute("data-proj-ask-step") || "";
+            if (!stepId) return;
+            let actionIdx = null;
+            const navKey = String(state.projectNavKey || "");
+            if (navKey.startsWith(`action:${stepId}:`)) {
+              const parsedIdx = Number(navKey.split(":")[2]);
+              if (Number.isInteger(parsedIdx) && parsedIdx >= 0) actionIdx = parsedIdx;
+            }
+            askCompanionAboutProjectStep(activeProj.id, stepId, actionIdx);
+          });
+        });
         panel.querySelectorAll("[data-proj-nav-item]").forEach((node) => {
           node.addEventListener("click", (e) => {
-            if (e.target.closest("a")) return;
+            if (e.target.closest("a, button")) return;
             panel.querySelectorAll(".is-nav-active").forEach((other) => {
               other.classList.remove("is-nav-active");
             });
             node.classList.add("is-nav-active");
             state.projectNavKey = node.getAttribute("data-nav-key") || "";
+            syncProjectFocusedStep(panel);
           });
         });
+        panel.onfocusin = (e) => {
+          const navNode = e.target.closest?.("[data-proj-nav-item]");
+          if (navNode && panel.contains(navNode)) {
+            panel.querySelectorAll(".is-nav-active").forEach((other) => {
+              other.classList.remove("is-nav-active");
+            });
+            navNode.classList.add("is-nav-active");
+            state.projectNavKey = navNode.getAttribute("data-nav-key") || "";
+          }
+          const card = e.target.closest?.(".proj-step-card");
+          if (card && panel.contains(card)) {
+            panel.querySelectorAll(".proj-step-card.is-step-focused").forEach((c) => {
+              c.classList.remove("is-step-focused");
+            });
+            card.classList.add("is-step-focused");
+          }
+        };
         panel.querySelectorAll("a.proj-inline-link").forEach((a) => {
           a.addEventListener("click", (e) => e.stopPropagation());
         });
@@ -8090,7 +8286,10 @@
           const restored = panel.querySelector(
             `[data-nav-key="${CSS.escape(state.projectNavKey)}"]`,
           );
-          if (restored) restored.classList.add("is-nav-active");
+          if (restored) {
+            restored.classList.add("is-nav-active");
+            syncProjectFocusedStep(panel);
+          }
         }
         panel.querySelectorAll("[data-copy-snippet]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -9063,6 +9262,24 @@
         ) {
           e.preventDefault();
           stepProjectNav(e.key === "ArrowRight" ? 1 : -1);
+          return;
+        }
+        if (
+          state.view === "projects" &&
+          !projectCoverageModalOpen() &&
+          !studyModalIsOpen() &&
+          e.shiftKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          (e.key === "Q" || e.key === "q") &&
+          !(
+            e.target.matches("textarea, select") ||
+            (e.target.tagName === "INPUT" && e.target.type !== "checkbox")
+          )
+        ) {
+          e.preventDefault();
+          triggerFocusedProjectStepAsk();
           return;
         }
         if (e.target.matches("input, textarea, select")) return;

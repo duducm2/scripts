@@ -293,3 +293,64 @@ def test_real_data_analyst_projects_hyperlinks() -> None:
         assert action_link_count >= 5, (
             f"Expected multiple hyperlinks in step actions for {proj['id']}, found {action_link_count}"
         )
+
+
+def test_send_ask_prompt_draft_flag(tmp_path: Path, monkeypatch) -> None:
+    import palace_server
+
+    prompt_file = tmp_path / "memory_palace_ask_prompt.txt"
+    image_flag = tmp_path / palace_server.ASK_IMAGE_FLAG_NAME
+    draft_flag = tmp_path / palace_server.ASK_DRAFT_FLAG_NAME
+    observed: list[dict[str, object]] = []
+
+    monkeypatch.setattr(palace_server, "_ask_prompt_path", lambda: prompt_file)
+    monkeypatch.setattr(palace_server, "_clipboard_set", lambda _text: True)
+    monkeypatch.setattr(palace_server, "_companion_owner_hwnd", lambda: 1234)
+    monkeypatch.setattr(palace_server.os, "name", "nt")
+
+    def fake_post(_hwnd: int) -> bool:
+        observed.append(
+            {
+                "prompt": prompt_file.read_text(encoding="utf-8") if prompt_file.exists() else "",
+                "has_image_flag": image_flag.exists(),
+                "has_draft_flag": draft_flag.exists(),
+            }
+        )
+        prompt_file.unlink(missing_ok=True)
+        image_flag.unlink(missing_ok=True)
+        draft_flag.unlink(missing_ok=True)
+        return True
+
+    monkeypatch.setattr(palace_server, "_post_ask_message", fake_post)
+
+    # Pre-seed stale image flag to ensure draft mode clears it.
+    image_flag.write_text("1", encoding="utf-8")
+    res_draft = palace_server.send_ask_prompt("hello draft", submit=False)
+    assert res_draft["ok"] is True
+    assert res_draft["copied"] is True
+    assert res_draft["message"] == "Pasted to AI companion — type your question"
+    assert observed[-1] == {
+        "prompt": "hello draft",
+        "has_image_flag": False,
+        "has_draft_flag": True,
+    }
+
+    # Pre-seed stale draft flag to ensure default submit=True clears it.
+    draft_flag.write_text("1", encoding="utf-8")
+    res_send = palace_server.send_ask_prompt("hello send", submit=True)
+    assert res_send["ok"] is True
+    assert res_send["copied"] is True
+    assert res_send["message"] == "Sending to the AI companion"
+    assert observed[-1] == {
+        "prompt": "hello send",
+        "has_image_flag": False,
+        "has_draft_flag": False,
+    }
+
+    # Empty prompt clears both flags.
+    image_flag.write_text("1", encoding="utf-8")
+    draft_flag.write_text("1", encoding="utf-8")
+    res_empty = palace_server.send_ask_prompt("   ", submit=False)
+    assert res_empty["ok"] is False
+    assert not image_flag.exists()
+    assert not draft_flag.exists()

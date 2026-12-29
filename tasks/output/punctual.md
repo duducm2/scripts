@@ -45,6 +45,8 @@ Show things that were big deliverables that are still active and not dead.
 ⚡ Costureira
 ℹ️ You have the dog your shirt and pets.
 
+🔲 Fazer mais cópias de chave
+
 ## Job Search
 
 ⏳ Check Job openings

@@ -4919,6 +4919,29 @@ body.view-playlists #playlistsPanel {
   background: rgba(212, 160, 23, 0.25);
   color: #fff2cc;
 }
+.proj-ask-ai-btn {
+  display: none;
+  font: inherit;
+  font-size: 0.73rem;
+  font-weight: 650;
+  padding: 0.18rem 0.6rem;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #1f3348 0%, #152231 100%);
+  border: 1px solid rgba(140, 200, 255, 0.65);
+  color: #d8eeff;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.3rem;
+}
+.proj-ask-ai-btn:hover {
+  background: #28435f;
+  border-color: #a8d7ff;
+  color: #ffffff;
+}
+.proj-step-card.is-step-focused .proj-ask-ai-btn,
+.proj-step-card:focus-within .proj-ask-ai-btn {
+  display: inline-flex;
+}
 
 .proj-step-body {
   display: flex;

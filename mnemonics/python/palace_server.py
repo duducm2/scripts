@@ -240,6 +240,7 @@ def _is_valid_http_url(raw: str) -> bool:
 ASK_SEND_MESSAGE = "MEMORY_PALACE_ASK_SEND"
 ASK_PROMPT_NAME = "memory_palace_ask_prompt.txt"
 ASK_IMAGE_FLAG_NAME = "memory_palace_ask_attach_image.flag"
+ASK_DRAFT_FLAG_NAME = "memory_palace_ask_draft_only.flag"
 
 
 def _ask_prompt_path() -> Path:
@@ -250,6 +251,10 @@ def _ask_prompt_path() -> Path:
 
 def _ask_image_flag_path() -> Path:
     return _ask_prompt_path().with_name(ASK_IMAGE_FLAG_NAME)
+
+
+def _ask_draft_flag_path() -> Path:
+    return _ask_prompt_path().with_name(ASK_DRAFT_FLAG_NAME)
 
 
 def _win_ptr(value: int):
@@ -361,12 +366,15 @@ def send_ask_prompt(
     *,
     failure_message: str = "Reload AppLaunchers, then generate again",
     attach_desktop_image: bool = False,
+    submit: bool = True,
 ) -> dict[str, Any]:
-    """Copy the prompt and ask Utils to paste it into the open AI companion and send."""
+    """Copy the prompt and ask Utils to paste it into the open AI companion (optionally without sending)."""
     body = (text or "").strip()
     flag = _ask_image_flag_path()
+    draft_flag = _ask_draft_flag_path()
     if not body:
         flag.unlink(missing_ok=True)
+        draft_flag.unlink(missing_ok=True)
         return {"ok": False, "error": "Prompt is empty"}
     path = _ask_prompt_path()
     path.write_text(body, encoding="utf-8")
@@ -374,6 +382,10 @@ def send_ask_prompt(
         flag.write_text("1", encoding="utf-8")
     else:
         flag.unlink(missing_ok=True)
+    if not submit:
+        draft_flag.write_text("1", encoding="utf-8")
+    else:
+        draft_flag.unlink(missing_ok=True)
     copied = _clipboard_set(body)
     if os.name != "nt":
         return {
@@ -395,7 +407,11 @@ def send_ask_prompt(
             return {
                 "ok": True,
                 "copied": True,
-                "message": "Sending to the AI companion",
+                "message": (
+                    "Sending to the AI companion"
+                    if submit
+                    else "Pasted to AI companion — type your question"
+                ),
             }
     return {
         "ok": False,
@@ -1474,6 +1490,7 @@ class PalaceHandler(BaseHTTPRequestHandler):
                 result = send_ask_prompt(
                     str(payload.get("text") or ""),
                     attach_desktop_image=bool(payload.get("attachDesktopImage")),
+                    submit=bool(payload.get("submit", True)),
                 )
                 self._json(200 if result.get("ok") else 400, result)
                 return

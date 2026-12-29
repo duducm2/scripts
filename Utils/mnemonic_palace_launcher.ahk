@@ -1580,6 +1580,10 @@ Palace_AskImageFlagPath() {
     return A_Temp "\memory_palace_ask_attach_image.flag"
 }
 
+Palace_AskDraftFlagPath() {
+    return A_Temp "\memory_palace_ask_draft_only.flag"
+}
+
 Palace_StageSnapshot(src) {
     if (!src || !FileExist(src))
         return ""
@@ -1639,7 +1643,7 @@ Palace_AskSendDeferred() {
         try companion := ResolveGlobalAICompanion()
         catch
             companion := ""
-        if (companion = "gemini" && !FindGeminiChromeHwnd()) {
+        if (companion = "gemini" && !AiCompanionMode_IsCDP(companion) && !FindGeminiChromeHwnd()) {
             try ShowCenteredOverlay_Utils("⚠ Personal Gemini is not open", 2800, BANNER_ACCENT_ERROR)
             catch {
             }
@@ -1648,6 +1652,16 @@ Palace_AskSendDeferred() {
             }
             return
         }
+        draftOnly := false
+        try draftOnly := !!FileExist(Palace_AskDraftFlagPath())
+        catch
+            draftOnly := false
+        try FileDelete(Palace_AskDraftFlagPath())
+        catch {
+        }
+        ; Project step Ask AI (Shift+Q). The flag is set by the palace server; the prompt sentinel covers a server that has not restarted.
+        if (!draftOnly && (InStr(text, "=== ROLE & INSTRUCTIONS ===") = 1 || RegExMatch(text, "=== MY QUESTION ===\s*$")))
+            draftOnly := true
         attachSnapshot := false
         try attachSnapshot := !!FileExist(Palace_AskImageFlagPath())
         catch
@@ -1676,13 +1690,20 @@ Palace_AskSendDeferred() {
         global g_lastExpansion
         g_lastExpansion := 0
         sentOk := false
+        pasteChoice := draftOnly ? "paste" : "send"
+        pasteBody := draftOnly ? (text . "`n") : text
         try {
-            ; prompt false, paste the body, send. Shift+C also passes the newest Desktop image
-            ; and toggles image generation (companion Shift+I) before that send.
+            ; prompt false, paste the body, send (or paste-only draft for project step Ask AI).
+            ; Shift+C also passes the newest Desktop image and toggles image generation (companion Shift+I).
             ; armResponseWatch=false: Memory Palace pack retrieval is manual; do not auto-watch/loop.
-            sentOk := !!UtilitySelector_PastePromptToGemini(text, false, false, true, "", "", "send", snapshotPaths, attachSnapshot, false)
+            sentOk := !!UtilitySelector_PastePromptToGemini(pasteBody, false, false, true, "", "", pasteChoice, snapshotPaths, attachSnapshot, false)
         } catch as err {
             try ShowCenteredOverlay_Utils("⚠ Ask prompt was not sent: " err.Message, 2800, BANNER_ACCENT_ERROR)
+            catch {
+            }
+        }
+        if (draftOnly && sentOk && AiCompanionMode_IsCDP(companion)) {
+            try AiCompanionCDP_Ensure(companion, true)
             catch {
             }
         }
