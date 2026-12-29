@@ -423,7 +423,7 @@ class D2C_FlowManager {
             this.OriginHwnd := originHwnd
         else
             this.OriginHwnd := 0
-        return this.ExecuteGeminiSubmit(true)
+        return this.ExecuteGeminiSubmit(true, "", true)
     }
 
     ; --- Phase 1: Submit Prompt ---
@@ -1170,7 +1170,7 @@ class D2C_FlowManager {
     ; load Utility Shortcuts prompt by char (Prompt Manager metadata applied via PreparedBodyForSend).
     ; Finance daily / registry presets: attach context files then paste prompt + dictation.
     ; Finance daily sends only (no wait / download / import); user finishes manually.
-    ExecuteGeminiSubmit(autoSubmit := true, presetMode := "") {
+    ExecuteGeminiSubmit(autoSubmit := true, presetMode := "", playCompletionChime := false) {
         this.CurrentPhase := "Submitting"
         StandardLoadingBar_CloseKeysOverlay()
         StandardLoadingBar_Hide(0)
@@ -1302,14 +1302,16 @@ class D2C_FlowManager {
                     this.Reset()
                     return false
                 }
-                Utils_PlayAICompanionSentChime()
+                if (playCompletionChime)
+                    Utils_PlayAICompanionSentChime()
                 try ShowCenteredOverlay_Utils("🚀 Sent to " . aiLabel . " (CDP) — waiting for reply…", 1300, BANNER_ACCENT_INFO)
                 catch {
                 }
                 this.StartGeminiMonitor()
                 this.MonitorButtonEverFound := true
             } else {
-                Utils_PlayAICompanionPastedChime()
+                if (playCompletionChime)
+                    Utils_PlayAICompanionPastedChime()
                 try ShowCenteredOverlay_Utils("📋 Pasted to " . aiLabel . " (CDP)", 1200, BANNER_ACCENT_SUCCESS)
                 catch {
                 }
@@ -1384,11 +1386,11 @@ class D2C_FlowManager {
                 }
             }
             if (this.CompanionId = "enterprise") {
-                this.GeminiHwnd := GeminiEnterprise_NavigateFocusAndPaste(optionalSnippet, false, isNonCdpAiTab, false)
+                this.GeminiHwnd := GeminiEnterprise_NavigateFocusAndPaste(optionalSnippet, false, isNonCdpAiTab, !playCompletionChime)
             } else if (this.CompanionId = "copilot") {
-                this.GeminiHwnd := CopilotWeb_NavigateFocusAndPaste(optionalSnippet, false, false)
+                this.GeminiHwnd := CopilotWeb_NavigateFocusAndPaste(optionalSnippet, false, !playCompletionChime)
             } else {
-                this.GeminiHwnd := GeminiNavigateFocusAndPasteFirstSnippet(optionalSnippet, false, isNonCdpAiTab, false)
+                this.GeminiHwnd := GeminiNavigateFocusAndPasteFirstSnippet(optionalSnippet, false, isNonCdpAiTab, !playCompletionChime)
             }
         }
 
@@ -1415,17 +1417,18 @@ class D2C_FlowManager {
                 this.Reset()
                 return false
             }
-            Utils_PlayAICompanionSentChime()
+            if (playCompletionChime)
+                Utils_PlayAICompanionSentChime()
             this.StartGeminiMonitor()
-        } else {
+        } else if (playCompletionChime) {
             Utils_PlayAICompanionPastedChime()
         }
 
         if (this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd)) {
             Sleep 100
-            if (!AICompanion_RestoreOriginWindow(this.OriginHwnd, this.GeminiHwnd, false, "D2C_Submit")) {
+            if (!AICompanion_RestoreOriginWindow(this.OriginHwnd, this.GeminiHwnd, !playCompletionChime, "D2C_Submit")) {
                 Sleep 150
-                AICompanion_RestoreOriginWindow(this.OriginHwnd, this.GeminiHwnd, false, "D2C_Submit")
+                AICompanion_RestoreOriginWindow(this.OriginHwnd, this.GeminiHwnd, !playCompletionChime, "D2C_Submit")
             }
         }
 
