@@ -13,6 +13,8 @@
 #Include %A_ScriptDir%\Utils\git_cli.ahk
 #Include %A_ScriptDir%\Utils\confirm_yes_no.ahk
 #Include %A_ScriptDir%\Utils\standard_loading_bar.ahk
+#Include %A_ScriptDir%\Utils\git_push_repos_data.ahk
+#Include %A_ScriptDir%\Utils\act_repos_sync.ahk
 
 ; standard_loading_bar keys-overlay paths reference this; Act never uses ShowWithKeys.
 ; Stub avoids pulling print_screen_escape (second Escape host breaks AppLaunchers modals).
@@ -116,6 +118,9 @@ if (!personalFolder) {
 StandardLoadingBar_Update("⏳ Updating personal repo...")
 SetWorkingDir(personalFolder)
 Act_PersonalRepoStashAndPull(personalFolder)
+StandardLoadingBar_Update("⏳ Syncing push repositories...")
+repoSyncReport := ActReposSync_Run(Act_LoadingBarStatusCb)
+SetWorkingDir(scriptsFolder)
 StandardLoadingBar_Update("🚀 Launching apps...")
 ; Persistent keep-alive: Tasks (:8766), Memory Palace (:8767), Finance dashboard (:8765).
 ; Heartbeats every 30s; Utils reload no longer kills these Python servers.
@@ -190,12 +195,16 @@ if (IS_WORK_ENVIRONMENT || !ChatCDP_IsEnabled("whatsapp")) {
 }
 
 habitsFolder := notesFolder . "\habits"
-if (clipAngelOk)
-    StandardLoadingBar_Update("✅ Done", BANNER_ACCENT_SUCCESS)
-StandardLoadingBar_Hide(clipAngelOk ? 500 : 0)
-Sleep 1000
+StandardLoadingBar_Hide(0)
+ActReposSync_ShowSummaryModal(repoSyncReport, { clipAngelOk: clipAngelOk })
 ; Exit so Act never remains as a lingering Utils/hotkey host after bootstrap.
 ExitApp
+
+Act_LoadingBarStatusCb(text) {
+    try StandardLoadingBar_Update(text)
+    catch {
+    }
+}
 
 Act_EnsureCdpCompanion() {
     global IS_WORK_ENVIRONMENT

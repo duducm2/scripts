@@ -436,7 +436,7 @@ GitPushReposGui_OpenForm(editIndex := 0) {
         wPathEdit := formGui.Add("Edit", "x+8 yp-3 w370", existing.workPath)
         wBrowseBtn := formGui.Add("Button", "x+6 yp-1 w84", "Browse…")
 
-        enabledChk := formGui.Add("CheckBox", "xm+118 y+14", "Enabled (include in #!+9 push and shutdown)")
+        enabledChk := formGui.Add("CheckBox", "xm+118 y+14", "Enabled (include in #!+9 push, shutdown, and Act startup sync)")
         enabledChk.Value := existing.enabled ? 1 : 0
 
         saveBtn := formGui.Add("Button", "xm+360 y+18 w105 Default", "Save")
@@ -710,7 +710,7 @@ GitPushReposGui_Show(*) {
     g_GitPushReposGuiActive := true
     g_GitPushReposPrevEscape := IsSet(g_OnEscapePressed) ? g_OnEscapePressed : ""
 
-    g_GitPushReposGui := Gui("+AlwaysOnTop +ToolWindow", "Push Repositories — #!+9 / Shutdown")
+    g_GitPushReposGui := Gui("+AlwaysOnTop +ToolWindow", "Push Repositories — #!+9 / Shutdown / Act")
     g_GitPushReposGui.SetFont("s10", "Segoe UI")
 
     g_GitPushReposSummary := g_GitPushReposGui.Add("Text", "xm y12 w916", "Loading…")

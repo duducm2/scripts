@@ -448,6 +448,14 @@
                 "PITEM_0925",
                 "PITEM_0930",
                 "PITEM_0934"
+              ],
+              "actions_done": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
               ]
             },
             {

@@ -1,0 +1,655 @@
+; =============================================================================
+; Utils module: act_repos_sync.ahk
+; Fault-isolated startup repository sync module for Act.ahk.
+;
+; Reads enabled repositories for the current environment from
+; assets\data\git_push_repos.ini (managed via Win+Alt+Shift+W -> [Y]),
+; runs the exact same stash -> fetch -> pull -> stash-pop flow as editor
+; Alt+S (infra\tools\Editor-GitStashFetchPull.ps1), isolates errors per repo
+; and at the module level so Act.ahk never breaks, and shows a static summary
+; log modal with an OK button when Act finishes.
+;
+; Thin-bootstrap safe: NO full Utils.ahk dependencies, NO Hotkey(), NO #HotIf,
+; NO Yes/No MsgBox(). Assumes env.ahk, Utils\git_cli.ahk,
+; Utils\standard_loading_bar.ahk, and Utils\git_push_repos_data.ahk are loaded.
+; =============================================================================
+
+global ACT_REPOS_SYNC_STEP_TIMEOUT_SEC := 180
+global ACT_REPOS_SYNC_OUTER_TIMEOUT_MS := 600000
+
+ActReposSync_Timestamp() {
+    return Format("{:04d}-{:02d}-{:02d} {:02d}:{:02d}:{:02d}",
+        A_YYYY, A_MM, A_DD, A_Hour, A_Min, A_Sec)
+}
+
+ActReposSync_ReportStatus(onStatus, text) {
+    if (onStatus != "") {
+        try onStatus(text)
+        catch {
+        }
+    }
+}
+
+ActReposSync_PsQuote(s) {
+    return "'" . StrReplace(s, "'", "''") . "'"
+}
+
+; Hidden powershell -File runner for Editor-GitStashFetchPull.ps1.
+; Uses single-string ArgumentList (array form splits paths with spaces),
+; WorkingDirectory = A_Temp (never locks repoDir during stash/pop),
+; and double WaitForExit() so ExitCode is never null (-196608).
+ActReposSync_BuildRunnerScript(flowPs1Path, repoDir, resultPath, timeoutSec, outerTimeoutMs) {
+    arg := "-NoProfile -ExecutionPolicy Bypass -File `"" . flowPs1Path
+        . "`" -RepoDir `"" . repoDir
+        . "`" -ResultPath `"" . resultPath
+        . "`" -TimeoutSec " . timeoutSec
+    return "$ErrorActionPreference='Stop';"
+        . "$arg=" . ActReposSync_PsQuote(arg) ";"
+        . "$p=Start-Process -FilePath 'powershell.exe' -ArgumentList $arg -WorkingDirectory " . ActReposSync_PsQuote(A_Temp)
+        . " -PassThru -WindowStyle Hidden;"
+        . "if(-not $p.WaitForExit([int]" . outerTimeoutMs . ")){try{$p.Kill()}catch{}; exit 124};"
+        . "$p.WaitForExit()|Out-Null;"
+        . "if($null -eq $p.ExitCode){exit 1};"
+        . "exit $p.ExitCode"
+}
+
+; UTF-16LE base64 for powershell -EncodedCommand. Drops trailing null.
+ActReposSync_EncodePsCommand(script) {
+    bytes := StrPut(script, "UTF-16")
+    if (bytes <= 2)
+        return ""
+    buf := Buffer(bytes)
+    StrPut(script, buf, "UTF-16")
+    payload := bytes - 2
+    flags := 0x40000001  ; CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF
+    chars := 0
+    if !DllCall("crypt32\CryptBinaryToStringW", "Ptr", buf.Ptr, "UInt", payload, "UInt", flags, "Ptr", 0, "UInt*", &chars)
+        return ""
+    out := Buffer(chars * 2)
+    if !DllCall("crypt32\CryptBinaryToStringW", "Ptr", buf.Ptr, "UInt", payload, "UInt", flags, "Ptr", out.Ptr, "UInt*", &chars)
+        return ""
+    return Trim(StrGet(out, "UTF-16"), "`r`n `t")
+}
+
+ActReposSync_JsonBoolField(raw, key) {
+    pattern := '"' . key . '"\s*:\s*(true|false)'
+    if RegExMatch(raw, pattern, &m)
+        return (StrLower(m[1]) = "true")
+    return false
+}
+
+ActReposSync_JsonStringField(raw, key) {
+    if !RegExMatch(raw, '"' . key . '"\s*:\s*"', &m)
+        return ""
+    i := m.Pos + m.Len
+    totalLen := StrLen(raw)
+    out := ""
+    while (i <= totalLen) {
+        ch := SubStr(raw, i, 1)
+        if (ch = "\") {
+            if (i >= totalLen)
+                break
+            n := SubStr(raw, i + 1, 1)
+            if (n = "n") {
+                out .= "`n"
+                i += 2
+            } else if (n = "r") {
+                out .= "`r"
+                i += 2
+            } else if (n = "t") {
+                out .= "`t"
+                i += 2
+            } else if (n = "b") {
+                out .= Chr(8)
+                i += 2
+            } else if (n = "f") {
+                out .= Chr(12)
+                i += 2
+            } else if (n = '"') {
+                out .= '"'
+                i += 2
+            } else if (n = "\") {
+                out .= "\"
+                i += 2
+            } else if (n = "/") {
+                out .= "/"
+                i += 2
+            } else if (n = "u" && i + 5 <= totalLen) {
+                hex := SubStr(raw, i + 2, 4)
+                if RegExMatch(hex, "^[0-9A-Fa-f]{4}$") {
+                    out .= Chr(Integer("0x" . hex))
+                    i += 6
+                } else {
+                    out .= n
+                    i += 2
+                }
+            } else {
+                out .= n
+                i += 2
+            }
+            continue
+        }
+        if (ch = '"')
+            break
+        out .= ch
+        i += 1
+    }
+    return out
+}
+
+ActReposSync_ParseResultJson(raw) {
+    parsed := {
+        hasJson: false,
+        ok: false,
+        didStash: false,
+        pulledUpdated: false,
+        stashRestoredOnError: false,
+        stashPopWarning: false,
+        failedStep: "",
+        error: "",
+        upstream: ""
+    }
+    t := Trim(StrReplace(StrReplace(String(raw), Chr(0), ""), Chr(65279), ""), "`r`n `t")
+    if (t = "" || SubStr(t, 1, 1) != "{")
+        return parsed
+    parsed.hasJson := true
+    parsed.ok := ActReposSync_JsonBoolField(t, "ok")
+    parsed.didStash := ActReposSync_JsonBoolField(t, "didStash")
+    parsed.pulledUpdated := ActReposSync_JsonBoolField(t, "pulledUpdated")
+    parsed.stashRestoredOnError := ActReposSync_JsonBoolField(t, "stashRestoredOnError")
+    parsed.stashPopWarning := ActReposSync_JsonBoolField(t, "stashPopWarning")
+    parsed.failedStep := ActReposSync_JsonStringField(t, "failedStep")
+    parsed.error := ActReposSync_JsonStringField(t, "error")
+    parsed.upstream := ActReposSync_JsonStringField(t, "upstream")
+    return parsed
+}
+
+ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs := 600000) {
+    cleanRepo := (StrLen(repoDir) > 3) ? RTrim(repoDir, "\/") : repoDir
+    resultPath := A_Temp . "\act-repo-sync-" . A_TickCount . "-" . Random(1000, 9999) . ".json"
+    try FileDelete(resultPath)
+    catch {
+    }
+
+    raw := ""
+    exitCode := 1
+    try {
+        ps := ActReposSync_BuildRunnerScript(flowPs1Path, cleanRepo, resultPath, timeoutSec, outerTimeoutMs)
+        encoded := ActReposSync_EncodePsCommand(ps)
+        if (encoded = "") {
+            return {
+                ok: false,
+                exitCode: 1,
+                didStash: false,
+                pulledUpdated: false,
+                stashRestoredOnError: false,
+                stashPopWarning: false,
+                failedStep: "Process",
+                error: "Could not encode the stash/pull PowerShell command.",
+                upstream: ""
+            }
+        }
+        try {
+            exitCode := RunWait("powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand " . encoded,
+                A_Temp, "Hide")
+        } catch as e {
+            return {
+                ok: false,
+                exitCode: 1,
+                didStash: false,
+                pulledUpdated: false,
+                stashRestoredOnError: false,
+                stashPopWarning: false,
+                failedStep: "Process",
+                error: "Failed to start stash/pull runner: " . e.Message,
+                upstream: ""
+            }
+        }
+        try {
+            if FileExist(resultPath)
+                raw := FileRead(resultPath, "UTF-8")
+        } catch {
+            raw := ""
+        }
+    } finally {
+        try FileDelete(resultPath)
+        catch {
+        }
+    }
+
+    parsed := ActReposSync_ParseResultJson(raw)
+    if (exitCode = 0 && parsed.ok) {
+        return {
+            ok: true,
+            exitCode: 0,
+            didStash: parsed.didStash,
+            pulledUpdated: parsed.pulledUpdated,
+            stashRestoredOnError: parsed.stashRestoredOnError,
+            stashPopWarning: parsed.stashPopWarning,
+            failedStep: "",
+            error: "",
+            upstream: parsed.upstream
+        }
+    }
+
+    if (exitCode = 124) {
+        return {
+            ok: false,
+            exitCode: 124,
+            didStash: parsed.didStash,
+            pulledUpdated: false,
+            stashRestoredOnError: parsed.stashRestoredOnError,
+            stashPopWarning: parsed.stashPopWarning,
+            failedStep: "Timeout",
+            error: "Timed out waiting for git (possible credential prompt or network/proxy block).",
+            upstream: parsed.upstream
+        }
+    }
+
+    failedStep := (parsed.failedStep != "") ? parsed.failedStep : "Process"
+    errText := (parsed.error != "")
+        ? parsed.error
+        : ("Stash/pull runner failed (exit code " . exitCode . ").")
+    return {
+        ok: false,
+        exitCode: exitCode,
+        didStash: parsed.didStash,
+        pulledUpdated: false,
+        stashRestoredOnError: parsed.stashRestoredOnError,
+        stashPopWarning: parsed.stashPopWarning,
+        failedStep: failedStep,
+        error: errText,
+        upstream: parsed.upstream
+    }
+}
+
+; Core fault-isolated runner for all enabled repositories in git_push_repos.ini.
+; Never throws and never calls ExitApp.
+ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "") {
+    global ACT_REPOS_SYNC_STEP_TIMEOUT_SEC, ACT_REPOS_SYNC_OUTER_TIMEOUT_MS
+    report := {
+        ok: true,
+        envName: "Personal",
+        finishedAt: "",
+        totalConfigured: 0,
+        totalActive: 0,
+        updatedCount: 0,
+        upToDateCount: 0,
+        failedCount: 0,
+        skippedDupCount: 0,
+        moduleError: "",
+        items: []
+    }
+    tempFlowPs1 := ""
+    copiedTemp := false
+
+    try {
+        report.envName := GitPushRepos_IsWorkEnv() ? "Work" : "Personal"
+        flowPs1 := (flowPs1Override != "")
+            ? flowPs1Override
+            : (A_ScriptDir . "\infra\tools\Editor-GitStashFetchPull.ps1")
+        if (!FileExist(flowPs1)) {
+            report.ok := false
+            report.moduleError := "Editor-GitStashFetchPull.ps1 not found: " . flowPs1
+            return report
+        }
+
+        allRepos := IsObject(reposOverride) ? reposOverride : GitPushRepos_Load(true)
+        targets := GitPushRepos_ActiveForCurrentEnv(allRepos)
+        report.totalConfigured := allRepos.Length
+        report.totalActive := targets.Length
+
+        if (targets.Length = 0)
+            return report
+
+        tempFlowPs1 := A_Temp . "\act-repos-sync-flow-" . A_TickCount . "-" . Random(1000, 9999) . ".ps1"
+        try {
+            FileCopy(flowPs1, tempFlowPs1, 1)
+            copiedTemp := true
+        } catch {
+            tempFlowPs1 := flowPs1
+            copiedTemp := false
+        }
+
+        seenTops := Map()
+        isWork := GitPushRepos_IsWorkEnv()
+
+        for idx, entry in targets {
+            label := "Repo " . idx
+            rawPath := ""
+            try {
+                if (IsObject(entry) && entry.HasProp("name") && Trim(entry.name) != "")
+                    label := Trim(entry.name)
+                rawPath := GitPushRepos_EnvPath(entry, isWork)
+                ActReposSync_ReportStatus(onStatus,
+                    "⏳ [" . idx . "/" . targets.Length . "] Stash & pull: " . label . "…")
+
+                if (rawPath = "" || !DirExist(rawPath)) {
+                    report.items.Push({
+                        name: label,
+                        path: rawPath,
+                        ok: false,
+                        status: "Folder not found",
+                        detail: "Directory does not exist on this PC.",
+                        note: "",
+                        didStash: false,
+                        pulledUpdated: false,
+                        failedStep: "Repo"
+                    })
+                    report.failedCount += 1
+                    report.ok := false
+                    continue
+                }
+
+                repoTop := GitCli_RevParseTopLevel(rawPath)
+                if (repoTop = "") {
+                    report.items.Push({
+                        name: label,
+                        path: rawPath,
+                        ok: false,
+                        status: "Not a git repository",
+                        detail: "Folder exists but git could not resolve a repository root.",
+                        note: "",
+                        didStash: false,
+                        pulledUpdated: false,
+                        failedStep: "Repo"
+                    })
+                    report.failedCount += 1
+                    report.ok := false
+                    continue
+                }
+
+                topKey := GitPushRepos_NormalizePathKey(repoTop)
+                if (seenTops.Has(topKey)) {
+                    report.skippedDupCount += 1
+                    continue
+                }
+                seenTops[topKey] := true
+
+                one := ActReposSync_RunOneRepo(tempFlowPs1, repoTop,
+                    ACT_REPOS_SYNC_STEP_TIMEOUT_SEC, ACT_REPOS_SYNC_OUTER_TIMEOUT_MS)
+
+                if (one.ok) {
+                    if (one.pulledUpdated) {
+                        report.updatedCount += 1
+                        statusText := one.didStash
+                            ? "Updated (pulled new changes, stash applied)"
+                            : "Updated (pulled new changes)"
+                    } else {
+                        report.upToDateCount += 1
+                        statusText := one.didStash
+                            ? "Up to date (local changes preserved via stash)"
+                            : "Up to date (clean)"
+                    }
+                    report.items.Push({
+                        name: label,
+                        path: repoTop,
+                        ok: true,
+                        status: statusText,
+                        detail: "",
+                        note: "",
+                        didStash: one.didStash,
+                        pulledUpdated: one.pulledUpdated,
+                        failedStep: ""
+                    })
+                } else {
+                    report.failedCount += 1
+                    report.ok := false
+                    if (one.exitCode = 124)
+                        statusText := "Timed out"
+                    else if (one.failedStep != "")
+                        statusText := "Failed at " . one.failedStep
+                    else
+                        statusText := "Failed"
+
+                    noteText := ""
+                    if (one.stashRestoredOnError)
+                        noteText := "Local changes were restored from stash."
+                    else if (one.stashPopWarning)
+                        noteText := "⚠ Stash kept — run git stash pop in this repo."
+
+                    report.items.Push({
+                        name: label,
+                        path: repoTop,
+                        ok: false,
+                        status: statusText,
+                        detail: one.error,
+                        note: noteText,
+                        didStash: one.didStash,
+                        pulledUpdated: false,
+                        failedStep: one.failedStep
+                    })
+                }
+            } catch as repoErr {
+                report.failedCount += 1
+                report.ok := false
+                report.items.Push({
+                    name: label,
+                    path: rawPath,
+                    ok: false,
+                    status: "Unexpected error",
+                    detail: repoErr.Message,
+                    note: "",
+                    didStash: false,
+                    pulledUpdated: false,
+                    failedStep: "Unexpected"
+                })
+            }
+        }
+    } catch as e {
+        report.ok := false
+        report.moduleError := e.Message
+    } finally {
+        if (copiedTemp && tempFlowPs1 != "") {
+            try FileDelete(tempFlowPs1)
+            catch {
+            }
+        }
+        report.finishedAt := ActReposSync_Timestamp()
+    }
+
+    return report
+}
+
+ActReposSync_NormalizeCrlf(s) {
+    t := StrReplace(StrReplace(String(s), "`r`n", "`n"), "`r", "`n")
+    return StrReplace(t, "`n", "`r`n")
+}
+
+ActReposSync_FormatReport(report, actMeta := "") {
+    hasModuleErr := (report.HasProp("moduleError") && report.moduleError != "")
+    totalItems := (IsObject(report) && report.HasProp("items")) ? report.items.Length : 0
+    failedCount := report.HasProp("failedCount") ? report.failedCount : 0
+    updatedCount := report.HasProp("updatedCount") ? report.updatedCount : 0
+    upToDateCount := report.HasProp("upToDateCount") ? report.upToDateCount : 0
+    envName := report.HasProp("envName") ? report.envName : ""
+    finishedAt := report.HasProp("finishedAt") ? report.finishedAt : ActReposSync_Timestamp()
+
+    if (!report.ok || failedCount > 0 || hasModuleErr)
+        accent := BANNER_ACCENT_ERROR
+    else if (totalItems = 0)
+        accent := BANNER_ACCENT_INFO
+    else
+        accent := BANNER_ACCENT_SUCCESS
+
+    if (hasModuleErr) {
+        headline := "❌ Act finished — Repo sync module error"
+    } else if (failedCount > 0) {
+        headline := "❌ Act finished — " . failedCount . " of " . totalItems
+            . (totalItems = 1 ? " repo" : " repos") . " failed"
+    } else if (totalItems = 0) {
+        headline := "ℹ Act finished — No active push repos configured"
+    } else {
+        headline := "✅ Act finished — All " . totalItems
+            . (totalItems = 1 ? " repo" : " repos") . " synced"
+    }
+
+    subtitle := envName
+        . "  ·  Updated: " . updatedCount
+        . "  ·  Up to date: " . upToDateCount
+        . "  ·  Failed: " . failedCount
+        . "  ·  " . finishedAt
+    if (IsObject(actMeta) && actMeta.HasProp("clipAngelOk") && !actMeta.clipAngelOk)
+        subtitle .= "  ·  ⚠ Clip Angel check failed"
+
+    lines := []
+    if (hasModuleErr) {
+        lines.Push("❌ Module error: " . report.moduleError)
+        lines.Push("")
+        lines.Push("Other Act startup tasks continued normally.")
+    } else if (totalItems = 0) {
+        lines.Push("No enabled repositories found for " . envName . " in assets\data\git_push_repos.ini")
+        lines.Push("(manage via Win+Alt+Shift+W → [Y]).")
+    } else {
+        for i, item in report.items {
+            if (i > 1)
+                lines.Push("")
+            icon := item.ok ? "✅" : "❌"
+            lines.Push("[" . i . "/" . totalItems . "] " . icon . " " . item.name)
+            lines.Push("      Status: " . item.status)
+            if (item.HasProp("detail") && item.detail != "") {
+                detailStr := StrReplace(StrReplace(String(item.detail), "`r`n", "`n"), "`r", "`n")
+                detailLines := StrSplit(detailStr, "`n")
+                for di, dl in detailLines {
+                    prefix := (di = 1) ? "      Error:  " : "              "
+                    lines.Push(prefix . dl)
+                }
+            }
+            if (item.HasProp("note") && item.note != "")
+                lines.Push("      Note:   " . item.note)
+            if (item.HasProp("path") && item.path != "")
+                lines.Push("      Path:   " . item.path)
+        }
+        if (failedCount > 0) {
+            lines.Push("")
+            lines.Push("Other Act startup steps continued normally. Manage repos in Win+Alt+Shift+W → [Y].")
+        }
+    }
+
+    logText := ""
+    for i, lineText in lines {
+        if (i > 1)
+            logText .= "`r`n"
+        logText .= lineText
+    }
+    logText := ActReposSync_NormalizeCrlf(logText)
+
+    return {
+        headline: headline,
+        subtitle: subtitle,
+        accent: accent,
+        logText: logText
+    }
+}
+
+ActReposSync_EstimateLogHeight(logText) {
+    visualLines := 0
+    for line in StrSplit(logText, "`n", "`r") {
+        len := StrLen(line)
+        visualLines += (len <= 0) ? 1 : Ceil(len / 78)
+    }
+    return Max(140, Min(380, visualLines * 19 + 24))
+}
+
+; Static summary log modal. Never auto-closes unless autoCloseMs > 0 is explicitly passed.
+ActReposSync_ShowSummaryModal(report, actMeta := "", autoCloseMs := 0) {
+    fmt := ActReposSync_FormatReport(report, actMeta)
+    title := "Act — Startup Repo Sync Log"
+
+    try {
+        GetActiveMonitorWorkArea_StandardBar(&ml, &mt, &mr, &mb)
+        monW := mr - ml
+        monH := mb - mt
+        innerW := Min(680, Max(420, monW - 100))
+        totalW := innerW + 40
+
+        logH := ActReposSync_EstimateLogHeight(fmt.logText)
+        maxLogH := Max(120, monH - 240)
+        if (logH > maxLogH)
+            logH := maxLogH
+
+        modalGui := Gui("+AlwaysOnTop -MinimizeBox +ToolWindow", title)
+        modalGui.BackColor := "1E1E2E"
+        modalGui.MarginX := 0
+        modalGui.MarginY := 0
+
+        ; Top semantic accent bar
+        modalGui.Add("Text", "x0 y0 w" . totalW . " h6 Background" . fmt.accent)
+
+        ; Header & subtitle
+        modalGui.SetFont("s13 Bold cFFFFFF", "Segoe UI")
+        modalGui.Add("Text", "x20 y18 w" . innerW, fmt.headline)
+
+        modalGui.SetFont("s9.5 Norm cBAC2DE", "Segoe UI")
+        modalGui.Add("Text", "x20 y+6 w" . innerW, fmt.subtitle)
+
+        ; Scrollable read-only log area (CRLF for Win32 Edit control)
+        modalGui.SetFont("s10 Norm cCDD6F4", "Consolas")
+        logEdit := modalGui.Add("Edit",
+            "x20 y+12 w" . innerW . " h" . logH
+            . " ReadOnly Multi VScroll -WantReturn -E0x200 Background181825 cCDD6F4",
+            fmt.logText)
+
+        ; Footer buttons
+        modalGui.SetFont("s10 Norm cFFFFFF", "Segoe UI")
+        copyBtn := modalGui.Add("Button", "x20 y+14 w104 h32", "Copy Log")
+        copiedLbl := modalGui.Add("Text", "x+12 yp+7 w220 cA6E3A1 Background1E1E2E", "")
+        okX := totalW - 20 - 116
+        okBtn := modalGui.Add("Button", "x" . okX . " yp-7 w116 h32 Default", "OK")
+
+        ; Bottom padding spacer
+        modalGui.Add("Text", "x0 y+14 w" . totalW . " h2 Background1E1E2E")
+
+        hwnd := modalGui.Hwnd
+        isClosed := false
+        closeFn(*) {
+            if (isClosed)
+                return
+            isClosed := true
+            try modalGui.Destroy()
+            catch {
+            }
+        }
+        copyFn(*) {
+            try {
+                A_Clipboard := fmt.headline . "`r`n" . fmt.subtitle . "`r`n`r`n" . fmt.logText
+                copiedLbl.Value := "Copied to clipboard"
+            } catch {
+                copiedLbl.Value := "Could not copy"
+            }
+        }
+
+        copyBtn.OnEvent("Click", copyFn)
+        okBtn.OnEvent("Click", closeFn)
+        modalGui.OnEvent("Close", closeFn)
+        modalGui.OnEvent("Escape", closeFn)
+
+        modalGui.Show("AutoSize Hide")
+        modalGui.GetPos(, , &gw, &gh)
+        guiX := Round(ml + (monW - gw) / 2)
+        guiY := Round(mt + (monH - gh) / 2)
+        if (guiX < ml)
+            guiX := ml
+        if (guiY < mt)
+            guiY := mt
+
+        modalGui.Show("x" . guiX . " y" . guiY)
+        try PostMessage(0x00B1, 0, 0, logEdit.Hwnd)  ; EM_SETSEL(0, 0) - clear initial selection
+        catch {
+        }
+        try okBtn.Focus()
+        catch {
+        }
+
+        if (autoCloseMs > 0)
+            SetTimer(closeFn, -autoCloseMs)
+
+        try WinWaitClose("ahk_id " . hwnd)
+        catch {
+        }
+    } catch {
+        iconOpt := (fmt.accent = BANNER_ACCENT_ERROR) ? "IconX 0x40000" : "Iconi 0x40000"
+        MsgBox(fmt.headline . "`n" . fmt.subtitle . "`n`n" . StrReplace(fmt.logText, "`r`n", "`n"),
+            title, iconOpt)
+    }
+}
