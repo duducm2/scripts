@@ -19,8 +19,8 @@
       "business_goal": "Answer three leadership questions using one real marketplace dataset: Which product categories drive revenue and margin? Where are late deliveries hurting review scores? And how is performance trending month-over-month across states?",
       "dataset": {
         "name": "Brazilian E-Commerce Public Dataset by Olist (+ Monthly Category Targets sheet)",
-        "source": "Kaggle — [olistbr/brazilian-ecommerce](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (free CSV download)",
-        "how_to_get": "Download the [Olist Brazilian E-Commerce dataset on Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) and unzip the CSVs into a local folder `olist_raw/` (focus on `orders`, `order_items`, `order_reviews`, `customers`, `products`, `sellers`, `order_payments`, and `product_category_name_translation`). Create one small Excel table `category_targets_wide.xlsx` with categories on rows and `2018-01`..`2018-08` across columns so you practice Power Query Unpivot."
+        "source": "Kaggle — olistbr/brazilian-ecommerce (public CSV bundle)",
+        "how_to_get": "8 core Olist CSV files in a local `olist_raw/` folder plus a small `category_targets_wide.xlsx` workbook — download and setup are walked through step by step in Stage 1."
       },
       "deliverables": [
         "Clean, formula-driven Excel workbook (`olist_ops_summary.xlsx`) with reusable Power Query M ETL and Pivot summary tabs.",
@@ -42,8 +42,9 @@
               "title": "Set up a clean analyst workbook with keyboard-first navigation",
               "tool": "Excel",
               "actions": [
+                "Download the [Olist Brazilian E-Commerce dataset on Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) and unzip the CSVs into a local folder `olist_raw/` (confirm you have `orders`, `order_items`, `order_reviews`, `customers`, `products`, `sellers`, `order_payments`, and `product_category_name_translation`).",
                 "Create `olist_ops_summary.xlsx` with four color-coded tabs in exact flow order: `01_Inputs`, `02_Staging`, `03_Model`, `04_Executive_Summary`.",
-                "Format raw paste/import ranges as official Excel Tables (`Ctrl+T`) with zero merged cells, zero blank separator rows, and clear snake_case headers.",
+                "Import or paste a raw CSV table onto `01_Inputs` and format raw ranges as official Excel Tables (`Ctrl+T`) with zero merged cells, zero blank separator rows, and clear snake_case headers.",
                 "Freeze top header rows (`Alt+W+F+R`), enable AutoFilter (`Ctrl+Shift+L`), and set explicit column widths and data formats.",
                 "Practice moving across 50,000+ rows without the mouse: `Ctrl+Arrow` to jump edges, `Ctrl+Shift+Down` to select a column, `Ctrl+Home` / `Ctrl+End` to verify table bounds, and `Ctrl+PageUp/PageDown` to switch tabs."
               ],
@@ -62,10 +63,11 @@
               "title": "Automate ETL cleanup and unpivot targets in Power Query (M)",
               "tool": "Power Query (M)",
               "actions": [
-                "Go to `Data > Get Data > From File > From Text/CSV` to load `olist_products_dataset.csv` and `product_category_name_translation.csv`, then choose `Transform Data`.",
+                "Go to `Data > Get Data > From File > From Text/CSV` to load `olist_raw/olist_products_dataset.csv` and `olist_raw/product_category_name_translation.csv`, then choose `Transform Data`.",
                 "Trim whitespace, standardize casing, fix column types, and replace blank/null category names with `\"uncategorized\"` (using `Replace Values`).",
                 "Click `Home > Merge Queries` (Left Outer join on `product_category_name`) to attach English category names, then expand only `product_category_name_english`.",
-                "Load `category_targets_wide.xlsx`, select all month columns (`2018-01`..`2018-08`), and click `Transform > Unpivot Columns` to turn it into `(category, month, target_revenue)`.",
+                "Create a small helper workbook `olist_raw/category_targets_wide.xlsx` (sheet named `Targets`) with `category` in column A and monthly revenue targets across columns `2018-01`..`2018-08` so you have a wide table to unpivot.",
+                "Load `olist_raw/category_targets_wide.xlsx` via Power Query, select all month columns (`2018-01`..`2018-08`), and click `Transform > Unpivot Columns` to turn it into `(category, month, target_revenue)`.",
                 "Open `Home > Advanced Editor` on one query and inspect the generated M `let ... in` steps ([Power Query M reference](https://learn.microsoft.com/en-us/powerquery-m/)); save a small helper comment noting where the folder path is set so it is reusable."
               ],
               "snippet": {
@@ -390,8 +392,8 @@
       "business_goal": "Turn raw monthly urban taxi trip logs into a governed, automated, audit-safe lakehouse dataset that quantifies peak-hour demand, tipping drivers, and borough revenue trends.",
       "dataset": {
         "name": "NYC TLC Yellow Taxi Trip Records (2 months Parquet + Taxi Zone Lookup CSV)",
-        "source": "[NYC Taxi & Limousine Commission official open data (nyc.gov)](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)",
-        "how_to_get": "Download `yellow_tripdata_2024-01.parquet`, `yellow_tripdata_2024-02.parquet`, and `taxi_zone_lookup.csv` from the official [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) page and upload them to a Unity Catalog Volume (or ADLS Gen2 container)."
+        "source": "NYC Taxi & Limousine Commission official open data (nyc.gov)",
+        "how_to_get": "Two monthly Yellow Taxi Parquet files plus `taxi_zone_lookup.csv` — exact download link and upload steps are included in Stage 1, Step 1.2."
       },
       "deliverables": [
         "Git-versioned Databricks repo containing `01_bronze_ingest`, `02_silver_clean`, `03_eda_correlations`, and `04_gold_sql` notebooks.",
@@ -413,10 +415,11 @@
               "title": "Map Azure Databricks architecture, create Unity Catalog schemas, and link Git",
               "tool": "Azure Databricks + GitHub",
               "actions": [
-                "Open your Databricks workspace ([Azure Portal](https://portal.azure.com/), [Databricks Login](https://accounts.cloud.databricks.com/), or [Databricks Free Edition](https://www.databricks.com/product/free-edition)) and draw a quick 4-box ASCII architecture diagram in your repo README mapping: `Storage (ADLS Gen2 / Volume) → Compute (SQL Warehouse / Cluster) → Unity Catalog (Catalog.Schema.Table) → Workspace / Notebooks`.",
-                "In `Catalog` explorer, create (or verify) catalog `nyc_mobility` with three schemas: `bronze`, `silver`, and `gold`, plus a managed Volume `nyc_mobility.bronze.raw_files`.",
-                "Open `Settings > Linked accounts > Git integration`, add your [GitHub PAT](https://github.com/settings/tokens) (`repo` scope), then go to `Workspace > Home > Create > Git folder` ([Git folders docs](https://docs.databricks.com/en/repos/index.html)) and clone your `nyc-taxi-lakehouse` [new GitHub repo](https://github.com/new).",
-                "Create a feature branch `feat/medallion-pipeline` inside the Git folder UI before authoring notebooks."
+                "Open your Databricks workspace ([Azure Portal](https://portal.azure.com/), [Databricks Login](https://accounts.cloud.databricks.com/), or [Databricks Free Edition](https://www.databricks.com/product/free-edition)) and orient yourself across Storage, Compute, Catalog, and Workspace.",
+                "In `Catalog` explorer (or a SQL editor), create (or verify) catalog `nyc_mobility` with three schemas (`bronze`, `silver`, `gold`) plus a managed Volume `nyc_mobility.bronze.raw_files`.",
+                "Create a new repository named `nyc-taxi-lakehouse` on [GitHub](https://github.com/new), then generate a [GitHub PAT](https://github.com/settings/tokens) with `repo` scope.",
+                "In Databricks, open `Settings > Linked accounts > Git integration` to add your PAT, then go to `Workspace > Home > Create > Git folder` ([Git folders docs](https://docs.databricks.com/en/repos/index.html)) and clone `nyc-taxi-lakehouse`.",
+                "Create a feature branch `feat/medallion-pipeline` inside the Git folder UI and add a quick 4-box ASCII architecture diagram in `README.md` mapping: `Storage (ADLS Gen2 / Volume) → Compute (SQL Warehouse / Cluster) → Unity Catalog (Catalog.Schema.Table) → Workspace / Notebooks`."
               ],
               "snippet": {
                 "lang": "sql",
@@ -435,6 +438,7 @@
                 false,
                 false,
                 false,
+                false,
                 false
               ]
             },
@@ -443,9 +447,10 @@
               "title": "Ingest raw trips & lookup CSV into Bronze Delta tables",
               "tool": "Databricks Ingestion / PySpark",
               "actions": [
-                "Upload the two Parquet files and `taxi_zone_lookup.csv` into Volume `/Volumes/nyc_mobility/bronze/raw_files/` via `Catalog > Volume > Upload`.",
+                "Open the official [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) page, expand `2024`, and download two Yellow Taxi Parquet files (`yellow_tripdata_2024-01.parquet` and `yellow_tripdata_2024-02.parquet`) plus `taxi_zone_lookup.csv` (under *Taxi Zone Maps and Lookup Tables*).",
+                "Upload the two downloaded Parquet files and `taxi_zone_lookup.csv` into Volume `/Volumes/nyc_mobility/bronze/raw_files/` via `Catalog > nyc_mobility > bronze > raw_files > Upload to this volume`.",
                 "Inspect `Data Ingestion > Lakeflow Connect` in the workspace UI ([Lakeflow Connect docs](https://docs.databricks.com/en/lakeflow/lakeflow-connect.html)) to document how managed connectors ingest SaaS/database sources into Bronze (note connector vs file-upload trade-offs in your README).",
-                "Run notebook `01_bronze_ingest.ipynb` to load raw Parquet + CSV as Delta tables (`nyc_mobility.bronze.yellow_trips_raw` and `nyc_mobility.bronze.taxi_zones_raw`), tagging each row with `_ingested_at` and `_source_file`."
+                "Create and run notebook `01_bronze_ingest.ipynb` inside your Git folder to load the raw Parquet files and lookup CSV as Delta tables (`nyc_mobility.bronze.yellow_trips_raw` and `nyc_mobility.bronze.taxi_zones_raw`), tagging each row with `_ingested_at` and `_source_file`."
               ],
               "snippet": {
                 "lang": "python",
@@ -622,8 +627,8 @@
       "business_goal": "Demonstrate modern Microsoft cloud lakehouse integration using zero-copy OneLake shortcuts and Direct Lake BI speed — then package all three portfolio projects onto one live public website ready for recruiters.",
       "dataset": {
         "name": "Olist Orders + Reference Category CSVs (reused from Project 1)",
-        "source": "Local `olist_raw/` files from the [Olist Kaggle dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) uploaded to OneLake + cross-lakehouse shortcut",
-        "how_to_get": "Reuse `olist_orders_dataset.csv`, `olist_order_items_dataset.csv`, `olist_products_dataset.csv`, and `product_category_name_translation.csv` from Project 1 (zero extra downloads)."
+        "source": "Local `olist_raw/` CSVs from Project 1 (Olist Brazilian E-Commerce dataset)",
+        "how_to_get": "Reuses 4 CSV files already downloaded in Project 1 (with a fallback download link included in Stage 1, Step 1.1 if starting here)."
       },
       "deliverables": [
         "Fabric workspace with a curated Lakehouse (`lh_retail_gold`), a reference Lakehouse (`lh_shared_ref`), Dataflow Gen2, Data Factory pipeline, and Spark maintenance notebook.",
@@ -646,8 +651,9 @@
               "actions": [
                 "Open [Microsoft Fabric](https://app.fabric.microsoft.com/) ([free trial guide](https://learn.microsoft.com/en-us/fabric/get-started/fabric-trial)) and create workspace `ws_retail_analytics`.",
                 "Click `+ New item > Lakehouse` and create two lakehouses: `lh_shared_ref` (reference layer) and `lh_retail_gold` (analytics layer) ([Lakehouse tutorial](https://learn.microsoft.com/en-us/fabric/data-engineering/tutorial-lakehouse-introduction)).",
+                "Locate the four CSVs in your local `olist_raw/` folder from Project 1 — `olist_orders_dataset.csv`, `olist_order_items_dataset.csv`, `olist_products_dataset.csv`, and `product_category_name_translation.csv` (if you do not have them locally yet, download and unzip the [Olist Kaggle dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) first).",
                 "Open `lh_retail_gold > Files`, create subfolder `raw_olist`, and upload `olist_orders_dataset.csv` and `olist_order_items_dataset.csv`.",
-                "In `lh_shared_ref > Files`, upload `olist_products_dataset.csv` and `product_category_name_translation.csv`."
+                "Open `lh_shared_ref > Files` and upload `olist_products_dataset.csv` and `product_category_name_translation.csv`."
               ],
               "practicing": "Creating a Fabric workspace, placing raw assets into OneLake, and structuring Delta-backed Lakehouses.",
               "done_check": "Both lakehouses exist in `ws_retail_analytics` and all four CSVs are browsable inside OneLake `Files/`.",

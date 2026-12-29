@@ -239,15 +239,13 @@ def test_real_data_analyst_projects_integrity() -> None:
 def test_real_data_analyst_projects_hyperlinks() -> None:
     doc = load_projects_raw(REAL_DATA_DIR)
     md_link_re = re.compile(r"\[([^\]]*)\]\(([^)]+)\)")
+    raw_url_re = re.compile(r"https?://", re.IGNORECASE)
     backtick_re = re.compile(r"`([^`]+)`")
     bold_re = re.compile(r"\*\*([^*]+)\*\*")
 
-    def iter_prose_fields(proj: dict):
+    def iter_non_dataset_prose_fields(proj: dict):
         yield proj.get("tagline", "")
         yield proj.get("business_goal", "")
-        ds = proj.get("dataset") or {}
-        for k in ("name", "source", "how_to_get"):
-            yield ds.get(k, "")
         for d in proj.get("deliverables") or []:
             yield d
         for stage in proj.get("stages") or []:
@@ -260,8 +258,20 @@ def test_real_data_analyst_projects_hyperlinks() -> None:
 
     for proj in doc["projects"]:
         assert proj["study_id"] == "STUDY_DATAANALYST"
-        link_count = 0
-        for text in iter_prose_fields(proj):
+        ds = proj.get("dataset") or {}
+        for k in ("name", "source", "how_to_get"):
+            val = ds.get(k, "")
+            assert "](http" not in val and not raw_url_re.search(val), (
+                f"Dataset overview field {k} must not contain links in {proj['id']}: {val}"
+            )
+
+        action_link_count = 0
+        for stage in proj.get("stages") or []:
+            for step in stage.get("steps") or []:
+                for act in step.get("actions") or []:
+                    action_link_count += len(md_link_re.findall(act))
+
+        for text in iter_non_dataset_prose_fields(proj):
             # Ensure no markdown links are nested inside backticks or bold markers.
             for m in backtick_re.finditer(text):
                 assert "](http" not in m.group(1), (
@@ -280,7 +290,6 @@ def test_real_data_analyst_projects_hyperlinks() -> None:
                 assert not any(ch.isspace() for ch in url), (
                     f"Whitespace in URL in {proj['id']}: {url!r}"
                 )
-                link_count += 1
-        assert link_count >= 5, (
-            f"Expected multiple hyperlinks in {proj['id']}, found {link_count}"
+        assert action_link_count >= 5, (
+            f"Expected multiple hyperlinks in step actions for {proj['id']}, found {action_link_count}"
         )
