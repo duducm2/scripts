@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Memory Palace</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/dashboard.css?v=projects_v3" />
+    <link rel="stylesheet" href="/dashboard.css?v=projects_v4" />
     <style>
       /* Secondary app chrome — does not override Practice/Plans dashboard look */
       .app-more {
@@ -7795,6 +7795,39 @@
         }
       }
 
+      function renderProjectRichText(s) {
+        const text = String(s ?? "");
+        if (!text) return "";
+        const re =
+          /`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*|\*(?!\s)([^*\n]+?)(?<!\s)\*|(https?:\/\/[^\s<>"')]+)/g;
+        let out = "";
+        let last = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          if (m.index > last) out += esc(text.slice(last, m.index));
+          if (m[1] !== undefined) {
+            out += `<code class="proj-inline-code">${esc(m[1])}</code>`;
+          } else if (m[2] !== undefined && m[3] !== undefined) {
+            out += `<a class="proj-inline-link" href="${escAttr(m[3])}" target="_blank" rel="noopener noreferrer">${esc(m[2])}</a>`;
+          } else if (m[4] !== undefined) {
+            out += `<strong>${esc(m[4])}</strong>`;
+          } else if (m[5] !== undefined) {
+            out += `<em>${esc(m[5])}</em>`;
+          } else if (m[6] !== undefined) {
+            let url = m[6];
+            let trail = "";
+            while (/[.,;:!?]$/.test(url)) {
+              trail = url.slice(-1) + trail;
+              url = url.slice(0, -1);
+            }
+            out += `<a class="proj-inline-link" href="${escAttr(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>${esc(trail)}`;
+          }
+          last = re.lastIndex;
+        }
+        if (last < text.length) out += esc(text.slice(last));
+        return out;
+      }
+
       function renderActiveProjectHtml(proj) {
         const cov = proj.coverage || { phase_count: 0, task_count: 0 };
         const ds = proj.dataset || {};
@@ -7802,7 +7835,7 @@
           .map((s) => `<span class="proj-pill">${esc(s)}</span>`)
           .join("");
         const delivHtml = (proj.deliverables || [])
-          .map((d) => `<li>${esc(d)}</li>`)
+          .map((d) => `<li>${renderProjectRichText(d)}</li>`)
           .join("");
         const stagesHtml = (proj.stages || [])
           .map((stage) => {
@@ -7826,7 +7859,7 @@
                       `<label class="proj-action-check">` +
                       `<input type="checkbox" data-proj-action="${act.index}" data-proj-step="${escAttr(step.id)}" data-proj-id="${escAttr(proj.id)}"${act.done ? " checked" : ""}/>` +
                       `<span class="proj-action-num">${esc(act.number)}</span>` +
-                      `<span class="proj-action-text">${esc(act.text)}</span>` +
+                      `<span class="proj-action-text">${renderProjectRichText(act.text)}</span>` +
                       `</label>` +
                       `</li>`,
                   )
@@ -7876,12 +7909,12 @@
                   snippetHtml +
                   `<div class="proj-practice-box">` +
                   `<div class="proj-block-label">What You're Practicing</div>` +
-                  `<p class="proj-practice-text">${esc(step.practicing)}</p>` +
+                  `<p class="proj-practice-text">${renderProjectRichText(step.practicing)}</p>` +
                   (topicChips ? `<div class="proj-topic-chips">${topicChips}${moreChip}</div>` : "") +
                   `</div>` +
                   `<div class="proj-done-check">` +
                   `<span class="proj-done-label">Done Check</span>` +
-                  `<span>${esc(step.done_check)}</span>` +
+                  `<span>${renderProjectRichText(step.done_check)}</span>` +
                   `</div>` +
                   `</div>` +
                   `</article>`
@@ -7893,7 +7926,7 @@
               `<header class="proj-stage-head">` +
               `<div>` +
               `<h3>Stage ${stage.stage_number}: ${esc(stage.title)}</h3>` +
-              (stage.summary ? `<p class="proj-stage-sum">${esc(stage.summary)}</p>` : "") +
+              (stage.summary ? `<p class="proj-stage-sum">${renderProjectRichText(stage.summary)}</p>` : "") +
               `</div>` +
               `<span class="proj-stage-count" data-stage-count="${escAttr(stage.id)}">${stage.done_steps} / ${stage.total_steps} done</span>` +
               `</header>` +
@@ -7908,7 +7941,7 @@
           `<div class="proj-header-top">` +
           `<div>` +
           `<h2 class="proj-title">${esc(proj.title)}</h2>` +
-          `<p class="proj-tagline">${esc(proj.tagline)}</p>` +
+          `<p class="proj-tagline">${renderProjectRichText(proj.tagline)}</p>` +
           `</div>` +
           `<div class="proj-header-actions">` +
           `<button type="button" class="proj-coverage-btn" id="btnProjCoverage" data-ico="list">` +
@@ -7926,8 +7959,8 @@
           `</div>` +
           `</header>` +
           `<div class="proj-overview-grid">` +
-          `<div class="proj-ov-card"><h4>Business Goal</h4><p>${esc(proj.business_goal)}</p></div>` +
-          `<div class="proj-ov-card"><h4>Dataset</h4><p class="proj-ds-name">${esc(ds.name || "")}</p><p class="proj-ds-src">${esc(ds.source || "")}</p><p class="proj-ds-get">${esc(ds.how_to_get || "")}</p></div>` +
+          `<div class="proj-ov-card"><h4>Business Goal</h4><p>${renderProjectRichText(proj.business_goal)}</p></div>` +
+          `<div class="proj-ov-card"><h4>Dataset</h4><p class="proj-ds-name">${renderProjectRichText(ds.name || "")}</p><p class="proj-ds-src">${renderProjectRichText(ds.source || "")}</p><p class="proj-ds-get">${renderProjectRichText(ds.how_to_get || "")}</p></div>` +
           `<div class="proj-ov-card"><h4>Deliverables</h4><ul class="proj-deliv-list">${delivHtml}</ul></div>` +
           `</div>` +
           `<div class="proj-stages">${stagesHtml}</div>`
@@ -8041,13 +8074,17 @@
           });
         });
         panel.querySelectorAll("[data-proj-nav-item]").forEach((node) => {
-          node.addEventListener("click", () => {
+          node.addEventListener("click", (e) => {
+            if (e.target.closest("a")) return;
             panel.querySelectorAll(".is-nav-active").forEach((other) => {
               other.classList.remove("is-nav-active");
             });
             node.classList.add("is-nav-active");
             state.projectNavKey = node.getAttribute("data-nav-key") || "";
           });
+        });
+        panel.querySelectorAll("a.proj-inline-link").forEach((a) => {
+          a.addEventListener("click", (e) => e.stopPropagation());
         });
         if (state.projectNavKey) {
           const restored = panel.querySelector(

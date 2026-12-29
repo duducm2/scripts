@@ -42,8 +42,6 @@ Show things that were big deliverables that are still active and not dead.
 
 🔲 O seu Rubens precisa vir em casa para consertar os azulejos do banheiro.
 
-🔲 Fix your electrical pressure pan.
-
 ⚡ Costureira
 ℹ️ You have the dog your shirt and pets.
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from pathlib import Path
 
 from study_projects import (
@@ -233,3 +234,53 @@ def test_real_data_analyst_projects_integrity() -> None:
         for ph in p["coverage"]["phases"]:
             seen_phases.add(ph["phase"])
     assert len(seen_phases) == 6
+
+
+def test_real_data_analyst_projects_hyperlinks() -> None:
+    doc = load_projects_raw(REAL_DATA_DIR)
+    md_link_re = re.compile(r"\[([^\]]*)\]\(([^)]+)\)")
+    backtick_re = re.compile(r"`([^`]+)`")
+    bold_re = re.compile(r"\*\*([^*]+)\*\*")
+
+    def iter_prose_fields(proj: dict):
+        yield proj.get("tagline", "")
+        yield proj.get("business_goal", "")
+        ds = proj.get("dataset") or {}
+        for k in ("name", "source", "how_to_get"):
+            yield ds.get(k, "")
+        for d in proj.get("deliverables") or []:
+            yield d
+        for stage in proj.get("stages") or []:
+            yield stage.get("summary", "")
+            for step in stage.get("steps") or []:
+                for act in step.get("actions") or []:
+                    yield act
+                yield step.get("practicing", "")
+                yield step.get("done_check", "")
+
+    for proj in doc["projects"]:
+        assert proj["study_id"] == "STUDY_DATAANALYST"
+        link_count = 0
+        for text in iter_prose_fields(proj):
+            # Ensure no markdown links are nested inside backticks or bold markers.
+            for m in backtick_re.finditer(text):
+                assert "](http" not in m.group(1), (
+                    f"Link inside backticks in {proj['id']}: {m.group(0)}"
+                )
+            for m in bold_re.finditer(text):
+                assert "](http" not in m.group(1), (
+                    f"Link inside bold markers in {proj['id']}: {m.group(0)}"
+                )
+            for m in md_link_re.finditer(text):
+                label, url = m.group(1), m.group(2)
+                assert label.strip(), f"Empty link label in {proj['id']}: {m.group(0)}"
+                assert url.startswith("https://"), (
+                    f"Link must use https:// in {proj['id']}: {url}"
+                )
+                assert not any(ch.isspace() for ch in url), (
+                    f"Whitespace in URL in {proj['id']}: {url!r}"
+                )
+                link_count += 1
+        assert link_count >= 5, (
+            f"Expected multiple hyperlinks in {proj['id']}, found {link_count}"
+        )

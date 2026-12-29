@@ -5013,6 +5013,35 @@ body.view-playlists #playlistsPanel {
   border-color: rgba(114, 184, 122, 0.45);
   color: #9ec9a3;
 }
+.proj-inline-link {
+  color: #8cc8ff;
+  text-decoration: underline;
+  text-decoration-color: rgba(140, 200, 255, 0.45);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.proj-inline-link:hover {
+  color: #cce6ff;
+  text-decoration-color: currentColor;
+}
+.proj-inline-link::after {
+  content: " ↗";
+  font-size: 0.78em;
+  opacity: 0.78;
+}
+.proj-action-item.is-done .proj-inline-link {
+  color: #7ea6c9;
+  text-decoration-color: rgba(126, 166, 201, 0.45);
+}
+.proj-inline-code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.86em;
+  padding: 0.05rem 0.28rem;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(212, 179, 106, 0.22);
+  color: #f0dfb0;
+}
 
 .proj-snippet {
   background: #100e0b;
