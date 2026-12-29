@@ -390,30 +390,30 @@
       "id": "PROJ_DA_02",
       "study_id": "STUDY_DATAANALYST",
       "order": 2,
-      "title": "Mobility Lakehouse Medallion Pipeline on Azure Databricks",
-      "tagline": "Build a versioned Bronze → Silver → Gold Delta pipeline with Unity Catalog, PySpark quality checks, Delta time travel, Lakeflow Jobs, and Power BI serving.",
-      "estimated_time": "8–12 hours",
+      "title": "Core Medallion Lakehouse Pipeline (Databricks Free Edition)",
+      "tagline": "Build a parameterized Bronze → Silver → Gold Delta lakehouse on Databricks Free Edition with Unity Catalog, PySpark quality gates, Delta time travel, Lakeflow Jobs, and Power BI serving — at zero cloud compute cost.",
+      "estimated_time": "8–10 hours",
       "stack": [
-        "Azure Databricks",
+        "Databricks Free Edition",
         "Unity Catalog",
         "PySpark",
         "Spark SQL",
         "Delta Lake",
         "Lakeflow Jobs",
         "Git Folders",
-        "Power BI"
+        "Power BI Desktop"
       ],
       "business_goal": "Turn raw monthly urban taxi trip logs into a governed, automated, audit-safe lakehouse dataset that quantifies peak-hour demand, tipping drivers, and borough revenue trends.",
       "dataset": {
-        "name": "NYC TLC Yellow Taxi Trip Records (2 months Parquet + Taxi Zone Lookup CSV)",
+        "name": "NYC TLC Yellow Taxi Trip Records (2 months Parquet + Taxi Zone Lookup CSV — public open data only)",
         "source": "NYC Taxi & Limousine Commission official open data (nyc.gov)",
-        "how_to_get": "Two monthly Yellow Taxi Parquet files plus `taxi_zone_lookup.csv` — exact download link and upload steps are included in Stage 1, Step 1.2."
+        "how_to_get": "Download two monthly Yellow Taxi Parquet files plus taxi_zone_lookup.csv locally and upload them to your Unity Catalog Volume via Catalog Explorer UI (5 GB per-file cap; Free Edition notebooks have no outbound internet) — exact link and steps are in Stage 1, Step 1.2."
       },
       "deliverables": [
-        "Git-versioned Databricks repo containing `01_bronze_ingest`, `02_silver_clean`, `03_eda_correlations`, and `04_gold_sql` notebooks.",
-        "Working Bronze, Silver, and Gold Delta tables governed under Unity Catalog.",
-        "Screenshot & proof of a multi-task Lakeflow Job run + Delta time-travel recovery demo.",
-        "Power BI report page connected directly to a Databricks SQL Warehouse + commercial README."
+        "Git-versioned Databricks repo (`nyc-taxi-lakehouse`, branch `feat/medallion-pipeline`) containing parameterized `01_bronze_ingest`, `02_silver_clean`, `03_eda_correlations`, and `04_gold_sql` notebooks.",
+        "Working Bronze, Silver, and Gold Delta tables governed under Unity Catalog (`nyc_mobility` or `workspace` fallback).",
+        "Screenshot & proof of a sequential multi-task Lakeflow Job run + Delta Lake time-travel recovery demo.",
+        "Power BI Desktop report page connected to a Databricks 2X-Small serverless SQL Warehouse (Import mode recommended) + commercial README."
       ],
       "backlog_item_ids": [
         "PITEM_0117"
@@ -421,61 +421,53 @@
       "stages": [
         {
           "id": "da02_stage_1",
-          "title": "Workspace, Unity Catalog, Git & Bronze Ingestion",
-          "summary": "Orient the Azure Databricks architecture, set up governed Unity Catalog schemas, link Git Folders, and land raw Parquet/CSV files into Bronze Delta tables.",
+          "title": "Workspace, Unity Catalog, Git & Parameterized Bronze Ingestion",
+          "summary": "Orient Databricks Free Edition serverless compute, set up governed Unity Catalog schemas (with workspace fallback), link Git Folders on a shared parameterized repo, and land raw Parquet/CSV files into Bronze Delta tables.",
           "steps": [
             {
               "id": "da02_s1_1",
-              "title": "Map Azure Databricks architecture, create Unity Catalog schemas, and link Git",
-              "tool": "Azure Databricks + GitHub",
+              "title": "Orient Databricks Free Edition, create Unity Catalog schemas, and link Git",
+              "tool": "Databricks Free Edition + GitHub",
               "actions": [
-                "⚙️ Open your Databricks workspace ([Azure Portal](https://portal.azure.com/), [Databricks Login](https://accounts.cloud.databricks.com/), or [Databricks Free Edition](https://www.databricks.com/learn/free-edition)) and orient yourself across Storage, Compute, Catalog, and Workspace.",
-                "⚙️ In `Catalog` explorer (or a SQL editor), create (or verify) catalog `nyc_mobility` with three schemas (`bronze`, `silver`, `gold`) plus a managed Volume `nyc_mobility.bronze.raw_files`.",
-                "⚙️ Create a new repository named `nyc-taxi-lakehouse` on [GitHub](https://github.com/new), then generate a [GitHub PAT](https://github.com/settings/tokens) with `repo` scope.",
-                "⚙️ In Databricks, open `Settings > Linked accounts > Git integration` to add your PAT, then go to `Workspace > Home > Create > Git folder` ([Git folders docs](https://docs.databricks.com/en/repos/index.html)) and clone `nyc-taxi-lakehouse`.",
-                "📝 Create a feature branch `feat/medallion-pipeline` inside the Git folder UI and add a quick 4-box ASCII architecture diagram in `README.md` mapping: `Storage (ADLS Gen2 / Volume) → Compute (SQL Warehouse / Cluster) → Unity Catalog (Catalog.Schema.Table) → Workspace / Notebooks`.",
-                "📸 Save a screenshot of Catalog Explorer showing `nyc_mobility` (`bronze`, `silver`, `gold`, and `raw_files`) next to your `feat/medallion-pipeline` Git folder branch as `docs/images/01_unity_catalog_git.png`."
+                "⚙️ Open [Databricks Free Edition](https://www.databricks.com/learn/free-edition) (replaced retired Community Edition in 2025; free for non-commercial learning/portfolio with no SLA, inactive accounts may be deleted so keep code pushed to GitHub; public NYC TLC data only, no employer data) and orient yourself across Catalog, serverless Compute, SQL Warehouses, and Workspace.",
+                "⚙️ In `Catalog` explorer (or a SQL editor), create catalog `nyc_mobility` with three schemas (`bronze`, `silver`, `gold`) plus managed Volume `nyc_mobility.bronze.raw_files` (if `CREATE CATALOG` hits a storage-root error on Free Edition, fall back to `workspace.bronze`, `workspace.silver`, `workspace.gold`, and `workspace.bronze.raw_files`).",
+                "⚙️ Create a new repository named `nyc-taxi-lakehouse` on [GitHub](https://github.com/new), then authenticate with a classic [GitHub PAT](https://github.com/settings/tokens) (`repo` scope), a fine-grained PAT (read/write Contents), or the Databricks GitHub App.",
+                "⚙️ In Databricks, open `Settings > Linked accounts > Git integration` to save your Git credential, then go to `Workspace > Home > Create > Git folder` ([Git folders docs](https://docs.databricks.com/en/repos/index.html)) and clone `nyc-taxi-lakehouse`.",
+                "📝 Create feature branch `feat/medallion-pipeline` inside the Git folder UI and add a 4-box ASCII architecture diagram in `README.md` (`Storage → Compute → Unity Catalog → Workspace / Notebooks`), noting Part 1 runs on Free Edition serverless compute and conceptually mapping where Azure ADLS Gen2 and Entra ID sit in enterprise deployments.",
+                "📸 Save a screenshot of Catalog Explorer showing `nyc_mobility` (or `workspace` fallback) with `bronze`, `silver`, `gold`, and `raw_files` next to your `feat/medallion-pipeline` Git folder branch as `docs/images/01_unity_catalog_git.png`."
               ],
               "snippet": {
                 "lang": "sql",
-                "label": "Unity Catalog setup SQL",
-                "code": "CREATE CATALOG IF NOT EXISTS nyc_mobility;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.bronze;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.silver;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.gold;\nCREATE VOLUME IF NOT EXISTS nyc_mobility.bronze.raw_files;"
+                "label": "Unity Catalog setup SQL (with Free Edition fallback)",
+                "code": "-- Primary (preferred):\nCREATE CATALOG IF NOT EXISTS nyc_mobility;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.bronze;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.silver;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.gold;\nCREATE VOLUME IF NOT EXISTS nyc_mobility.bronze.raw_files;\n\n-- Fallback if CREATE CATALOG hits a storage-root error on Free Edition:\n-- CREATE SCHEMA IF NOT EXISTS workspace.bronze;\n-- CREATE SCHEMA IF NOT EXISTS workspace.silver;\n-- CREATE SCHEMA IF NOT EXISTS workspace.gold;\n-- CREATE VOLUME IF NOT EXISTS workspace.bronze.raw_files;"
               },
-              "practicing": "Databricks workspace orientation, Unity Catalog hierarchy, Azure storage-compute-governance mapping, and Git Folders notebook versioning.",
-              "done_check": "Schemas `bronze`, `silver`, `gold` and Volume `raw_files` exist in Catalog Explorer, and your Git folder sits cleanly on branch `feat/medallion-pipeline`.",
+              "practicing": "Databricks Free Edition orientation, Unity Catalog hierarchy, conceptual Azure storage-compute-governance mapping, and Git Folders notebook versioning.",
+              "done_check": "Schemas `bronze`, `silver`, `gold` and Volume `raw_files` exist in Catalog Explorer, your Git folder sits on branch `feat/medallion-pipeline`, and `README.md` includes the 4-box ASCII diagram noting Free Edition vs Azure mapping.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0925",
                 "PITEM_0930",
                 "PITEM_0934"
-              ],
-              "actions_done": [
-                false,
-                false,
-                false,
-                false,
-                false,
-                false
               ]
             },
             {
               "id": "da02_s1_2",
-              "title": "Ingest raw trips & lookup CSV into Bronze Delta tables",
-              "tool": "Databricks Ingestion / PySpark",
+              "title": "Upload raw NYC TLC files to Volume and build parameterized Bronze Delta ingestion",
+              "tool": "Databricks Serverless Python + Catalog Explorer",
               "actions": [
-                "⚙️ Open the official [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) page, expand `2024`, and download two Yellow Taxi Parquet files (`yellow_tripdata_2024-01.parquet` and `yellow_tripdata_2024-02.parquet`) plus `taxi_zone_lookup.csv` (under *Taxi Zone Maps and Lookup Tables*).",
-                "⚙️ Upload the two downloaded Parquet files and `taxi_zone_lookup.csv` into Volume `/Volumes/nyc_mobility/bronze/raw_files/` via `Catalog > nyc_mobility > bronze > raw_files > Upload to this volume`.",
-                "📝 Inspect `Data Ingestion > Lakeflow Connect` in the workspace UI ([Lakeflow Connect docs](https://docs.databricks.com/en/lakeflow/lakeflow-connect.html)) to document how managed connectors ingest SaaS/database sources into Bronze (note connector vs file-upload trade-offs in your README).",
-                "🛠️ Create and run notebook `01_bronze_ingest.ipynb` inside your Git folder to load the raw Parquet files and lookup CSV as Delta tables (`nyc_mobility.bronze.yellow_trips_raw` and `nyc_mobility.bronze.taxi_zones_raw`), tagging each row with `_ingested_at` and `_source_file`.",
+                "⚙️ Open [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page), expand `2024`, and download `yellow_tripdata_2024-01.parquet`, `yellow_tripdata_2024-02.parquet`, and `taxi_zone_lookup.csv` locally (Free Edition notebooks have no outbound internet to arbitrary domains).",
+                "⚙️ Upload the two Parquet files and `taxi_zone_lookup.csv` into `/Volumes/<catalog>/bronze/raw_files/` via Catalog Explorer UI (`Catalog > bronze > raw_files > Upload to this volume`; 5 GB per-file UI cap).",
+                "📝 Inspect `Data Ingestion > Lakeflow Connect` in the workspace UI ([Lakeflow Connect docs](https://docs.databricks.com/en/lakeflow/lakeflow-connect.html)) and note managed-connector vs manual Volume-upload trade-offs in your `README.md`.",
+                "🛠️ Create and run `01_bronze_ingest.ipynb` inside your Git folder using serverless Python DataFrames and `dbutils.widgets` (`catalog_name`, `raw_path` defaulting to `/Volumes/nyc_mobility/bronze/raw_files` — no RDD APIs, `dbfs:/FileStore`, or `createGlobalTempView`), writing Delta tables `yellow_trips_raw` and `taxi_zones_raw` with `_ingested_at` and `_source_file`.",
                 "📸 Screenshot `yellow_trips_raw` (`Details` + `Sample Data` tabs) showing Delta format, row count, and the `_ingested_at` / `_source_file` audit columns as `docs/images/02_bronze_delta_audit.png`."
               ],
               "snippet": {
                 "lang": "python",
-                "label": "Bronze Delta ingestion",
-                "code": "from pyspark.sql import functions as F\n\nvol = \"/Volumes/nyc_mobility/bronze/raw_files\"\n\ntrips = (\n    spark.read.parquet(f\"{vol}/yellow_tripdata_2024-*.parquet\")\n    .withColumn(\"_ingested_at\", F.current_timestamp())\n    .withColumn(\"_source_file\", F.col(\"_metadata.file_path\"))\n)\ntrips.write.format(\"delta\").mode(\"overwrite\").saveAsTable(\"nyc_mobility.bronze.yellow_trips_raw\")\n\nzones = spark.read.option(\"header\", True).csv(f\"{vol}/taxi_zone_lookup.csv\")\nzones.write.format(\"delta\").mode(\"overwrite\").saveAsTable(\"nyc_mobility.bronze.taxi_zones_raw\")"
+                "label": "Parameterized Bronze Delta ingestion (serverless Python)",
+                "code": "from pyspark.sql import functions as F\n\ndbutils.widgets.text(\"catalog_name\", \"nyc_mobility\", \"Unity Catalog name\")\ndbutils.widgets.text(\"raw_path\", \"/Volumes/nyc_mobility/bronze/raw_files\", \"Raw data path\")\n\ncatalog = dbutils.widgets.get(\"catalog_name\").strip()\nraw_path = dbutils.widgets.get(\"raw_path\").strip().rstrip(\"/\")\n\ntrips = (\n    spark.read.parquet(f\"{raw_path}/yellow_tripdata_2024-*.parquet\")\n    .withColumn(\"_ingested_at\", F.current_timestamp())\n    .withColumn(\"_source_file\", F.col(\"_metadata.file_path\"))\n)\ntrips.write.format(\"delta\").mode(\"overwrite\").saveAsTable(f\"{catalog}.bronze.yellow_trips_raw\")\n\nzones = spark.read.option(\"header\", True).csv(f\"{raw_path}/taxi_zone_lookup.csv\")\nzones.write.format(\"delta\").mode(\"overwrite\").saveAsTable(f\"{catalog}.bronze.taxi_zones_raw\")"
               },
-              "practicing": "Delta table creation, raw Bronze landing with audit metadata, and Lakeflow Connect ingestion concepts.",
-              "done_check": "Both Bronze tables appear in Catalog Explorer with row counts matching the raw files and Delta format confirmed.",
+              "practicing": "Parameterized ingestion with widgets, Unity Catalog Volumes, Delta table creation with audit metadata, and Lakeflow Connect ingestion concepts.",
+              "done_check": "Both Bronze Delta tables appear in Catalog Explorer with row counts matching the raw files, `_source_file` populated, and zero hardcoded paths.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0928",
@@ -487,26 +479,26 @@
         {
           "id": "da02_stage_2",
           "title": "Silver Cleaning, Time Travel & Programmatic EDA",
-          "summary": "Transform raw rows into clean, schema-enforced Silver Delta tables with PySpark, test Delta Time Travel rollback, and write a clean executive-facing correlation EDA notebook.",
+          "summary": "Transform raw rows into clean, schema-enforced Silver Delta tables with parameterized PySpark DataFrames, validate Delta Time Travel rollback, and write an executive-facing correlation EDA notebook.",
           "steps": [
             {
               "id": "da02_s2_1",
-              "title": "Build Silver Delta table with PySpark transforms & quality checks",
-              "tool": "PySpark + Delta Lake",
+              "title": "Build parameterized Silver Delta table with PySpark transforms & quality gates",
+              "tool": "PySpark (Serverless DataFrames) + Delta Lake",
               "actions": [
-                "⚙️ Create `02_silver_clean.ipynb` reading `nyc_mobility.bronze.yellow_trips_raw` and `taxi_zones_raw`.",
-                "🛠️ Apply vectorized PySpark DataFrame transforms: enforce explicit numeric/timestamp types, compute `trip_minutes` and `tip_pct`, filter invalid rows (`fare_amount > 0`, `trip_distance > 0`, `passenger_count BETWEEN 1 AND 8`, `trip_minutes BETWEEN 1 AND 240`), deduplicate, and left-join pickup/dropoff Borough & Zone names.",
-                "🧪 Add Delta `CHECK` constraints (`ALTER TABLE ... ADD CONSTRAINT`) to enforce schema & data quality automatically on future writes.",
+                "⚙️ Create `02_silver_clean.ipynb` inside your Git folder with a `catalog_name` widget (default `nyc_mobility`, or `workspace` fallback) reading `<catalog>.bronze.yellow_trips_raw` and `taxi_zones_raw`.",
+                "🛠️ Apply vectorized PySpark DataFrame transforms (no RDDs, no Scala/R, no Python loops): cast explicit types, compute `trip_minutes` and `tip_pct`, filter invalid rows (`fare_amount > 0`, `trip_distance > 0`, `passenger_count BETWEEN 1 AND 8`, `trip_minutes BETWEEN 1 AND 240`), deduplicate, and left-join pickup/dropoff Borough & Zone names.",
+                "🧪 Add Delta `CHECK` constraints (`ALTER TABLE ... ADD CONSTRAINT positive_fare CHECK (fare_amount > 0)`) and verify a bad-row insert fails as expected.",
                 "🧪 Log dropped-row counts (`bronze_count - silver_count`) with percentages so stakeholders see data hygiene transparency.",
-                "📸 Screenshot the dropped-row summary output **plus** the error proving your `positive_fare` Delta `CHECK` constraint blocks a bad-row insert, and save as `docs/images/03_silver_quality_gate.png`."
+                "📸 Screenshot the dropped-row summary output plus the error proving your `positive_fare` Delta `CHECK` constraint blocks a bad-row insert as `docs/images/03_silver_quality_gate.png`."
               ],
               "snippet": {
                 "lang": "python",
-                "label": "Silver transform + Delta CHECK constraint",
-                "code": "silver = (\n    spark.table(\"nyc_mobility.bronze.yellow_trips_raw\")\n    .withColumn(\"trip_minutes\", (F.unix_timestamp(\"tpep_dropoff_datetime\") - F.unix_timestamp(\"tpep_pickup_datetime\")) / 60.0)\n    .withColumn(\"tip_pct\", F.when(F.col(\"fare_amount\") > 0, F.col(\"tip_amount\") / F.col(\"fare_amount\") * 100.0))\n    .filter(\"fare_amount > 0 AND trip_distance > 0 AND passenger_count BETWEEN 1 AND 8 AND trip_minutes BETWEEN 1 AND 240\")\n    .dropDuplicates([\"VendorID\", \"tpep_pickup_datetime\", \"tpep_dropoff_datetime\", \"PULocationID\", \"DOLocationID\", \"total_amount\"])\n)\nsilver.write.format(\"delta\").mode(\"overwrite\").saveAsTable(\"nyc_mobility.silver.yellow_trips_clean\")\n\nspark.sql(\"ALTER TABLE nyc_mobility.silver.yellow_trips_clean ADD CONSTRAINT positive_fare CHECK (fare_amount > 0)\")"
+                "label": "Parameterized Silver transform + Delta CHECK constraint",
+                "code": "from pyspark.sql import functions as F\n\ndbutils.widgets.text(\"catalog_name\", \"nyc_mobility\", \"Unity Catalog name\")\ncatalog = dbutils.widgets.get(\"catalog_name\").strip()\n\nbronze_df = spark.table(f\"{catalog}.bronze.yellow_trips_raw\")\nzones_df = spark.table(f\"{catalog}.bronze.taxi_zones_raw\")\n\nsilver = (\n    bronze_df\n    .withColumn(\"trip_minutes\", (F.unix_timestamp(\"tpep_dropoff_datetime\") - F.unix_timestamp(\"tpep_pickup_datetime\")) / 60.0)\n    .withColumn(\"tip_pct\", F.when(F.col(\"fare_amount\") > 0, F.col(\"tip_amount\") / F.col(\"fare_amount\") * 100.0))\n    .filter(\"fare_amount > 0 AND trip_distance > 0 AND passenger_count BETWEEN 1 AND 8 AND trip_minutes BETWEEN 1 AND 240\")\n    .dropDuplicates([\"VendorID\", \"tpep_pickup_datetime\", \"tpep_dropoff_datetime\", \"PULocationID\", \"DOLocationID\", \"total_amount\"])\n    .join(zones_df.select(F.col(\"LocationID\").alias(\"PULocationID\"), F.col(\"Borough\").alias(\"pu_borough\"), F.col(\"Zone\").alias(\"pu_zone\")), \"PULocationID\", \"left\")\n    .join(zones_df.select(F.col(\"LocationID\").alias(\"DOLocationID\"), F.col(\"Borough\").alias(\"do_borough\"), F.col(\"Zone\").alias(\"do_zone\")), \"DOLocationID\", \"left\")\n)\n\ntarget = f\"{catalog}.silver.yellow_trips_clean\"\nsilver.write.format(\"delta\").mode(\"overwrite\").saveAsTable(target)\nspark.sql(f\"ALTER TABLE {target} ADD CONSTRAINT positive_fare CHECK (fare_amount > 0)\")\n\nb_cnt, s_cnt = bronze_df.count(), spark.table(target).count()\nprint(f\"Bronze: {b_cnt:,} | Silver: {s_cnt:,} | Dropped: {b_cnt - s_cnt:,} ({(b_cnt - s_cnt) / b_cnt * 100:.2f}%)\")"
               },
-              "practicing": "PySpark DataFrame transformations, Medallion Bronze→Silver modeling, and Delta schema/data-quality enforcement.",
-              "done_check": "Silver table exists, `positive_fare` constraint is active (verify a bad-row insert fails), and dropped-row metrics are printed.",
+              "practicing": "Parameterized PySpark DataFrame transformations, Medallion Bronze→Silver modeling, and Delta schema/data-quality enforcement.",
+              "done_check": "Silver table exists, `positive_fare` constraint rejects an invalid insert, and dropped-row counts + percentages are printed.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0927",
@@ -516,19 +508,19 @@
             },
             {
               "id": "da02_s2_2",
-              "title": "Practice Delta Lake Time Travel and recovery",
+              "title": "Practice Delta Lake Time Travel and RESTORE recovery",
               "tool": "Delta Lake SQL",
               "actions": [
-                "🧪 Simulate an accidental bad update (e.g., update `tip_amount = 0` on one small test subset or create a second overwrite version of a scratch copy).",
-                "🧪 Run `DESCRIBE HISTORY nyc_mobility.silver.yellow_trips_clean` to inspect version numbers, timestamps, and operation types ([Delta Time Travel docs](https://docs.databricks.com/en/delta/history.html)).",
+                "🧪 Simulate an accidental bad update on a small subset or scratch copy (e.g., set `tip_amount = 0` on one test filter).",
+                "🧪 Run `DESCRIBE HISTORY <catalog>.silver.yellow_trips_clean` to inspect version numbers, timestamps, and operation types ([Delta Time Travel docs](https://docs.databricks.com/en/delta/history.html)).",
                 "🧪 Query the prior snapshot using `SELECT COUNT(*), AVG(tip_amount) FROM ... VERSION AS OF 0` to compare before vs after.",
                 "🧪 Recover cleanly using `RESTORE TABLE ... TO VERSION AS OF 0` and confirm averages match the original clean state.",
-                "🎥 Record a 20–30s screen clip (or take a side-by-side screenshot) showing `DESCRIBE HISTORY`, the bad vs `VERSION AS OF 0` average, and the clean `RESTORE TABLE` recovery — great proof of audit-safe Delta operations."
+                "🎥 Record a 20–30s screen clip (or side-by-side screenshot) showing `DESCRIBE HISTORY`, the bad vs `VERSION AS OF 0` average, and the clean `RESTORE TABLE` recovery — proof of audit-safe Delta operations."
               ],
               "snippet": {
                 "lang": "sql",
-                "label": "Time travel & restore",
-                "code": "DESCRIBE HISTORY nyc_mobility.silver.yellow_trips_clean;\n\nSELECT COUNT(*) AS rows_v0, ROUND(AVG(tip_amount), 2) AS avg_tip_v0\nFROM nyc_mobility.silver.yellow_trips_clean VERSION AS OF 0;\n\n-- If you simulated a bad write on v1:\n-- RESTORE TABLE nyc_mobility.silver.yellow_trips_clean TO VERSION AS OF 0;"
+                "label": "Time travel & RESTORE recovery",
+                "code": "DESCRIBE HISTORY nyc_mobility.silver.yellow_trips_clean;\n\nSELECT COUNT(*) AS rows_v0, ROUND(AVG(tip_amount), 2) AS avg_tip_v0\nFROM nyc_mobility.silver.yellow_trips_clean VERSION AS OF 0;\n\n-- After simulating a bad write on v1:\n-- RESTORE TABLE nyc_mobility.silver.yellow_trips_clean TO VERSION AS OF 0;"
               },
               "practicing": "Delta transaction log inspection, Time Travel (`VERSION AS OF`), and safe rollback recovery.",
               "done_check": "`DESCRIBE HISTORY` shows multiple versions and your comparison confirms the restored table matches Version 0.",
@@ -540,16 +532,16 @@
             {
               "id": "da02_s2_3",
               "title": "Author an executive-facing Python EDA & correlation notebook",
-              "tool": "Databricks Notebook (PySpark + Matplotlib/Seaborn)",
+              "tool": "Databricks Notebook (Serverless Python + Seaborn/Matplotlib)",
               "actions": [
-                "📝 Create `03_eda_correlations.ipynb` framed as a business brief explaining why programmatic notebooks handle multi-million-row profiling better than Excel/BI alone.",
-                "🛠️ Take a clean stratified sample (or aggregate in Spark) into a Pandas-like summary showing shape, missing values, and numeric distributions for `trip_distance`, `trip_minutes`, `fare_amount`, `tip_amount`, and `tip_pct` using vectorized operations (no Python for-loops).",
-                "🛠️ Compute a correlation matrix across numeric trip features and render a clean correlation heatmap (`seaborn.heatmap` or Matplotlib — see [Seaborn docs](https://seaborn.pydata.org/tutorial.html)) highlighting the strongest revenue/tip drivers.",
+                "📝 Create `03_eda_correlations.ipynb` (with `catalog_name` widget) framed as a business brief explaining why programmatic notebooks handle multi-million-row profiling better than Excel/BI alone.",
+                "🛠️ Take a stratified sample (or aggregate in Spark DataFrames — no RDDs, no `createGlobalTempView`, no Python for-loops) into a Pandas summary showing shape, missing values, and numeric distributions for `trip_distance`, `trip_minutes`, `fare_amount`, `tip_amount`, and `tip_pct`.",
+                "🛠️ Compute a correlation matrix across numeric trip features and render a clean correlation heatmap ([Seaborn docs](https://seaborn.pydata.org/tutorial.html)) highlighting the strongest revenue and tip drivers.",
                 "📝 Write crisp Markdown headings after each chart translating stats into 1–2 executive sentences.",
                 "📸 Export your correlation heatmap as a crisp PNG (`docs/images/04_correlation_heatmap.png`) and screenshot one notebook section showing Markdown insight + chart together for your README."
               ],
               "practicing": "Vectorized notebook cleaning beyond BI tools, readable executive-facing EDA structure, and correlation documentation.",
-              "done_check": "Notebook runs top-to-bottom cleanly with zero loops, a clear correlation visual, and stakeholder-ready narrative cells.",
+              "done_check": "Notebook runs top-to-bottom cleanly on serverless Python with zero loops, a clear correlation heatmap, and stakeholder-ready narrative cells.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0198",
@@ -562,26 +554,26 @@
         {
           "id": "da02_stage_3",
           "title": "Gold Spark SQL, Lakeflow Orchestration & Power BI Serving",
-          "summary": "Publish business-ready Gold tables via Spark SQL, automate the full medallion flow with Lakeflow Jobs, connect Power BI to Databricks SQL, and ship to GitHub.",
+          "summary": "Publish business-ready Gold tables via parameterized Spark SQL, automate the full medallion flow with a sequential Lakeflow Job, connect Power BI Desktop to the 2X-Small serverless SQL Warehouse, and ship Part 1 on GitHub.",
           "steps": [
             {
               "id": "da02_s3_1",
-              "title": "Create Gold analytical Delta tables with Spark SQL",
-              "tool": "Spark SQL",
+              "title": "Create Gold analytical Delta tables with Spark SQL and inspect Query Profile",
+              "tool": "Spark SQL (Serverless)",
               "actions": [
-                "⚙️ Create `04_gold_sql.ipynb` (SQL default language).",
-                "🛠️ Build `nyc_mobility.gold.borough_daily_kpi` aggregating trips, total fare revenue, avg trip distance, avg tip %, and avg trip minutes per pickup day and borough.",
-                "🛠️ Build `nyc_mobility.gold.hourly_demand_profile` aggregating demand by day-of-week and pickup hour for staffing/fleet planning.",
-                "🧪 Run validation queries checking Gold total revenue equals Silver total revenue (within rounding tolerance).",
+                "⚙️ Create `04_gold_sql.ipynb` parameterized with a `catalog_name` widget (default `nyc_mobility`, or `workspace` fallback).",
+                "🛠️ Build `<catalog>.gold.borough_daily_kpi` aggregating trips, total fare revenue, avg trip distance, avg tip %, and avg trip minutes per pickup day and borough.",
+                "🛠️ Build `<catalog>.gold.hourly_demand_profile` aggregating demand by day-of-week and pickup hour for staffing and fleet planning.",
+                "🧪 Run reconciliation queries checking Gold total revenue equals Silver total revenue (within rounding tolerance), and inspect execution timing in **Query Profile** (use Query Profile instead of the Spark UI on Free Edition serverless).",
                 "📸 Open the Unity Catalog **Lineage** tab on a Gold table and screenshot the `bronze → silver → gold` graph alongside your revenue reconciliation query output as `docs/images/05_catalog_lineage.png`."
               ],
               "snippet": {
                 "lang": "sql",
-                "label": "Gold Spark SQL aggregation",
-                "code": "CREATE OR REPLACE TABLE nyc_mobility.gold.borough_daily_kpi AS\nSELECT\n  DATE(tpep_pickup_datetime) AS trip_date,\n  pu_borough,\n  COUNT(*) AS trip_count,\n  ROUND(SUM(total_amount), 2) AS total_revenue,\n  ROUND(AVG(trip_distance), 2) AS avg_distance_mi,\n  ROUND(AVG(tip_pct), 2) AS avg_tip_pct\nFROM nyc_mobility.silver.yellow_trips_clean\nGROUP BY 1, 2;"
+                "label": "Parameterized Gold Spark SQL aggregation",
+                "code": "-- Set catalog_name widget to nyc_mobility (or workspace on fallback)\nCREATE OR REPLACE TABLE IDENTIFIER(:catalog_name || '.gold.borough_daily_kpi') AS\nSELECT\n  DATE(tpep_pickup_datetime) AS trip_date,\n  pu_borough,\n  COUNT(*) AS trip_count,\n  ROUND(SUM(total_amount), 2) AS total_revenue,\n  ROUND(AVG(trip_distance), 2) AS avg_distance_mi,\n  ROUND(AVG(tip_pct), 2) AS avg_tip_pct\nFROM IDENTIFIER(:catalog_name || '.silver.yellow_trips_clean')\nGROUP BY 1, 2;\n\nCREATE OR REPLACE TABLE IDENTIFIER(:catalog_name || '.gold.hourly_demand_profile') AS\nSELECT\n  DAYOFWEEK(tpep_pickup_datetime) AS day_of_week,\n  HOUR(tpep_pickup_datetime) AS pickup_hour,\n  COUNT(*) AS trip_count,\n  ROUND(AVG(total_amount), 2) AS avg_total_amount\nFROM IDENTIFIER(:catalog_name || '.silver.yellow_trips_clean')\nGROUP BY 1, 2;"
               },
-              "practicing": "Querying lakehouse tables with Spark SQL and completing the Gold serving layer of the medallion pipeline.",
-              "done_check": "Both Gold tables exist in Unity Catalog and reconcile cleanly against Silver row/revenue totals.",
+              "practicing": "Querying lakehouse tables with Spark SQL, completing the Gold serving layer, and profiling queries on serverless compute.",
+              "done_check": "Both Gold tables exist in Unity Catalog, reconcile cleanly against Silver totals, and Query Profile was inspected.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0926",
@@ -590,17 +582,17 @@
             },
             {
               "id": "da02_s3_2",
-              "title": "Orchestrate Bronze → Silver → Gold with a Lakeflow Job",
+              "title": "Orchestrate sequential Bronze → Silver → Gold with a Lakeflow Job",
               "tool": "Lakeflow Jobs",
               "actions": [
                 "⚙️ Open `Jobs & Pipelines` (Workflows) and click `Create Job`, naming it `nyc_taxi_medallion_daily` ([Lakeflow Jobs docs](https://docs.databricks.com/en/workflows/index.html)).",
-                "🛠️ Add three chained Notebook tasks in strict dependency order: `bronze_ingest` → `silver_clean` (depends on `bronze_ingest`) → `gold_sql` (depends on `silver_clean`).",
-                "⚙️ Add an optional schedule trigger (paused or weekly so free-tier quota is respected) and click `Run now`.",
-                "🧪 Wait for all three tasks to turn green, inspect run duration per task, and save a screenshot of the DAG for your README.",
+                "🛠️ Add three chained Notebook tasks in strict sequential order passing `catalog_name` (and `raw_path` to `bronze_ingest`): `bronze_ingest` → `silver_clean` → `gold_sql` (well within Free Edition's 5 concurrent tasks/account limit).",
+                "⚙️ Add an optional schedule trigger (paused or weekly to respect daily fair-use compute quotas) and click `Run now`.",
+                "🧪 Wait for all three tasks to turn green, inspect run duration per task, and confirm no hardcoded paths remain.",
                 "📸 Save both the green 3-task DAG and the **Run Timeline / duration breakdown** as `docs/images/06_lakeflow_dag_run.png` (optional: grab a 15s GIF clicking through each task's output)."
               ],
-              "practicing": "End-to-end medallion orchestration and scheduling with Lakeflow Jobs.",
-              "done_check": "The 3-task DAG completes end-to-end with green status and saved evidence screenshot.",
+              "practicing": "End-to-end medallion orchestration, job parameterization, and scheduling with Lakeflow Jobs.",
+              "done_check": "The 3-task sequential DAG completes green end-to-end with saved screenshot evidence.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0931"
@@ -608,17 +600,17 @@
             },
             {
               "id": "da02_s3_3",
-              "title": "Connect Power BI to Databricks SQL and ship commercial README",
-              "tool": "Power BI + Databricks SQL + GitHub",
+              "title": "Connect Power BI Desktop to serverless SQL Warehouse and ship Part 1 README",
+              "tool": "Power BI Desktop + Databricks SQL + GitHub",
               "actions": [
-                "⚙️ Start your Databricks SQL Warehouse and copy its `Server Hostname` and `HTTP Path` from `Connection details`.",
-                "⚙️ In [Power BI Desktop](https://powerbi.microsoft.com/), choose `Get Data > Azure Databricks`, paste the hostname & HTTP path, authenticate, and select `nyc_mobility.gold.borough_daily_kpi` and `hourly_demand_profile` ([Power BI + Databricks docs](https://docs.databricks.com/en/partner-connect/power-bi.html)).",
+                "⚙️ Start your 2X-Small serverless Databricks SQL Warehouse and copy its `Server Hostname` and `HTTP Path` from `Connection details` (keep PAT or OAuth/OIDC credentials private).",
+                "⚙️ In [Power BI Desktop](https://powerbi.microsoft.com/), choose `Get Data > Azure Databricks`, paste hostname & HTTP path, authenticate, and load `<catalog>.gold.borough_daily_kpi` and `hourly_demand_profile` using **Import mode** while designing visuals (or light DirectQuery) so repeated slicer clicks do not exhaust Free Edition daily fair-use compute quotas ([Power BI + Databricks docs](https://docs.databricks.com/en/partner-connect/power-bi.html)).",
                 "🛠️ Build a clean 1-page visual showing Hourly Demand heatmap + Revenue by Borough + Avg Tip % KPI.",
-                "📝 Commit your branch in Databricks Git Folders, open & merge a PR to `main` on [GitHub](https://github.com/), and write a commercial [README](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes) detailing runtime, data-quality checks, and business value.",
-                "🎥 Screenshot your finished 1-page Power BI report (`docs/images/07_powerbi_dashboard.png`) and record a 30–60s silent/narrated walkthrough (slicing the dashboard + quickly showing the DAG & Delta recovery) for LinkedIn and your portfolio hub. Keep any tokens/hostnames out of frame."
+                "📝 Commit branch `feat/medallion-pipeline` in Databricks Git Folders, open & merge a PR to `main` on [GitHub](https://github.com/), and write a commercial Part 1 section in [README.md](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes) detailing runtime, data-quality gates, business value, and Free Edition vs enterprise Azure mapping.",
+                "🎥 Screenshot your finished 1-page Power BI report (`docs/images/07_powerbi_dashboard.png`) and record a 30–60s walkthrough (slicing the dashboard + quickly showing the DAG & Delta recovery). Keep any tokens/hostnames out of frame."
               ],
-              "practicing": "Connecting Power BI to Databricks SQL, Git PR workflow, and commercial-utility GitHub documentation.",
-              "done_check": "Power BI refreshes Gold data live from Databricks SQL and your merged GitHub `main` branch contains notebooks, screenshots, and README.",
+              "practicing": "Connecting Power BI to Databricks SQL under fair-use quotas, Git PR workflow, and commercial-utility GitHub documentation.",
+              "done_check": "Power BI renders Gold data from your Databricks SQL Warehouse (Import mode), `main` on GitHub contains all 4 parameterized notebooks + screenshots + Part 1 README, and Part 2 Azure Lab is unblocked.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0935",
@@ -631,9 +623,137 @@
       ]
     },
     {
-      "id": "PROJ_DA_03",
+      "id": "PROJ_DA_02B",
       "study_id": "STUDY_DATAANALYST",
       "order": 3,
+      "title": "Enterprise Azure Databricks Cloud Wiring & Storage Lab",
+      "tagline": "Run a short, cost-guarded Azure Portal + Azure Databricks lab wiring ADLS Gen2, secretless Access Connector RBAC, Unity Catalog External Locations, and your shared nyc-taxi-lakehouse repo — then cleanly tear down every resource.",
+      "estimated_time": "2–3 hours (single disposable lab)",
+      "stack": [
+        "Azure Portal",
+        "ADLS Gen2",
+        "Azure Databricks (Premium)",
+        "Access Connector",
+        "Azure RBAC",
+        "Unity Catalog",
+        "Cost Management Budgets",
+        "Git Folders"
+      ],
+      "business_goal": "Prove enterprise Azure cloud administration and secretless storage governance on top of the working nyc-taxi-lakehouse pipeline — validating ADLS Gen2 ingestion end-to-end under strict budget guardrails and clean teardown.",
+      "dataset": {
+        "name": "One NYC TLC Yellow Taxi Parquet file + taxi_zone_lookup.csv (reused from Project 1)",
+        "source": "NYC Taxi & Limousine Commission official open data (reused locally from Project 1)",
+        "how_to_get": "Prerequisite: complete and push Project 1 (nyc-taxi-lakehouse on GitHub) first; upload a single monthly Yellow Taxi Parquet file into your ADLS Gen2 container during Stage 2."
+      },
+      "deliverables": [
+        "Configured Azure Cost Management budget alert ($10–$20 USD equivalent) and isolated Resource Group `rg-nyc-mobility-lakehouse`.",
+        "ADLS Gen2 storage account (hierarchical namespace enabled) wired secretlessly via Access Connector RBAC to a Unity Catalog Storage Credential and External Location.",
+        "End-to-end validation executing parameterized `01_bronze_ingest.ipynb` from the shared `nyc-taxi-lakehouse` repo against `abfss://` storage on `dbw-nyc-mobility-dev`.",
+        "Portfolio proof screenshots, updated Part 2 section in `nyc-taxi-lakehouse` README, and verified deletion of `rg-nyc-mobility-lakehouse`."
+      ],
+      "backlog_item_ids": [
+        "PITEM_0117"
+      ],
+      "stages": [
+        {
+          "id": "da02b_stage_1",
+          "title": "Cost Gate, ADLS Gen2, Secretless RBAC & Workspace Deployment",
+          "summary": "Verify subscription billing, set a budget alert, isolate lab resources in one Resource Group, wire secretless Access Connector RBAC, deploy Azure Databricks Premium, and register a Unity Catalog External Location.",
+          "steps": [
+            {
+              "id": "da02b_s1_1",
+              "title": "Set budget alert, create Resource Group, ADLS Gen2, and Access Connector RBAC",
+              "tool": "Azure Portal + ADLS Gen2 + Azure RBAC",
+              "actions": [
+                "⚙️ Prerequisite check: confirm Project 1 is merged and pushed to `nyc-taxi-lakehouse` on GitHub. In [Azure Portal](https://portal.azure.com/), check whether `Azure subscription 1` is Free Trial or Pay-As-You-Go (Microsoft's `Trial (Premium - 14-Days Free DBUs)` typically requires a non-Free Trial/Pay-As-You-Go subscription with spending limit removed, and waives DBUs only while Azure VM/storage charges still apply).",
+                "⚙️ Under **Cost Management + Billing > Budgets**, create a $10–$20 USD equivalent alert scoped to `Azure subscription 1` ([Azure Budgets docs](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)).",
+                "⚙️ Create isolated Resource Group `rg-nyc-mobility-lakehouse` and an [ADLS Gen2 storage account](https://learn.microsoft.com/en-us/azure/storage/blobs/create-data-lake-storage-account) inside it with **Hierarchical namespace enabled** (Hot tier ~$0.019–$0.052/GB/month depending on region, so ~1 GB costs cents during a short lab) and container `raw-mobility`.",
+                "⚙️ Create an [Access Connector for Azure Databricks](https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/azure-managed-identities) in `rg-nyc-mobility-lakehouse`, then assign it **Storage Blob Data Contributor** on the storage account under **Access Control (IAM)** (add **Storage Queue Data Contributor** too if testing automatic file-arrival triggers).",
+                "📸 Screenshot `rg-nyc-mobility-lakehouse` resources plus the storage account **Access Control (IAM)** role assignment (blurring your Subscription ID) as `docs/images/08_azure_rg_rbac.png`."
+              ],
+              "practicing": "Cloud cost governance, isolated lab Resource Groups, ADLS Gen2 hierarchical storage, and secretless Azure managed-identity RBAC.",
+              "done_check": "Budget alert is active, `rg-nyc-mobility-lakehouse` contains the ADLS Gen2 account (`raw-mobility` container) and Access Connector, and IAM shows **Storage Blob Data Contributor** assigned.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0930"
+              ]
+            },
+            {
+              "id": "da02b_s1_2",
+              "title": "Deploy Azure Databricks Premium workspace and wire Unity Catalog External Location",
+              "tool": "Azure Databricks (Premium) + Unity Catalog",
+              "actions": [
+                "⚙️ Deploy Azure Databricks workspace `dbw-nyc-mobility-dev` inside `rg-nyc-mobility-lakehouse` (`Brazil South` for proximity, or `East US` / `East US 2` for broader serverless/feature availability and often slightly lower compute rates). Select **Premium** or **Trial (Premium - 14-Days Free DBUs)** (skip Standard — Unity Catalog requires Premium) with default networking. If deployment fails on provider registration, register `Microsoft.Databricks` under **Subscriptions > Resource providers** and retry.",
+                "🛠️ Inside `dbw-nyc-mobility-dev`, open `Catalog > External Data > Credentials` and register your Access Connector's Resource ID as a Unity Catalog **Storage Credential** ([External Locations docs](https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/manage-external-locations-and-credentials)).",
+                "🛠️ Create a Unity Catalog **External Location** using that credential pointing to `abfss://raw-mobility@<storage-account>.dfs.core.windows.net/` (optionally also test `CREATE CATALOG ... MANAGED LOCATION 'abfss://...'` or an external Volume).",
+                "🧪 Click **Test connection** on the External Location and confirm Read, Write, Delete, and List checks all pass green.",
+                "📸 Screenshot the Storage Credential and passing **External Location** test-connection modal as `docs/images/09_uc_external_location.png`."
+              ],
+              "snippet": {
+                "lang": "sql",
+                "label": "Optional Azure managed-location catalog verification",
+                "code": "-- Optional after External Location passes Test connection:\nCREATE CATALOG IF NOT EXISTS nyc_mobility_azure\nMANAGED LOCATION 'abfss://raw-mobility@<storage-account>.dfs.core.windows.net/managed/';\nCREATE SCHEMA IF NOT EXISTS nyc_mobility_azure.bronze;"
+              },
+              "practicing": "Deploying Azure Databricks Premium workspaces, registering Unity Catalog Storage Credentials, and validating secretless `abfss://` External Locations.",
+              "done_check": "`dbw-nyc-mobility-dev` launches cleanly and Unity Catalog External Location passes all connection checks.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0930",
+                "PITEM_0925"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "da02b_stage_2",
+          "title": "Shared Repo Validation, Portfolio Proof & Teardown",
+          "summary": "Validate the exact parameterized `nyc-taxi-lakehouse` ingestion notebook against ADLS Gen2, publish Part 2 documentation, and delete `rg-nyc-mobility-lakehouse` so ongoing charges stop.",
+          "steps": [
+            {
+              "id": "da02b_s2_1",
+              "title": "Clone shared nyc-taxi-lakehouse repo and validate ADLS Gen2 ingestion",
+              "tool": "Azure Databricks + Git Folders + ADLS Gen2",
+              "actions": [
+                "⚙️ Upload one NYC TLC Yellow Taxi Parquet file plus `taxi_zone_lookup.csv` into your ADLS Gen2 `raw-mobility` container via Azure Portal Storage Browser.",
+                "⚙️ Link your Git credential in `dbw-nyc-mobility-dev` (`Settings > Linked accounts > Git integration`) and clone `nyc-taxi-lakehouse` from [GitHub](https://github.com/) via [Git folders](https://docs.databricks.com/en/repos/index.html).",
+                "🛠️ Open `01_bronze_ingest.ipynb` and point its `raw_path` widget to `abfss://raw-mobility@<storage-account>.dfs.core.windows.net` (and `catalog_name` to your target Azure catalog) — zero code changes required.",
+                "🧪 Run `01_bronze_ingest.ipynb` and query `yellow_trips_raw` to verify row count matches the uploaded file and `_source_file` shows `abfss://...`.",
+                "📸 Screenshot the parameterized widget run alongside the query output showing `_source_file` pointing to `abfss://` as `docs/images/10_azure_adls_ingest.png`."
+              ],
+              "practicing": "Reusing a parameterized lakehouse repository across Free Edition and enterprise Azure Databricks with ADLS Gen2 storage.",
+              "done_check": "`01_bronze_ingest.ipynb` runs unmodified via widgets and writes a governed Bronze Delta table directly from ADLS Gen2.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0934",
+                "PITEM_0930"
+              ]
+            },
+            {
+              "id": "da02b_s2_2",
+              "title": "Capture proof, update README Part 2, and tear down Azure resources",
+              "tool": "Azure Portal + GitHub",
+              "actions": [
+                "🎥 Record a 20–30s clip (or stitched proof walkthrough) showing `rg-nyc-mobility-lakehouse`, IAM role assignment, passing External Location test, and `abfss://` notebook read/write (keep subscription IDs and secrets out of frame).",
+                "📝 Update the **Part 2: Enterprise Azure Cloud Wiring Lab** section in `nyc-taxi-lakehouse` [README.md](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes) with architecture notes, screenshots, budget controls, and teardown evidence, and push to GitHub.",
+                "⚙️ In Azure Portal, **delete Resource Group `rg-nyc-mobility-lakehouse`** (removes `dbw-nyc-mobility-dev`, ADLS Gen2, Access Connector, and wait for the Databricks managed resource group cleanup to complete).",
+                "🧪 Verify under **Resource groups** and **Cost Management > Cost analysis** that zero lab resources remain running so ongoing charges stop."
+              ],
+              "practicing": "Commercial cloud documentation, portfolio evidence packaging, and disciplined Azure lab teardown hygiene.",
+              "done_check": "`nyc-taxi-lakehouse` README documents both Part 1 & Part 2, proof screenshots/clip are saved, and `rg-nyc-mobility-lakehouse` is completely deleted.",
+              "done": false,
+              "plan_item_ids": [
+                "PITEM_0202",
+                "PITEM_0203"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PROJ_DA_03",
+      "study_id": "STUDY_DATAANALYST",
+      "order": 4,
       "title": "Microsoft Fabric OneLake Integration, Direct Lake & Public Portfolio Hub",
       "tagline": "Unify your assets in Microsoft Fabric with OneLake, Dataflows Gen2, Shortcuts, Data Factory, Spark maintenance, Direct Lake BI, and launch your public portfolio website.",
       "estimated_time": "6–10 hours",
