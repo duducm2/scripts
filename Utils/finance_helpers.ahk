@@ -1358,6 +1358,58 @@ Finance_TotalBalance() {
     return tot
 }
 
+; Available cash = checking account balances minus all credit cards' current spent.
+; Mirrors finances/python/data_aggregator.py:liquid_after_card().
+Finance_AvailableCash() {
+    accs := Finance_Load("accounts")
+    cards := Finance_Load("credit_cards")
+    byId := Map()
+    for a in accs {
+        aid := a.Has("id") ? Trim(a["id"]) : ""
+        if (aid != "")
+            byId[aid] := a
+    }
+    checkingIds := Map()
+    defaultAccId := Trim(Finance_Setting("General", "DefaultAccountId", ""))
+    if (defaultAccId != "")
+        checkingIds[defaultAccId] := true
+    for c in cards {
+        linked := c.Has("linked_account_id") ? Trim(c["linked_account_id"]) : ""
+        if (linked != "")
+            checkingIds[linked] := true
+    }
+    if (checkingIds.Count = 0) {
+        for a in accs {
+            aid := a.Has("id") ? Trim(a["id"]) : ""
+            name := a.Has("name") ? StrLower(a["name"]) : ""
+            if (aid != "" && InStr(name, "checking"))
+                checkingIds[aid] := true
+        }
+    }
+    totalChecking := 0.0
+    accCount := 0
+    for aid, _ in checkingIds {
+        if (!byId.Has(aid))
+            continue
+        totalChecking += Finance_ParseDecimal(byId[aid]["current_balance"])
+        accCount += 1
+    }
+    totalCardSpent := 0.0
+    cardCount := 0
+    for c in cards {
+        totalCardSpent += Finance_ParseDecimal(c["current_spent"])
+        cardCount += 1
+    }
+    if (accCount = 0 || cardCount = 0)
+        return { resolved: false, available: 0.0, checking: totalChecking, cardSpent: totalCardSpent }
+    return {
+        resolved: true,
+        available: totalChecking - totalCardSpent,
+        checking: totalChecking,
+        cardSpent: totalCardSpent
+    }
+}
+
 Finance_RecomputeBudgetSpent(yearMonth, force := false) {
     global g_FinanceLastTxMutation, g_FinanceLastBudgetRecompute, FINANCE_BUDGET_DEFER_SAVE
     if (FINANCE_BUDGET_DEFER_SAVE && !force

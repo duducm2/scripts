@@ -23,10 +23,10 @@ Finance_ShowMainMenu() {
     g_FinanceGui.OnEvent("Escape", (*) => Finance_CloseGui())
 
     g_FinanceGui.SetFont("s16 cWhite Bold", "Segoe UI")
-    g_FinanceGui.Add("Text", "x20 y16 w880", "Finance")
+    g_FinanceGui.Add("Text", "x20 y16 w505", "Finance")
     g_FinanceGui.SetFont("s10 cC0C0C0 Norm", "Segoe UI")
     tot := Finance_MonthTotals(g_FinanceMonth)
-    g_FinanceGui.Add("Text", "x20 y48 w880",
+    g_FinanceGui.Add("Text", "x20 y48 w505 h20 +0x4000",
         Finance_FormatBrl(Finance_TotalBalance()) . "  ·  "
         . Finance_MonthLabel(g_FinanceMonth) . "  ·  In "
         . Finance_FormatBrl(tot.income) . "  ·  Out "
@@ -37,7 +37,29 @@ Finance_ShowMainMenu() {
     if (notes.Length > 1)
         noteLine .= "  (+" . (notes.Length - 1) . " more)"
     g_FinanceGui.SetFont("s9 cF1C40F", "Segoe UI")
-    g_FinanceGui.Add("Text", "x20 y72 w880", noteLine)
+    g_FinanceGui.Add("Text", "x20 y74 w505 h18 +0x4000", noteLine)
+
+    avail := Finance_AvailableCash()
+    if (!avail.resolved) {
+        availColor := "A0A0A0"
+        availAccent := "555555"
+        availValueText := "—"
+        availMetaText := "No checking account or card"
+    } else {
+        availColor := (avail.available >= 0) ? "2ECC71" : "E74C3C"
+        availAccent := availColor
+        availValueText := Finance_FormatBrl(avail.available)
+        availMetaText := "Checking " . Finance_FormatBrl(avail.checking)
+            . " − Card " . Finance_FormatBrl(avail.cardSpent)
+    }
+    g_FinanceGui.Add("Text", "x540 y12 w340 h90 Background2C2C2C", "")
+    g_FinanceGui.Add("Text", "x540 y12 w4 h90 Background" . availAccent, "")
+    g_FinanceGui.SetFont("s8 cA0A0A0 Bold", "Segoe UI")
+    g_FinanceGui.Add("Text", "x554 y17 w314 h14 Right BackgroundTrans", "AVAILABLE CASH")
+    g_FinanceGui.SetFont("s24 Bold c" . availColor, "Segoe UI")
+    g_FinanceGui.Add("Text", "x554 y30 w314 h44 Right BackgroundTrans", availValueText)
+    g_FinanceGui.SetFont("s8 c9A9A9A Norm", "Segoe UI")
+    g_FinanceGui.Add("Text", "x554 y78 w314 h16 Right BackgroundTrans +0x4000", availMetaText)
 
     items := [
         ["D", "Dashboard", "Cockpit charts and widgets"],
@@ -52,7 +74,7 @@ Finance_ShowMainMenu() {
     ]
 
     x0 := 20
-    y0 := 108
+    y0 := 114
     colW := 440
     rowH := 78
     idx := 0
