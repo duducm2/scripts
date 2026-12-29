@@ -570,7 +570,7 @@ AiCompanionCDP_NotifyError(actionLabel, rawErr := "", companionId := "", duratio
 _AiCDP_GetActiveWindowTitle(companionId := "") {
     try {
         activeHwnd := WinExist("A")
-        if (activeHwnd && WinGetProcessName("ahk_id " activeHwnd) = "chrome.exe") {
+        if (activeHwnd && AiCompanionCDP_IsHwndCdpChrome(activeHwnd)) {
             t := Trim(WinGetTitle("ahk_id " activeHwnd))
             if (t != "")
                 return t

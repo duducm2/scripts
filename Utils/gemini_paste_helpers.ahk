@@ -34,8 +34,8 @@ Gemini_GetSearchRoot(uia) {
 }
 
 ; Navigate to consumer Gemini, focus the prompt, paste snippet (optional text or current clipboard).
-GeminiNavigateFocusAndPasteFirstSnippet(optionalPromptText := "", switchToFirstTab := false) {
-    if (AiCompanionMode_IsCDP("gemini")) {
+GeminiNavigateFocusAndPasteFirstSnippet(optionalPromptText := "", switchToFirstTab := false, forceNonCdp := false, playFocusedChime := true) {
+    if (!forceNonCdp && AiCompanionMode_IsCDP("gemini")) {
         textToPaste := (optionalPromptText != "") ? optionalPromptText : A_Clipboard
         res := AiCompanionCDP_Paste("gemini", textToPaste, false)
         if (!res.ok) {
@@ -103,7 +103,8 @@ GeminiNavigateFocusAndPasteFirstSnippet(optionalPromptText := "", switchToFirstT
         if (!AiCompanion_PasteWithQualityGate(targetHwnd, "gemini", optionalPromptText))
             return 0
 
-        ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-focused.wav")
+        if (playFocusedChime)
+            ScriptSoundPlay(A_ScriptDir . "\assets\sounds\gemini-focused.wav")
         return targetHwnd
     } finally {
         SetTitleMatchMode(prevTitleMatchMode)

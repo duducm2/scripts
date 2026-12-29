@@ -813,8 +813,11 @@ class CDPBridge:
     def _strip_chrome_title_suffix(title: str) -> str:
         t = (title or "").strip()
         for suffix in (" - Google Chrome", " - Chromium"):
-            if t.endswith(suffix):
-                return t[: -len(suffix)].strip()
+            idx = t.rfind(suffix)
+            if idx != -1:
+                tail = t[idx + len(suffix) :]
+                if tail == "" or tail.startswith(" - ") or tail.startswith(" ("):
+                    return t[:idx].strip()
         return t
 
     @staticmethod
@@ -978,14 +981,23 @@ class CDPBridge:
             return ordered_pages[0]
 
         win_title = self._strip_chrome_title_suffix(active_title)
-        if not win_title and self._is_cdp_chrome_foreground():
-            win_title = self._strip_chrome_title_suffix(
+        cdp_hwnd_title = ""
+        if self._is_cdp_chrome_foreground():
+            cdp_hwnd_title = self._strip_chrome_title_suffix(
                 self._get_hwnd_title(ctypes.windll.user32.GetForegroundWindow())
             )
-        if not win_title:
-            win_title = self._strip_chrome_title_suffix(
+        if not cdp_hwnd_title:
+            cdp_hwnd_title = self._strip_chrome_title_suffix(
                 self._get_hwnd_title(self._find_cdp_chrome_hwnd())
             )
+        if not win_title:
+            win_title = cdp_hwnd_title
+
+        def _match_with_fallback(candidates: list) -> list:
+            matches = self._match_title_pages(candidates, win_title)
+            if not matches and cdp_hwnd_title and cdp_hwnd_title != win_title:
+                matches = self._match_title_pages(candidates, cdp_hwnd_title)
+            return matches
 
         # 1. When CDP Chrome is not minimized/occluded, only the selected tab has visibilityState === 'visible'.
         visible_pages = [p for p in ordered_pages if self._page_is_visible(p)]
@@ -1000,7 +1012,7 @@ class CDPBridge:
                         self._ensure_tab_tracker(p, stamp_now=True)
                         self._active_pages[comp] = p
                         return p
-            title_matches = self._match_title_pages(visible_pages, win_title)
+            title_matches = _match_with_fallback(visible_pages)
             if len(title_matches) == 1:
                 self._ensure_tab_tracker(title_matches[0], stamp_now=True)
                 self._active_pages[comp] = title_matches[0]
@@ -1008,7 +1020,7 @@ class CDPBridge:
             return self._pick_most_recent_page(comp, title_matches if title_matches else visible_pages)
 
         # 2. Minimized/occluded fallback: narrow by CDP Chrome window title, then pick most recently active tab.
-        title_matches = self._match_title_pages(ordered_pages, win_title)
+        title_matches = _match_with_fallback(ordered_pages)
         if len(title_matches) == 1:
             self._active_pages[comp] = title_matches[0]
             return title_matches[0]

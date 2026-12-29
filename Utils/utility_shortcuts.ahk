@@ -910,9 +910,13 @@ UtilityShortcuts_AICompanionPaste(originHwnd := 0) {
     }
 
     ctx := AiCompanionCDP_CaptureChromeContext(originHwnd)
+    isCdpOrigin := (ctx.hwnd && AiCompanionCDP_IsHwndCdpChrome(ctx.hwnd))
     companionId := (ctx.companion != "") ? ctx.companion : ResolveGlobalAICompanion()
     label := (companionId = "enterprise") ? "Gemini Enterprise" : ((companionId = "copilot") ? "Copilot" : ((companionId = "gemini") ? "Gemini" : GetGlobalAIProviderLabel()))
-    if (AiCompanionMode_IsCDP(companionId)) {
+    isNonCdpAiTab := (ctx.hwnd && ctx.companion != "" && !isCdpOrigin)
+    useCdp := (!isNonCdpAiTab && AiCompanionMode_IsCDP(companionId))
+    activeTitle := (isCdpOrigin && ctx.companion != "") ? ctx.title : ""
+    if (useCdp) {
         clipText := ""
         tempFiles := []
         filePaths := AiCompanion_StageClipboardForCdp(&clipText, &tempFiles)
@@ -922,7 +926,7 @@ UtilityShortcuts_AICompanionPaste(originHwnd := 0) {
         }
         res := { ok: false, error: "CDP paste failed" }
         try {
-            res := AiCompanionCDP_Paste(companionId, clipText, false, filePaths, false, false, ctx.title)
+            res := AiCompanionCDP_Paste(companionId, clipText, false, filePaths, false, false, activeTitle)
         } finally {
             for tmp in tempFiles {
                 try {
@@ -936,18 +940,23 @@ UtilityShortcuts_AICompanionPaste(originHwnd := 0) {
             AiCompanionCDP_NotifyError("Paste to " . label, res.error, companionId)
             return false
         }
+        Utils_PlayAICompanionPastedChime()
         ShowCenteredOverlay_Utils("📋 Pasted to " . label . " (CDP)", 1200, BANNER_ACCENT_SUCCESS)
         return true
     }
     hwnd := 0
     try {
+        if (isNonCdpAiTab && WinExist("ahk_id " ctx.hwnd)) {
+            WinActivate("ahk_id " ctx.hwnd)
+            WinWaitActive("ahk_id " ctx.hwnd, , 1.0)
+        }
         switch companionId {
             case "enterprise":
-                hwnd := GeminiEnterprise_NavigateFocusAndPaste("", false)
+                hwnd := GeminiEnterprise_NavigateFocusAndPaste("", false, isNonCdpAiTab, false)
             case "copilot":
-                hwnd := CopilotWeb_NavigateFocusAndPaste("", false)
+                hwnd := CopilotWeb_NavigateFocusAndPaste("", false, false)
             default:
-                hwnd := GeminiNavigateFocusAndPasteFirstSnippet("", false)
+                hwnd := GeminiNavigateFocusAndPasteFirstSnippet("", false, isNonCdpAiTab, false)
         }
     } catch as err {
         if (originHwnd && WinExist("ahk_id " originHwnd))
@@ -966,12 +975,13 @@ UtilityShortcuts_AICompanionPaste(originHwnd := 0) {
     ; Return focus to the previously active window
     if (originHwnd && WinExist("ahk_id " originHwnd)) {
         Sleep 120
-        if (!AICompanion_RestoreOriginWindow(originHwnd, hwnd, true, "CompanionPaste")) {
+        if (!AICompanion_RestoreOriginWindow(originHwnd, hwnd, false, "CompanionPaste")) {
             Sleep 150
-            AICompanion_RestoreOriginWindow(originHwnd, hwnd, true, "CompanionPaste")
+            AICompanion_RestoreOriginWindow(originHwnd, hwnd, false, "CompanionPaste")
         }
     }
 
+    Utils_PlayAICompanionPastedChime()
     ShowCenteredOverlay_Utils("📋 Pasted to " . label, 1200, BANNER_ACCENT_SUCCESS)
     return true
 }

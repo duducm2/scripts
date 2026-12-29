@@ -1219,8 +1219,17 @@ class D2C_FlowManager {
             optionalSnippet := D2C_CombinePresetWithDictation(presetBody, dictation)
         }
 
-        this.CompanionId := ResolveGlobalAICompanion()
-        if (AiCompanionMode_IsCDP(this.CompanionId)) {
+        ctx := AiCompanionCDP_CaptureChromeContext(this.OriginHwnd)
+        isCdpOrigin := (ctx.hwnd && AiCompanionCDP_IsHwndCdpChrome(ctx.hwnd))
+        this.CompanionId := (ctx.companion != "") ? ctx.companion : ResolveGlobalAICompanion()
+        isNonCdpAiTab := (ctx.hwnd && ctx.companion != "" && !isCdpOrigin)
+        useCdp := (!isNonCdpAiTab && AiCompanionMode_IsCDP(this.CompanionId))
+        activeTitle := (isCdpOrigin && ctx.companion != "") ? ctx.title : ""
+        aiLabel := (this.CompanionId = "enterprise") ? "Gemini Enterprise"
+            : (this.CompanionId = "copilot") ? "Copilot"
+            : (this.CompanionId = "gemini") ? "Gemini"
+            : GetGlobalAIProviderLabel()
+        if (useCdp) {
             filePaths := []
             tempFiles := []
             textToSend := (optionalSnippet != "") ? optionalSnippet : dictation
@@ -1254,7 +1263,7 @@ class D2C_FlowManager {
                 if (filePaths.Length > 0) {
                     try {
                         StandardLoadingBar_Show(
-                            "⏳ Uploading " . filePaths.Length . " file(s) to " . GetGlobalAIProviderLabel() . "…",
+                            "⏳ Uploading " . filePaths.Length . " file(s) to " . aiLabel . "…",
                             BANNER_ACCENT_INTERMEDIATE,
                             { passive: true, noActivate: true }
                         )
@@ -1262,7 +1271,7 @@ class D2C_FlowManager {
                     } catch {
                     }
                 }
-                res := AiCompanionCDP_Paste(this.CompanionId, textToSend, autoSubmit, filePaths)
+                res := AiCompanionCDP_Paste(this.CompanionId, textToSend, autoSubmit, filePaths, false, false, activeTitle)
             } finally {
                 if (shownUploadBar) {
                     try StandardLoadingBar_Hide(0)
@@ -1277,7 +1286,6 @@ class D2C_FlowManager {
                     }
                 }
             }
-            aiLabel := GetGlobalAIProviderLabel()
             if (!res.ok) {
                 AiCompanionCDP_NotifyError("Send to " . aiLabel, res.error, this.CompanionId)
                 this.Reset()
@@ -1294,12 +1302,14 @@ class D2C_FlowManager {
                     this.Reset()
                     return false
                 }
+                Utils_PlayAICompanionSentChime()
                 try ShowCenteredOverlay_Utils("🚀 Sent to " . aiLabel . " (CDP) — waiting for reply…", 1300, BANNER_ACCENT_INFO)
                 catch {
                 }
                 this.StartGeminiMonitor()
                 this.MonitorButtonEverFound := true
             } else {
+                Utils_PlayAICompanionPastedChime()
                 try ShowCenteredOverlay_Utils("📋 Pasted to " . aiLabel . " (CDP)", 1200, BANNER_ACCENT_SUCCESS)
                 catch {
                 }
@@ -1365,15 +1375,21 @@ class D2C_FlowManager {
             UtilitySelector_AttachPromptContextFiles(registryPrompt, contextEntries)
             if (optionalSnippet != "")
                 InsertText(optionalSnippet)
-        } else if (this.CompanionId = "enterprise") {
-            this.GeminiHwnd := GeminiEnterprise_NavigateFocusAndPaste(optionalSnippet, false)
-        } else if (this.CompanionId = "copilot") {
-            this.GeminiHwnd := CopilotWeb_NavigateFocusAndPaste(optionalSnippet, false)
         } else {
-            if (optionalSnippet != "")
-                this.GeminiHwnd := GeminiNavigateFocusAndPasteFirstSnippet(optionalSnippet, false)
-            else
-                this.GeminiHwnd := GeminiNavigateFocusAndPasteFirstSnippet("", false)
+            if (isNonCdpAiTab && WinExist("ahk_id " ctx.hwnd)) {
+                try {
+                    WinActivate("ahk_id " ctx.hwnd)
+                    WinWaitActive("ahk_id " ctx.hwnd, , 1.0)
+                } catch {
+                }
+            }
+            if (this.CompanionId = "enterprise") {
+                this.GeminiHwnd := GeminiEnterprise_NavigateFocusAndPaste(optionalSnippet, false, isNonCdpAiTab, false)
+            } else if (this.CompanionId = "copilot") {
+                this.GeminiHwnd := CopilotWeb_NavigateFocusAndPaste(optionalSnippet, false, false)
+            } else {
+                this.GeminiHwnd := GeminiNavigateFocusAndPasteFirstSnippet(optionalSnippet, false, isNonCdpAiTab, false)
+            }
         }
 
         if (!useRegistryPastePath && !this.GeminiHwnd) {
@@ -1399,14 +1415,17 @@ class D2C_FlowManager {
                 this.Reset()
                 return false
             }
+            Utils_PlayAICompanionSentChime()
             this.StartGeminiMonitor()
+        } else {
+            Utils_PlayAICompanionPastedChime()
         }
 
         if (this.OriginHwnd && WinExist("ahk_id " this.OriginHwnd)) {
             Sleep 100
-            if (!AICompanion_RestoreOriginWindow(this.OriginHwnd, this.GeminiHwnd, true, "D2C_Submit")) {
+            if (!AICompanion_RestoreOriginWindow(this.OriginHwnd, this.GeminiHwnd, false, "D2C_Submit")) {
                 Sleep 150
-                AICompanion_RestoreOriginWindow(this.OriginHwnd, this.GeminiHwnd, true, "D2C_Submit")
+                AICompanion_RestoreOriginWindow(this.OriginHwnd, this.GeminiHwnd, false, "D2C_Submit")
             }
         }
 

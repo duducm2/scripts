@@ -458,8 +458,8 @@ GeminiEnterprise_FocusPromptOnly() {
 }
 
 ; Navigate to Enterprise, focus composer, paste snippet (optional text or current clipboard).
-GeminiEnterprise_NavigateFocusAndPaste(optionalPromptText := "", autoSubmit := false) {
-    if (AiCompanionMode_IsCDP("enterprise")) {
+GeminiEnterprise_NavigateFocusAndPaste(optionalPromptText := "", autoSubmit := false, forceNonCdp := false, playFocusedChime := true) {
+    if (!forceNonCdp && AiCompanionMode_IsCDP("enterprise")) {
         textToPaste := (optionalPromptText != "") ? optionalPromptText : A_Clipboard
         res := AiCompanionCDP_Paste("enterprise", textToPaste, autoSubmit)
         if (!res.ok) {
@@ -470,7 +470,18 @@ GeminiEnterprise_NavigateFocusAndPaste(optionalPromptText := "", autoSubmit := f
         return res.hwnd ? res.hwnd : 1
     }
     SetTitleMatchMode(2)
-    hwnd := GetGeminiEnterpriseWindowHwnd()
+    hwnd := 0
+    if (forceNonCdp) {
+        try {
+            activeHwnd := WinExist("A")
+            if (activeHwnd && StrLower(WinGetProcessName("ahk_id " activeHwnd)) = "chrome.exe"
+                && GeminiEnterprise_TitleMatches(WinGetTitle("ahk_id " activeHwnd)))
+                hwnd := activeHwnd
+        } catch {
+        }
+    }
+    if (!hwnd)
+        hwnd := GetGeminiEnterpriseWindowHwnd()
     if (!hwnd) {
         Run 'chrome.exe --new-window "' GeminiEnterprise_GetLaunchUrl() '"'
         if !WinWaitActive("ahk_exe chrome.exe", , 5)
@@ -488,7 +499,8 @@ GeminiEnterprise_NavigateFocusAndPaste(optionalPromptText := "", autoSubmit := f
     Sleep GEMINI_ENTERPRISE_UIA_SETTLE_MS
     if (!AiCompanion_PasteWithQualityGate(hwnd, "enterprise", optionalPromptText))
         return 0
-    GeminiEnterprise_PlayFocusedChime()
+    if (playFocusedChime)
+        GeminiEnterprise_PlayFocusedChime()
     if (autoSubmit) {
         Sleep 1000
         confirmed := AiCompanion_SendAndConfirm(hwnd, "enterprise", (*) => GeminiEnterprise_SubmitComposer(hwnd))

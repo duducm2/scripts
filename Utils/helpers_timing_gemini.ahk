@@ -163,6 +163,42 @@ Utils_PlayAICompanionRestoredChime(minIntervalMs := 400) {
     return true
 }
 
+; Play unmistakable chime when content is successfully pasted to an AI companion.
+Utils_PlayAICompanionPastedChime(minIntervalMs := 250) {
+    static lastPastedTick := 0
+    if (!IsSoundEnabled())
+        return false
+    now := A_TickCount
+    if (lastPastedTick && (now - lastPastedTick) < minIntervalMs)
+        return false
+    lastPastedTick := now
+    soundPath := A_ScriptDir . "\assets\sounds\ai-companion-pasted.wav"
+    if (!FileExist(soundPath))
+        soundPath := A_ScriptDir . "\..\assets\sounds\ai-companion-pasted.wav"
+    if (!FileExist(soundPath))
+        return false
+    ScriptSoundPlay(soundPath)
+    return true
+}
+
+; Play unmistakable chime when content is successfully pasted and sent to an AI companion.
+Utils_PlayAICompanionSentChime(minIntervalMs := 250) {
+    static lastSentTick := 0
+    if (!IsSoundEnabled())
+        return false
+    now := A_TickCount
+    if (lastSentTick && (now - lastSentTick) < minIntervalMs)
+        return false
+    lastSentTick := now
+    soundPath := A_ScriptDir . "\assets\sounds\ai-companion-sent.wav"
+    if (!FileExist(soundPath))
+        soundPath := A_ScriptDir . "\..\assets\sounds\ai-companion-sent.wav"
+    if (!FileExist(soundPath))
+        return false
+    ScriptSoundPlay(soundPath)
+    return true
+}
+
 Gemini_PollPromptKeyboardFocus(promptField, timeoutMs := 0, pollMs := 0) {
     if (timeoutMs <= 0)
         timeoutMs := GEMINI_PROMPT_FOCUS_TIMEOUT_MS

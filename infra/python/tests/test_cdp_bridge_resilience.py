@@ -1500,6 +1500,54 @@ def test_submit_waits_for_in_flight_uploads_and_fast_paths_when_idle():
             browser.close()
 
 
+def test_strip_chrome_title_suffix_handles_profile_suffix():
+    strip = srv.CDPBridge._strip_chrome_title_suffix
+    assert (
+        strip("Chat B - Google Gemini - Google Chrome - Person 1")
+        == "Chat B - Google Gemini"
+    )
+    assert strip("Chat A - Google Gemini - Google Chrome") == "Chat A - Google Gemini"
+    assert strip("Docs - Chromium (Work)") == "Docs"
+
+
+def test_pick_current_page_multi_tab_minimized_recovers_from_unrelated_active_title():
+    bridge = srv.CDPBridge()
+    page_a = mock.MagicMock()
+    page_a.title.return_value = "Chat A - Google Gemini"
+    page_b = mock.MagicMock()
+    page_b.title.return_value = "Chat B - Google Gemini"
+
+    with (
+        mock.patch.object(bridge, "_order_pages_by_cdp_mru", return_value=[page_a, page_b]),
+        mock.patch.object(bridge, "_ensure_tab_tracker"),
+        mock.patch.object(bridge, "_is_cdp_chrome_foreground", return_value=False),
+        mock.patch.object(bridge, "_find_cdp_chrome_hwnd", return_value=12345),
+        mock.patch.object(bridge, "_get_hwnd_title", return_value="Chat B - Google Gemini - Google Chrome"),
+        mock.patch.object(bridge, "_page_is_visible", return_value=False),
+    ):
+        got = bridge._pick_current_page(
+            "gemini", [page_a, page_b], active_title="YouTube - Google Chrome"
+        )
+        assert got is page_b
+
+
+def test_pick_current_page_multi_tab_visible_selects_currently_selected_tab():
+    bridge = srv.CDPBridge()
+    page_1 = mock.MagicMock()
+    page_2 = mock.MagicMock()
+
+    with (
+        mock.patch.object(bridge, "_order_pages_by_cdp_mru", return_value=[page_1, page_2]),
+        mock.patch.object(bridge, "_ensure_tab_tracker"),
+        mock.patch.object(bridge, "_is_cdp_chrome_foreground", return_value=False),
+        mock.patch.object(bridge, "_find_cdp_chrome_hwnd", return_value=0),
+        mock.patch.object(bridge, "_page_is_visible", side_effect=lambda p: p is page_2),
+    ):
+        got = bridge._pick_current_page("gemini", [page_1, page_2])
+        assert got is page_2
+
+
+
 
 
 

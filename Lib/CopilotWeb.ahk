@@ -773,7 +773,7 @@ CopilotWeb_StripComposerHumanReminders() {
 }
 
 ; Navigate to Copilot, focus composer, paste snippet (optional text or current clipboard).
-CopilotWeb_NavigateFocusAndPaste(optionalPromptText := "", autoSubmit := false) {
+CopilotWeb_NavigateFocusAndPaste(optionalPromptText := "", autoSubmit := false, playFocusedChime := true) {
     SetTitleMatchMode(2)
     copilotHwnd := GetCopilotWebWindowHwnd()
     if (!copilotHwnd) {
@@ -793,7 +793,8 @@ CopilotWeb_NavigateFocusAndPaste(optionalPromptText := "", autoSubmit := false) 
     Sleep COPILOT_WEB_TAB_SETTLE_MS
     if (!AiCompanion_PasteWithQualityGate(copilotHwnd, "copilot", optionalPromptText))
         return 0
-    CopilotWeb_PlayFocusedChime()
+    if (playFocusedChime)
+        CopilotWeb_PlayFocusedChime()
     if (autoSubmit) {
         Sleep 1000
         confirmed := AiCompanion_SendAndConfirm(copilotHwnd, "copilot", (*) => CopilotWeb_SubmitComposer(copilotHwnd))
