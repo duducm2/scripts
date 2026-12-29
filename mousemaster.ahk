@@ -54,6 +54,7 @@ global Mousemaster_MaxHintsPerWin := 300     ; Per-window cap so one huge DOM ne
 global Mousemaster_MaxControlsPerMon := 364  ; 156 (2-letter) + 208 (3-letter) fixed badge slots per monitor
 global Mousemaster_TimeoutSec := 4           ; Expiration timeout in seconds
 global Mousemaster_CascadeDelayMs := 1000    ; Delay before re-triggering after click
+global Mousemaster_PageWheelNotches := 4     ; 4 * WHEEL_DELTA (120) notches ~= 1 viewport page with WheelScrollLines=6
 
 global MM_CascadePending := false
 global MM_CancelRequested := false
@@ -509,6 +510,8 @@ MM_InitInputHook() {
     MM_InputHook.KeyOpt("{LAlt}{RAlt}{LShift}{RShift}{LCtrl}{RCtrl}", "N")
     MM_InputHook.KeyOpt("{CapsLock}", "NS")
     MM_InputHook.KeyOpt("{Tab}", "NS")
+    MM_InputHook.KeyOpt("{PgUp}{PgDn}", "NS")
+    MM_InputHook.KeyOpt("{Home}{End}", "NS")
     MM_InputHook.OnKeyDown := Mousemaster_OnKeyDown
     MM_InputHook.OnEnd := Mousemaster_OnEnd
 }
@@ -1446,7 +1449,19 @@ MM_GetActionChordMode(vk := 0, physical := false) {
     local shiftHeld := (physical ? GetKeyState("Shift", "P") : GetKeyState("Shift")) || (vk = 0xA0 || vk = 0xA1 || vk = 0x10)
     local capsHeld := (vk = 0x14) || GetKeyState("CapsLock", "P")
     local tabHeld := (vk = 0x09) || GetKeyState("Tab", "P")
+    local pgUpHeld := (vk = 0x21) || GetKeyState("PgUp", "P")
+    local pgDnHeld := (vk = 0x22) || GetKeyState("PgDn", "P")
+    local homeHeld := (vk = 0x24) || GetKeyState("Home", "P")
+    local endHeld := (vk = 0x23) || GetKeyState("End", "P")
 
+    if (homeHeld && !endHeld && !pgUpHeld && !pgDnHeld && !ctrlHeld && !altHeld && !shiftHeld && !capsHeld && !tabHeld)
+        return "scroll_top"
+    if (endHeld && !homeHeld && !pgUpHeld && !pgDnHeld && !ctrlHeld && !altHeld && !shiftHeld && !capsHeld && !tabHeld)
+        return "scroll_bottom"
+    if (pgUpHeld && !pgDnHeld && !homeHeld && !endHeld && !ctrlHeld && !altHeld && !shiftHeld && !capsHeld && !tabHeld)
+        return "page_up"
+    if (pgDnHeld && !pgUpHeld && !homeHeld && !endHeld && !ctrlHeld && !altHeld && !shiftHeld && !capsHeld && !tabHeld)
+        return "page_down"
     if (tabHeld && !ctrlHeld && !altHeld && !shiftHeld && !capsHeld)
         return "middle_click"
     if (capsHeld && !ctrlHeld && !altHeld && !shiftHeld)
@@ -1484,6 +1499,14 @@ MM_PauseSessionTimeout(chordAction := "") {
             tipText := "⏸️ Menu contexto [Alt] — Esc p/ fechar"
         else if (chordAction = "middle_click")
             tipText := "⏸️ Clique do meio [Tab] — Esc p/ fechar"
+        else if (chordAction = "page_up")
+            tipText := "⏸️ Page Up [PgUp] — Esc p/ fechar"
+        else if (chordAction = "page_down")
+            tipText := "⏸️ Page Down [PgDn] — Esc p/ fechar"
+        else if (chordAction = "scroll_top")
+            tipText := "⏸️ Topo [Home] — Esc p/ fechar"
+        else if (chordAction = "scroll_bottom")
+            tipText := "⏸️ Fim [End] — Esc p/ fechar"
         else if (chordAction = "hover")
             tipText := "⏸️ Mover sem clicar [CapsLock] — Esc p/ fechar"
         ToolTip(tipText, 200, 40)
@@ -1704,7 +1727,8 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
     local isModKey := (vk = 0xA2 || vk = 0xA3 || vk = 0x11
         || vk = 0xA4 || vk = 0xA5 || vk = 0x12
         || vk = 0xA0 || vk = 0xA1 || vk = 0x10
-        || vk = 0x14 || vk = 0x09)
+        || vk = 0x14 || vk = 0x09 || vk = 0x21 || vk = 0x22
+        || vk = 0x23 || vk = 0x24)
 
     local chordAction := MM_GetActionChordMode(vk, false)
     if (chordAction != "") {
@@ -2109,8 +2133,36 @@ MM_WaitTargetForegroundForPaste(targetHwnd, timeoutMs := 360) {
     return (finalFg = rootTarget || finalFg = targetHwnd)
 }
 
+MM_TryScrollToEdgeAtPoint(cx, cy, toTop) {
+    try {
+        local el := UIA.ElementFromPoint(cx, cy, , false)
+        local targetPct := toTop ? 0.0 : 100.0
+        loop 14 {
+            if (!el)
+                break
+            try {
+                if (el.IsScrollPatternAvailable && el.ScrollVerticallyScrollable) {
+                    local sp := el.ScrollPattern
+                    sp.SetScrollPercent(targetPct, -1)
+                    local afterPct := sp.VerticalScrollPercent
+                    if (afterPct >= 0 && Abs(afterPct - targetPct) <= 5)
+                        return true
+                }
+            } catch {
+            }
+            try el := el.Parent
+            catch {
+                break
+            }
+        }
+    } catch {
+    }
+    return false
+}
+
 Mousemaster_PerformAction(elementObject, actionMode := "click") {
-    global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs, MM_CancelRequested, MM_WindowScanCache
+    global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs, MM_CancelRequested, MM_WindowScanCache,
+        Mousemaster_PageWheelNotches
 
     MM_SetPerMonitorDpi()
 
@@ -2178,6 +2230,41 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
         DllCall("user32\mouse_event", "uint", 0x0020, "int", 0, "int", 0, "uint", 0, "uptr", 0)
         Sleep(16)
         DllCall("user32\mouse_event", "uint", 0x0040, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+    } else if (actionMode = "page_up" || actionMode = "page_down") {
+        MM_ReleaseModifiersForAction()
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        Sleep(20)
+
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
+        local wheelDelta := (actionMode = "page_up") ? 120 : -120
+        loop Mousemaster_PageWheelNotches {
+            if (MM_CancelRequested || !MM_CascadePending)
+                return
+            DllCall("user32\mouse_event", "uint", 0x0800, "int", 0, "int", 0, "int", wheelDelta, "uptr", 0)
+            if (A_Index < Mousemaster_PageWheelNotches)
+                Sleep(10)
+        }
+    } else if (actionMode = "scroll_top" || actionMode = "scroll_bottom") {
+        MM_ReleaseModifiersForAction()
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        Sleep(20)
+
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
+        local toTop := (actionMode = "scroll_top")
+        if (!MM_TryScrollToEdgeAtPoint(cx, cy, toTop)) {
+            local edgeDelta := toTop ? 1200 : -1200
+            loop 20 {
+                if (MM_CancelRequested || !MM_CascadePending)
+                    return
+                DllCall("user32\mouse_event", "uint", 0x0800, "int", 0, "int", 0, "int", edgeDelta, "uptr", 0)
+                if (A_Index < 20)
+                    Sleep(4)
+            }
+        }
     } else if (actionMode = "click_paste") {
         MM_ReleaseModifiersForAction()
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
