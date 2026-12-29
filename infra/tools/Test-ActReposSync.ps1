@@ -83,6 +83,49 @@ try {
     # --- Repo 3: clean up-to-date repo (must still run after Repo 2 fails) ---
     $r3 = New-TestRepoPair 'clean-ok'
 
+    # --- Repo 4: diverged pull error (stash must be restored automatically) ---
+    $rPullErr = New-TestRepoPair 'pull-error-restore'
+    Set-Content -LiteralPath (Join-Path $rPullErr.Clone 'local.txt') -Value 'base' -Encoding utf8
+    git -C $rPullErr.Clone add local.txt
+    git -C $rPullErr.Clone commit -m 'add local.txt' --quiet
+    git -C $rPullErr.Clone push origin main --quiet
+    git -C $rPullErr.Other pull origin main --quiet
+    Set-Content -LiteralPath (Join-Path $rPullErr.Clone 'README.md') -Value 'local-commit' -Encoding utf8
+    git -C $rPullErr.Clone add README.md
+    git -C $rPullErr.Clone commit -m 'local commit' --quiet
+    Set-Content -LiteralPath (Join-Path $rPullErr.Other 'README.md') -Value 'upstream-commit' -Encoding utf8
+    git -C $rPullErr.Other add README.md
+    git -C $rPullErr.Other commit -m 'upstream commit' --quiet
+    git -C $rPullErr.Other push origin main --quiet
+    Set-Content -LiteralPath (Join-Path $rPullErr.Clone 'local.txt') -Value 'keep-tracked-after-pull-err' -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $rPullErr.Clone 'keep_untracked.txt') -Value 'keep-untracked-after-pull-err' -Encoding utf8
+
+    # --- Repo 5: stash apply conflict (stash must remain preserved, never dropped) ---
+    $rConflict = New-TestRepoPair 'stash-apply-conflict'
+    Set-Content -LiteralPath (Join-Path $rConflict.Clone 'README.md') -Value 'local-conflict-edit' -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $rConflict.Other 'README.md') -Value 'upstream-conflict-edit' -Encoding utf8
+    git -C $rConflict.Other add README.md
+    git -C $rConflict.Other commit -m 'upstream conflict' --quiet
+    git -C $rConflict.Other push origin main --quiet
+
+    # --- Repo 6: outer timeout kill after stash (AHK safety net restores stranded stash) ---
+    $rTimeout = New-TestRepoPair 'outer-timeout-restore'
+    Set-Content -LiteralPath (Join-Path $rTimeout.Clone 'README.md') -Value 'tracked-before-timeout' -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $rTimeout.Clone 'untracked_timeout.txt') -Value 'untracked-before-timeout' -Encoding utf8
+    $mockHangPs1 = Join-Path $testRoot 'mock_stash_hang.ps1'
+    $mockHangCode = @'
+param(
+    [string]$RepoDir,
+    [string]$ResultPath,
+    [int]$TimeoutSec = 45,
+    [string]$StashMessage = ''
+)
+$msg = if ($StashMessage) { $StashMessage } else { 'mock-hang' }
+git -C $RepoDir stash push -u -m $msg | Out-Null
+Start-Sleep -Seconds 30
+'@
+    [IO.File]::WriteAllText($mockHangPs1, $mockHangCode, [Text.Encoding]::UTF8)
+
     $outJson = Join-Path $testRoot 'harness_out.json'
     $harnessAhk = Join-Path $testRoot 'harness.ahk'
     $includeEnv = Join-Path $scriptsDir 'env.ahk'
@@ -90,6 +133,7 @@ try {
     $includeLoading = Join-Path $scriptsDir 'Utils\standard_loading_bar.ahk'
     $includeData = Join-Path $scriptsDir 'Utils\git_push_repos_data.ahk'
     $includeSync = Join-Path $scriptsDir 'Utils\act_repos_sync.ahk'
+    $flowPs1 = Join-Path $scriptsDir 'infra\tools\Editor-GitStashFetchPull.ps1'
 
     $ahkCode = @"
 #Requires AutoHotkey v2.0+
@@ -119,7 +163,7 @@ repos := [
     { name: "MissingRepo",   path: "$(AhkEscape $missingPath)", workPath: "$(AhkEscape $missingPath)", enabled: true },
     { name: "CleanOk",       path: "$(AhkEscape $r3.Clone)", workPath: "$(AhkEscape $r3.Clone)", enabled: true }
 ]
-rep1 := ActReposSync_Run("", repos)
+rep1 := ActReposSync_Run("", repos, "$(AhkEscape $flowPs1)")
 
 ; 2) Module-level error isolation (nonexistent flow script)
 rep2 := ActReposSync_Run("", repos, "$(AhkEscape (Join-Path $testRoot 'missing_flow.ps1'))")
@@ -128,12 +172,31 @@ rep2 := ActReposSync_Run("", repos, "$(AhkEscape (Join-Path $testRoot 'missing_f
 sample := '{"ok":false,"didStash":true,"pulledUpdated":false,"failedStep":"Pull","error":"can\u0027t pull \"main\"\\line1\nline2"}'
 parsed := ActReposSync_ParseResultJson(sample)
 
+; 4) Pull error restores stash automatically (no data loss)
+repPull := ActReposSync_Run("", [
+    { name: "PullErr", path: "$(AhkEscape $rPullErr.Clone)", workPath: "$(AhkEscape $rPullErr.Clone)", enabled: true }
+], "$(AhkEscape $flowPs1)")
+
+; 5) Stash apply conflict preserves stash (never drops)
+repConf := ActReposSync_Run("", [
+    { name: "StashConflict", path: "$(AhkEscape $rConflict.Clone)", workPath: "$(AhkEscape $rConflict.Clone)", enabled: true }
+], "$(AhkEscape $flowPs1)")
+
+; 6) Outer timeout kill restores stranded stash via AHK safety net
+repTime := ActReposSync_Run("", [
+    { name: "TimeoutKill", path: "$(AhkEscape $rTimeout.Clone)", workPath: "$(AhkEscape $rTimeout.Clone)", enabled: true }
+], "$(AhkEscape $mockHangPs1)", 2500)
+
+; 7) Custom headlinePrefix for standalone #!+W [J] pull omits "Other Act startup..."
+fmtPull := ActReposSync_FormatReport(repConf, { headlinePrefix: "Git pull finished" })
+
 out := "{"
     . '"r1_ok":' . (rep1.ok ? "true" : "false")
     . ',"r1_updated":' . rep1.updatedCount
     . ',"r1_uptodate":' . rep1.upToDateCount
     . ',"r1_failed":' . rep1.failedCount
     . ',"r1_items":' . rep1.items.Length
+    . ',"r1_moderr":"' . JsonEsc(rep1.moduleError) . '"'
     . ',"r1_i1_ok":' . (rep1.items.Length >= 1 && rep1.items[1].ok ? "true" : "false")
     . ',"r1_i1_stashed":' . (rep1.items.Length >= 1 && rep1.items[1].didStash ? "true" : "false")
     . ',"r1_i1_pulled":' . (rep1.items.Length >= 1 && rep1.items[1].pulledUpdated ? "true" : "false")
@@ -144,13 +207,37 @@ out := "{"
     . ',"j_ok":' . (parsed.ok ? "true" : "false")
     . ',"j_stash":' . (parsed.didStash ? "true" : "false")
     . ',"j_err":"' . JsonEsc(parsed.error) . '"'
+    . ',"rp_ok":' . (repPull.ok ? "true" : "false")
+    . ',"rp_step":"' . JsonEsc(repPull.items.Length >= 1 ? repPull.items[1].failedStep : "") . '"'
+    . ',"rp_note":"' . JsonEsc(repPull.items.Length >= 1 ? repPull.items[1].note : "") . '"'
+    . ',"rc_ok":' . (repConf.ok ? "true" : "false")
+    . ',"rc_step":"' . JsonEsc(repConf.items.Length >= 1 ? repConf.items[1].failedStep : "") . '"'
+    . ',"rc_note":"' . JsonEsc(repConf.items.Length >= 1 ? repConf.items[1].note : "") . '"'
+    . ',"rt_ok":' . (repTime.ok ? "true" : "false")
+    . ',"rt_step":"' . JsonEsc(repTime.items.Length >= 1 ? repTime.items[1].failedStep : "") . '"'
+    . ',"rt_note":"' . JsonEsc(repTime.items.Length >= 1 ? repTime.items[1].note : "") . '"'
+    . ',"fmt_headline":"' . JsonEsc(fmtPull.headline) . '"'
+    . ',"fmt_log":"' . JsonEsc(fmtPull.logText) . '"'
     . "}"
 FileAppend(out, "$(AhkEscape $outJson)", "UTF-8")
 ExitApp 0
 "@
     [IO.File]::WriteAllText($harnessAhk, $ahkCode, [Text.Encoding]::UTF8)
 
-    $proc = Start-Process -FilePath $ahkExe -ArgumentList "`"$harnessAhk`"" -WorkingDirectory $scriptsDir -PassThru -Wait
+    $hPsi = New-Object System.Diagnostics.ProcessStartInfo
+    $hPsi.FileName = $ahkExe
+    $hPsi.Arguments = "/ErrorStdOut `"$harnessAhk`""
+    $hPsi.WorkingDirectory = $scriptsDir
+    $hPsi.UseShellExecute = $false
+    $hPsi.RedirectStandardOutput = $true
+    $hPsi.RedirectStandardError = $true
+    $proc = [System.Diagnostics.Process]::Start($hPsi)
+    $hOut = $proc.StandardOutput.ReadToEnd()
+    $hErr = $proc.StandardError.ReadToEnd()
+    $proc.WaitForExit()
+    if (-not (Test-Path -LiteralPath $outJson)) {
+        throw "harness.ahk exited $($proc.ExitCode) without writing output. stdout=[$hOut] stderr=[$hErr]"
+    }
     $res = Get-Content -LiteralPath $outJson -Raw -Encoding UTF8 | ConvertFrom-Json
 
     # Case 1: dirty + upstream pulled & stash applied
@@ -167,7 +254,7 @@ ExitApp 0
         ($readme -match 'local-edit') -and
         ($untracked -match 'untracked-ok') -and
         $stashCount -eq 0
-    ) ("exit=$($proc.ExitCode) i1_ok=$($res.r1_i1_ok) stashed=$($res.r1_i1_stashed) pulled=$($res.r1_i1_pulled) hasUp=$hasUp stashCount=$stashCount")
+    ) ("exit=$($proc.ExitCode) i1_ok=$($res.r1_i1_ok) stashed=$($res.r1_i1_stashed) pulled=$($res.r1_i1_pulled) hasUp=$hasUp stashCount=$stashCount moderr=$($res.r1_moderr)")
 
     # Case 2: fault isolation across 3 repos
     Write-Case 'fault-isolation-continues-loop' (
@@ -193,6 +280,52 @@ ExitApp 0
         $res.j_stash -eq $true -and
         $res.j_err -eq $expectedErr
     ) ("j_err=[$($res.j_err)] expected=[$expectedErr]")
+
+    # Case 5: pull error restores stash automatically (zero data loss)
+    $rpLocal = Get-Content -LiteralPath (Join-Path $rPullErr.Clone 'local.txt') -Raw
+    $rpUntracked = if (Test-Path -LiteralPath (Join-Path $rPullErr.Clone 'keep_untracked.txt')) {
+        Get-Content -LiteralPath (Join-Path $rPullErr.Clone 'keep_untracked.txt') -Raw
+    } else { '' }
+    $rpStashCount = @(git -C $rPullErr.Clone stash list).Count
+    Write-Case 'pull-error-restores-stash-no-data-loss' (
+        $res.rp_ok -eq $false -and
+        $res.rp_step -eq 'Pull' -and
+        ($res.rp_note -match 'restored') -and
+        ($rpLocal -match 'keep-tracked-after-pull-err') -and
+        ($rpUntracked -match 'keep-untracked-after-pull-err') -and
+        $rpStashCount -eq 0
+    ) ("rp_ok=$($res.rp_ok) step=$($res.rp_step) note=[$($res.rp_note)] stash=$rpStashCount")
+
+    # Case 6: stash apply conflict preserves stash (never drops)
+    $rcStashCount = @(git -C $rConflict.Clone stash list).Count
+    Write-Case 'stash-apply-conflict-preserves-stash' (
+        $res.rc_ok -eq $false -and
+        $res.rc_step -eq 'StashPop' -and
+        ($res.rc_note -match 'stash@\{0\}') -and
+        $rcStashCount -ge 1
+    ) ("rc_ok=$($res.rc_ok) step=$($res.rc_step) note=[$($res.rc_note)] stash=$rcStashCount")
+
+    # Case 7: outer timeout kill restores stranded stash via AHK safety net
+    $rtReadme = Get-Content -LiteralPath (Join-Path $rTimeout.Clone 'README.md') -Raw
+    $rtUntracked = if (Test-Path -LiteralPath (Join-Path $rTimeout.Clone 'untracked_timeout.txt')) {
+        Get-Content -LiteralPath (Join-Path $rTimeout.Clone 'untracked_timeout.txt') -Raw
+    } else { '' }
+    $rtStashCount = @(git -C $rTimeout.Clone stash list).Count
+    Write-Case 'outer-timeout-kill-restores-stranded-stash' (
+        $res.rt_ok -eq $false -and
+        $res.rt_step -eq 'Timeout' -and
+        ($res.rt_note -match 'restored') -and
+        ($rtReadme -match 'tracked-before-timeout') -and
+        ($rtUntracked -match 'untracked-before-timeout') -and
+        $rtStashCount -eq 0
+    ) ("rt_ok=$($res.rt_ok) step=$($res.rt_step) note=[$($res.rt_note)] stash=$rtStashCount")
+
+    # Case 8: custom headlinePrefix omits "Other Act startup"
+    Write-Case 'custom-headline-prefix-format' (
+        ($res.fmt_headline -match '^.*Git pull finished') -and
+        ($res.fmt_log -notmatch 'Other Act startup') -and
+        ($res.fmt_log -match 'Win\+Alt\+Shift\+W')
+    ) ("headline=[$($res.fmt_headline)] log=[$($res.fmt_log)]")
 
     # Case 5: static modal stays open until OK is clicked
     $modalAhk = Join-Path $testRoot 'modal_test.ahk'
@@ -232,22 +365,48 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 public static class WinApiActTest {
+    public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")]
+    public static extern bool EnumWindows(EnumProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll")]
+    public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+    public static extern int GetWindowText(IntPtr hWnd, StringBuilder sb, int max);
+    [DllImport("user32.dll")]
+    public static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")]
     public static extern bool IsWindow(IntPtr hWnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern IntPtr FindWindowEx(IntPtr parentHandle, IntPtr childAfter, string className, string windowTitle);
     [DllImport("user32.dll")]
     public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+    public static IntPtr FindVisibleWindowByPidAndTitle(uint targetPid, string title) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows((h, l) => {
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            if (pid == targetPid && IsWindowVisible(h)) {
+                var sb = new StringBuilder(512);
+                GetWindowText(h, sb, 512);
+                if (sb.ToString() == title) {
+                    found = h;
+                    return false;
+                }
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
 }
 "@
     $modalProc = Start-Process -FilePath $ahkExe -ArgumentList "`"$modalAhk`"" -WorkingDirectory $scriptsDir -PassThru
+    $expectedTitle = 'Act ' + [char]0x2014 + ' Startup Repo Sync Log'
     $deadline = [datetime]::UtcNow.AddSeconds(8)
     $hwnd = [IntPtr]::Zero
     while ([datetime]::UtcNow -lt $deadline) {
-        $hwnd = [WinApiActTest]::FindWindow($null, 'Act — Startup Repo Sync Log')
+        $hwnd = [WinApiActTest]::FindVisibleWindowByPidAndTitle([uint32]$modalProc.Id, $expectedTitle)
         if ($hwnd -ne [IntPtr]::Zero) { break }
+        if ($modalProc.HasExited) { break }
         Start-Sleep -Milliseconds 100
     }
     $appeared = ($hwnd -ne [IntPtr]::Zero)
@@ -262,11 +421,72 @@ public static class WinApiActTest {
         $closedAfterOk = $modalProc.WaitForExit(5000) -and ($modalProc.ExitCode -eq 0)
     }
     if (-not $modalProc.HasExited) {
-        try { $modalProc.Kill() } catch {}
+        try { $modalProc.Kill(); $modalProc.WaitForExit(2000) | Out-Null } catch {}
     }
     Write-Case 'static-modal-stays-open-and-closes-on-ok' (
         $appeared -and $stillOpen -and $closedAfterOk
-    ) ("appeared=$appeared stillOpen=$stillOpen closedAfterOk=$closedAfterOk exit=$($modalProc.ExitCode)")
+    ) ("appeared=$appeared stillOpen=$stillOpen closedAfterOk=$closedAfterOk exit=$($modalProc.ExitCode) title=$expectedTitle")
+
+    # Case 10: non-blocking modal (waitClose := false) returns immediately and closes on OK
+    $nbAhk = Join-Path $testRoot 'modal_nb_test.ahk'
+    $nbFlag = Join-Path $testRoot 'nb_returned.txt'
+    $nbCode = @"
+#Requires AutoHotkey v2.0+
+#SingleInstance Force
+#Include "$(AhkEscape $includeEnv)"
+#Include "$(AhkEscape $includeGitCli)"
+#Include "$(AhkEscape $includeLoading)"
+#Include "$(AhkEscape $includeData)"
+#Include "$(AhkEscape $includeSync)"
+Utils_EnsureGlobalEscapeHotkey() {
+}
+report := {
+    ok: false,
+    envName: "Personal",
+    finishedAt: "2026-12-29 12:00:00",
+    totalConfigured: 1,
+    totalActive: 1,
+    updatedCount: 0,
+    upToDateCount: 0,
+    failedCount: 1,
+    skippedDupCount: 0,
+    moduleError: "",
+    items: [
+        { name: "RepoX", path: "C:\Temp\RepoX", ok: false, status: "Failed at Pull", detail: "conflict", note: "No data lost", didStash: true, pulledUpdated: false, failedStep: "Pull" }
+    ]
+}
+ActReposSync_ShowSummaryModal(report, { title: "Git Pull Repos Sync Log Test", headlinePrefix: "Git pull finished" }, 0, false)
+FileAppend("returned", "$(AhkEscape $nbFlag)", "UTF-8")
+OnMessage(0x0010, (*) => ExitApp(0))
+SetTimer(() => (WinExist("Git Pull Repos Sync Log Test") ? 0 : ExitApp(0)), 100)
+Persistent(true)
+"@
+    [IO.File]::WriteAllText($nbAhk, $nbCode, [Text.Encoding]::UTF8)
+    $nbProc = Start-Process -FilePath $ahkExe -ArgumentList "`"$nbAhk`"" -WorkingDirectory $scriptsDir -PassThru
+    $nbDeadline = [datetime]::UtcNow.AddSeconds(8)
+    $nbHwnd = [IntPtr]::Zero
+    while ([datetime]::UtcNow -lt $nbDeadline) {
+        $nbHwnd = [WinApiActTest]::FindVisibleWindowByPidAndTitle([uint32]$nbProc.Id, 'Git Pull Repos Sync Log Test')
+        if ($nbHwnd -ne [IntPtr]::Zero) { break }
+        if ($nbProc.HasExited) { break }
+        Start-Sleep -Milliseconds 100
+    }
+    $nbAppeared = ($nbHwnd -ne [IntPtr]::Zero)
+    $nbReturnedWhileOpen = $nbAppeared -and (Test-Path -LiteralPath $nbFlag) -and (-not $nbProc.HasExited)
+    $nbClosedAfterOk = $false
+    if ($nbReturnedWhileOpen) {
+        $nbOk = [WinApiActTest]::FindWindowEx($nbHwnd, [IntPtr]::Zero, 'Button', 'OK')
+        if ($nbOk -ne [IntPtr]::Zero) {
+            [void][WinApiActTest]::SendMessage($nbOk, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+        }
+        $nbClosedAfterOk = $nbProc.WaitForExit(5000) -and ($nbProc.ExitCode -eq 0)
+    }
+    if (-not $nbProc.HasExited) {
+        try { $nbProc.Kill(); $nbProc.WaitForExit(2000) | Out-Null } catch {}
+    }
+    Write-Case 'non-blocking-modal-returns-and-closes-on-ok' (
+        $nbAppeared -and $nbReturnedWhileOpen -and $nbClosedAfterOk
+    ) ("appeared=$nbAppeared returnedWhileOpen=$nbReturnedWhileOpen closedAfterOk=$nbClosedAfterOk exit=$($nbProc.ExitCode)")
 }
 finally {
     try {

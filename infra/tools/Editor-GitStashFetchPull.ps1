@@ -10,7 +10,8 @@ param(
     [string]$ResultPath,
     [int]$TimeoutSec = 45,
     [switch]$SkipPull,
-    [switch]$Robot
+    [switch]$Robot,
+    [string]$StashMessage = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -18,7 +19,11 @@ $env:GIT_TERMINAL_PROMPT = '0'
 $env:GCM_INTERACTIVE = 'Never'
 $env:GIT_PAGER = 'cat'
 
-$stashMsg = "alt+s-auto-$(Get-Date -Format 'yyyyMMddHHmmss')-$PID"
+$stashMsg = if ($StashMessage -and $StashMessage.Trim()) {
+    $StashMessage.Trim()
+} else {
+    "alt+s-auto-$(Get-Date -Format 'yyyyMMddHHmmss')-$PID"
+}
 
 $result = [ordered]@{
     ok                   = $false
@@ -36,6 +41,7 @@ $result = [ordered]@{
 }
 
 $script:didStashNeedsRestore = $false
+$script:attemptedStash = $false
 
 function Write-Robot {
     param([string]$Msg, [string]$Color = 'Cyan')
@@ -82,8 +88,10 @@ function Find-OurStashRef {
 }
 
 function Restore-StashOnFailure {
-    if (-not $script:didStashNeedsRestore) { return }
+    if (-not ($script:didStashNeedsRestore -or $script:attemptedStash)) { return }
+    $wasConfirmedStash = $script:didStashNeedsRestore
     $script:didStashNeedsRestore = $false
+    $script:attemptedStash = $false
     Write-Robot 'restore stash after error' 'Yellow'
     try {
         $dirRes = Invoke-GitRaw 'rev-parse --absolute-git-dir'
@@ -94,26 +102,47 @@ function Restore-StashOnFailure {
                 Start-Sleep -Milliseconds 200
             }
         }
+        if ((Test-RefExists 'REBASE_HEAD') -or (Test-RefExists 'REBASE_MERGE') -or (Test-RefExists 'REBASE_APPLY')) {
+            Invoke-GitRaw 'rebase --abort' | Out-Null
+        }
         $ref = Find-OurStashRef
         if (-not $ref) {
-            Add-Step 'stash-restore-on-error' $false "stash not found for $stashMsg"
-            $result.stashPopWarning = $true
+            if ($wasConfirmedStash) {
+                Add-Step 'stash-restore-on-error' $false "stash not found for $stashMsg"
+                $result.stashPopWarning = $true
+            }
             return
         }
-        $pop = Invoke-GitRaw "stash pop $ref"
-        if (-not $pop.Ok) {
-            # If Google Drive left a tracked file dirty during stash push, reset tracked files to HEAD and retry pop.
-            Invoke-GitRaw 'checkout -f HEAD' | Out-Null
-            $pop = Invoke-GitRaw "stash pop $ref"
+        $result.stashRef = $ref
+        $apply = Invoke-GitRaw "stash apply $ref"
+        if (-not $apply.Ok) {
+            # Only reset tracked files if apply hit "would be overwritten" AND our stash is confirmed present.
+            if (($apply.Output -match '(?i)would be overwritten') -and (Find-OurStashRef)) {
+                Invoke-GitRaw 'checkout -f HEAD' | Out-Null
+                $ref = Find-OurStashRef
+                if ($ref) {
+                    $apply = Invoke-GitRaw "stash apply $ref"
+                }
+            }
         }
-        if ($pop.Ok) {
+        if ($apply.Ok) {
+            $dropRef = Find-OurStashRef
+            if ($dropRef) {
+                Invoke-GitRaw "stash drop $dropRef" | Out-Null
+            }
             $result.stashRestoredOnError = $true
-            Add-Step 'stash-restore-on-error' $true "restored $ref"
+            $result.stashPopWarning = $false
+            $result.stashRef = ''
+            Add-Step 'stash-restore-on-error' $true "applied and dropped $ref"
         } else {
+            # NEVER drop the stash when apply fails.
+            $result.stashRestoredOnError = $false
             $result.stashPopWarning = $true
-            Add-Step 'stash-restore-on-error' $false $(if ($pop.Output) { $pop.Output } else { "git stash pop $ref failed" })
+            $result.stashRef = $ref
+            Add-Step 'stash-restore-on-error' $false $(if ($apply.Output) { $apply.Output } else { "git stash apply $ref failed (stash kept)" })
         }
     } catch {
+        $result.stashRestoredOnError = $false
         $result.stashPopWarning = $true
         Add-Step 'stash-restore-on-error' $false $_.Exception.Message
     }
@@ -267,7 +296,7 @@ function Wait-WorkingTreePullable {
         if (-not (Test-HasStashableChanges)) {
             return $last
         }
-        if (-not $triedCheckoutReset -and $script:didStashNeedsRestore) {
+        if (-not $triedCheckoutReset -and $script:didStashNeedsRestore -and (Find-OurStashRef)) {
             $triedCheckoutReset = $true
             Invoke-GitRaw 'checkout -f HEAD' | Out-Null
             Start-Sleep -Milliseconds 150
@@ -362,8 +391,10 @@ $dirty = Test-HasStashableChanges
 
 if ($dirty) {
     Write-Robot 'stash'
+    $script:attemptedStash = $true
     $push = Invoke-GitStep 'stash' "stash push -u -m `"$stashMsg`""
     if ($push.Output -match '(?i)No local changes to save') {
+        $script:attemptedStash = $false
         Write-Robot 'stash skip' 'Yellow'
         Add-Step 'stash-skip' $true 'stash reported no local changes'
     } else {
@@ -447,21 +478,32 @@ $result.pulledUpdated = [bool]($headBeforePull -and $headAfterPull -and ($headBe
 Add-Step 'pull-gate' $true "behind=$($result.behindCount) ahead=$($result.aheadCount) updated=$($result.pulledUpdated)"
 
 if ($result.didStash) {
-    Write-Robot 'stash pop'
+    Write-Robot 'stash apply'
     $script:didStashNeedsRestore = $false
-    $top = Invoke-GitRaw 'stash list -1'
-    if (-not $top.Ok -or ($top.StdOut -notmatch [regex]::Escape($stashMsg))) {
-        Fail-Step 'StashPop' "expected stash@{0} to be ours before pop: $($top.StdOut)"
+    $script:attemptedStash = $false
+    $ref = Find-OurStashRef
+    if (-not $ref) {
+        Fail-Step 'StashPop' "expected stash '$stashMsg' in stash list before apply"
     }
-    $pop = Invoke-GitStep 'stash-pop' 'stash pop stash@{0}'
-    if (-not $pop.Ok) {
-        Fail-Step 'StashPop' $(if ($pop.Output) { $pop.Output } else { 'git stash pop failed' })
+    $result.stashRef = $ref
+    $apply = Invoke-GitStep 'stash-apply' "stash apply $ref"
+    if (-not $apply.Ok) {
+        # NEVER drop the stash when apply fails.
+        Fail-Step 'StashPop' $(if ($apply.Output) { $apply.Output } else { "git stash apply $ref failed (stash safely kept in $ref)" })
+    }
+    $dropRef = Find-OurStashRef
+    if ($dropRef) {
+        $drop = Invoke-GitStep 'stash-drop' "stash drop $dropRef"
+        if (-not $drop.Ok) {
+            Fail-Step 'StashPop' $(if ($drop.Output) { $drop.Output } else { "git stash drop $dropRef failed (changes were applied; stash kept)" })
+        }
     }
     $stashListAfterPop = Get-StashListText
     if ($stashListAfterPop -match [regex]::Escape($stashMsg)) {
-        Fail-Step 'StashPop' "stash message still present after pop: $stashMsg"
+        Fail-Step 'StashPop' "stash message still present after apply/drop: $stashMsg"
     }
-    Add-Step 'stash-pop-gate' $true 'stash restored'
+    $result.stashRef = ''
+    Add-Step 'stash-pop-gate' $true 'stash applied and dropped'
 }
 
 $result.ok = $true

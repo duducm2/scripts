@@ -10,6 +10,8 @@
 ; =============================================================================
 
 global g_UtilityGitPushBusy := false
+global g_UtilityGitPullBusy := false
+global g_UtilityGitPullResultReport := ""
 global UTILITY_GIT_RESULT_BANNER_MS := 3000
 global UTILITY_GIT_PUSH_WATCHDOG_MS := 180000
 global g_UtilityGitPushResultMsg := ""
@@ -378,9 +380,13 @@ Utility_GitSyncPushScheduleResult(msg, accent) {
 
 ; Entry from Utility Shortcuts [G] / #!+9 tap — arms background worker immediately.
 Utility_GitSyncPush() {
-    global g_UtilityGitPushBusy, UTILITY_GIT_PUSH_WATCHDOG_MS
+    global g_UtilityGitPushBusy, g_UtilityGitPullBusy, UTILITY_GIT_PUSH_WATCHDOG_MS
     if (g_UtilityGitPushBusy) {
         Utility_GitNotify("ℹ Push already running", , BANNER_ACCENT_INFO)
+        return
+    }
+    if (g_UtilityGitPullBusy) {
+        Utility_GitNotify("ℹ Git pull is running — wait for it to finish", , BANNER_ACCENT_INFO)
         return
     }
     activeCount := 1
@@ -611,5 +617,104 @@ Utility_GitSyncPushWorker() {
         g_UtilityGitPushBusy := false
         if (resultMsg != "")
             Utility_GitSyncPushScheduleResult(resultMsg, resultAccent)
+    }
+}
+
+; =============================================================================
+; On-demand pull for all enabled repos in assets\data\git_push_repos.ini
+; Entry: Win+Alt+Shift+W → [J]. Mirrors #!+9 push UX (chime, background run,
+; 3s all-monitors banner on success; static non-blocking sync log on error).
+; =============================================================================
+Utility_GitSyncPullFormatBanner(report) {
+    if (!IsObject(report) || !report.HasProp("items") || report.items.Length = 0)
+        return { msg: "ℹ No pull repos configured", accent: BANNER_ACCENT_INFO }
+
+    if (report.updatedCount = 0) {
+        if (report.items.Length = 1)
+            return { msg: "ℹ " . report.items[1].name . " already up to date", accent: BANNER_ACCENT_INFO }
+        return { msg: "ℹ All " . report.items.Length . " repos up to date", accent: BANNER_ACCENT_INFO }
+    }
+
+    updatedNames := []
+    for item in report.items {
+        if (item.ok && item.pulledUpdated)
+            updatedNames.Push(item.name)
+    }
+    if (updatedNames.Length <= 3) {
+        msg := "✅ " . Utility_GitJoinNames(updatedNames, " + ") . " pulled"
+        if (report.upToDateCount > 0)
+            msg .= " (" . report.upToDateCount . " up to date)"
+    } else {
+        msg := "✅ " . updatedNames.Length . " repos pulled (" . updatedNames[1] . ", " . updatedNames[2]
+            . ", +" . (updatedNames.Length - 2) . ")"
+    }
+    return { msg: msg, accent: BANNER_ACCENT_SUCCESS }
+}
+
+Utility_GitSyncPullShowResult(*) {
+    global g_UtilityGitPullResultReport
+    report := g_UtilityGitPullResultReport
+    g_UtilityGitPullResultReport := ""
+    if (!IsObject(report))
+        return
+    if (report.ok) {
+        Utility_GitChimeEnd(true)
+        banner := Utility_GitSyncPullFormatBanner(report)
+        Utility_GitNotify(banner.msg, , banner.accent)
+        return
+    }
+    Utility_GitChimeEnd(false)
+    ActReposSync_ShowSummaryModal(report,
+        { title: "Git Pull Repos — Sync Log", headlinePrefix: "Git pull finished" },
+        0, false)
+}
+
+Utility_GitSyncPullScheduleResult(report) {
+    global g_UtilityGitPullResultReport
+    g_UtilityGitPullResultReport := report
+    try SetTimer(Utility_GitSyncPullShowResult, 0)
+    catch {
+    }
+    SetTimer(Utility_GitSyncPullShowResult, -50)
+}
+
+Utility_GitSyncPull(*) {
+    global g_UtilityGitPullBusy, g_UtilityGitPushBusy
+    if (g_UtilityGitPullBusy) {
+        Utility_GitNotify("ℹ Pull already running", , BANNER_ACCENT_INFO)
+        return
+    }
+    if (g_UtilityGitPushBusy) {
+        Utility_GitNotify("ℹ Git push is running — wait for it to finish", , BANNER_ACCENT_INFO)
+        return
+    }
+    g_UtilityGitPullBusy := true
+    Utility_GitChimeStart()
+    SetTimer(Utility_GitSyncPullWorker, -1)
+}
+
+Utility_GitSyncPullWorker() {
+    global g_UtilityGitPullBusy
+    report := ""
+    try {
+        report := ActReposSync_Run()
+    } catch as e {
+        report := {
+            ok: false,
+            envName: GitPushRepos_IsWorkEnv() ? "Work" : "Personal",
+            finishedAt: ActReposSync_Timestamp(),
+            totalConfigured: 0,
+            totalActive: 0,
+            updatedCount: 0,
+            upToDateCount: 0,
+            failedCount: 0,
+            skippedDupCount: 0,
+            moduleError: e.Message,
+            items: []
+        }
+    } finally {
+        g_UtilityGitPullBusy := false
+        if (IsObject(report))
+            Utility_GitSyncPullScheduleResult(report)
     }
 }

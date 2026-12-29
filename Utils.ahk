@@ -394,6 +394,8 @@ if (Utils_ShouldSpawnWebWarmup()) {
 ; [Utils module] Configurable git push repos list & CRUD (#!+W [Y]) -> Utils\git_push_repos_data.ahk / gui
 #include %A_ScriptDir%\Utils\git_push_repos_data.ahk
 #include %A_ScriptDir%\Utils\git_push_repos_gui.ahk
+; [Utils module] Fault-isolated stash/fetch/pull/apply for configured repos (Act.ahk & #!+W [J]) -> Utils\act_repos_sync.ahk
+#include %A_ScriptDir%\Utils\act_repos_sync.ahk
 ; [Utils module] Utility Shortcuts [G] / #!+9 / shutdown background push (+ Tasks/Palace MD export) -> Utils\utility_git_push.ahk
 #include %A_ScriptDir%\Utils\utility_git_push.ahk
 ; [Utils module] Main Repos status window (#!+Y 2×) -> Utils\utility_git_status.ahk

@@ -88,15 +88,15 @@ MacroShutdownPc_RepoSummary() {
 }
 
 MacroShutdownPc(*) {
-    global g_MacroShutdownPcBusy, g_UtilityGitPushBusy
+    global g_MacroShutdownPcBusy, g_UtilityGitPushBusy, g_UtilityGitPullBusy
     if (g_MacroShutdownPcBusy) {
         try ShowCenteredOverlay_Utils("ℹ Turn off PC already in progress", 1800, BANNER_ACCENT_INFO)
         catch {
         }
         return
     }
-    if (g_UtilityGitPushBusy) {
-        MsgBox("A git push is currently in progress.`n`nWait for it to finish, then try again.",
+    if (g_UtilityGitPushBusy || g_UtilityGitPullBusy) {
+        MsgBox("A git push or pull is currently in progress.`n`nWait for it to finish, then try again.",
             "Turn off PC", "Icon! 0x40000")
         return
     }
@@ -110,8 +110,8 @@ MacroShutdownPc(*) {
     )
     if (answer != "Yes")
         return
-    if (g_MacroShutdownPcBusy || g_UtilityGitPushBusy) {
-        MsgBox("A git push or shutdown is already in progress.`n`nWait for it to finish, then try again.",
+    if (g_MacroShutdownPcBusy || g_UtilityGitPushBusy || g_UtilityGitPullBusy) {
+        MsgBox("A git push, pull, or shutdown is already in progress.`n`nWait for it to finish, then try again.",
             "Turn off PC", "Icon! 0x40000")
         return
     }
@@ -193,6 +193,7 @@ MacroShutdownPc_ExecuteShutdown() {
 
 RegisterMacro(MacroShutdownPc, "🔌 Turn off PC (commit & push)", "p")
 RegisterMacro(GitPushReposGui_Show, "📦 Push repos — manage git push list", "y")
+RegisterMacro(Utility_GitSyncPull, "⬇️ Pull repos — stash, pull & apply all", "j")
 
 ; Extract the first http(s) URL from plain text; normalize bare www. hosts.
 OpenClipboardLinkInChrome_ExtractHttpUrl(text) {

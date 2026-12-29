@@ -231,9 +231,66 @@ try {
     git -C $r.Other push origin main --quiet
     $out = Invoke-Flow $r.Clone (Join-Path $r.Root 'result.json')
     $j = $out.Json
+    $stashKept = @(git -C $r.Clone stash list).Count
     Write-Case 'stash-pop-conflict-fails' (
-        $out.ExitCode -ne 0 -and $j.ok -eq $false -and $j.failedStep -eq 'StashPop'
-    ) ("exit=$($out.ExitCode) ok=$($j.ok) step=$($j.failedStep) err=$($j.error)")
+        $out.ExitCode -ne 0 -and $j.ok -eq $false -and $j.failedStep -eq 'StashPop' `
+        -and $j.stashPopWarning -eq $true -and ($j.stashRef -match '^stash@\{\d+\}$') -and $stashKept -ge 1
+    ) ("exit=$($out.ExitCode) ok=$($j.ok) step=$($j.failedStep) warn=$($j.stashPopWarning) ref=$($j.stashRef) stashKept=$stashKept err=$($j.error)")
+
+    # --- Fetch failure restores tracked + untracked stash with zero data loss ---
+    $r = New-TestRepos 'fetch-fail-restore'
+    Set-Content -LiteralPath (Join-Path $r.Clone 'README.md') -Value 'local-before-fetch-fail' -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $r.Clone 'keep_me.txt') -Value 'untracked-before-fetch-fail' -Encoding utf8
+    $missingBare = Join-Path $r.Root 'no-such-origin.git'
+    git -C $r.Clone remote set-url origin $missingBare
+    $out = Invoke-Flow $r.Clone (Join-Path $r.Root 'result.json')
+    $j = $out.Json
+    $readme = Get-Content -LiteralPath (Join-Path $r.Clone 'README.md') -Raw
+    $keepMe = if (Test-Path -LiteralPath (Join-Path $r.Clone 'keep_me.txt')) {
+        Get-Content -LiteralPath (Join-Path $r.Clone 'keep_me.txt') -Raw
+    } else { '' }
+    $stashCount = @(git -C $r.Clone stash list).Count
+    Write-Case 'fetch-failure-restores-stash' (
+        $out.ExitCode -ne 0 -and $j.ok -eq $false -and $j.failedStep -eq 'Fetch' `
+        -and $j.stashRestoredOnError -eq $true -and ($readme -match 'local-before-fetch-fail') `
+        -and ($keepMe -match 'untracked-before-fetch-fail') -and $stashCount -eq 0
+    ) ("exit=$($out.ExitCode) ok=$($j.ok) step=$($j.failedStep) restored=$($j.stashRestoredOnError) stash=$stashCount err=$($j.error)")
+
+    # --- Diverged pull/rebase conflict aborts rebase and restores stash ---
+    $r = New-TestRepos 'diverged-pull-restore'
+    Set-Content -LiteralPath (Join-Path $r.Clone 'local.txt') -Value 'base' -Encoding utf8
+    git -C $r.Clone add local.txt
+    git -C $r.Clone commit -m 'add local.txt' --quiet
+    git -C $r.Clone push origin main --quiet
+    git -C $r.Other pull origin main --quiet
+    # Diverging commits touching README.md
+    Set-Content -LiteralPath (Join-Path $r.Clone 'README.md') -Value 'local-committed-change' -Encoding utf8
+    git -C $r.Clone add README.md
+    git -C $r.Clone commit -m 'local readme change' --quiet
+    $headBefore = Get-Head $r.Clone
+    Set-Content -LiteralPath (Join-Path $r.Other 'README.md') -Value 'upstream-committed-change' -Encoding utf8
+    git -C $r.Other add README.md
+    git -C $r.Other commit -m 'upstream readme change' --quiet
+    git -C $r.Other push origin main --quiet
+    # Uncommitted tracked + untracked work that must survive
+    Set-Content -LiteralPath (Join-Path $r.Clone 'local.txt') -Value 'dirty-local-txt' -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $r.Clone 'scratch.txt') -Value 'dirty-untracked-txt' -Encoding utf8
+    $out = Invoke-Flow $r.Clone (Join-Path $r.Root 'result.json')
+    $j = $out.Json
+    $headAfter = Get-Head $r.Clone
+    $localTxt = Get-Content -LiteralPath (Join-Path $r.Clone 'local.txt') -Raw
+    $scratchTxt = if (Test-Path -LiteralPath (Join-Path $r.Clone 'scratch.txt')) {
+        Get-Content -LiteralPath (Join-Path $r.Clone 'scratch.txt') -Raw
+    } else { '' }
+    $stashCount = @(git -C $r.Clone stash list).Count
+    $gitDir = (git -C $r.Clone rev-parse --absolute-git-dir).Trim()
+    $rebaseActive = (Test-Path (Join-Path $gitDir 'rebase-merge')) -or (Test-Path (Join-Path $gitDir 'rebase-apply'))
+    Write-Case 'diverged-pull-conflict-restores-stash' (
+        $out.ExitCode -ne 0 -and $j.ok -eq $false -and $j.failedStep -eq 'Pull' `
+        -and $j.stashRestoredOnError -eq $true -and $headAfter -eq $headBefore `
+        -and (-not $rebaseActive) -and ($localTxt -match 'dirty-local-txt') `
+        -and ($scratchTxt -match 'dirty-untracked-txt') -and $stashCount -eq 0
+    ) ("exit=$($out.ExitCode) ok=$($j.ok) step=$($j.failedStep) restored=$($j.stashRestoredOnError) headSame=$($headAfter -eq $headBefore) rebase=$rebaseActive stash=$stashCount err=$($j.error)")
 
     # --- No upstream ---
     $r = New-TestRepos 'no-upstream'

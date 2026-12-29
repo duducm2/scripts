@@ -16,6 +16,7 @@
 
 global ACT_REPOS_SYNC_STEP_TIMEOUT_SEC := 180
 global ACT_REPOS_SYNC_OUTER_TIMEOUT_MS := 600000
+global g_ActReposSyncModalGui := 0
 
 ActReposSync_Timestamp() {
     return Format("{:04d}-{:02d}-{:02d} {:02d}:{:02d}:{:02d}",
@@ -38,11 +39,13 @@ ActReposSync_PsQuote(s) {
 ; Uses single-string ArgumentList (array form splits paths with spaces),
 ; WorkingDirectory = A_Temp (never locks repoDir during stash/pop),
 ; and double WaitForExit() so ExitCode is never null (-196608).
-ActReposSync_BuildRunnerScript(flowPs1Path, repoDir, resultPath, timeoutSec, outerTimeoutMs) {
+ActReposSync_BuildRunnerScript(flowPs1Path, repoDir, resultPath, timeoutSec, outerTimeoutMs, stashMsg := "") {
     arg := "-NoProfile -ExecutionPolicy Bypass -File `"" . flowPs1Path
         . "`" -RepoDir `"" . repoDir
         . "`" -ResultPath `"" . resultPath
         . "`" -TimeoutSec " . timeoutSec
+    if (stashMsg != "")
+        arg .= " -StashMessage `"" . stashMsg . "`""
     return "$ErrorActionPreference='Stop';"
         . "$arg=" . ActReposSync_PsQuote(arg) ";"
         . "$p=Start-Process -FilePath 'powershell.exe' -ArgumentList $arg -WorkingDirectory " . ActReposSync_PsQuote(A_Temp)
@@ -147,7 +150,8 @@ ActReposSync_ParseResultJson(raw) {
         stashPopWarning: false,
         failedStep: "",
         error: "",
-        upstream: ""
+        upstream: "",
+        stashRef: ""
     }
     t := Trim(StrReplace(StrReplace(String(raw), Chr(0), ""), Chr(65279), ""), "`r`n `t")
     if (t = "" || SubStr(t, 1, 1) != "{")
@@ -161,12 +165,65 @@ ActReposSync_ParseResultJson(raw) {
     parsed.failedStep := ActReposSync_JsonStringField(t, "failedStep")
     parsed.error := ActReposSync_JsonStringField(t, "error")
     parsed.upstream := ActReposSync_JsonStringField(t, "upstream")
+    parsed.stashRef := ActReposSync_JsonStringField(t, "stashRef")
     return parsed
+}
+
+ActReposSync_FindStashRefByTag(repoDir, stashTag) {
+    if (stashTag = "")
+        return ""
+    res := GitCli_Run(repoDir, "stash list", 15000)
+    if (res.exitCode != 0 || res.stdout = "")
+        return ""
+    for line in StrSplit(res.stdout, "`n", "`r") {
+        if (InStr(line, stashTag) && RegExMatch(line, "^(stash@\{\d+\}):", &m))
+            return m[1]
+    }
+    return ""
+}
+
+; External zero-data-loss safety net for aborted / killed / timed-out stash runs.
+; Applies the exact tagged stash first and drops ONLY after git stash apply exits 0.
+ActReposSync_EnsureStashRestored(repoDir, stashTag) {
+    ref := ActReposSync_FindStashRefByTag(repoDir, stashTag)
+    if (ref = "")
+        return { found: false, restored: false, stashRef: "", error: "" }
+
+    ; Wait briefly for index.lock to clear after a killed child process.
+    gitDir := GitCli_CaptureStdout(repoDir, "rev-parse --absolute-git-dir", 10000)
+    if (gitDir != "") {
+        lockPath := RTrim(gitDir, "\/") . "\index.lock"
+        deadline := A_TickCount + 10000
+        while (FileExist(lockPath) && A_TickCount < deadline)
+            Sleep 250
+    }
+
+    ; Abort any half-finished rebase before re-applying the stash.
+    for rebaseRef in ["REBASE_HEAD", "REBASE_MERGE", "REBASE_APPLY"] {
+        chk := GitCli_Run(repoDir, "rev-parse -q --verify " . rebaseRef, 10000)
+        if (chk.exitCode = 0) {
+            GitCli_Run(repoDir, "rebase --abort", 30000)
+            break
+        }
+    }
+
+    applyRes := GitCli_Run(repoDir, "stash apply " . ref, 60000)
+    if (applyRes.exitCode = 0) {
+        dropRef := ActReposSync_FindStashRefByTag(repoDir, stashTag)
+        if (dropRef != "")
+            GitCli_Run(repoDir, "stash drop " . dropRef, 30000)
+        return { found: true, restored: true, stashRef: "", error: "" }
+    }
+
+    ; NEVER drop the stash when apply fails.
+    errText := (applyRes.stderr != "") ? applyRes.stderr : applyRes.stdout
+    return { found: true, restored: false, stashRef: ref, error: errText }
 }
 
 ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs := 600000) {
     cleanRepo := (StrLen(repoDir) > 3) ? RTrim(repoDir, "\/") : repoDir
     resultPath := A_Temp . "\act-repo-sync-" . A_TickCount . "-" . Random(1000, 9999) . ".json"
+    stashTag := "act-sync-" . A_TickCount . "-" . Random(100000, 999999)
     try FileDelete(resultPath)
     catch {
     }
@@ -174,7 +231,7 @@ ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs 
     raw := ""
     exitCode := 1
     try {
-        ps := ActReposSync_BuildRunnerScript(flowPs1Path, cleanRepo, resultPath, timeoutSec, outerTimeoutMs)
+        ps := ActReposSync_BuildRunnerScript(flowPs1Path, cleanRepo, resultPath, timeoutSec, outerTimeoutMs, stashTag)
         encoded := ActReposSync_EncodePsCommand(ps)
         if (encoded = "") {
             return {
@@ -186,7 +243,8 @@ ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs 
                 stashPopWarning: false,
                 failedStep: "Process",
                 error: "Could not encode the stash/pull PowerShell command.",
-                upstream: ""
+                upstream: "",
+                stashRef: ""
             }
         }
         try {
@@ -202,7 +260,8 @@ ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs 
                 stashPopWarning: false,
                 failedStep: "Process",
                 error: "Failed to start stash/pull runner: " . e.Message,
-                upstream: ""
+                upstream: "",
+                stashRef: ""
             }
         }
         try {
@@ -228,7 +287,29 @@ ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs 
             stashPopWarning: parsed.stashPopWarning,
             failedStep: "",
             error: "",
-            upstream: parsed.upstream
+            upstream: parsed.upstream,
+            stashRef: ""
+        }
+    }
+
+    stashRestored := parsed.stashRestoredOnError
+    stashWarn := parsed.stashPopWarning
+    stashRef := parsed.stashRef
+
+    ; External safety net: if the child failed or was killed before restoring our tagged stash
+    ; (skip StashPop so we never double-apply on top of conflict markers), apply it back safely.
+    if (parsed.failedStep != "StashPop") {
+        recovery := ActReposSync_EnsureStashRestored(cleanRepo, stashTag)
+        if (recovery.found) {
+            if (recovery.restored) {
+                stashRestored := true
+                stashWarn := false
+                stashRef := ""
+            } else {
+                stashRestored := false
+                stashWarn := true
+                stashRef := recovery.stashRef
+            }
         }
     }
 
@@ -238,11 +319,12 @@ ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs 
             exitCode: 124,
             didStash: parsed.didStash,
             pulledUpdated: false,
-            stashRestoredOnError: parsed.stashRestoredOnError,
-            stashPopWarning: parsed.stashPopWarning,
+            stashRestoredOnError: stashRestored,
+            stashPopWarning: stashWarn,
             failedStep: "Timeout",
             error: "Timed out waiting for git (possible credential prompt or network/proxy block).",
-            upstream: parsed.upstream
+            upstream: parsed.upstream,
+            stashRef: stashRef
         }
     }
 
@@ -255,18 +337,20 @@ ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs 
         exitCode: exitCode,
         didStash: parsed.didStash,
         pulledUpdated: false,
-        stashRestoredOnError: parsed.stashRestoredOnError,
-        stashPopWarning: parsed.stashPopWarning,
+        stashRestoredOnError: stashRestored,
+        stashPopWarning: stashWarn,
         failedStep: failedStep,
         error: errText,
-        upstream: parsed.upstream
+        upstream: parsed.upstream,
+        stashRef: stashRef
     }
 }
 
 ; Core fault-isolated runner for all enabled repositories in git_push_repos.ini.
 ; Never throws and never calls ExitApp.
-ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "") {
+ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "", outerTimeoutMsOverride := 0) {
     global ACT_REPOS_SYNC_STEP_TIMEOUT_SEC, ACT_REPOS_SYNC_OUTER_TIMEOUT_MS
+    effectiveOuterMs := (outerTimeoutMsOverride > 0) ? outerTimeoutMsOverride : ACT_REPOS_SYNC_OUTER_TIMEOUT_MS
     report := {
         ok: true,
         envName: "Personal",
@@ -367,7 +451,7 @@ ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "") {
                 seenTops[topKey] := true
 
                 one := ActReposSync_RunOneRepo(tempFlowPs1, repoTop,
-                    ACT_REPOS_SYNC_STEP_TIMEOUT_SEC, ACT_REPOS_SYNC_OUTER_TIMEOUT_MS)
+                    ACT_REPOS_SYNC_STEP_TIMEOUT_SEC, effectiveOuterMs)
 
                 if (one.ok) {
                     if (one.pulledUpdated) {
@@ -404,9 +488,11 @@ ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "") {
 
                     noteText := ""
                     if (one.stashRestoredOnError)
-                        noteText := "Local changes were restored from stash."
-                    else if (one.stashPopWarning)
-                        noteText := "⚠ Stash kept — run git stash pop in this repo."
+                        noteText := "No data lost — local changes were automatically restored via stash apply."
+                    else if (one.stashPopWarning) {
+                        refLabel := (one.HasProp("stashRef") && one.stashRef != "") ? one.stashRef : "git stash list"
+                        noteText := "⚠ No data lost — your local changes are safely kept in " . refLabel . " (run: git stash apply " . refLabel . ")."
+                    }
 
                     report.items.Push({
                         name: label,
@@ -464,6 +550,10 @@ ActReposSync_FormatReport(report, actMeta := "") {
     upToDateCount := report.HasProp("upToDateCount") ? report.upToDateCount : 0
     envName := report.HasProp("envName") ? report.envName : ""
     finishedAt := report.HasProp("finishedAt") ? report.finishedAt : ActReposSync_Timestamp()
+    prefix := (IsObject(actMeta) && actMeta.HasProp("headlinePrefix") && actMeta.headlinePrefix != "")
+        ? actMeta.headlinePrefix
+        : "Act finished"
+    isActContext := (prefix = "Act finished")
 
     if (!report.ok || failedCount > 0 || hasModuleErr)
         accent := BANNER_ACCENT_ERROR
@@ -473,14 +563,14 @@ ActReposSync_FormatReport(report, actMeta := "") {
         accent := BANNER_ACCENT_SUCCESS
 
     if (hasModuleErr) {
-        headline := "❌ Act finished — Repo sync module error"
+        headline := "❌ " . prefix . " — Repo sync module error"
     } else if (failedCount > 0) {
-        headline := "❌ Act finished — " . failedCount . " of " . totalItems
+        headline := "❌ " . prefix . " — " . failedCount . " of " . totalItems
             . (totalItems = 1 ? " repo" : " repos") . " failed"
     } else if (totalItems = 0) {
-        headline := "ℹ Act finished — No active push repos configured"
+        headline := "ℹ " . prefix . " — No active push repos configured"
     } else {
-        headline := "✅ Act finished — All " . totalItems
+        headline := "✅ " . prefix . " — All " . totalItems
             . (totalItems = 1 ? " repo" : " repos") . " synced"
     }
 
@@ -495,8 +585,10 @@ ActReposSync_FormatReport(report, actMeta := "") {
     lines := []
     if (hasModuleErr) {
         lines.Push("❌ Module error: " . report.moduleError)
-        lines.Push("")
-        lines.Push("Other Act startup tasks continued normally.")
+        if (isActContext) {
+            lines.Push("")
+            lines.Push("Other Act startup tasks continued normally.")
+        }
     } else if (totalItems = 0) {
         lines.Push("No enabled repositories found for " . envName . " in assets\data\git_push_repos.ini")
         lines.Push("(manage via Win+Alt+Shift+W → [Y]).")
@@ -511,8 +603,8 @@ ActReposSync_FormatReport(report, actMeta := "") {
                 detailStr := StrReplace(StrReplace(String(item.detail), "`r`n", "`n"), "`r", "`n")
                 detailLines := StrSplit(detailStr, "`n")
                 for di, dl in detailLines {
-                    prefix := (di = 1) ? "      Error:  " : "              "
-                    lines.Push(prefix . dl)
+                    prefixLine := (di = 1) ? "      Error:  " : "              "
+                    lines.Push(prefixLine . dl)
                 }
             }
             if (item.HasProp("note") && item.note != "")
@@ -522,7 +614,10 @@ ActReposSync_FormatReport(report, actMeta := "") {
         }
         if (failedCount > 0) {
             lines.Push("")
-            lines.Push("Other Act startup steps continued normally. Manage repos in Win+Alt+Shift+W → [Y].")
+            if (isActContext)
+                lines.Push("Other Act startup steps continued normally. Manage repos in Win+Alt+Shift+W → [Y].")
+            else
+                lines.Push("Manage repos in Win+Alt+Shift+W → [Y].")
         }
     }
 
@@ -552,11 +647,22 @@ ActReposSync_EstimateLogHeight(logText) {
 }
 
 ; Static summary log modal. Never auto-closes unless autoCloseMs > 0 is explicitly passed.
-ActReposSync_ShowSummaryModal(report, actMeta := "", autoCloseMs := 0) {
+; Pass waitClose := false for non-blocking display inside resident hotkey hosts (e.g. #!+W [J]).
+ActReposSync_ShowSummaryModal(report, actMeta := "", autoCloseMs := 0, waitClose := true) {
+    global g_ActReposSyncModalGui
     fmt := ActReposSync_FormatReport(report, actMeta)
-    title := "Act — Startup Repo Sync Log"
+    title := (IsObject(actMeta) && actMeta.HasProp("title") && actMeta.title != "")
+        ? actMeta.title
+        : "Act — Startup Repo Sync Log"
 
     try {
+        if (IsObject(g_ActReposSyncModalGui)) {
+            try g_ActReposSyncModalGui.Destroy()
+            catch {
+            }
+            g_ActReposSyncModalGui := 0
+        }
+
         GetActiveMonitorWorkArea_StandardBar(&ml, &mt, &mr, &mb)
         monW := mr - ml
         monH := mb - mt
@@ -569,6 +675,7 @@ ActReposSync_ShowSummaryModal(report, actMeta := "", autoCloseMs := 0) {
             logH := maxLogH
 
         modalGui := Gui("+AlwaysOnTop -MinimizeBox +ToolWindow", title)
+        g_ActReposSyncModalGui := modalGui
         modalGui.BackColor := "1E1E2E"
         modalGui.MarginX := 0
         modalGui.MarginY := 0
@@ -603,9 +710,12 @@ ActReposSync_ShowSummaryModal(report, actMeta := "", autoCloseMs := 0) {
         hwnd := modalGui.Hwnd
         isClosed := false
         closeFn(*) {
+            global g_ActReposSyncModalGui
             if (isClosed)
                 return
             isClosed := true
+            if (g_ActReposSyncModalGui = modalGui)
+                g_ActReposSyncModalGui := 0
             try modalGui.Destroy()
             catch {
             }
@@ -644,10 +754,13 @@ ActReposSync_ShowSummaryModal(report, actMeta := "", autoCloseMs := 0) {
         if (autoCloseMs > 0)
             SetTimer(closeFn, -autoCloseMs)
 
-        try WinWaitClose("ahk_id " . hwnd)
-        catch {
+        if (waitClose) {
+            try WinWaitClose("ahk_id " . hwnd)
+            catch {
+            }
         }
     } catch {
+        g_ActReposSyncModalGui := 0
         iconOpt := (fmt.accent = BANNER_ACCENT_ERROR) ? "IconX 0x40000" : "Iconi 0x40000"
         MsgBox(fmt.headline . "`n" . fmt.subtitle . "`n`n" . StrReplace(fmt.logText, "`r`n", "`n"),
             title, iconOpt)
