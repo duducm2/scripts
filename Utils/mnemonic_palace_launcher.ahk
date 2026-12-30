@@ -7,74 +7,7 @@ global g_PalaceDashboardHwnd := 0
 global g_PalaceServerPid := 0
 global PALACE_LEGACY_DASHBOARD := false
 
-; Picker chrome (80% work-area coverage / opacity ~246, AutoSlot-excluded; hide until placed).
 global PALACE_PICKER_AUTOSLOT_PROP := "PalacePickerTempExclude"
-global PALACE_PICKER_PREVIEW_SCALE := 0.8
-global PALACE_PICKER_PREVIEW_OPACITY := 246
-global PALACE_PICKER_TITLE_NEEDLE := "Select a study"
-global g_PalacePickerWatchHwnd := 0
-global g_PalacePickerWatchTimer := ""
-global g_PalacePickerAnchorHwnd := 0
-global g_PalacePickerSawTitle := false
-global g_PalacePickerPlaceX := 0
-global g_PalacePickerPlaceY := 0
-global g_PalacePickerPlaceW := 0
-global g_PalacePickerPlaceH := 0
-global g_PalaceStudyModeHwnd := 0
-global g_PalaceStudyModeAssertTimer := ""
-global g_PalaceStudyModeAssertLeft := 0
-
-Palace_AutoSlotSuppressPath() {
-    return A_ScriptDir "\assets\data\palace_autoslot_suppress.ini"
-}
-
-; Call BEFORE Run chrome so AutoSlot debounce cannot Place the new window.
-Palace_BeginAutoSlotSuppress(durationMs := 12000) {
-    path := Palace_AutoSlotSuppressPath()
-    try DirCreate(A_ScriptDir "\assets\data")
-    catch {
-    }
-    suppressUntilTick := DllCall("GetTickCount", "UInt") + durationMs
-    try {
-        IniWrite(suppressUntilTick, path, "Suppress", "Until")
-        IniWrite(1, path, "Suppress", "Active")
-    } catch {
-    }
-}
-
-Palace_EndAutoSlotSuppress() {
-    path := Palace_AutoSlotSuppressPath()
-    try {
-        IniWrite(0, path, "Suppress", "Until")
-        IniWrite(0, path, "Suppress", "Active")
-    } catch {
-    }
-}
-
-Palace_AutoSlotSuppressActive() {
-    path := Palace_AutoSlotSuppressPath()
-    try {
-        active := Integer(IniRead(path, "Suppress", "Active", 0))
-        suppressUntilTick := Integer(IniRead(path, "Suppress", "Until", 0))
-    } catch {
-        return false
-    }
-    if (!active || suppressUntilTick < 1)
-        return false
-    return DllCall("GetTickCount", "UInt") < suppressUntilTick
-}
-
-; Untitled / boot titles AutoSlot sees before picker sentinel is set.
-Palace_IsChromeSuppressTitle(title) {
-    t := Trim(title)
-    if (t = "")
-        return true
-    if (Palace_IsChromeWindowTitle(t))
-        return true
-    if (InStr(t, "Sem título") || InStr(t, "Untitled"))
-        return true
-    return false
-}
 
 Palace_ServerPort() {
     return 8767
@@ -141,20 +74,10 @@ Palace_LaunchApp() {
     try StandardLoadingBar_Hide(0)
     catch {
     }
-    hwndFinal := Palace_WebHwndCacheGet()
-    if (hwndFinal) {
-        ; Never re-apply picker geometry after study selection (title left the picker needle).
-        if (Palace_ChromeTitleLooksLikePicker(hwndFinal)) {
-            global g_PalacePickerPlaceX, g_PalacePickerPlaceY, g_PalacePickerPlaceW, g_PalacePickerPlaceH
-            if (g_PalacePickerPlaceW > 0 && g_PalacePickerPlaceH > 0)
-                Palace_PickerForceMoveHwnd(hwndFinal, g_PalacePickerPlaceX, g_PalacePickerPlaceY,
-                    g_PalacePickerPlaceW, g_PalacePickerPlaceH)
-        }
+    if (!ok) {
+        Palace_Notify("Chrome failed to open Memory Palace", 2500, BANNER_ACCENT_ERROR)
+        return false
     }
-        if (!ok) {
-            Palace_Notify("Chrome failed to open Memory Palace", 2500, BANNER_ACCENT_ERROR)
-            return false
-        }
     Palace_PlayOpenSound()
     return true
 }
@@ -567,6 +490,7 @@ Palace_ActivateWeb(hwnd) {
     hwnd := Palace_WebHwndValid(hwnd)
     if (!hwnd)
         return false
+    Palace_PickerClearAutoSlotExclude(hwnd)
     try {
         if (WinGetMinMax("ahk_id " hwnd) = -1)
             WinRestore("ahk_id " hwnd)
@@ -602,36 +526,13 @@ Palace_FindNewChromeHwnd(seen) {
     return 0
 }
 
-Palace_HideChromeUntilReady(hwnd) {
+Palace_PickerClearAutoSlotExclude(hwnd) {
+    global PALACE_PICKER_AUTOSLOT_PROP
     if (!hwnd)
         return
-    Palace_PickerMarkAutoSlotExclude(hwnd)
-    ; Invisible via Transparent(0) only — WinHide drops Chrome document focus.
-    try WinSetTransparent(0, "ahk_id " hwnd)
+    try DllCall("RemovePropW", "ptr", hwnd, "wstr", PALACE_PICKER_AUTOSLOT_PROP)
     catch {
     }
-}
-
-Palace_RevealReadyChrome(hwnd) {
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return
-    global g_PalacePickerPlaceX, g_PalacePickerPlaceY, g_PalacePickerPlaceW, g_PalacePickerPlaceH
-    Palace_StopPickerWatch()
-    Palace_StopStudyModeAssert()
-    g_PalacePickerPlaceX := 0
-    g_PalacePickerPlaceY := 0
-    g_PalacePickerPlaceW := 0
-    g_PalacePickerPlaceH := 0
-    try WinSetTransparent("Off", "ahk_id " hwnd)
-    catch {
-    }
-    try WinShow("ahk_id " hwnd)
-    catch {
-    }
-    Palace_ApplyStudyModeChrome(hwnd)
-    Palace_ForceActivatePicker(hwnd)
-    Palace_FocusPickerDocument(hwnd)
-    Palace_ApplyStudyModeChrome(hwnd)
 }
 
 Palace_OpenWebInChrome(url) {
@@ -641,34 +542,20 @@ Palace_OpenWebInChrome(url) {
         Palace_ActivateWeb(existing)
         return true
     }
-    anchorHwnd := 0
-    try anchorHwnd := WinExist("A")
-    catch {
-        anchorHwnd := 0
-    }
-    global g_PalacePickerAnchorHwnd
-    g_PalacePickerAnchorHwnd := anchorHwnd
     seen := Palace_ChromeHwndSnapshot()
-    ; Suppress AutoSlot BEFORE Run — SHOW/Schedule races SetProp by hundreds of ms.
-    Palace_BeginAutoSlotSuppress(6000)
     try Run('chrome.exe --new-window --start-maximized "' . url . '"')
     catch {
         try Run(url)
         catch {
-            Palace_EndAutoSlotSuppress()
             return false
         }
     }
-    ; boot() opens directly into Memory Palace study mode ("Memory Palace") rather than
-    ; waiting on the modal picker ("Select a study"). Reveal & focus as soon as Chrome
-    ; exposes the new Memory Palace window instead of stalling invisible for 20s.
     newHwnd := 0
     deadline := A_TickCount + 4000
     while (A_TickCount < deadline) {
         if (!newHwnd || !DllCall("IsWindow", "ptr", newHwnd))
             newHwnd := Palace_FindNewChromeHwnd(seen)
         if (newHwnd) {
-            Palace_PickerMarkAutoSlotExclude(newHwnd)
             title := ""
             try title := WinGetTitle("ahk_id " newHwnd)
             catch {
@@ -687,431 +574,11 @@ Palace_OpenWebInChrome(url) {
     }
     if (!newHwnd)
         newHwnd := Palace_FindExistingWebHwnd()
-    if (!newHwnd) {
-        Palace_EndAutoSlotSuppress()
+    if (!newHwnd)
         return false
-    }
+    Palace_PickerClearAutoSlotExclude(newHwnd)
     Palace_WebHwndCacheSet(newHwnd)
-    if (Palace_ChromeTitleLooksLikePicker(newHwnd))
-        Palace_BeginPickerPreviewSession(newHwnd, anchorHwnd)
-    else
-        Palace_RevealReadyChrome(newHwnd)
     return true
-}
-
-; --- Picker preview placement (Desktop Preview parity) ---
-
-Palace_PickerMarkAutoSlotExclude(hwnd) {
-    global PALACE_PICKER_AUTOSLOT_PROP
-    if (!hwnd)
-        return
-    try DllCall("SetPropW", "ptr", hwnd, "wstr", PALACE_PICKER_AUTOSLOT_PROP, "ptr", 1)
-    catch {
-    }
-}
-
-Palace_PickerClearAutoSlotExclude(hwnd) {
-    global PALACE_PICKER_AUTOSLOT_PROP
-    if (!hwnd)
-        return
-    try DllCall("RemovePropW", "ptr", hwnd, "wstr", PALACE_PICKER_AUTOSLOT_PROP)
-    catch {
-    }
-}
-
-Palace_PickerForceMoveHwnd(hwnd, x, y, w, h) {
-    if (!hwnd || w < 1 || h < 1)
-        return false
-    okMove := DllCall("SetWindowPos", "ptr", hwnd, "ptr", 0, "int", x, "int", y, "int", 0, "int", 0, "uint",
-        0x0015)
-    okSize := DllCall("SetWindowPos", "ptr", hwnd, "ptr", 0, "int", 0, "int", 0, "int", w, "int", h, "uint",
-        0x0016)
-    if (okMove && okSize)
-        return true
-    try {
-        WinMove(x, y, w, h, "ahk_id " hwnd)
-        return true
-    } catch {
-        return false
-    }
-}
-
-; Reveal after hide-until-place. previewOpacity:=true applies picker translucency; false clears invisibility.
-Palace_RevealPickerChrome(hwnd, previewOpacity := true, activate := true) {
-    global PALACE_PICKER_PREVIEW_OPACITY
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return
-    try WinShow("ahk_id " hwnd)
-    catch {
-    }
-    if (previewOpacity) {
-        try WinSetTransparent(PALACE_PICKER_PREVIEW_OPACITY, "ahk_id " hwnd)
-        catch {
-        }
-    } else {
-        try WinSetTransparent("Off", "ahk_id " hwnd)
-        catch {
-        }
-    }
-    if (activate) {
-        Palace_ForceActivatePicker(hwnd)
-        Palace_FocusPickerDocument(hwnd)
-        Palace_ForceActivatePicker(hwnd)
-    }
-    ; Re-assert preview geometry after activate (activate must not leave full-screen).
-    global g_PalacePickerPlaceX, g_PalacePickerPlaceY, g_PalacePickerPlaceW, g_PalacePickerPlaceH
-    if (g_PalacePickerPlaceW > 0 && g_PalacePickerPlaceH > 0)
-        Palace_PickerForceMoveHwnd(hwnd, g_PalacePickerPlaceX, g_PalacePickerPlaceY,
-            g_PalacePickerPlaceW, g_PalacePickerPlaceH)
-}
-
-; Foreground lock–resistant activate (same pattern as Desktop preview).
-; Do not WinRestore here — restore already ran during place; Restore after size
-; undoes 80% preview geometry.
-Palace_ForceActivatePicker(hwnd) {
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return false
-    try WinShow("ahk_id " hwnd)
-    catch {
-    }
-    try WinActivate("ahk_id " hwnd)
-    catch {
-    }
-    try {
-        fg := DllCall("GetForegroundWindow", "ptr")
-        if (fg != hwnd) {
-            curTid := DllCall("GetCurrentThreadId", "UInt")
-            fgTid := DllCall("GetWindowThreadProcessId", "ptr", fg, "ptr", 0, "UInt")
-            tgtTid := DllCall("GetWindowThreadProcessId", "ptr", hwnd, "ptr", 0, "UInt")
-            if (fgTid && tgtTid && fgTid != curTid)
-                DllCall("AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 1)
-            if (tgtTid && tgtTid != curTid)
-                DllCall("AttachThreadInput", "UInt", curTid, "UInt", tgtTid, "Int", 1)
-            DllCall("SetForegroundWindow", "ptr", hwnd)
-            DllCall("BringWindowToTop", "ptr", hwnd)
-            if (fgTid && tgtTid && fgTid != curTid)
-                DllCall("AttachThreadInput", "UInt", curTid, "UInt", fgTid, "Int", 0)
-            if (tgtTid && tgtTid != curTid)
-                DllCall("AttachThreadInput", "UInt", curTid, "UInt", tgtTid, "Int", 0)
-        }
-    } catch {
-    }
-    try WinWaitActive("ahk_id " hwnd, , 0.4)
-    catch {
-    }
-    _fg2 := 0
-    try _fg2 := DllCall("GetForegroundWindow", "ptr")
-    catch {
-    }
-    return (_fg2 = hwnd)
-}
-
-; Prefer ControlFocus on Chrome's render widget (do not Click — that steals FG to the anchor).
-Palace_FocusPickerDocument(hwnd) {
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return false
-    focused := ""
-    try {
-        for ctrl in WinGetControls("ahk_id " hwnd) {
-            if (InStr(ctrl, "Chrome_RenderWidgetHostHWND") = 1
-            || InStr(ctrl, "Intermediate D3D Window") = 1) {
-                try {
-                    ControlFocus(ctrl, "ahk_id " hwnd)
-                    focused := ctrl
-                    break
-                } catch {
-                }
-            }
-        }
-    } catch {
-    }
-    if (focused = "") {
-        try {
-            ControlFocus("Chrome_RenderWidgetHostHWND1", "ahk_id " hwnd)
-            focused := "Chrome_RenderWidgetHostHWND1"
-        } catch {
-        }
-    }
-    return (focused != "")
-}
-
-Palace_PlacePickerPreviewOnWorkArea(hwnd, workLeft, workTop, workRight, workBottom) {
-    global PALACE_PICKER_PREVIEW_SCALE
-    global g_PalacePickerPlaceX, g_PalacePickerPlaceY, g_PalacePickerPlaceW, g_PalacePickerPlaceH
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return false
-    monW := workRight - workLeft
-    monH := workBottom - workTop
-    if (monW < 1 || monH < 1)
-        return false
-    w := Max(200, Round(monW * PALACE_PICKER_PREVIEW_SCALE))
-    h := Max(150, Round(monH * PALACE_PICKER_PREVIEW_SCALE))
-    x := Round(workLeft + (monW - w) / 2)
-    y := Round(workTop + (monH - h) / 2)
-    try {
-        mm := WinGetMinMax("ahk_id " hwnd)
-        if (mm = -1 || mm = 1)
-            WinRestore("ahk_id " hwnd)
-    } catch {
-    }
-    if (!Palace_PickerForceMoveHwnd(hwnd, x, y, w, h))
-        return false
-    rx := -1
-    ry := -1
-    rw := -1
-    rh := -1
-    try WinGetPos(&rx, &ry, &rw, &rh, "ahk_id " hwnd)
-    catch {
-        rx := -1
-        ry := -1
-        rw := -1
-        rh := -1
-    }
-    if (rw > 0 && rh > 0 && (Abs(rw - w) > 40 || Abs(rh - h) > 40 || Abs(rx - x) > 40 || Abs(ry - y) > 40))
-        Palace_PickerForceMoveHwnd(hwnd, x, y, w, h)
-    g_PalacePickerPlaceX := x
-    g_PalacePickerPlaceY := y
-    g_PalacePickerPlaceW := w
-    g_PalacePickerPlaceH := h
-    Palace_PickerMarkAutoSlotExclude(hwnd)
-    Palace_RevealPickerChrome(hwnd, true, true)
-    ; Placement itself means we are in picker preview — do not require a later
-    ; title tick before study-mode transition (fast pick race).
-    global g_PalacePickerSawTitle
-    if (Palace_ChromeTitleLooksLikePicker(hwnd))
-        g_PalacePickerSawTitle := true
-    return true
-}
-
-Palace_PlacePickerPreview(hwnd, anchorHwnd := 0) {
-    if (!hwnd)
-        return false
-    workLeft := workTop := workRight := workBottom := 0
-    if (anchorHwnd) {
-        try {
-            wa := GetWorkAreaForWindow_StandardBar(anchorHwnd)
-            if (IsObject(wa)) {
-                workLeft := wa.left
-                workTop := wa.top
-                workRight := wa.right
-                workBottom := wa.bottom
-            }
-        } catch {
-        }
-    }
-    if (workRight <= workLeft || workBottom <= workTop) {
-        try {
-            GetActiveMonitorWorkArea_StandardBar(&workLeft, &workTop, &workRight, &workBottom)
-        } catch {
-            try {
-                MonitorGetWorkArea(1, &workLeft, &workTop, &workRight, &workBottom)
-            } catch {
-                return false
-            }
-        }
-    }
-    return Palace_PlacePickerPreviewOnWorkArea(hwnd, workLeft, workTop, workRight, workBottom)
-}
-
-Palace_StopPickerWatch() {
-    global g_PalacePickerWatchTimer, g_PalacePickerWatchHwnd, g_PalacePickerSawTitle
-    if (g_PalacePickerWatchTimer != "") {
-        try SetTimer(g_PalacePickerWatchTimer, 0)
-        catch {
-        }
-        g_PalacePickerWatchTimer := ""
-    }
-    g_PalacePickerWatchHwnd := 0
-    g_PalacePickerSawTitle := false
-}
-
-Palace_ChromeTitleLooksLikePicker(hwnd) {
-    global PALACE_PICKER_TITLE_NEEDLE
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return false
-    title := ""
-    try title := WinGetTitle("ahk_id " hwnd)
-    catch {
-        title := ""
-    }
-    return (title != "" && InStr(title, PALACE_PICKER_TITLE_NEEDLE))
-}
-
-Palace_StopStudyModeAssert() {
-    global g_PalaceStudyModeAssertTimer, g_PalaceStudyModeAssertLeft, g_PalaceStudyModeHwnd
-    if (g_PalaceStudyModeAssertTimer != "") {
-        try SetTimer(g_PalaceStudyModeAssertTimer, 0)
-        catch {
-        }
-        g_PalaceStudyModeAssertTimer := ""
-    }
-    g_PalaceStudyModeAssertLeft := 0
-    g_PalaceStudyModeHwnd := 0
-}
-
-; True when study chrome still needs work (not maximized and/or still layered/translucent).
-Palace_StudyModeNeedsApply(hwnd) {
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return false
-    try {
-        if (WinGetMinMax("ahk_id " hwnd) != 1)
-            return true
-    } catch {
-        return true
-    }
-    ; WinGetTransparent returns "" when transparency is Off (not layered).
-    try {
-        tr := WinGetTransparent("ahk_id " hwnd)
-        if (tr != "" && tr != "Off")
-            return true
-    } catch {
-    }
-    return false
-}
-
-Palace_StudyModeAssertTick(*) {
-    global g_PalaceStudyModeHwnd, g_PalaceStudyModeAssertLeft
-    hwnd := g_PalaceStudyModeHwnd
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd) || g_PalaceStudyModeAssertLeft < 1) {
-        Palace_StopStudyModeAssert()
-        return
-    }
-    ; If the picker title returned, abandon study-mode asserts.
-    if (Palace_ChromeTitleLooksLikePicker(hwnd)) {
-        Palace_StopStudyModeAssert()
-        return
-    }
-    ; Already maximized + opaque — stop early (do not WinRestore; that causes flicker).
-    if (!Palace_StudyModeNeedsApply(hwnd)) {
-        Palace_StopStudyModeAssert()
-        return
-    }
-    Palace_ApplyStudyModeChrome(hwnd)
-    g_PalaceStudyModeAssertLeft -= 1
-    if (g_PalaceStudyModeAssertLeft < 1 || !Palace_StudyModeNeedsApply(hwnd))
-        Palace_StopStudyModeAssert()
-}
-
-Palace_ApplyStudyModeChrome(hwnd) {
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return
-    ; Leave picker-only AutoSlot exclusion so maximized study chrome counts as
-    ; occupancy again (lone-max free-half / SnapPair for other windows).
-    Palace_PickerClearAutoSlotExclude(hwnd)
-    Palace_EndAutoSlotSuppress()
-    ; Fully opaque first so maximize does not animate a translucent frame.
-    try WinSetTransparent("Off", "ahk_id " hwnd)
-    catch {
-    }
-    mm := 0
-    try mm := WinGetMinMax("ahk_id " hwnd)
-    catch {
-        mm := 0
-    }
-    ; Only restore when minimized. Never WinRestore a maximized window — that
-    ; collapses to the 80% preview size and, with the assert timer, causes a
-    ; restore↔maximize flicker loop (vertigo).
-    if (mm = -1) {
-        try WinRestore("ahk_id " hwnd)
-        catch {
-        }
-        mm := 0
-    }
-    if (mm != 1) {
-        try WinMaximize("ahk_id " hwnd)
-        catch {
-        }
-        ; Reinforce for Chrome after SetWindowPos preview placement.
-        try PostMessage(0x0112, 0xF030, 0, 0, "ahk_id " hwnd)  ; WM_SYSCOMMAND SC_MAXIMIZE
-        catch {
-        }
-    }
-}
-
-Palace_RestorePickerChrome(hwnd) {
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd))
-        return
-    global g_PalaceStudyModeHwnd, g_PalaceStudyModeAssertTimer, g_PalaceStudyModeAssertLeft
-    Palace_StopStudyModeAssert()
-    Palace_ApplyStudyModeChrome(hwnd)
-    ; Chrome may fight the first maximize after SetWindowPos preview placement.
-    ; Re-assert only while still not maximized/opaque — never Restore+Maximize blindly.
-    if (!Palace_StudyModeNeedsApply(hwnd))
-        return
-    g_PalaceStudyModeHwnd := hwnd
-    g_PalaceStudyModeAssertLeft := 8
-    g_PalaceStudyModeAssertTimer := Palace_StudyModeAssertTick
-    SetTimer(g_PalaceStudyModeAssertTimer, 250)
-}
-
-Palace_PickerWatchTick(*) {
-    global g_PalacePickerWatchHwnd, PALACE_PICKER_TITLE_NEEDLE, g_PalacePickerSawTitle
-    global g_PalacePickerPlaceX, g_PalacePickerPlaceY, g_PalacePickerPlaceW, g_PalacePickerPlaceH
-    global PALACE_PICKER_PREVIEW_OPACITY
-    hwnd := g_PalacePickerWatchHwnd
-    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd)) {
-        Palace_StopPickerWatch()
-        return
-    }
-    title := ""
-    try title := WinGetTitle("ahk_id " hwnd)
-    catch {
-        title := ""
-    }
-    if (InStr(title, PALACE_PICKER_TITLE_NEEDLE)) {
-        g_PalacePickerSawTitle := true
-        Palace_PickerMarkAutoSlotExclude(hwnd)
-        try WinSetTransparent(PALACE_PICKER_PREVIEW_OPACITY, "ahk_id " hwnd)
-        catch {
-        }
-        if (g_PalacePickerPlaceW > 0 && g_PalacePickerPlaceH > 0) {
-            rx := -1
-            ry := -1
-            rw := -1
-            rh := -1
-            try WinGetPos(&rx, &ry, &rw, &rh, "ahk_id " hwnd)
-            catch {
-                rx := -1
-                ry := -1
-                rw := -1
-                rh := -1
-            }
-            if (rw > 0 && (Abs(rw - g_PalacePickerPlaceW) > 40 || Abs(rh - g_PalacePickerPlaceH) > 40
-            || Abs(rx - g_PalacePickerPlaceX) > 40 || Abs(ry - g_PalacePickerPlaceY) > 40)) {
-                Palace_PickerForceMoveHwnd(hwnd, g_PalacePickerPlaceX, g_PalacePickerPlaceY,
-                    g_PalacePickerPlaceW, g_PalacePickerPlaceH)
-            }
-        }
-        return
-    }
-    ; Leave picker for study mode when title leaves the needle.
-    ; Also transition if we already placed preview (sawTitle can miss a fast pick).
-    if (g_PalacePickerSawTitle || g_PalacePickerPlaceW > 0) {
-        Palace_RestorePickerChrome(hwnd)
-        Palace_StopPickerWatch()
-    }
-}
-
-Palace_BeginPickerPreviewSession(hwnd, anchorHwnd := 0) {
-    global g_PalacePickerWatchHwnd, g_PalacePickerWatchTimer, g_PalacePickerSawTitle
-    global g_PalacePickerPlaceW
-    if (!hwnd)
-        return
-    Palace_StopStudyModeAssert()
-    Palace_StopPickerWatch()
-    g_PalacePickerSawTitle := Palace_ChromeTitleLooksLikePicker(hwnd)
-    if (!Palace_PlacePickerPreview(hwnd, anchorHwnd)) {
-        ; Fail-safe: never leave Chrome stuck hidden/transparent-0.
-        Palace_RevealPickerChrome(hwnd, false, true)
-    }
-    ; If the user already left the picker during place, go straight to study chrome.
-    if (!Palace_ChromeTitleLooksLikePicker(hwnd) && (g_PalacePickerSawTitle || g_PalacePickerPlaceW > 0)) {
-        Palace_RestorePickerChrome(hwnd)
-        return
-    }
-    g_PalacePickerWatchHwnd := hwnd
-    g_PalacePickerWatchTimer := Palace_PickerWatchTick
-    SetTimer(g_PalacePickerWatchTimer, 200)
 }
 
 Palace_ShowMainMenu() {

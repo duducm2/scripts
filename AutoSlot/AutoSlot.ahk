@@ -1938,52 +1938,6 @@ AutoSlot_IsExcludedExeOrTitle(hwnd) {
             return true
     } catch {
     }
-    ; Memory Palace study-picker Chrome (cold-open session).
-    try {
-        if (DllCall("GetPropW", "ptr", hwnd, "wstr", "PalacePickerTempExclude"))
-            return true
-    } catch {
-    }
-    ; Pre-hwnd suppress: Utils writes Until tick before Run chrome (beats SHOW debounce race).
-    try {
-        exeProbe := ""
-        try exeProbe := StrLower(WinGetProcessName("ahk_id " hwnd))
-        catch {
-        }
-        if (exeProbe = "chrome.exe" && Palace_AutoSlotSuppressActive()) {
-            titleProbe := ""
-            try titleProbe := WinGetTitle("ahk_id " hwnd)
-            catch {
-                titleProbe := ""
-            }
-            if (Palace_IsChromeSuppressTitle(titleProbe))
-                return true
-        }
-    } catch {
-        path := A_ScriptDir "\assets\data\palace_autoslot_suppress.ini"
-        try {
-            active := Integer(IniRead(path, "Suppress", "Active", 0))
-            suppressUntilTick := Integer(IniRead(path, "Suppress", "Until", 0))
-            if (active && suppressUntilTick > 0 && DllCall("GetTickCount", "UInt") < suppressUntilTick) {
-                exeProbe := ""
-                try exeProbe := StrLower(WinGetProcessName("ahk_id " hwnd))
-                catch {
-                }
-                if (exeProbe = "chrome.exe") {
-                    titleProbe := ""
-                    try titleProbe := WinGetTitle("ahk_id " hwnd)
-                    catch {
-                        titleProbe := ""
-                    }
-                    if (titleProbe = "" || InStr(titleProbe, "Sem título") || InStr(titleProbe, "Untitled")
-                    || InStr(titleProbe, "Memory Palace") || InStr(titleProbe, "Select a Study")
-                    || InStr(titleProbe, "127.0.0.1:8767") || InStr(titleProbe, "localhost:8767"))
-                        return true
-                }
-            }
-        } catch {
-        }
-    }
     try {
         exe := StrLower(WinGetProcessName("ahk_id " hwnd))
     } catch {
