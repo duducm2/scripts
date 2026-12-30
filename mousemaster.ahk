@@ -82,6 +82,12 @@ global MM_SessionGen := 0
 global MM_TimeoutPaused := false
 global MM_ActiveActionMode := "click"
 global MM_CapsPhysDown := false
+global MM_MouseWatchArmed := false
+global MM_MouseOriginX := 0
+global MM_MouseOriginY := 0
+global MM_MouseMoveThresholdSq := 144    ; 12 px Euclidean radius ignores keyboard/desk optical jitter
+global MM_PerformingAction := false
+global MM_HoverRecenterTimerFn := 0
 global MM_ActiveSessionMonOrd := 1
 global MM_ModeBannerGui := ""
 global MM_ModeBannerText := ""
@@ -1805,6 +1811,7 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
     }
 
     MM_StartInputHookIfNeeded()
+    MM_ArmMouseCancelWatch()
 
     if (coldList.Length > 0) {
         MM_PendingColdMonitors := coldList
@@ -1908,6 +1915,11 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
             Mousemaster_Deactivate()
         }
     } else {
+        ; User started typing a valid hint prefix — stop the auto-vanish timer until completion or Escape
+        if (!MM_TimeoutPaused) {
+            MM_TimeoutPaused := true
+            SetTimer(MM_OnSessionTimeout, 0)
+        }
         ; Delta-only hide of non-matching badges — matching badges stay untouched with zero flicker
         MM_ApplyPrefixFilter()
     }
@@ -1958,6 +1970,7 @@ Mousemaster_Deactivate(keepCascade := false) {
             SetTimer(Mousemaster_CascadeRetrigger, 0)
             MM_CascadePending := false
         }
+        MM_DisarmMouseCancelWatch()
         MM_UnbindEscape()
     }
 
@@ -2312,10 +2325,11 @@ MM_TryScrollToEdgeAtPoint(cx, cy, toTop) {
 
 Mousemaster_PerformAction(elementObject, actionMode := "click") {
     global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs, MM_CancelRequested, MM_WindowScanCache,
-        Mousemaster_PageWheelNotches
+        Mousemaster_PageWheelNotches, MM_PerformingAction, MM_HoverRecenterTimerFn
 
     MM_SetPerMonitorDpi()
 
+    MM_DisarmMouseCancelWatch()
     MM_CascadePending := true
     MM_CancelRequested := false
     MM_BindEscape()
@@ -2333,6 +2347,8 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
     local cx := elementObject.cx
     local cy := elementObject.cy
 
+    MM_PerformingAction := true
+    try {
     if (actionMode = "click") {
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
         Sleep(18)
@@ -2447,7 +2463,8 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
             }
         }
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
-        SetTimer(() => DllCall("user32\SetCursorPos", "int", cx, "int", cy), -70)
+        MM_HoverRecenterTimerFn := () => MM_HoverRecenterTick(cx, cy)
+        SetTimer(MM_HoverRecenterTimerFn, -70)
     } else if (actionMode = "hover_focus") {
         MM_ReleaseModifiersForAction()
         local rootTarget := targetHwnd ? DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr") : 0
@@ -2461,12 +2478,19 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
             }
         }
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
-        SetTimer(() => DllCall("user32\SetCursorPos", "int", cx, "int", cy), -70)
+        MM_HoverRecenterTimerFn := () => MM_HoverRecenterTick(cx, cy)
+        SetTimer(MM_HoverRecenterTimerFn, -70)
         MM_TriggerFocusModeForWindow(rootTarget)
+    }
+    } finally {
+        MM_PerformingAction := false
     }
 
     if (MM_CancelRequested || !MM_CascadePending)
         return
+
+    if (actionMode != "hover" && actionMode != "hover_focus")
+        MM_ArmMouseCancelWatch()
 
     SetTimer(Mousemaster_CascadeRetrigger, -Mousemaster_CascadeDelayMs)
 }
@@ -2644,12 +2668,58 @@ MM_FinishUnbindEscape() {
         DllCall("kernel32\ResetEvent", "ptr", MM_SessionEventHandle)
 }
 
+MM_ArmMouseCancelWatch() {
+    global MM_MouseWatchArmed, MM_MouseOriginX, MM_MouseOriginY
+    static ptBuf := Buffer(8, 0)
+    if DllCall("user32\GetCursorPos", "ptr", ptBuf) {
+        MM_MouseOriginX := NumGet(ptBuf, 0, "int")
+        MM_MouseOriginY := NumGet(ptBuf, 4, "int")
+        MM_MouseWatchArmed := true
+    } else {
+        MM_MouseWatchArmed := false
+    }
+}
+
+MM_DisarmMouseCancelWatch() {
+    global MM_MouseWatchArmed, MM_HoverRecenterTimerFn
+    MM_MouseWatchArmed := false
+    if (MM_HoverRecenterTimerFn) {
+        SetTimer(MM_HoverRecenterTimerFn, 0)
+        MM_HoverRecenterTimerFn := 0
+    }
+}
+
+MM_HoverRecenterTick(cx, cy) {
+    global MM_HoverRecenterTimerFn, MM_PerformingAction, MousemasterActive, MM_CascadePending
+    MM_HoverRecenterTimerFn := 0
+    if (!MousemasterActive && !MM_CascadePending)
+        return
+    MM_PerformingAction := true
+    try DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+    finally MM_PerformingAction := false
+    if (MousemasterActive || MM_CascadePending)
+        MM_ArmMouseCancelWatch()
+}
+
 MM_EscapePoll() {
     global MousemasterActive, MM_CascadePending, MM_DoubleTapArmed, MM_EscPollPrev,
-        MM_TriggerModsStillReleasing, MM_TimeoutPaused
+        MM_TriggerModsStillReleasing, MM_TimeoutPaused,
+        MM_MouseWatchArmed, MM_MouseOriginX, MM_MouseOriginY, MM_MouseMoveThresholdSq, MM_PerformingAction
+    static ptBuf := Buffer(8, 0)
     if (!MousemasterActive && !MM_CascadePending && !MM_DoubleTapArmed) {
         MM_UnbindEscape()
         return
+    }
+    if (MM_MouseWatchArmed && !MM_PerformingAction && (MousemasterActive || MM_CascadePending)) {
+        if DllCall("user32\GetCursorPos", "ptr", ptBuf) {
+            local dx := NumGet(ptBuf, 0, "int") - MM_MouseOriginX
+            local dy := NumGet(ptBuf, 4, "int") - MM_MouseOriginY
+            if ((dx * dx + dy * dy) >= MM_MouseMoveThresholdSq) {
+                MM_MouseWatchArmed := false
+                Mousemaster_CancelSession()
+                return
+            }
+        }
     }
     if (MousemasterActive && !MM_TimeoutPaused) {
         local pollChord := MM_GetActionChordMode(0, true)

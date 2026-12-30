@@ -1777,7 +1777,7 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [End] + Letters > Move mouse & End / scroll to bottom (tap or hold End; pauses timer; cascades)
     [CapsLock] (1× or Alt+Shift) + Letters > Move cursor only / no click (keeps CapsLock case; pauses timer; cascades)
     [CapsLock 2×] + Letters > Move cursor to element & Focus Monitor (#!+Y blackout other monitors; pauses timer; cascades)
-    [Backspace / Esc] > Undo last letter / cancel & exit (while paused, Esc closes)
+    [Backspace / Esc / Move mouse] > Undo last letter / cancel & exit (while paused, Esc or mouse move closes)
     
     === COMMAND PALETTE BOOKMARKS ===
     [Ctrl+Alt+Win+Y] > Show bookmarks (PowerToys Command Palette; not bound in AHK)
