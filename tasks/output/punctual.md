@@ -36,16 +36,12 @@ Show things that were big deliverables that are still active and not dead.
 
 ⏳ Deny the vacuum cleaner.
 
-🔲 Fix the oven.
-
 ⏳ Buy a new trash can?
 
 🔲 O seu Rubens precisa vir em casa para consertar os azulejos do banheiro.
 
 ⚡ Costureira
 ℹ️ You have the dog your shirt and pets.
-
-🔲 Fazer mais cópias de chave
 
 ## Job Search
 

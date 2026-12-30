@@ -82,6 +82,8 @@ global MM_SessionGen := 0
 global MM_TimeoutPaused := false
 global MM_ActiveActionMode := "click"
 global MM_CapsPhysDown := false
+global MM_ShiftPhysDown := false
+global MM_CtrlPhysDown := false
 global MM_MouseWatchArmed := false
 global MM_MouseOriginX := 0
 global MM_MouseOriginY := 0
@@ -1525,9 +1527,13 @@ MM_HideModeBanner() {
 
 MM_GetModeBannerSpec(actionMode) {
     if (actionMode = "click_paste")
-        return { text: "📋  MODO: CLICAR E COLAR  [Ctrl]   ·   Esc p/ fechar", accent: "2980B9" }
+        return { text: "📋  MODO: CLICAR E COLAR  [Ctrl 1× · ^V]   ·   Esc p/ fechar", accent: "2980B9" }
+    if (actionMode = "click_cut")
+        return { text: "✂️  MODO: CLICAR E RECORTAR  [Ctrl 2× · ^X]   ·   Esc p/ fechar", accent: "C0392B" }
     if (actionMode = "double_click")
-        return { text: "🖱️  MODO: DUPLO CLIQUE  [Shift]   ·   Esc p/ fechar", accent: "27AE60" }
+        return { text: "🖱️  MODO: DUPLO CLIQUE  [Shift 1×]   ·   Esc p/ fechar", accent: "27AE60" }
+    if (actionMode = "click_copy")
+        return { text: "📄  MODO: CLICAR E COPIAR  [Shift 2× · ^C]   ·   Esc p/ fechar", accent: "16A085" }
     if (actionMode = "right_click")
         return { text: "📑  MODO: MENU CONTEXTO  [Alt]   ·   Esc p/ fechar", accent: "F1C40F" }
     if (actionMode = "middle_click")
@@ -1601,13 +1607,17 @@ MM_ShowModeBanner(actionMode) {
 
 MM_PauseSessionTimeout(chordAction := "") {
     global MousemasterActive, MM_TimeoutPaused, MM_ActiveActionMode, MM_TriggerModsStillReleasing,
-        MM_CapsPhysDown
+        MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown
     if (!MousemasterActive || chordAction = "")
         return
-    if ((chordAction = "click_paste" || chordAction = "right_click") && MM_TriggerModsStillReleasing)
+    if ((chordAction = "click_paste" || chordAction = "click_cut" || chordAction = "right_click") && MM_TriggerModsStillReleasing)
         return
     if ((chordAction = "hover" || chordAction = "hover_focus") && GetKeyState("CapsLock", "P"))
         MM_CapsPhysDown := true
+    if ((chordAction = "double_click" || chordAction = "click_copy") && GetKeyState("Shift", "P"))
+        MM_ShiftPhysDown := true
+    if ((chordAction = "click_paste" || chordAction = "click_cut") && GetKeyState("Ctrl", "P"))
+        MM_CtrlPhysDown := true
     if (!MM_TimeoutPaused || chordAction != MM_ActiveActionMode) {
         MM_TimeoutPaused := true
         MM_ActiveActionMode := chordAction
@@ -1768,9 +1778,11 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
     if (!activeMonOrd)
         activeMonOrd := (cursorMonOrd >= 1 && cursorMonOrd <= monCount) ? cursorMonOrd : targets[1].monOrd
 
-    global MM_ActiveSessionMonOrd, MM_CapsPhysDown
+    global MM_ActiveSessionMonOrd, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown
     MM_ActiveSessionMonOrd := activeMonOrd
     MM_CapsPhysDown := false
+    MM_ShiftPhysDown := false
+    MM_CtrlPhysDown := false
 
     ; Step A: Immediately reveal active monitor + all warm cached monitors (typically ALL 4 monitors in ~50-120ms!),
     ; and queue any uncached cold background monitors for 1-monitor-per-slice progressive atomic reveal.
@@ -1825,14 +1837,19 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
 ; Phase 4: Prefix-Free Input Interception (2 & 3 Letters + Delta Badge Filtering)
 ; ==============================================================================
 Mousemaster_OnKeyUp(hook, vk, sc) {
-    global MM_CapsPhysDown
+    global MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown
     if (vk = 0x14)
         MM_CapsPhysDown := false
+    else if (vk = 0xA0 || vk = 0xA1 || vk = 0x10)
+        MM_ShiftPhysDown := false
+    else if (vk = 0xA2 || vk = 0xA3 || vk = 0x11)
+        MM_CtrlPhysDown := false
 }
 
 Mousemaster_OnKeyDown(hook, vk, sc) {
     global MM_ExactHintMap, MM_ValidPrefixMap, UserInputBuffer, MM_ActiveActionMode,
-        MM_TriggerKeyPhysDown, MM_TriggerModsStillReleasing, MM_TimeoutPaused, MM_CapsPhysDown
+        MM_TriggerKeyPhysDown, MM_TriggerModsStillReleasing, MM_TimeoutPaused, MM_CapsPhysDown,
+        MM_ShiftPhysDown, MM_CtrlPhysDown
 
     ; Ignore OS key-repeat of 'C' while 'C' is still physically held from the initial Ctrl+Alt+Win+C chord
     if (vk = 0x43 && MM_TriggerKeyPhysDown)
@@ -1848,6 +1865,30 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
         if (!GetKeyState("Ctrl") && !GetKeyState("Alt") && !GetKeyState("Shift")) {
             local nextCapsMode := (MM_ActiveActionMode = "hover") ? "hover_focus" : "hover"
             MM_PauseSessionTimeout(nextCapsMode)
+        }
+        return
+    }
+
+    if (vk = 0xA0 || vk = 0xA1 || vk = 0x10) {
+        if (MM_ShiftPhysDown)
+            return
+        MM_ShiftPhysDown := true
+        if (!GetKeyState("Ctrl") && !GetKeyState("Alt")) {
+            local nextShiftMode := (MM_ActiveActionMode = "double_click") ? "click_copy" : "double_click"
+            MM_PauseSessionTimeout(nextShiftMode)
+        } else if (!GetKeyState("Ctrl") && GetKeyState("Alt")) {
+            MM_PauseSessionTimeout("hover")
+        }
+        return
+    }
+
+    if (vk = 0xA2 || vk = 0xA3 || vk = 0x11) {
+        if (MM_TriggerModsStillReleasing || MM_CtrlPhysDown)
+            return
+        MM_CtrlPhysDown := true
+        if (!GetKeyState("Alt") && !GetKeyState("Shift")) {
+            local nextCtrlMode := (MM_ActiveActionMode = "click_paste") ? "click_cut" : "click_paste"
+            MM_PauseSessionTimeout(nextCtrlMode)
         }
         return
     }
@@ -1941,7 +1982,7 @@ Mousemaster_OnEnd(hook) {
 Mousemaster_Deactivate(keepCascade := false) {
     global MousemasterActive, MM_MonitorOverlays, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
         MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn, MM_SessionGen,
-        MM_TimeoutPaused, MM_ActiveActionMode, MM_CapsPhysDown
+        MM_TimeoutPaused, MM_ActiveActionMode, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown
 
     MM_SessionGen++
     SetTimer(MM_OnSessionTimeout, 0)
@@ -1949,6 +1990,8 @@ Mousemaster_Deactivate(keepCascade := false) {
     MM_TimeoutPaused := false
     MM_ActiveActionMode := "click"
     MM_CapsPhysDown := false
+    MM_ShiftPhysDown := false
+    MM_CtrlPhysDown := false
     MM_HideModeBanner()
 
     if (MM_ActivateTimerFn) {
@@ -2222,7 +2265,35 @@ MM_ReleaseModifiersForAction() {
     SendInput("{Blind}{vkE8}{LCtrl Up}{RCtrl Up}{LShift Up}{RShift Up}{LAlt Up}{RAlt Up}")
 }
 
-; Condition-based bounded foreground check before injecting ^v across monitors (efficiency-canon §2/§9)
+MM_SendCtrlChord(keyChar) {
+    ; Clear logical Shift/Alt/Ctrl first so a still-held Shift (Shift 2x) never turns ^c into ^+c (Copy as path / DevTools)
+    SendInput("{Blind}{vkE8}{LCtrl Up}{RCtrl Up}{LShift Up}{RShift Up}{LAlt Up}{RAlt Up}")
+    Sleep(15)
+    SendInput("{LCtrl down}")
+    Sleep(25)
+    SendInput("{Blind}{" keyChar " down}")
+    Sleep(18)
+    SendInput("{Blind}{" keyChar " up}")
+    Sleep(20)
+    SendInput("{LCtrl up}")
+}
+
+MM_WaitClipboardChange(seqBefore, timeoutMs := 220) {
+    global MM_CancelRequested, MM_CascadePending
+    local deadline := A_TickCount + timeoutMs
+    while (A_TickCount < deadline) {
+        if (MM_CancelRequested || !MM_CascadePending)
+            return false
+        local seqNow := DllCall("user32\GetClipboardSequenceNumber", "uint")
+        if (seqNow && seqNow != seqBefore)
+            return true
+        Sleep(20)
+    }
+    local seqFinal := DllCall("user32\GetClipboardSequenceNumber", "uint")
+    return (seqFinal && seqFinal != seqBefore)
+}
+
+; Condition-based bounded foreground check before injecting ^v/^c/^x across monitors (efficiency-canon §2/§9)
 MM_WaitTargetForegroundForPaste(targetHwnd, timeoutMs := 360) {
     global MM_CancelRequested, MM_CascadePending
     if (!targetHwnd || !DllCall("user32\IsWindow", "ptr", targetHwnd, "int"))
@@ -2231,9 +2302,6 @@ MM_WaitTargetForegroundForPaste(targetHwnd, timeoutMs := 360) {
     local rootTarget := DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr")
     if (!rootTarget)
         rootTarget := targetHwnd
-
-    local targetPid := 0
-    DllCall("user32\GetWindowThreadProcessId", "ptr", rootTarget, "uint*", &targetPid)
 
     local startTick := A_TickCount
     local deadline := startTick + timeoutMs
@@ -2247,15 +2315,16 @@ MM_WaitTargetForegroundForPaste(targetHwnd, timeoutMs := 360) {
         if (fg = rootTarget || fg = targetHwnd)
             return true
 
-        if (fg && targetPid) {
-            local fgPid := 0
-            DllCall("user32\GetWindowThreadProcessId", "ptr", fg, "uint*", &fgPid)
-            if (fgPid = targetPid)
+        ; Accept only an actual Win32 owner/owned popup relationship (never same-PID sibling windows!)
+        if (fg) {
+            local fgOwner := DllCall("user32\GetWindow", "ptr", fg, "uint", 4, "ptr")
+            local targetOwner := DllCall("user32\GetWindow", "ptr", rootTarget, "uint", 4, "ptr")
+            if (fgOwner = rootTarget || targetOwner = fg)
                 return true
         }
 
-        ; If physical click alone hasn't transferred cross-monitor foreground after 110ms, assist deterministically
-        if (!nudgedActivate && (A_TickCount - startTick) >= 110) {
+        ; If physical click alone hasn't transferred cross-monitor foreground after 75ms, assist deterministically
+        if (!nudgedActivate && (A_TickCount - startTick) >= 75) {
             nudgedActivate := true
             local exStyle := DllCall("user32\GetWindowLongPtrW", "ptr", rootTarget, "int", -20, "ptr")
             if !(exStyle & 0x08000000) {
@@ -2431,8 +2500,27 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
                     Sleep(4)
             }
         }
-    } else if (actionMode = "click_paste") {
+    } else if (actionMode = "click_paste" || actionMode = "click_copy" || actionMode = "click_cut") {
+        local rootTarget := targetHwnd ? DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr") : 0
+        if (!rootTarget)
+            rootTarget := targetHwnd
+
+        ; Pre-activate inactive target window so WM_MOUSEACTIVATE never eats the single selection click
+        local wasForeground := (rootTarget && DllCall("user32\GetForegroundWindow", "ptr") = rootTarget)
+        if (rootTarget && !wasForeground) {
+            local exStyle := DllCall("user32\GetWindowLongPtrW", "ptr", rootTarget, "int", -20, "ptr")
+            if !(exStyle & 0x08000000) {
+                try WinActivate("ahk_id " rootTarget)
+                MM_WaitTargetForegroundForPaste(rootTarget, 300)
+                Sleep(25)
+            }
+        }
+
+        if (MM_CancelRequested || !MM_CascadePending)
+            return
+
         MM_ReleaseModifiersForAction()
+        Sleep(12) ; prevent lingering Ctrl/Shift from turning the click into Ctrl+Click or Shift+Click
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
         Sleep(18)
 
@@ -2440,17 +2528,37 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
             return
 
         DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
-        Sleep(16)
+        Sleep(18)
         DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
 
-        if (MM_WaitTargetForegroundForPaste(targetHwnd, 360)) {
-            Sleep(25) ; brief settle for clicked Edit/Document inside foreground window to take caret
+        if (MM_WaitTargetForegroundForPaste(rootTarget, 360)) {
+            local settleMs := (actionMode = "click_paste") ? 45 : 95
+            Sleep(settleMs) ; let clicked Explorer item / IDE tree / Edit commit selection before chord
             if (MM_CancelRequested || !MM_CascadePending)
                 return
-            MM_ReleaseModifiersForAction()
-            SendInput("^v")
+            if (actionMode = "click_paste") {
+                MM_SendCtrlChord("v")
+            } else {
+                local keyChar := (actionMode = "click_copy") ? "c" : "x"
+                local seqBefore := DllCall("user32\GetClipboardSequenceNumber", "uint")
+                MM_SendCtrlChord(keyChar)
+                local changed := MM_WaitClipboardChange(seqBefore, 220)
+                if (!changed && !MM_CancelRequested && MM_CascadePending) {
+                    Sleep(50)
+                    MM_SendCtrlChord(keyChar) ; retry chord once without re-clicking (never trigger double-click!)
+                    changed := MM_WaitClipboardChange(seqBefore, 220)
+                }
+                if (!MM_CancelRequested) {
+                    if (changed)
+                        ToolTip((actionMode = "click_copy") ? "📄 Copiado" : "✂️ Recortado", 200, 40)
+                    else
+                        ToolTip((actionMode = "click_copy") ? "⚠️ Nada copiado" : "⚠️ Nada recortado", 200, 40)
+                    SetTimer(() => ToolTip(), -1500)
+                }
+            }
         } else if (!MM_CancelRequested) {
-            ToolTip("⚠️ Janela destino não focou a tempo p/ colar", 200, 40)
+            local verb := (actionMode = "click_paste") ? "colar" : (actionMode = "click_copy") ? "copiar" : "recortar"
+            ToolTip("⚠️ Janela destino não focou a tempo p/ " verb, 200, 40)
             SetTimer(() => ToolTip(), -2000)
         }
     } else if (actionMode = "hover") {

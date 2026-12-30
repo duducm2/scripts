@@ -514,3 +514,4 @@ TX522,2026-12-27,House items (tablecloths for cleaning and others),"196,42",card
 TX523,2026-12-27,Chopsticks,"110,99",card_expense,CAT_MATERIAI,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX524,2026-12-27,Pressure pan,"522,00",card_expense,CAT_MATERIAI,ACC_MERCADOP,CARD_MP,,1,1,,0
 TX525,2026-12-28,New trash bin,"88,04",card_expense,CAT_MATERIAI,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX526,2026-12-29,Oven repair,"260,00",expense,CAT_SERVICO,ACC_MERCADOP,,,1,1,,0
