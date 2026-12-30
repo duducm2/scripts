@@ -513,6 +513,7 @@ cheatSheets["Code.exe"] := "
     ✅ [V]Commit (Git)
     ⬆️ [B]Push (Git)
     ✅ [J] Quick commit — generic timestamp, commit + push (ahk)
+    📁 [L]Co[L]lapse all folders in Explorer (open + fold)
     
     === Alt (ahk = AutoHotkey) ===
     📉 [x] Shri[X]nk selection (ahk)
@@ -613,6 +614,7 @@ cheatSheets["Antigravity IDE.exe"] := "
     ✅ [V]Commit (Git)
     ⬆️ [B]Push (Git)
     ✅ [J] Quick commit — generic timestamp, commit + push (ahk)
+    📁 [L]Co[L]lapse all folders in Explorer (open + fold)
     ⬅️➡️ [Shift+Left/Right · Shift+Up/Down] Previous / Next AI answer — Agent pane (ahk)
     
     === Alt (ahk = AutoHotkey) ===
