@@ -1762,7 +1762,7 @@ ShowCopiedResponse_ShowHtmlPane(bodyHtml, plainFallback, ml, mt, mr, mb) {
     dpi := ShowCopiedResponse_DpiAt(ml, mt, mr, mb)
     layout := ShowCopiedResponse_Layout([], ml, mt, mr, mb, dpi)
     workH := Max(1, mb - mt)
-    bodyPx := workH >= 1400 ? 17 : workH >= 1050 ? 16 : 14.5
+    bodyPx := workH >= 1400 ? 27 : workH >= 1050 ? 25 : 23
 
     fullDoc := ShowCopiedResponse_BuildFullHtmlDoc(bodyHtml, bodyPx)
     htmlPath := A_Temp . "\ahk_copied_response_" . ProcessExist() . ".html"
@@ -2185,7 +2185,7 @@ ShowCopiedResponse_BuildFullHtmlDoc(bodyHtml, bodyPx) {
         . " color: #E3E6F0;"
         . " font-family: 'Segoe UI', Arial, sans-serif;"
         . " font-size: " . fontSize . "px;"
-        . " line-height: 1.62;"
+        . " line-height: 1.58;"
         . " overflow-x: hidden;"
         . " overflow-y: auto;"
         . " scrollbar-face-color: #45475A;"
@@ -2211,7 +2211,7 @@ ShowCopiedResponse_BuildFullHtmlDoc(bodyHtml, bodyPx) {
         . " mark { background-color: #4A4428; color: #FFF5C2; padding: 0 3px; border-radius: 3px; }"
         . " code {"
         . " font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;"
-        . " font-size: 0.88em;"
+        . " font-size: 0.90em;"
         . " background-color: #2B2E42;"
         . " color: #E2E8F0;"
         . " border: 1px solid #383C54;"
@@ -2249,7 +2249,7 @@ ShowCopiedResponse_BuildFullHtmlDoc(bodyHtml, bodyPx) {
         . " border: none;"
         . " border-radius: 0;"
         . " padding: 0;"
-        . " font-size: 0.88em;"
+        . " font-size: 0.90em;"
         . " color: #D8E2F5;"
         . " word-break: normal;"
         . "}"
@@ -2259,6 +2259,7 @@ ShowCopiedResponse_BuildFullHtmlDoc(bodyHtml, bodyPx) {
         . " border-collapse: collapse;"
         . " border-spacing: 0;"
         . " margin: 0;"
+        . " font-size: 0.94em;"
         . "}"
         . " thead th, th {"
         . " text-align: left;"
