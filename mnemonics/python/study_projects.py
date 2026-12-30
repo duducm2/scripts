@@ -4,12 +4,48 @@ from __future__ import annotations
 
 import csv
 import json
+import re
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from plan_csv import _item_state, load_plan_tables
 
 PROJECTS_FILENAME = "projects.json"
+
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
+ALLOWED_VIDEO_EXTS = {".mp4", ".webm", ".mov", ".mkv"}
+ALLOWED_ARTIFACT_EXTS = ALLOWED_IMAGE_EXTS | ALLOWED_VIDEO_EXTS
+MAX_ARTIFACT_BYTES = 150 * 1024 * 1024  # 150 MB
+
+ARTIFACT_MIME_TYPES: dict[str, str] = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".svg": "image/svg+xml",
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".mov": "video/quicktime",
+    ".mkv": "video/x-matroska",
+}
+
+_EXPECTED_ARTIFACT_RE = re.compile(
+    r"`((?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp|gif|mp4|webm|mov))`",
+    re.IGNORECASE,
+)
+_GENERIC_UPLOAD_STEMS = {
+    "clipboard",
+    "image",
+    "pasted",
+    "blob",
+    "screenshot",
+    "recording",
+    "capture",
+}
 
 ACTION_CATEGORIES: tuple[dict[str, str], ...] = (
     {
@@ -155,6 +191,165 @@ def _normalize_action(raw_action: Any) -> tuple[str, list[str]]:
     return str(raw_action or ""), []
 
 
+def _extract_raw_artifacts(raw_action: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_action, dict):
+        return []
+    raw_arts = raw_action.get("artifacts")
+    if not isinstance(raw_arts, list):
+        return []
+    return [a for a in raw_arts if isinstance(a, dict)]
+
+
+def _artifact_kind(ext: str) -> str:
+    return "video" if (ext or "").lower() in ALLOWED_VIDEO_EXTS else "image"
+
+
+def project_artifacts_root(data_dir: Path, proj: dict[str, Any]) -> tuple[Path, bool]:
+    repo_raw = str(proj.get("repo_path") or "").strip()
+    if repo_raw:
+        return Path(repo_raw).expanduser(), True
+    pid = _sanitize_stem(str(proj.get("id") or "project"))
+    return Path(data_dir).parent / "output" / "project_artifacts" / pid, False
+
+
+def _sanitize_stem(name: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", (name or "").strip())
+    cleaned = re.sub(r"_+", "_", cleaned).strip("._-")
+    return cleaned or "artifact"
+
+
+def _extract_expected_artifacts(text: str, details: list[str]) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for chunk in [text, *details]:
+        for match in _EXPECTED_ARTIFACT_RE.finditer(chunk or ""):
+            raw = match.group(1).replace("\\", "/").strip()
+            if not raw or raw.startswith("/") or "*" in raw:
+                continue
+            parts = [p for p in raw.split("/") if p]
+            if any(p in (".", "..") for p in parts):
+                continue
+            if len(parts) == 1:
+                norm = f"docs/images/{parts[0]}"
+            else:
+                norm = "/".join(parts)
+            key = norm.lower()
+            if key not in seen:
+                seen.add(key)
+                found.append(norm)
+    return found
+
+
+def _safe_rel_path(rel_path: str) -> str | None:
+    norm = (rel_path or "").replace("\\", "/").strip()
+    if not norm or norm.startswith("/") or ":" in norm:
+        return None
+    parts = [p for p in norm.split("/") if p]
+    if not parts or any(p in (".", "..") for p in parts):
+        return None
+    return "/".join(parts)
+
+
+def _dedupe_rel_path(folder: str, stem: str, ext: str, existing: set[str]) -> str:
+    candidate = f"{folder}/{stem}{ext}"
+    if candidate.lower() not in existing:
+        return candidate
+    n = 2
+    while True:
+        cand = f"{folder}/{stem}_{n}{ext}"
+        if cand.lower() not in existing:
+            return cand
+        n += 1
+
+
+def _choose_artifact_rel_path(
+    step_id: str,
+    action_index: int,
+    original_filename: str,
+    ext: str,
+    expected_paths: list[str],
+    existing_rel_paths: list[str],
+) -> str:
+    ext = ext.lower()
+    kind = _artifact_kind(ext)
+    is_gif = ext == ".gif"
+    existing_lower = {p.lower() for p in existing_rel_paths}
+    existing_stems_by_kind: set[tuple[str, str]] = set()
+    for p in existing_rel_paths:
+        pp = Path(p)
+        existing_stems_by_kind.add((pp.parent.as_posix().lower(), pp.stem.lower(), _artifact_kind(pp.suffix)))
+
+    def _matches_kind(exp_path: str) -> bool:
+        if is_gif:
+            return True
+        return _artifact_kind(Path(exp_path).suffix) == kind
+
+    matching_expected = [e for e in expected_paths if _matches_kind(e)]
+    for exp in matching_expected:
+        ep = Path(exp)
+        folder = ep.parent.as_posix() if ep.parent.as_posix() != "." else "docs/images"
+        key = (folder.lower(), ep.stem.lower(), kind)
+        if key not in existing_stems_by_kind and f"{folder}/{ep.stem}{ext}".lower() not in existing_lower:
+            return f"{folder}/{ep.stem}{ext}"
+
+    orig_stem = Path(original_filename or "").stem.strip().lower()
+    is_generic = (not orig_stem) or orig_stem in _GENERIC_UPLOAD_STEMS or orig_stem.startswith("screenshot") or orig_stem.startswith("pasted")
+    if is_generic:
+        if matching_expected:
+            ep = Path(matching_expected[0])
+            folder = ep.parent.as_posix() if ep.parent.as_posix() != "." else "docs/images"
+            return _dedupe_rel_path(folder, ep.stem, ext, existing_lower)
+        safe_step = _sanitize_stem(step_id or "step")
+        return _dedupe_rel_path("docs/images", f"{safe_step}_a{action_index + 1}", ext, existing_lower)
+
+    return _dedupe_rel_path("docs/images", _sanitize_stem(Path(original_filename).stem), ext, existing_lower)
+
+
+def _enrich_artifact(
+    raw_art: dict[str, Any], project_id: str, artifacts_root: Path
+) -> dict[str, Any]:
+    rel_path = _safe_rel_path(str(raw_art.get("rel_path") or "")) or str(raw_art.get("rel_path") or "")
+    filename = str(raw_art.get("filename") or (Path(rel_path).name if rel_path else "")).strip()
+    ext = Path(filename or rel_path).suffix.lower()
+    kind = str(raw_art.get("kind") or _artifact_kind(ext)).strip().lower()
+    if kind not in ("image", "video"):
+        kind = _artifact_kind(ext)
+    exists = False
+    abs_path = ""
+    mtime_int = 0
+    size_bytes = int(raw_art.get("size_bytes") or 0)
+    if rel_path:
+        try:
+            root_res = artifacts_root.resolve()
+            candidate = (artifacts_root / rel_path).resolve()
+            candidate.relative_to(root_res)
+            abs_path = str(candidate)
+            if candidate.is_file():
+                exists = True
+                st = candidate.stat()
+                mtime_int = int(st.st_mtime)
+                size_bytes = int(st.st_size)
+        except (OSError, ValueError):
+            exists = False
+    url = (
+        f"/api/projects/artifact/file?project_id={quote(project_id)}"
+        f"&rel_path={quote(rel_path)}&v={mtime_int}"
+        if rel_path
+        else ""
+    )
+    return {
+        "id": str(raw_art.get("id") or "").strip(),
+        "rel_path": rel_path,
+        "filename": filename,
+        "kind": kind,
+        "size_bytes": size_bytes,
+        "uploaded_at": str(raw_art.get("uploaded_at") or "").strip(),
+        "abs_path": abs_path,
+        "exists": exists,
+        "url": url,
+    }
+
+
 def _resolve_actions_done(raw_step: dict[str, Any], count: int) -> list[bool]:
     fallback = bool(raw_step.get("done"))
     raw_done = raw_step.get("actions_done")
@@ -167,8 +362,21 @@ def _resolve_actions_done(raw_step: dict[str, Any], count: int) -> list[bool]:
 
 
 def _enrich_project(
-    proj: dict[str, Any], item_index: dict[str, dict[str, Any]]
+    proj: dict[str, Any],
+    item_index: dict[str, dict[str, Any]],
+    data_dir: Path | None = None,
 ) -> dict[str, Any]:
+    proj_id = str(proj.get("id") or "").strip()
+    repo_path = str(proj.get("repo_path") or "").strip()
+    if data_dir is not None:
+        artifacts_root, artifacts_root_is_repo = project_artifacts_root(data_dir, proj)
+    elif repo_path:
+        artifacts_root, artifacts_root_is_repo = Path(repo_path).expanduser(), True
+    else:
+        artifacts_root, artifacts_root_is_repo = (
+            Path("project_artifacts") / _sanitize_stem(proj_id or "project"),
+            False,
+        )
     raw_stages = proj.get("stages") or []
     stages: list[dict[str, Any]] = []
     total_steps = 0
@@ -176,6 +384,7 @@ def _enrich_project(
     total_actions = 0
     done_actions = 0
     total_details = 0
+    total_artifacts = 0
     category_counts: dict[str, int] = {c["id"]: 0 for c in ACTION_CATEGORIES}
     step_refs_by_item: dict[str, list[dict[str, str]]] = {}
 
@@ -232,8 +441,9 @@ def _enrich_project(
                     }
                 )
 
+            raw_action_list = raw_step.get("actions") or []
             normalized_actions = [
-                _normalize_action(a) for a in (raw_step.get("actions") or [])
+                _normalize_action(a) for a in raw_action_list
             ]
             raw_actions = [text for text, _details in normalized_actions]
             actions_done = _resolve_actions_done(raw_step, len(normalized_actions))
@@ -253,6 +463,13 @@ def _enrich_project(
                     for d_idx, d_text in enumerate(details)
                 ]
                 step_total_details += len(detail_items)
+                expected_artifacts = _extract_expected_artifacts(text, details)
+                enriched_artifacts = [
+                    _enrich_artifact(raw_art, proj_id, artifacts_root)
+                    for raw_art in _extract_raw_artifacts(raw_action_list[a_idx])
+                ]
+                total_artifacts += len(enriched_artifacts)
+                accepts_artifacts = cat_id in ("screenshot", "record") or bool(enriched_artifacts)
                 action_items.append(
                     {
                         "index": a_idx,
@@ -266,6 +483,9 @@ def _enrich_project(
                         "done": actions_done[a_idx],
                         "details": detail_items,
                         "detail_count": len(detail_items),
+                        "artifacts": enriched_artifacts,
+                        "expected_artifacts": expected_artifacts,
+                        "accepts_artifacts": accepts_artifacts,
                     }
                 )
             step_done_actions = sum(1 for d in actions_done if d)
@@ -385,12 +605,17 @@ def _enrich_project(
 
     pct = round(done_steps / total_steps * 100) if total_steps else 0
     return {
-        "id": str(proj.get("id") or "").strip(),
+        "id": proj_id,
         "study_id": str(proj.get("study_id") or "").strip(),
         "order": int(proj.get("order") or 0),
         "title": str(proj.get("title") or "").strip(),
         "tagline": str(proj.get("tagline") or "").strip(),
         "estimated_time": str(proj.get("estimated_time") or "").strip(),
+        "repo_path": repo_path,
+        "artifacts_root": str(artifacts_root),
+        "artifacts_root_is_repo": artifacts_root_is_repo,
+        "artifacts_dir": str(artifacts_root / "docs" / "images"),
+        "total_artifacts": total_artifacts,
         "stack": [str(s) for s in (proj.get("stack") or [])],
         "business_goal": str(proj.get("business_goal") or "").strip(),
         "dataset": dict(proj.get("dataset") or {}),
@@ -426,7 +651,7 @@ def build_projects_view(data_dir: Path, study_id: str) -> dict[str, Any]:
         key=lambda p: (int(p.get("order") or 0), str(p.get("id") or ""))
     )
     item_index = _plan_item_index(data_dir, study_id) if raw_projects else {}
-    enriched = [_enrich_project(p, item_index) for p in raw_projects]
+    enriched = [_enrich_project(p, item_index, data_dir=data_dir) for p in raw_projects]
     return {
         "ok": True,
         "study_id": study_id,
@@ -591,6 +816,305 @@ def set_action_done(
     }
 
 
+def _find_proj_step(
+    doc: dict[str, Any], project_id: str, step_id: str
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    for proj in doc.get("projects") or []:
+        if not isinstance(proj, dict):
+            continue
+        if str(proj.get("id") or "").strip() != project_id:
+            continue
+        for stage in proj.get("stages") or []:
+            if not isinstance(stage, dict):
+                continue
+            for step in stage.get("steps") or []:
+                if not isinstance(step, dict):
+                    continue
+                if str(step.get("id") or "").strip() == step_id:
+                    return proj, step
+        return proj, None
+    return None, None
+
+
+def _count_project_artifacts(proj: dict[str, Any]) -> int:
+    total = 0
+    for stage in proj.get("stages") or []:
+        if not isinstance(stage, dict):
+            continue
+        for step in stage.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            for act in step.get("actions") or []:
+                total += len(_extract_raw_artifacts(act))
+    return total
+
+
+def save_project_artifact(
+    data_dir: Path,
+    project_id: str,
+    step_id: str,
+    action_index: int,
+    filename: str,
+    content: bytes,
+) -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    project_id = (project_id or "").strip()
+    step_id = (step_id or "").strip()
+    if not project_id or not step_id:
+        return {"ok": False, "error": "project_id and step_id are required."}
+    if isinstance(action_index, bool) or not isinstance(action_index, int):
+        return {"ok": False, "error": "action_index must be an integer."}
+    if not content:
+        return {"ok": False, "error": "Uploaded file is empty."}
+    if len(content) > MAX_ARTIFACT_BYTES:
+        return {
+            "ok": False,
+            "error": f"File exceeds max size of {MAX_ARTIFACT_BYTES // (1024 * 1024)} MB.",
+        }
+
+    orig_name = (filename or "").replace("\\", "/").strip()
+    if ".." in orig_name.split("/"):
+        return {"ok": False, "error": "Invalid filename."}
+    base_name = Path(orig_name).name
+    ext = Path(base_name).suffix.lower()
+    if ext not in ALLOWED_ARTIFACT_EXTS:
+        return {
+            "ok": False,
+            "error": f"Unsupported file type '{ext or '(none)'}'. Allowed: images & videos.",
+        }
+
+    doc = load_projects_raw(data_dir)
+    target_proj, target_step = _find_proj_step(doc, project_id, step_id)
+    if target_proj is None:
+        return {"ok": False, "error": f"Project {project_id} not found."}
+    if target_step is None:
+        return {
+            "ok": False,
+            "error": f"Step {step_id} not found in project {project_id}.",
+        }
+    raw_actions = target_step.get("actions") or []
+    if action_index < 0 or action_index >= len(raw_actions):
+        return {
+            "ok": False,
+            "error": f"action_index {action_index} out of range (0..{len(raw_actions) - 1}).",
+        }
+
+    act_obj = raw_actions[action_index]
+    if not isinstance(act_obj, dict):
+        act_obj = {"text": str(act_obj or ""), "details": []}
+        raw_actions[action_index] = act_obj
+    text, details = _normalize_action(act_obj)
+    expected_paths = _extract_expected_artifacts(text, details)
+    artifacts_list = act_obj.setdefault("artifacts", [])
+    if not isinstance(artifacts_list, list):
+        artifacts_list = []
+        act_obj["artifacts"] = artifacts_list
+    existing_rel_paths = [
+        str(a.get("rel_path") or "") for a in artifacts_list if isinstance(a, dict)
+    ]
+
+    artifacts_root, is_repo = project_artifacts_root(data_dir, target_proj)
+    rel_path = _choose_artifact_rel_path(
+        step_id, action_index, base_name, ext, expected_paths, existing_rel_paths
+    )
+    safe_rel = _safe_rel_path(rel_path)
+    if not safe_rel:
+        return {"ok": False, "error": "Invalid artifact path."}
+    root_res = artifacts_root.resolve()
+    dest = (artifacts_root / safe_rel).resolve()
+    try:
+        dest.relative_to(root_res)
+    except ValueError:
+        return {"ok": False, "error": "Artifact path escapes target root."}
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(content)
+
+    art_id = f"art_{uuid.uuid4().hex[:10]}"
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    new_record = {
+        "id": art_id,
+        "rel_path": safe_rel,
+        "filename": dest.name,
+        "kind": _artifact_kind(ext),
+        "size_bytes": len(content),
+        "uploaded_at": now_iso,
+    }
+    replaced = False
+    for idx, existing in enumerate(artifacts_list):
+        if isinstance(existing, dict) and str(existing.get("rel_path") or "").lower() == safe_rel.lower():
+            artifacts_list[idx] = new_record
+            replaced = True
+            break
+    if not replaced:
+        artifacts_list.append(new_record)
+
+    save_projects_raw(data_dir, doc)
+    enriched_all = [
+        _enrich_artifact(a, project_id, artifacts_root)
+        for a in artifacts_list
+        if isinstance(a, dict)
+    ]
+    enriched_new = next(
+        (a for a in enriched_all if a["id"] == art_id),
+        _enrich_artifact(new_record, project_id, artifacts_root),
+    )
+    return {
+        "ok": True,
+        "artifact": enriched_new,
+        "artifacts": enriched_all,
+        "total_artifacts": _count_project_artifacts(target_proj),
+        "artifacts_root": str(artifacts_root),
+        "artifacts_root_is_repo": is_repo,
+    }
+
+
+def delete_project_artifact(
+    data_dir: Path,
+    project_id: str,
+    step_id: str,
+    action_index: int,
+    artifact_id: str,
+    delete_file: bool = True,
+) -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    project_id = (project_id or "").strip()
+    step_id = (step_id or "").strip()
+    artifact_id = (artifact_id or "").strip()
+    if not project_id or not step_id or not artifact_id:
+        return {"ok": False, "error": "project_id, step_id, and artifact_id are required."}
+    if isinstance(action_index, bool) or not isinstance(action_index, int):
+        return {"ok": False, "error": "action_index must be an integer."}
+
+    doc = load_projects_raw(data_dir)
+    target_proj, target_step = _find_proj_step(doc, project_id, step_id)
+    if target_proj is None:
+        return {"ok": False, "error": f"Project {project_id} not found."}
+    if target_step is None:
+        return {"ok": False, "error": f"Step {step_id} not found in project {project_id}."}
+    raw_actions = target_step.get("actions") or []
+    if action_index < 0 or action_index >= len(raw_actions):
+        return {"ok": False, "error": f"action_index {action_index} out of range."}
+
+    act_obj = raw_actions[action_index]
+    if not isinstance(act_obj, dict) or not isinstance(act_obj.get("artifacts"), list):
+        return {"ok": False, "error": f"Artifact {artifact_id} not found."}
+
+    artifacts_list = act_obj["artifacts"]
+    removed = None
+    remaining: list[dict[str, Any]] = []
+    for item in artifacts_list:
+        if isinstance(item, dict) and str(item.get("id") or "").strip() == artifact_id:
+            removed = item
+        elif isinstance(item, dict):
+            remaining.append(item)
+    if removed is None:
+        return {"ok": False, "error": f"Artifact {artifact_id} not found."}
+
+    artifacts_root, _is_repo = project_artifacts_root(data_dir, target_proj)
+    if delete_file:
+        safe_rel = _safe_rel_path(str(removed.get("rel_path") or ""))
+        if safe_rel:
+            try:
+                root_res = artifacts_root.resolve()
+                target_file = (artifacts_root / safe_rel).resolve()
+                target_file.relative_to(root_res)
+                if target_file.is_file():
+                    target_file.unlink()
+            except (OSError, ValueError):
+                pass
+
+    if remaining:
+        act_obj["artifacts"] = remaining
+    else:
+        act_obj.pop("artifacts", None)
+
+    save_projects_raw(data_dir, doc)
+    enriched_remaining = [
+        _enrich_artifact(a, project_id, artifacts_root) for a in remaining
+    ]
+    return {
+        "ok": True,
+        "deleted_id": artifact_id,
+        "artifacts": enriched_remaining,
+        "total_artifacts": _count_project_artifacts(target_proj),
+    }
+
+
+def resolve_project_artifact_file(
+    data_dir: Path, project_id: str, rel_path: str
+) -> tuple[Path | None, str, str]:
+    data_dir = Path(data_dir)
+    project_id = (project_id or "").strip()
+    safe_rel = _safe_rel_path(rel_path)
+    if not project_id or not safe_rel:
+        return None, "", "Invalid project_id or rel_path."
+    doc = load_projects_raw(data_dir)
+    target_proj = next(
+        (
+            p
+            for p in doc.get("projects") or []
+            if isinstance(p, dict) and str(p.get("id") or "").strip() == project_id
+        ),
+        None,
+    )
+    if target_proj is None:
+        return None, "", f"Project {project_id} not found."
+    artifacts_root, _is_repo = project_artifacts_root(data_dir, target_proj)
+    try:
+        root_res = artifacts_root.resolve()
+        candidate = (artifacts_root / safe_rel).resolve()
+        candidate.relative_to(root_res)
+    except (OSError, ValueError):
+        return None, "", "Forbidden path."
+    ext = candidate.suffix.lower()
+    if ext not in ALLOWED_ARTIFACT_EXTS:
+        return None, "", "Unsupported artifact type."
+    if not candidate.is_file():
+        return None, "", "Artifact file not found."
+    return candidate, ARTIFACT_MIME_TYPES.get(ext, "application/octet-stream"), ""
+
+
+def set_project_repo_path(
+    data_dir: Path, project_id: str, repo_path: str
+) -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    project_id = (project_id or "").strip()
+    cleaned = (repo_path or "").strip().strip('"').strip("'")
+    if not project_id:
+        return {"ok": False, "error": "project_id is required."}
+    if cleaned:
+        p = Path(cleaned).expanduser()
+        if not p.is_dir():
+            return {"ok": False, "error": f"Directory does not exist: {cleaned}"}
+        cleaned = str(p)
+    doc = load_projects_raw(data_dir)
+    target_proj = next(
+        (
+            p
+            for p in doc.get("projects") or []
+            if isinstance(p, dict) and str(p.get("id") or "").strip() == project_id
+        ),
+        None,
+    )
+    if target_proj is None:
+        return {"ok": False, "error": f"Project {project_id} not found."}
+    if cleaned:
+        target_proj["repo_path"] = cleaned
+    else:
+        target_proj.pop("repo_path", None)
+    save_projects_raw(data_dir, doc)
+    root, is_repo = project_artifacts_root(data_dir, target_proj)
+    return {
+        "ok": True,
+        "project_id": project_id,
+        "repo_path": cleaned,
+        "artifacts_root": str(root),
+        "artifacts_root_is_repo": is_repo,
+        "artifacts_dir": str(root / "docs" / "images"),
+    }
+
+
 def _read_ids(csv_path: Path, key: str = "id") -> set[str]:
     if not csv_path.is_file():
         return set()
@@ -637,6 +1161,9 @@ def validate_projects(data_dir: Path) -> list[str]:
         for field in ("title", "tagline", "business_goal"):
             if not str(proj.get(field) or "").strip():
                 issues.append(f"Project {pid} is missing {field}.")
+
+        if "repo_path" in proj and not isinstance(proj.get("repo_path"), str):
+            issues.append(f"Project {pid} repo_path must be a string.")
 
         dataset = proj.get("dataset")
         if not isinstance(dataset, dict):
@@ -722,6 +1249,28 @@ def validate_projects(data_dir: Path) -> list[str]:
                                     issues.append(
                                         f"Step {step_id or t_idx} action #{a_idx} details must be a list of non-empty strings."
                                     )
+                            if "artifacts" in act:
+                                arts = act.get("artifacts")
+                                if not isinstance(arts, list):
+                                    issues.append(
+                                        f"Step {step_id or t_idx} action #{a_idx} artifacts must be a list."
+                                    )
+                                else:
+                                    for art_idx, art in enumerate(arts, start=1):
+                                        if not isinstance(art, dict):
+                                            issues.append(
+                                                f"Step {step_id or t_idx} action #{a_idx} artifact #{art_idx} must be an object."
+                                            )
+                                            continue
+                                        for req_k in ("id", "rel_path", "filename"):
+                                            if not str(art.get(req_k) or "").strip():
+                                                issues.append(
+                                                    f"Step {step_id or t_idx} action #{a_idx} artifact #{art_idx} missing {req_k}."
+                                                )
+                                        if str(art.get("kind") or "").strip().lower() not in ("image", "video"):
+                                            issues.append(
+                                                f"Step {step_id or t_idx} action #{a_idx} artifact #{art_idx} kind must be 'image' or 'video'."
+                                            )
                         else:
                             issues.append(
                                 f"Step {step_id or t_idx} action #{a_idx} must be a non-empty string or object with text."

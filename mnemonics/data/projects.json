@@ -882,6 +882,7 @@
       "id": "PROJ_DA_02",
       "study_id": "STUDY_DATAANALYST",
       "order": 2,
+      "repo_path": "C:\\Users\\eduev\\Meu Drive\\17 - Projects\\Core-Medallion-Lakehouse-Pipeline",
       "title": "Core Medallion Lakehouse Pipeline (Databricks Free Edition)",
       "tagline": "Build a parameterized Bronze → Silver → Gold Delta lakehouse on Databricks Free Edition with Unity Catalog, PySpark quality gates, Delta time travel, Lakeflow Jobs, and Power BI serving — at zero cloud compute cost.",
       "estimated_time": "8–10 hours",
@@ -902,7 +903,7 @@
         "how_to_get": "Download two monthly Yellow Taxi Parquet files plus taxi_zone_lookup.csv locally and upload them to your Unity Catalog Volume via Catalog Explorer UI (5 GB per-file cap; Free Edition notebooks have no outbound internet) — exact link and steps are in Stage 1, Step 1.2."
       },
       "deliverables": [
-        "Git-versioned Databricks repo (`nyc-taxi-lakehouse`, branch `feat/medallion-pipeline`) containing parameterized `01_bronze_ingest`, `02_silver_clean`, `03_eda_correlations`, and `04_gold_sql` notebooks.",
+        "Git-versioned Databricks repo (`Core-Medallion-Lakehouse-Pipeline`, branch `feat/medallion-pipeline`) containing parameterized `01_bronze_ingest`, `02_silver_clean`, `03_eda_correlations`, and `04_gold_sql` notebooks.",
         "Working Bronze, Silver, and Gold Delta tables governed under Unity Catalog (`nyc_mobility` or `workspace` fallback).",
         "Screenshot & proof of a sequential multi-task Lakeflow Job run + Delta Lake time-travel recovery demo.",
         "Power BI Desktop report page connected to a Databricks 2X-Small serverless SQL Warehouse (Import mode recommended) + commercial README."
@@ -941,27 +942,27 @@
                   ]
                 },
                 {
-                  "text": "⚙️ Create a new repository named `nyc-taxi-lakehouse` on [GitHub](https://github.com/new) and prepare authentication credentials.",
+                  "text": "⚙️ Use your existing repository [Core-Medallion-Lakehouse-Pipeline](https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline) on GitHub and prepare authentication credentials.",
                   "details": [
-                    "On GitHub, click **New**, set **Repository name** to `nyc-taxi-lakehouse`, select **Public**, optionally check **Add a README file**, and click **Create repository**.",
-                    "Copy the repository HTTPS URL (`https://github.com/<your-username>/nyc-taxi-lakehouse.git`).",
-                    "Open [GitHub PAT settings](https://github.com/settings/tokens) → **Generate new token (classic)** (check the `repo` scope), OR create a fine-grained PAT with **Contents: Read and write** on `nyc-taxi-lakehouse`, OR install the **Databricks GitHub App**.",
+                    "Open [Core-Medallion-Lakehouse-Pipeline](https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline) on GitHub and confirm `main` is up to date (you do **not** need to create a new repository).",
+                    "Copy the HTTPS clone URL: `https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline.git`.",
+                    "Open [GitHub PAT settings](https://github.com/settings/tokens) → **Generate new token (classic)** (check the `repo` scope), OR create a fine-grained PAT with **Contents: Read and write** on `Core-Medallion-Lakehouse-Pipeline`, OR install the **Databricks GitHub App**.",
                     "Copy the generated token immediately (GitHub only shows it once) and store it safely — never paste it into a notebook or README."
                   ]
                 },
                 {
-                  "text": "⚙️ Link Git in Databricks (`Settings > Linked accounts > Git integration`) and clone `nyc-taxi-lakehouse` via [Git folders](https://docs.databricks.com/en/repos/index.html).",
+                  "text": "⚙️ Link Git in Databricks (`Settings > Linked accounts > Git integration`) and clone `Core-Medallion-Lakehouse-Pipeline` via [Git folders](https://docs.databricks.com/en/repos/index.html).",
                   "details": [
                     "In Databricks, click your profile avatar (top-right) → **Settings** → in the left **User** menu click **Linked accounts** → **Git integration** → click **Add Git credential** (or **Update**).",
                     "Choose **GitHub** (or **GitHub - Personal Access Token**), enter your GitHub username/email and paste your PAT (or complete OAuth if using the GitHub App), then click **Save**.",
                     "Click **Workspace** in the left sidebar → open your **Home** folder (`/Workspace/Users/<you>`) → click **Create** (top-right) → **Git folder**.",
-                    "Paste your `https://github.com/<your-username>/nyc-taxi-lakehouse.git` URL (the folder name auto-fills to `nyc-taxi-lakehouse`), then click **Create Git folder**."
+                    "Paste your `https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline.git` URL (the folder name auto-fills to `Core-Medallion-Lakehouse-Pipeline`), then click **Create Git folder**."
                   ]
                 },
                 {
                   "text": "📝 Create branch `feat/medallion-pipeline` inside the Git folder UI and add a 4-box ASCII architecture diagram in `README.md`.",
                   "details": [
-                    "Inside the `nyc-taxi-lakehouse` Git folder, click the current branch pill (usually `main`) next to the repo title to open the **Git** dialog.",
+                    "Inside the `Core-Medallion-Lakehouse-Pipeline` Git folder, click the current branch pill (usually `main`) next to the repo title to open the **Git** dialog.",
                     "Click **Create Branch**, type `feat/medallion-pipeline`, verify **main** is selected as the base branch, and click **Create**.",
                     "Open or create `README.md` inside the Git folder (via **Create → File**) and add a 4-box ASCII diagram: `Storage → Compute → Unity Catalog → Workspace / Notebooks`.",
                     "Include a short note explaining Part 1 runs on Databricks Free Edition serverless compute and conceptually mapping where **Azure ADLS Gen2** (storage) and **Entra ID** (identity) sit in enterprise deployments."
@@ -991,7 +992,7 @@
               ],
               "actions_done": [
                 true,
-                false,
+                true,
                 false,
                 false,
                 false,
@@ -1031,7 +1032,7 @@
                 {
                   "text": "🛠️ Create and run `01_bronze_ingest.ipynb` using serverless Python DataFrames and `dbutils.widgets`.",
                   "details": [
-                    "Open **Workspace → Home → `nyc-taxi-lakehouse`**, click **Create → Notebook**, and rename it `01_bronze_ingest` (Databricks exports `.ipynb` / Python format inside Git folders; confirm the top-left language selector is **Python**).",
+                    "Open **Workspace → Home → `Core-Medallion-Lakehouse-Pipeline`**, click **Create → Notebook**, and rename it `01_bronze_ingest` (Databricks exports `.ipynb` / Python format inside Git folders; confirm the top-left language selector is **Python**).",
                     "Click the top-right compute dropdown and choose **Serverless**.",
                     "Paste the **Parameterized Bronze Delta ingestion** snippet below into a cell (no RDD APIs, `dbfs:/FileStore`, or `createGlobalTempView` — serverless enforces Unity Catalog & DataFrame APIs).",
                     "If using the `workspace` fallback catalog, update the top widget boxes (`catalog_name` = `workspace`, `raw_path` = `/Volumes/workspace/bronze/raw_files`) before clicking **Run all**.",
@@ -1075,7 +1076,7 @@
                 {
                   "text": "⚙️ Create `02_silver_clean.ipynb` inside your Git folder parameterized with a `catalog_name` widget.",
                   "details": [
-                    "Inside **Workspace → Home → `nyc-taxi-lakehouse`**, click **Create → Notebook**, rename it `02_silver_clean`, and confirm language is **Python** and compute is **Serverless**.",
+                    "Inside **Workspace → Home → `Core-Medallion-Lakehouse-Pipeline`**, click **Create → Notebook**, rename it `02_silver_clean`, and confirm language is **Python** and compute is **Serverless**.",
                     "Paste the `dbutils.widgets.text(\"catalog_name\", \"nyc_mobility\", \"Unity Catalog name\")` setup from the starter snippet at the top so the exact same notebook runs on Free Edition (`nyc_mobility`/`workspace`) and Azure Databricks."
                   ]
                 },
@@ -1189,7 +1190,7 @@
                 {
                   "text": "📝 Create `03_eda_correlations.ipynb` framed as a business brief explaining programmatic profiling vs Excel/BI.",
                   "details": [
-                    "Inside **Workspace → Home → `nyc-taxi-lakehouse`**, click **Create → Notebook**, name it `03_eda_correlations`, select **Python** + **Serverless**.",
+                    "Inside **Workspace → Home → `Core-Medallion-Lakehouse-Pipeline`**, click **Create → Notebook**, name it `03_eda_correlations`, select **Python** + **Serverless**.",
                     "Add a `catalog_name` widget at the top and a `%md` Markdown intro cell covering: **Business Question**, **Dataset Scale (~6M rows across 2 months)**, and **Why Python/Spark Notebooks complement BI tools**."
                   ]
                 },
@@ -1249,7 +1250,7 @@
                 {
                   "text": "⚙️ Create `04_gold_sql.ipynb` parameterized with a `catalog_name` widget (default `nyc_mobility`, or `workspace` fallback).",
                   "details": [
-                    "Inside **Workspace → Home → `nyc-taxi-lakehouse`**, click **Create → Notebook**, name it `04_gold_sql`, set default language to **SQL** (top-left dropdown), and attach **Serverless**.",
+                    "Inside **Workspace → Home → `Core-Medallion-Lakehouse-Pipeline`**, click **Create → Notebook**, name it `04_gold_sql`, set default language to **SQL** (top-left dropdown), and attach **Serverless**.",
                     "Add a widget cell at the top using `CREATE WIDGET TEXT catalog_name DEFAULT 'nyc_mobility';` (or Python `%python dbutils.widgets.text(...)` so Lakeflow Jobs can override it seamlessly).",
                     "Notice the starter snippet uses `IDENTIFIER(:catalog_name || '.gold....')` so zero hardcoded catalog names exist."
                   ]
@@ -1314,7 +1315,7 @@
                 {
                   "text": "🛠️ Chain three sequential Notebook tasks (`bronze_ingest` → `silver_clean` → `gold_sql`) passing widget parameters.",
                   "details": [
-                    "Task 1: set **Task name** `bronze_ingest`, **Type** `Notebook`, **Source** `Workspace`, browse to `nyc-taxi-lakehouse/01_bronze_ingest`, **Compute** `Serverless`, and under **Parameters** add `catalog_name` = `nyc_mobility` (or `workspace`) and `raw_path` = `/Volumes/<catalog>/bronze/raw_files` → click **Create task**.",
+                    "Task 1: set **Task name** `bronze_ingest`, **Type** `Notebook`, **Source** `Workspace`, browse to `Core-Medallion-Lakehouse-Pipeline/01_bronze_ingest`, **Compute** `Serverless`, and under **Parameters** add `catalog_name` = `nyc_mobility` (or `workspace`) and `raw_path` = `/Volumes/<catalog>/bronze/raw_files` → click **Create task**.",
                     "Click **`+ Add task`** → **Notebook**: name it `silver_clean`, pick `02_silver_clean`, set **Depends on** = `bronze_ingest`, pass parameter `catalog_name`, and click **Create task**.",
                     "Click **`+ Add task`** → **Notebook**: name it `gold_sql`, pick `04_gold_sql`, set **Depends on** = `silver_clean`, pass parameter `catalog_name`, and click **Create task**.",
                     "Verify the DAG canvas displays a strict left-to-right chain (`bronze_ingest → silver_clean → gold_sql`), staying well inside Free Edition's 5 concurrent tasks/account limit."
@@ -1384,7 +1385,7 @@
                 {
                   "text": "📝 Commit & push `feat/medallion-pipeline`, merge a PR to `main` on [GitHub](https://github.com/), and write the Part 1 [README.md](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes).",
                   "details": [
-                    "In Databricks **Workspace → `nyc-taxi-lakehouse`**, click the `feat/medallion-pipeline` branch pill to open the **Git** dialog.",
+                    "In Databricks **Workspace → `Core-Medallion-Lakehouse-Pipeline`**, click the `feat/medallion-pipeline` branch pill to open the **Git** dialog.",
                     "Review changed files (all 4 notebooks + `README.md`), enter a clear commit message, and click **Commit & Push**.",
                     "On GitHub, open the repo, click **Compare & pull request**, review diffs, click **Create pull request** → **Merge pull request** into `main`.",
                     "Ensure `README.md` Part 1 documents: **runtime metrics**, **data-quality gates**, **business findings**, **Free Edition vs enterprise Azure mapping**, and embedded screenshots from `docs/images/`."
@@ -1416,8 +1417,9 @@
       "id": "PROJ_DA_02B",
       "study_id": "STUDY_DATAANALYST",
       "order": 3,
+      "repo_path": "C:\\Users\\eduev\\Meu Drive\\17 - Projects\\Core-Medallion-Lakehouse-Pipeline",
       "title": "Enterprise Azure Databricks Cloud Wiring & Storage Lab",
-      "tagline": "Run a short, cost-guarded Azure Portal + Azure Databricks lab wiring ADLS Gen2, secretless Access Connector RBAC, Unity Catalog External Locations, and your shared nyc-taxi-lakehouse repo — then cleanly tear down every resource.",
+      "tagline": "Run a short, cost-guarded Azure Portal + Azure Databricks lab wiring ADLS Gen2, secretless Access Connector RBAC, Unity Catalog External Locations, and your shared Core-Medallion-Lakehouse-Pipeline repo — then cleanly tear down every resource.",
       "estimated_time": "2–3 hours (single disposable lab)",
       "stack": [
         "Azure Portal",
@@ -1429,17 +1431,17 @@
         "Cost Management Budgets",
         "Git Folders"
       ],
-      "business_goal": "Prove enterprise Azure cloud administration and secretless storage governance on top of the working nyc-taxi-lakehouse pipeline — validating ADLS Gen2 ingestion end-to-end under strict budget guardrails and clean teardown.",
+      "business_goal": "Prove enterprise Azure cloud administration and secretless storage governance on top of the working Core-Medallion-Lakehouse-Pipeline pipeline — validating ADLS Gen2 ingestion end-to-end under strict budget guardrails and clean teardown.",
       "dataset": {
         "name": "One NYC TLC Yellow Taxi Parquet file + taxi_zone_lookup.csv (reused from Project 1)",
         "source": "NYC Taxi & Limousine Commission official open data (reused locally from Project 1)",
-        "how_to_get": "Prerequisite: complete and push Project 1 (nyc-taxi-lakehouse on GitHub) first; upload a single monthly Yellow Taxi Parquet file into your ADLS Gen2 container during Stage 2."
+        "how_to_get": "Prerequisite: complete and push Project 1 (Core-Medallion-Lakehouse-Pipeline on GitHub) first; upload a single monthly Yellow Taxi Parquet file into your ADLS Gen2 container during Stage 2."
       },
       "deliverables": [
         "Configured Azure Cost Management budget alert ($10–$20 USD equivalent) and isolated Resource Group `rg-nyc-mobility-lakehouse`.",
         "ADLS Gen2 storage account (hierarchical namespace enabled) wired secretlessly via Access Connector RBAC to a Unity Catalog Storage Credential and External Location.",
-        "End-to-end validation executing parameterized `01_bronze_ingest.ipynb` from the shared `nyc-taxi-lakehouse` repo against `abfss://` storage on `dbw-nyc-mobility-dev`.",
-        "Portfolio proof screenshots, updated Part 2 section in `nyc-taxi-lakehouse` README, and verified deletion of `rg-nyc-mobility-lakehouse`."
+        "End-to-end validation executing parameterized `01_bronze_ingest.ipynb` from the shared `Core-Medallion-Lakehouse-Pipeline` repo against `abfss://` storage on `dbw-nyc-mobility-dev`.",
+        "Portfolio proof screenshots, updated Part 2 section in `Core-Medallion-Lakehouse-Pipeline` README, and verified deletion of `rg-nyc-mobility-lakehouse`."
       ],
       "backlog_item_ids": [
         "PITEM_0117"
@@ -1458,7 +1460,7 @@
                 {
                   "text": "⚙️ Confirm Project 1 is merged on GitHub and verify your subscription type in [Azure Portal](https://portal.azure.com/).",
                   "details": [
-                    "Verify `nyc-taxi-lakehouse` on GitHub has `01_bronze_ingest.ipynb` merged on `main` (ready to reuse unmodified).",
+                    "Verify `Core-Medallion-Lakehouse-Pipeline` on GitHub has `01_bronze_ingest.ipynb` merged on `main` (ready to reuse unmodified).",
                     "In Azure Portal, click the top **global search bar**, type `Subscriptions`, and open `Azure subscription 1`.",
                     "Check the **Offer** field: Microsoft's `Trial (Premium - 14-Days Free DBUs)` typically requires a **Pay-As-You-Go** subscription (spending limit removed) — it waives Databricks DBUs only, while underlying Azure VM/storage charges still apply during the short lab."
                   ]
@@ -1570,11 +1572,11 @@
         {
           "id": "da02b_stage_2",
           "title": "Shared Repo Validation, Portfolio Proof & Teardown",
-          "summary": "Validate the exact parameterized `nyc-taxi-lakehouse` ingestion notebook against ADLS Gen2, publish Part 2 documentation, and delete `rg-nyc-mobility-lakehouse` so ongoing charges stop.",
+          "summary": "Validate the exact parameterized `Core-Medallion-Lakehouse-Pipeline` ingestion notebook against ADLS Gen2, publish Part 2 documentation, and delete `rg-nyc-mobility-lakehouse` so ongoing charges stop.",
           "steps": [
             {
               "id": "da02b_s2_1",
-              "title": "Clone shared nyc-taxi-lakehouse repo and validate ADLS Gen2 ingestion",
+              "title": "Clone shared Core-Medallion-Lakehouse-Pipeline repo and validate ADLS Gen2 ingestion",
               "tool": "Azure Databricks + Git Folders + ADLS Gen2",
               "actions": [
                 {
@@ -1586,16 +1588,16 @@
                   ]
                 },
                 {
-                  "text": "⚙️ Link Git credentials in `dbw-nyc-mobility-dev` and clone `nyc-taxi-lakehouse` via [Git folders](https://docs.databricks.com/en/repos/index.html).",
+                  "text": "⚙️ Link Git credentials in `dbw-nyc-mobility-dev` and clone `Core-Medallion-Lakehouse-Pipeline` via [Git folders](https://docs.databricks.com/en/repos/index.html).",
                   "details": [
                     "In `dbw-nyc-mobility-dev`, click your avatar (top-right) → **Settings → Linked accounts → Git integration** → add your GitHub username and PAT (or GitHub App).",
-                    "Go to **Workspace → Home → Create → Git folder**, paste `https://github.com/<your-username>/nyc-taxi-lakehouse.git`, and click **Create Git folder**."
+                    "Go to **Workspace → Home → Create → Git folder**, paste `https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline.git`, and click **Create Git folder**."
                   ]
                 },
                 {
                   "text": "🛠️ Open `01_bronze_ingest.ipynb` and point its `raw_path` widget to `abfss://raw-mobility@<storage-account>.dfs.core.windows.net`.",
                   "details": [
-                    "Open `nyc-taxi-lakehouse/01_bronze_ingest` inside `dbw-nyc-mobility-dev` and attach Serverless or a tiny single-node cluster (`Terminate after 10 minutes of inactivity` so nothing lingers!).",
+                    "Open `Core-Medallion-Lakehouse-Pipeline/01_bronze_ingest` inside `dbw-nyc-mobility-dev` and attach Serverless or a tiny single-node cluster (`Terminate after 10 minutes of inactivity` so nothing lingers!).",
                     "Do **not** edit a single line of Python code — only update the two widget input boxes at the top: `raw_path` = `abfss://raw-mobility@<your-storage-account>.dfs.core.windows.net` (no trailing slash) and `catalog_name` = `nyc_mobility_azure` (or your Azure catalog).",
                     "Ensure schema `bronze` exists in the target Azure catalog first (`CREATE SCHEMA IF NOT EXISTS ...`)."
                   ]
@@ -1637,7 +1639,7 @@
                   ]
                 },
                 {
-                  "text": "📝 Update **Part 2: Enterprise Azure Cloud Wiring Lab** in `nyc-taxi-lakehouse` [README.md](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes) and push to GitHub.",
+                  "text": "📝 Update **Part 2: Enterprise Azure Cloud Wiring Lab** in `Core-Medallion-Lakehouse-Pipeline` [README.md](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes) and push to GitHub.",
                   "details": [
                     "Document: why Part 2 reused the exact same `01_bronze_ingest.ipynb` unmodified, how secretless Access Connector RBAC replaces account keys, the $15 budget alert guardrail, and embedded screenshots `08`–`10`.",
                     "Add a short **Lab Teardown Verified** note with the date you deleted `rg-nyc-mobility-lakehouse`.",
@@ -1662,7 +1664,7 @@
                 }
               ],
               "practicing": "Commercial cloud documentation, portfolio evidence packaging, and disciplined Azure lab teardown hygiene.",
-              "done_check": "`nyc-taxi-lakehouse` README documents both Part 1 & Part 2, proof screenshots/clip are saved, and `rg-nyc-mobility-lakehouse` is completely deleted.",
+              "done_check": "`Core-Medallion-Lakehouse-Pipeline` README documents both Part 1 & Part 2, proof screenshots/clip are saved, and `rg-nyc-mobility-lakehouse` is completely deleted.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0202",
@@ -1995,7 +1997,7 @@
                 {
                   "text": "🧪 Review the [READMEs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes) across all three [GitHub](https://github.com/) projects for clarity and consistency.",
                   "details": [
-                    "Open Project 1 (`olist-retail-analytics`), Project 2 (`nyc-taxi-lakehouse`, Part 1 + Part 2), and Project 3 (`fabric-onelake-directlake` or umbrella docs repo) in separate browser tabs.",
+                    "Open Project 1 (`olist-retail-analytics`), Project 2 (`Core-Medallion-Lakehouse-Pipeline`, Part 1 + Part 2), and Project 3 (`fabric-onelake-directlake` or umbrella docs repo) in separate browser tabs.",
                     "Check for broken image paths, outdated TODO notes, stray debug files, or inconsistent naming."
                   ]
                 },

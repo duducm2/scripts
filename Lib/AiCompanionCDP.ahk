@@ -142,24 +142,82 @@ _AiCDP_JsonGetInt(raw, key, defaultVal := 0) {
 }
 
 _AiCDP_JsonGetStr(raw, key, defaultVal := "") {
-    if !RegExMatch(raw, '"' . key . '"\s*:\s*"', &m)
-        return defaultVal
-    pos := m.Pos + m.Len
     len := StrLen(raw)
+    i := 1
+    depth := 0
+    insideStr := false
+    escaped := false
+    while (i <= len) {
+        ch := SubStr(raw, i, 1)
+        if (insideStr) {
+            if (escaped)
+                escaped := false
+            else if (ch = "\")
+                escaped := true
+            else if (ch = '"')
+                insideStr := false
+            i++
+            continue
+        }
+        if (ch = "{") {
+            depth++
+            i++
+            continue
+        }
+        if (ch = "}") {
+            depth--
+            i++
+            continue
+        }
+        if (ch = '"') {
+            if (depth = 1) {
+                keyStr := _AiCDP_ReadJsonString(raw, &i, len)
+                while (i <= len && InStr(" `t`r`n", SubStr(raw, i, 1)))
+                    i++
+                if (i <= len && SubStr(raw, i, 1) = ":") {
+                    i++
+                    while (i <= len && InStr(" `t`r`n", SubStr(raw, i, 1)))
+                        i++
+                    if (keyStr = key) {
+                        if (i <= len && SubStr(raw, i, 1) = '"')
+                            return _AiCDP_ReadJsonString(raw, &i, len)
+                        return defaultVal
+                    }
+                    continue
+                }
+                continue
+            }
+            insideStr := true
+            i++
+            continue
+        }
+        i++
+    }
+    return defaultVal
+}
+
+_AiCDP_ReadJsonString(raw, &pos, len) {
+    ; pos points at opening quote '"'
+    pos++
     out := ""
     while (pos <= len) {
         nextQuote := InStr(raw, '"', , pos)
         nextSlash := InStr(raw, '\', , pos)
-        if (!nextQuote)
-            return defaultVal
+        if (!nextQuote) {
+            pos := len + 1
+            return out
+        }
         if (!nextSlash || nextQuote < nextSlash) {
             out .= SubStr(raw, pos, nextQuote - pos)
+            pos := nextQuote + 1
             return out
         }
         if (nextSlash > pos)
             out .= SubStr(raw, pos, nextSlash - pos)
-        if (nextSlash >= len)
-            return defaultVal
+        if (nextSlash >= len) {
+            pos := len + 1
+            return out
+        }
         esc := SubStr(raw, nextSlash + 1, 1)
         if (esc = '"')
             out .= '"'
@@ -179,9 +237,22 @@ _AiCDP_JsonGetStr(raw, key, defaultVal := "") {
             out .= "`f"
         else if (esc = "u" && nextSlash + 5 <= len) {
             hex := SubStr(raw, nextSlash + 2, 4)
-            try out .= Chr(Integer("0x" . hex))
-            catch
+            try {
+                cp := Integer("0x" . hex)
+                if (cp >= 0xD800 && cp <= 0xDBFF && nextSlash + 11 <= len && SubStr(raw, nextSlash + 6, 2) = "\u") {
+                    hex2 := SubStr(raw, nextSlash + 8, 4)
+                    cp2 := Integer("0x" . hex2)
+                    if (cp2 >= 0xDC00 && cp2 <= 0xDFFF) {
+                        fullCp := 0x10000 + ((cp - 0xD800) << 10) + (cp2 - 0xDC00)
+                        out .= Chr(fullCp)
+                        pos := nextSlash + 12
+                        continue
+                    }
+                }
+                out .= Chr(cp)
+            } catch {
                 out .= "\u" . hex
+            }
             pos := nextSlash + 6
             continue
         } else {
@@ -189,7 +260,7 @@ _AiCDP_JsonGetStr(raw, key, defaultVal := "") {
         }
         pos := nextSlash + 2
     }
-    return defaultVal
+    return out
 }
 
 ; Extracts top-level JSON objects `{...}` from a JSON array string while respecting
@@ -1191,7 +1262,76 @@ AiCompanionCDP_Status(companionId := "", activeTitle := "", targetId := "") {
     }
 }
 
+global g_AiCompanionCDP_LastCopiedRich := { seq: 0, text: "", html: "" }
+
+_AiCDP_BuildCfHtml(htmlFragment) {
+    headerTemplate := "Version:0.9`r`nStartHTML:{:010d}`r`nEndHTML:{:010d}`r`nStartFragment:{:010d}`r`nEndFragment:{:010d}`r`n"
+    prefix := "<html><body>`r`n<!--StartFragment-->"
+    suffix := "<!--EndFragment-->`r`n</body></html>"
+    dummyHeader := Format(headerTemplate, 0, 0, 0, 0)
+    startHtml := StrPut(dummyHeader, "UTF-8") - 1
+    startFrag := startHtml + (StrPut(prefix, "UTF-8") - 1)
+    endFrag := startFrag + (StrPut(htmlFragment, "UTF-8") - 1)
+    endHtml := endFrag + (StrPut(suffix, "UTF-8") - 1)
+    return Format(headerTemplate, startHtml, endHtml, startFrag, endFrag) . prefix . htmlFragment . suffix
+}
+
+_AiCDP_SetClipboardRich(plainText, htmlFragment) {
+    cfHtml := DllCall("user32\RegisterClipboardFormatW", "wstr", "HTML Format", "uint")
+    if (!cfHtml)
+        return false
+    cfPayload := _AiCDP_BuildCfHtml(htmlFragment)
+    htmlBytes := StrPut(cfPayload, "UTF-8")
+    textBytes := StrPut(plainText, "UTF-16")
+    opened := false
+    loop 8 {
+        if DllCall("user32\OpenClipboard", "ptr", 0, "int") {
+            opened := true
+            break
+        }
+        Sleep 15
+    }
+    if (!opened)
+        return false
+    try {
+        DllCall("user32\EmptyClipboard")
+        wroteText := false
+        ; CF_UNICODETEXT = 13
+        hText := DllCall("kernel32\GlobalAlloc", "uint", 0x0002, "uptr", textBytes, "ptr")
+        if (hText) {
+            pText := DllCall("kernel32\GlobalLock", "ptr", hText, "ptr")
+            if (pText) {
+                StrPut(plainText, pText, "UTF-16")
+                DllCall("kernel32\GlobalUnlock", "ptr", hText)
+                if DllCall("user32\SetClipboardData", "uint", 13, "ptr", hText, "ptr")
+                    wroteText := true
+                else
+                    DllCall("kernel32\GlobalFree", "ptr", hText)
+            } else {
+                DllCall("kernel32\GlobalFree", "ptr", hText)
+            }
+        }
+        ; HTML Format (UTF-8)
+        hHtml := DllCall("kernel32\GlobalAlloc", "uint", 0x0002, "uptr", htmlBytes, "ptr")
+        if (hHtml) {
+            pHtml := DllCall("kernel32\GlobalLock", "ptr", hHtml, "ptr")
+            if (pHtml) {
+                StrPut(cfPayload, pHtml, "UTF-8")
+                DllCall("kernel32\GlobalUnlock", "ptr", hHtml)
+                if !DllCall("user32\SetClipboardData", "uint", cfHtml, "ptr", hHtml, "ptr")
+                    DllCall("kernel32\GlobalFree", "ptr", hHtml)
+            } else {
+                DllCall("kernel32\GlobalFree", "ptr", hHtml)
+            }
+        }
+        return wroteText
+    } finally {
+        DllCall("user32\CloseClipboard")
+    }
+}
+
 AiCompanionCDP_CopyLast(companionId := "", isCode := false, playChimeAndNotify := false, activeTitle := "", targetId := "") {
+    global g_AiCompanionCDP_LastCopiedRich
     comp := AiCompanionCDP_NormalizeCompanion(companionId)
     if (comp = "")
         return false
@@ -1207,15 +1347,25 @@ AiCompanionCDP_CopyLast(companionId := "", isCode := false, playChimeAndNotify :
     if (!res.ok)
         return false
     text := _AiCDP_JsonGetStr(res.raw, "text", "")
+    html := _AiCDP_JsonGetStr(res.raw, "html", "")
     if (Trim(text) = "") {
         global g_AiCompanionCDP_LastError
         g_AiCompanionCDP_LastError := "NO_RESPONSE_FOUND"
         return false
     }
-    try A_Clipboard := text
-    catch {
+    try {
+        if (html != "") {
+            if !_AiCDP_SetClipboardRich(text, html)
+                A_Clipboard := text
+        } else {
+            A_Clipboard := text
+        }
+    } catch {
         return false
     }
+    seq := 0
+    try seq := DllCall("user32\GetClipboardSequenceNumber", "uint")
+    g_AiCompanionCDP_LastCopiedRich := { seq: seq, text: text, html: html }
     if (playChimeAndNotify) {
         try ScriptSoundPlay(_AiCDP_RepoRoot() . "\assets\sounds\copy.wav")
         catch {

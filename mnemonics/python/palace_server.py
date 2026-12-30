@@ -41,8 +41,13 @@ from palace_store import PalaceStore  # noqa: E402
 from study_plan_parser import default_studies_root  # noqa: E402
 from study_plans_save import save_payload  # noqa: E402
 from study_projects import (  # noqa: E402
+    MAX_ARTIFACT_BYTES,
     build_projects_view,
+    delete_project_artifact,
+    resolve_project_artifact_file,
+    save_project_artifact,
     set_action_done,
+    set_project_repo_path,
     set_step_done,
 )
 
@@ -1252,6 +1257,62 @@ class PalaceHandler(BaseHTTPRequestHandler):
             self._json(200, build_projects_view(self.data_dir, study_id))
             return
 
+        if path == "/api/projects/artifact/file":
+            qs = urllib.parse.parse_qs(parsed.query)
+            project_id = (qs.get("project_id") or [""])[0].strip()
+            rel_path = (qs.get("rel_path") or [""])[0].strip()
+            file_path, ctype, err = resolve_project_artifact_file(
+                self.data_dir, project_id, rel_path
+            )
+            if not file_path:
+                self._json(404, {"ok": False, "error": err or "not found"})
+                return
+            total = file_path.stat().st_size
+            range_hdr = (self.headers.get("Range") or "").strip()
+            if range_hdr.startswith("bytes="):
+                spec = range_hdr[len("bytes=") :].split(",")[0].strip()
+                if "-" in spec:
+                    s_part, e_part = spec.split("-", 1)
+                    try:
+                        if s_part == "" and e_part != "":
+                            suffix_len = int(e_part)
+                            start = max(0, total - suffix_len)
+                            end = total - 1
+                        else:
+                            start = int(s_part) if s_part else 0
+                            end = int(e_part) if e_part else total - 1
+                    except ValueError:
+                        start, end = 0, total - 1
+                    if start < 0 or start >= total or end < start:
+                        self.send_response(416)
+                        self.send_header("Content-Range", f"bytes */{total}")
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                        return
+                    end = min(end, total - 1)
+                    chunk_len = end - start + 1
+                    with file_path.open("rb") as fh:
+                        fh.seek(start)
+                        chunk = fh.read(chunk_len)
+                    self.send_response(206)
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Length", str(len(chunk)))
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+                    self.wfile.write(chunk)
+                    return
+            data = file_path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         if path == "/api/plans/view":
             from plan_csv import load_plan_tables, plan_row_to_payload  # noqa: E402
             from study_plan_parser import enrich_plan, slug_filename  # noqa: E402
@@ -1467,6 +1528,50 @@ class PalaceHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         path = unquote(parsed.path).rstrip("/")
+        if path == "/api/projects/artifact/upload":
+            qs = urllib.parse.parse_qs(parsed.query)
+            project_id = (qs.get("project_id") or [""])[0].strip()
+            step_id = (qs.get("step_id") or [""])[0].strip()
+            raw_idx = (qs.get("action_index") or [""])[0].strip()
+            filename = (qs.get("filename") or [""])[0].strip()
+            try:
+                action_index = int(raw_idx)
+            except ValueError:
+                self._json(
+                    400, {"ok": False, "error": "action_index must be an integer"}
+                )
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0") or 0)
+            except ValueError:
+                length = 0
+            if length <= 0:
+                self._json(400, {"ok": False, "error": "empty upload body"})
+                return
+            if length > MAX_ARTIFACT_BYTES:
+                self._json(
+                    413,
+                    {
+                        "ok": False,
+                        "error": f"file exceeds {MAX_ARTIFACT_BYTES // (1024 * 1024)} MB limit",
+                    },
+                )
+                return
+            chunks: list[bytes] = []
+            remaining = length
+            while remaining > 0:
+                piece = self.rfile.read(min(remaining, 1024 * 1024))
+                if not piece:
+                    break
+                chunks.append(piece)
+                remaining -= len(piece)
+            raw_bytes = b"".join(chunks)
+            result = save_project_artifact(
+                self.data_dir, project_id, step_id, action_index, filename, raw_bytes
+            )
+            self._json(200 if result.get("ok") else 400, result)
+            return
+
         try:
             payload = self._read_json()
         except json.JSONDecodeError:
@@ -1575,6 +1680,39 @@ class PalaceHandler(BaseHTTPRequestHandler):
                     str(payload.get("step_id") or ""),
                     action_index,
                     bool(payload.get("done")),
+                )
+                self._json(200 if result.get("ok") else 400, result)
+                return
+
+            if path == "/api/projects/artifact/delete":
+                raw_idx = payload.get("action_index")
+                if isinstance(raw_idx, bool) or not isinstance(raw_idx, int):
+                    try:
+                        action_index = int(str(raw_idx))
+                    except (TypeError, ValueError):
+                        self._json(
+                            400,
+                            {"ok": False, "error": "action_index must be an integer"},
+                        )
+                        return
+                else:
+                    action_index = raw_idx
+                result = delete_project_artifact(
+                    self.data_dir,
+                    str(payload.get("project_id") or ""),
+                    str(payload.get("step_id") or ""),
+                    action_index,
+                    str(payload.get("artifact_id") or ""),
+                    delete_file=bool(payload.get("delete_file", True)),
+                )
+                self._json(200 if result.get("ok") else 400, result)
+                return
+
+            if path == "/api/projects/repo":
+                result = set_project_repo_path(
+                    self.data_dir,
+                    str(payload.get("project_id") or ""),
+                    str(payload.get("repo_path") or ""),
                 )
                 self._json(200 if result.get("ok") else 400, result)
                 return

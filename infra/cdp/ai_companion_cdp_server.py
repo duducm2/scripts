@@ -1549,6 +1549,295 @@ class CDPBridge:
             }"""
         )
 
+    @staticmethod
+    def _get_last_response_rich(page, enterprise: bool) -> dict | None:
+        return page.evaluate(
+            """(enterprise) => {
+                function escapeHtml(s) {
+                    return String(s || '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;');
+                }
+
+                const SKIP_TAGS = new Set([
+                    'SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'PATH', 'MAT-ICON',
+                    'BUTTON', 'INPUT', 'TEXTAREA', 'SELECT', 'IFRAME',
+                    'CANVAS', 'VIDEO', 'AUDIO', 'ANNOTATION', 'SOURCE-FOOTNOTE',
+                    'RESPONSE-ELEMENT-FOOTER', 'TABLE-FOOTER', 'MAT-TOOLTIP-COMPONENT'
+                ]);
+                const SKIP_ROLES = new Set(['button', 'tooltip', 'menu', 'menuitem']);
+                const SKIP_SEL = '.cdk-visually-hidden, .screen-reader-only, .sr-only, .overflow-menu-button, .table-footer, .export-sheets-button, .katex-mathml, .buttons, mat-tooltip-component';
+                const KEEP_TAGS = new Set([
+                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                    'p', 'ul', 'ol', 'li', 'blockquote', 'hr', 'br',
+                    'strong', 'b', 'em', 'i', 'u', 's', 'del', 'ins', 'mark',
+                    'code', 'sub', 'sup',
+                    'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+                    'dl', 'dt', 'dd'
+                ]);
+                const EMPTY_OK = new Set(['hr', 'br']);
+                const BOLD_PARENTS = new Set(['strong', 'b', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'th']);
+                const ITALIC_PARENTS = new Set(['em', 'i']);
+                const IGNORE_LANG = /^(copy|copy code|copiar|copiar código|code|download|run|share|more|more options)$/i;
+
+                function extractCodeLang(container) {
+                    if (!container || !container.querySelectorAll) return '';
+                    const els = container.querySelectorAll('.code-block-decoration span, .code-block-header span, [class*="language"]');
+                    for (const el of els) {
+                        const raw = (el.textContent || '').trim();
+                        if (!raw || raw.length > 32) continue;
+                        if (IGNORE_LANG.test(raw)) continue;
+                        if (/^language-/i.test(el.className || '')) {
+                            const m = String(el.className).match(/language-([A-Za-z0-9_+#.-]+)/i);
+                            if (m && m[1]) return m[1];
+                        }
+                        if (/^[A-Za-z0-9_+#.-]+$/.test(raw)) return raw;
+                    }
+                    return '';
+                }
+
+                function trimSingleOuterNewline(s) {
+                    let out = String(s || '').replace(/\\r\\n/g, '\\n').replace(/\\r/g, '\\n');
+                    if (out.startsWith('\\n')) out = out.slice(1);
+                    if (out.endsWith('\\n')) out = out.slice(0, -1);
+                    return out;
+                }
+
+                function shouldSkipEl(el) {
+                    const tag = (el.tagName || '').toUpperCase();
+                    if (SKIP_TAGS.has(tag)) return true;
+                    const role = (el.getAttribute && (el.getAttribute('role') || '')).toLowerCase();
+                    if (role && SKIP_ROLES.has(role)) return true;
+                    if (el.matches) {
+                        try {
+                            if (el.matches(SKIP_SEL)) return true;
+                        } catch (_) {}
+                    }
+                    if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') {
+                        const inKatex = el.closest && (el.closest('.katex-html') || el.closest('.katex'));
+                        if (!inKatex) return true;
+                    }
+                    try {
+                        const cs = getComputedStyle(el);
+                        if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+                    } catch (_) {}
+                    return false;
+                }
+
+                function childNodesOf(el) {
+                    if (el.tagName === 'SLOT' && el.assignedNodes) {
+                        const assigned = el.assignedNodes({ flatten: true });
+                        if (assigned && assigned.length > 0) return assigned;
+                    }
+                    if (el.shadowRoot && el.shadowRoot.childNodes && el.shadowRoot.childNodes.length > 0) {
+                        return el.shadowRoot.childNodes;
+                    }
+                    return el.childNodes;
+                }
+
+                function serializeChildren(node, ctx) {
+                    let out = '';
+                    const kids = childNodesOf(node);
+                    for (const child of kids) {
+                        out += serializeNode(child, ctx);
+                    }
+                    return out;
+                }
+
+                function hasVisibleContent(html) {
+                    const stripped = html.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim();
+                    return stripped.length > 0 || /<(hr|br)\\b/i.test(html);
+                }
+
+                function serializeNode(node, ctx) {
+                    if (!node) return '';
+                    if (node.nodeType === 3) {
+                        return escapeHtml(node.nodeValue || '');
+                    }
+                    if (node.nodeType !== 1) return '';
+                    const el = node;
+                    if (shouldSkipEl(el)) return '';
+
+                    const tag = (el.tagName || '').toLowerCase();
+
+                    if (tag === 'code-block' || (el.classList && el.classList.contains('code-block'))) {
+                        const pre = (el.querySelector && el.querySelector('pre')) || (el.shadowRoot && el.shadowRoot.querySelector('pre'));
+                        if (pre) {
+                            const lang = extractCodeLang(el);
+                            const codeEl = pre.querySelector('code') || pre;
+                            const codeText = trimSingleOuterNewline(codeEl.textContent || '');
+                            const langHtml = lang ? '<div class="code-lang">' + escapeHtml(lang) + '</div>' : '';
+                            return '<div class="code-block">' + langHtml + '<pre><code>' + escapeHtml(codeText) + '</code></pre></div>';
+                        }
+                    }
+
+                    if (tag === 'pre') {
+                        const codeEl = el.querySelector('code') || el;
+                        const codeText = trimSingleOuterNewline(codeEl.textContent || '');
+                        return '<div class="code-block"><pre><code>' + escapeHtml(codeText) + '</code></pre></div>';
+                    }
+
+                    if (tag === 'table') {
+                        const inner = serializeChildren(el, ctx);
+                        if (!hasVisibleContent(inner)) return '';
+                        return '<div class="table-wrap"><table>' + inner + '</table></div>';
+                    }
+
+                    if (tag === 'a') {
+                        const inner = serializeChildren(el, ctx);
+                        if (!hasVisibleContent(inner)) return '';
+                        const href = (el.getAttribute && el.getAttribute('href')) || '';
+                        const titleAttr = href ? ' title="' + escapeHtml(href) + '"' : '';
+                        return '<span class="link"' + titleAttr + '>' + inner + '</span>';
+                    }
+
+                    if (KEEP_TAGS.has(tag)) {
+                        if (EMPTY_OK.has(tag)) return '<' + tag + '>';
+                        const nextCtx = {
+                            inCode: ctx.inCode || tag === 'code',
+                            inBold: ctx.inBold || BOLD_PARENTS.has(tag),
+                            inItalic: ctx.inItalic || ITALIC_PARENTS.has(tag),
+                        };
+                        const inner = serializeChildren(el, nextCtx);
+                        if (tag === 'td' || tag === 'th') {
+                            let attrs = '';
+                            const cs = parseInt((el.getAttribute && el.getAttribute('colspan')) || '1', 10);
+                            const rs = parseInt((el.getAttribute && el.getAttribute('rowspan')) || '1', 10);
+                            if (cs > 1) attrs += ' colspan="' + cs + '"';
+                            if (rs > 1) attrs += ' rowspan="' + rs + '"';
+                            return '<' + tag + attrs + '>' + inner + '</' + tag + '>';
+                        }
+                        if (tag === 'tr') {
+                            return '<tr>' + inner + '</tr>';
+                        }
+                        if (!hasVisibleContent(inner)) return '';
+                        return '<' + tag + '>' + inner + '</' + tag + '>';
+                    }
+
+                    // Generic containers / spans / custom elements
+                    let addBold = false;
+                    let addItalic = false;
+                    if (!ctx.inCode && tag === 'span') {
+                        try {
+                            const cs = getComputedStyle(el);
+                            const fw = cs.fontWeight;
+                            if (!ctx.inBold && (fw === 'bold' || parseInt(fw, 10) >= 600)) addBold = true;
+                            if (!ctx.inItalic && cs.fontStyle === 'italic') addItalic = true;
+                        } catch (_) {}
+                    }
+                    const nextCtx = {
+                        inCode: ctx.inCode,
+                        inBold: ctx.inBold || addBold,
+                        inItalic: ctx.inItalic || addItalic,
+                    };
+                    let inner = serializeChildren(el, nextCtx);
+                    if (!hasVisibleContent(inner)) return inner;
+                    if (addItalic) inner = '<em>' + inner + '</em>';
+                    if (addBold) inner = '<strong>' + inner + '</strong>';
+                    return inner;
+                }
+
+                function pickLastResponseEl() {
+                    if (!enterprise) {
+                        const nodes = document.querySelectorAll('model-response message-content, model-response .markdown, message-content');
+                        let last = null;
+                        for (const n of nodes) {
+                            const t = (n.innerText || '').trim();
+                            if (t) last = n;
+                        }
+                        return last;
+                    }
+                    const sel = 'ucs-markdown, ucs-response-markdown, .markdown, .markdown-content, [class*="markdown" i], message-content';
+                    let last = null;
+                    function collect(root) {
+                        if (!root) return;
+                        for (const el of root.querySelectorAll(sel)) {
+                            if (el.closest('button, [role="button"], .ProseMirror, [aria-busy="true"], [class*="user" i], [class*="query" i], [class*="prompt" i]')) continue;
+                            const t = (el.innerText || '').trim();
+                            if (!t) continue;
+                            const low = t.toLowerCase();
+                            if (low === 'thumb up' || low === 'thumb down' || low === 'thumb_up' || low === 'thumb_down') continue;
+                            last = el;
+                        }
+                        for (const host of root.querySelectorAll('*')) {
+                            if (host.tagName.includes('-') && host.shadowRoot) {
+                                collect(host.shadowRoot);
+                            }
+                        }
+                    }
+                    collect(document);
+                    return last;
+                }
+
+                const target = pickLastResponseEl();
+                if (!target) return null;
+                const text = (target.innerText || '').trim();
+                if (!text) return null;
+                const html = serializeChildren(target, { inCode: false, inBold: false, inItalic: false }).trim();
+                return { text, html };
+            }""",
+            bool(enterprise),
+        )
+
+    @staticmethod
+    def _get_last_code_rich(page) -> dict | None:
+        return page.evaluate(
+            """() => {
+                function escapeHtml(s) {
+                    return String(s || '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;');
+                }
+                const IGNORE_LANG = /^(copy|copy code|copiar|copiar código|code|download|run|share|more|more options)$/i;
+                function extractCodeLang(el) {
+                    const container = el && el.closest ? el.closest('code-block, .code-block') : null;
+                    if (!container || !container.querySelectorAll) return '';
+                    const els = container.querySelectorAll('.code-block-decoration span, .code-block-header span, [class*="language"]');
+                    for (const span of els) {
+                        const raw = (span.textContent || '').trim();
+                        if (!raw || raw.length > 32) continue;
+                        if (IGNORE_LANG.test(raw)) continue;
+                        if (/^[A-Za-z0-9_+#.-]+$/.test(raw)) return raw;
+                    }
+                    return '';
+                }
+                function collect(root, out) {
+                    if (!root) return;
+                    const seenPres = new Set();
+                    const blocks = root.querySelectorAll('pre code, code-block code, .code-block code');
+                    for (const b of blocks) {
+                        const t = (b.innerText || '').trim();
+                        if (t) {
+                            out.push({ text: t, el: b });
+                            const p = b.closest('pre');
+                            if (p) seenPres.add(p);
+                        }
+                    }
+                    const pres = root.querySelectorAll('code-block pre, .code-block pre, pre');
+                    for (const p of pres) {
+                        if (seenPres.has(p)) continue;
+                        const t = (p.innerText || '').trim();
+                        if (t) out.push({ text: t, el: p });
+                    }
+                    for (const el of root.querySelectorAll('*')) {
+                        if (el.shadowRoot) collect(el.shadowRoot, out);
+                    }
+                }
+                const out = [];
+                collect(document, out);
+                if (!out.length) return null;
+                const last = out[out.length - 1];
+                const lang = extractCodeLang(last.el);
+                const langHtml = lang ? '<div class="code-lang">' + escapeHtml(lang) + '</div>' : '';
+                const html = '<div class="code-block">' + langHtml + '<pre><code>' + escapeHtml(last.text) + '</code></pre></div>';
+                return { text: last.text, html };
+            }"""
+        )
+
     def ensure(self, data: dict) -> dict:
         print(f"DEBUG: CDP action started: ensure, data: {data}")
         start_time = time.time()
@@ -2584,10 +2873,18 @@ class CDPBridge:
         active_title = (data.get("active_title") or "").strip()
         target_id = (data.get("target_id") or "").strip()
         page = self._find_or_open_page(companion, launch_if_down=bool(data.get("launch_if_down", False)), new_tab=False, minimized=True, active_title=active_title, target_id=target_id)
-        items = self._get_code_texts(page) if kind == "code" else self._get_response_texts(page, enterprise)
-        if not items:
-            return {"ok": False, "error": "NO_RESPONSE_FOUND"}
-        return {"ok": True, "text": items[-1], "target_id": self._get_page_target_id(page)}
+        rich = self._get_last_code_rich(page) if kind == "code" else self._get_last_response_rich(page, enterprise)
+        text = ""
+        html = ""
+        if isinstance(rich, dict):
+            text = rich.get("text") or ""
+            html = rich.get("html") or ""
+        if not text:
+            items = self._get_code_texts(page) if kind == "code" else self._get_response_texts(page, enterprise)
+            if not items:
+                return {"ok": False, "error": "NO_RESPONSE_FOUND"}
+            text = items[-1]
+        return {"ok": True, "text": text, "html": html, "target_id": self._get_page_target_id(page)}
 
     _NAVIGATE_RESPONSE_JS = """(args) => {
         const { enterprise, direction, topMargin } = args;

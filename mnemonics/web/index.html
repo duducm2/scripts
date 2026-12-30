@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Memory Palace</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/dashboard.css?v=projects_v6" />
+    <link rel="stylesheet" href="/dashboard.css?v=projects_v7" />
     <style>
       /* Secondary app chrome — does not override Practice/Plans dashboard look */
       .app-more {
@@ -1830,6 +1830,30 @@
         <div class="trophy-zoom-art" id="trophyZoomArt"></div>
         <div class="trophy-zoom-name" id="trophyZoomName"></div>
         <div class="trophy-zoom-blurb" id="trophyZoomBlurb"></div>
+      </div>
+    </div>
+
+    <div
+      class="proj-media-modal"
+      id="projMediaModal"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-label="Artifact preview"
+    >
+      <div class="proj-media-card">
+        <div class="proj-media-head">
+          <div class="proj-media-meta">
+            <span class="proj-media-title" id="projMediaTitle"></span>
+            <span class="proj-media-sub" id="projMediaSub"></span>
+          </div>
+          <div class="proj-media-head-actions">
+            <button type="button" class="proj-art-btn" id="btnProjMediaCopyMd" title="Copy Markdown embed snippet">Copy MD</button>
+            <button type="button" class="proj-art-btn" id="btnProjMediaOpen" title="Open local file">Open ↗</button>
+            <button type="button" class="proj-cov-close" id="btnProjMediaClose" data-ico="x" title="Close (Esc)" aria-label="Close preview"></button>
+          </div>
+        </div>
+        <div class="proj-media-body" id="projMediaBody"></div>
       </div>
     </div>
     <script>
@@ -8252,6 +8276,379 @@
         });
       }
 
+      function formatArtifactBytes(bytes) {
+        const n = Number(bytes) || 0;
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function artifactMarkdownEmbed(art) {
+        if (!art || !art.rel_path) return "";
+        if (art.kind === "video") return `[${art.filename || art.rel_path}](${art.rel_path})`;
+        const stem = String(art.filename || art.rel_path).replace(/\.[^.]+$/, "");
+        return `![${stem}](${art.rel_path})`;
+      }
+
+      let currentProjMediaArt = null;
+
+      function projMediaModalOpen() {
+        const modal = document.getElementById("projMediaModal");
+        return Boolean(modal && !modal.hidden);
+      }
+
+      function openProjMediaModal(art) {
+        const modal = document.getElementById("projMediaModal");
+        const title = document.getElementById("projMediaTitle");
+        const sub = document.getElementById("projMediaSub");
+        const body = document.getElementById("projMediaBody");
+        if (!modal || !title || !sub || !body || !art) return;
+        currentProjMediaArt = art;
+        title.textContent = art.filename || art.rel_path || "Artifact";
+        sub.textContent = `${art.rel_path || ""} · ${formatArtifactBytes(art.size_bytes)}`;
+        if (art.kind === "video") {
+          body.innerHTML = `<video class="proj-media-full-video" src="${escAttr(art.url)}" controls autoplay playsinline></video>`;
+        } else {
+          body.innerHTML = `<img class="proj-media-full-img" src="${escAttr(art.url)}" alt="${escAttr(art.filename || art.rel_path || "Artifact")}"/>`;
+        }
+        modal.hidden = false;
+      }
+
+      function closeProjMediaModal() {
+        const modal = document.getElementById("projMediaModal");
+        const body = document.getElementById("projMediaBody");
+        if (body) {
+          const vid = body.querySelector("video");
+          if (vid) vid.pause();
+          body.innerHTML = "";
+        }
+        currentProjMediaArt = null;
+        if (modal) modal.hidden = true;
+      }
+
+      (function wireProjMediaModal() {
+        const modal = document.getElementById("projMediaModal");
+        if (!modal) return;
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) closeProjMediaModal();
+        });
+        document.getElementById("btnProjMediaClose")?.addEventListener("click", closeProjMediaModal);
+        document.getElementById("btnProjMediaCopyMd")?.addEventListener("click", async () => {
+          if (!currentProjMediaArt) return;
+          const ok = await copyTextToClipboardWithFallback(artifactMarkdownEmbed(currentProjMediaArt));
+          toast(ok ? "Markdown embed copied" : "Copy failed");
+        });
+        document.getElementById("btnProjMediaOpen")?.addEventListener("click", async () => {
+          if (!currentProjMediaArt?.abs_path) return;
+          try {
+            const res = await api("/api/open", {
+              method: "POST",
+              body: JSON.stringify({ target: currentProjMediaArt.abs_path }),
+            });
+            if (!res.ok) throw new Error(res.error || "Could not open file");
+          } catch (err) {
+            toast(String(err.message || err), 3500);
+          }
+        });
+      })();
+
+      function renderProjectArtifactsListHtml(artifacts) {
+        if (!Array.isArray(artifacts) || !artifacts.length) return "";
+        return artifacts
+          .map((art) => {
+            const mediaHtml =
+              art.kind === "video"
+                ? `<div class="proj-artifact-video-wrap"><video class="proj-artifact-video" src="${escAttr(art.url)}" controls preload="metadata"></video></div>`
+                : `<button type="button" class="proj-artifact-thumb-btn" data-artifact-zoom="${escAttr(art.id)}" title="Preview full size"><img class="proj-artifact-thumb" src="${escAttr(art.url)}" alt="${escAttr(art.filename || art.rel_path)}" loading="lazy"/></button>`;
+            const missingBadge = art.exists === false ? `<span class="proj-artifact-missing">Missing on disk</span>` : "";
+            const expandBtn =
+              art.kind === "video"
+                ? `<button type="button" class="proj-art-btn" data-artifact-zoom="${escAttr(art.id)}" title="Expand video preview">⤢</button>`
+                : "";
+            return (
+              `<div class="proj-artifact-card${art.kind === "video" ? " is-video" : ""}" data-artifact-id="${escAttr(art.id)}">` +
+              mediaHtml +
+              `<div class="proj-artifact-meta">` +
+              `<code class="proj-artifact-path" title="${escAttr(art.abs_path || art.rel_path)}">${esc(art.rel_path || art.filename)}</code>` +
+              `<span class="proj-artifact-size">${esc(formatArtifactBytes(art.size_bytes))}</span>` +
+              missingBadge +
+              `</div>` +
+              `<div class="proj-artifact-actions">` +
+              expandBtn +
+              `<button type="button" class="proj-art-btn" data-artifact-copy-md="${escAttr(art.id)}" title="Copy Markdown embed snippet">MD</button>` +
+              `<button type="button" class="proj-art-btn" data-artifact-open="${escAttr(art.id)}" title="Open saved file">↗</button>` +
+              `<button type="button" class="proj-art-btn is-del" data-artifact-del="${escAttr(art.id)}" title="Delete artifact from disk and project">×</button>` +
+              `</div>` +
+              `</div>`
+            );
+          })
+          .join("");
+      }
+
+      function renderProjectArtifactTrayHtml(projId, stepId, act) {
+        const expected = Array.isArray(act.expected_artifacts) ? act.expected_artifacts : [];
+        const hint = expected.length
+          ? `→ ${expected[0]}${expected.length > 1 ? ` (+${expected.length - 1})` : ""} · drop / Ctrl+V`
+          : `→ docs/images/ · drop / Ctrl+V`;
+        const listHtml = renderProjectArtifactsListHtml(act.artifacts || []);
+        return (
+          `<div class="proj-artifact-tray" data-artifact-tray="1" data-proj-id="${escAttr(projId)}" data-step-id="${escAttr(stepId)}" data-action-idx="${act.index}">` +
+          `<div class="proj-artifact-bar">` +
+          `<label class="proj-artifact-upload-btn" title="Upload screenshot or video into this project's repo">` +
+          `<input type="file" class="proj-artifact-file-input" accept="image/*,video/*" multiple hidden/>` +
+          `<span>↑ Upload</span>` +
+          `</label>` +
+          `<button type="button" class="proj-artifact-paste-btn" data-artifact-paste="1" title="Paste screenshot from clipboard (Ctrl+V)">📋 Paste</button>` +
+          `<span class="proj-artifact-target">${esc(hint)}</span>` +
+          `</div>` +
+          `<div class="proj-artifact-list"${listHtml ? "" : " hidden"}>${listHtml}</div>` +
+          `</div>`
+        );
+      }
+
+      function updateProjectArtifactCountDom(proj) {
+        if (!proj) return;
+        const badge = document.getElementById("projRepoArtCount");
+        if (badge) {
+          const n = Number(proj.total_artifacts || 0);
+          badge.textContent = `${n} saved`;
+        }
+      }
+
+      function getCachedAction(projectId, stepId, actionIdx) {
+        const { proj, step } = findProjectStepContext(projectId, stepId);
+        if (!proj || !step) return { proj: null, step: null, act: null };
+        const act = (step.action_items || []).find((a) => Number(a.index) === Number(actionIdx)) || null;
+        return { proj, step, act };
+      }
+
+      function bindArtifactListEvents(trayEl, projectId, stepId, actionIdx) {
+        if (!trayEl) return;
+        const findArt = (artId) => {
+          const { act } = getCachedAction(projectId, stepId, actionIdx);
+          return (act?.artifacts || []).find((a) => a.id === artId) || null;
+        };
+        trayEl.querySelectorAll("[data-artifact-zoom]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const art = findArt(btn.getAttribute("data-artifact-zoom") || "");
+            if (art) openProjMediaModal(art);
+          });
+        });
+        trayEl.querySelectorAll("[data-artifact-copy-md]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const art = findArt(btn.getAttribute("data-artifact-copy-md") || "");
+            if (!art) return;
+            const ok = await copyTextToClipboardWithFallback(artifactMarkdownEmbed(art));
+            toast(ok ? `Copied ${artifactMarkdownEmbed(art)}` : "Copy failed");
+          });
+        });
+        trayEl.querySelectorAll("[data-artifact-open]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const art = findArt(btn.getAttribute("data-artifact-open") || "");
+            if (!art?.abs_path) return;
+            try {
+              const res = await api("/api/open", {
+                method: "POST",
+                body: JSON.stringify({ target: art.abs_path }),
+              });
+              if (!res.ok) throw new Error(res.error || "Could not open file");
+            } catch (err) {
+              toast(String(err.message || err), 3500);
+            }
+          });
+        });
+        trayEl.querySelectorAll("[data-artifact-del]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const artId = btn.getAttribute("data-artifact-del") || "";
+            const art = findArt(artId);
+            if (!art) return;
+            if (!confirm(`Delete ${art.rel_path} from disk and remove it from this step?`)) return;
+            await deleteProjectArtifactItem(projectId, stepId, actionIdx, artId, trayEl);
+          });
+        });
+      }
+
+      function refreshTrayArtifacts(trayEl, projectId, stepId, actionIdx, artifacts, totalArtifacts) {
+        const { proj, act } = getCachedAction(projectId, stepId, actionIdx);
+        if (act) act.artifacts = artifacts || [];
+        if (proj && Number.isFinite(totalArtifacts)) {
+          proj.total_artifacts = totalArtifacts;
+          updateProjectArtifactCountDom(proj);
+        }
+        const listEl = trayEl?.querySelector(".proj-artifact-list");
+        if (listEl) {
+          const html = renderProjectArtifactsListHtml(artifacts || []);
+          listEl.innerHTML = html;
+          listEl.hidden = !html;
+          bindArtifactListEvents(trayEl, projectId, stepId, actionIdx);
+        }
+      }
+
+      async function uploadProjectArtifactFiles(projectId, stepId, actionIdx, files, trayEl) {
+        const list = Array.from(files || []).filter((f) => f && f.size > 0);
+        if (!list.length) {
+          toast("No file selected");
+          return;
+        }
+        trayEl?.classList.add("is-uploading");
+        let lastRes = null;
+        try {
+          for (const file of list) {
+            const fname = file.name || (file.type?.startsWith("video/") ? "recording.mp4" : "clipboard.png");
+            const url =
+              `/api/projects/artifact/upload?project_id=${encodeURIComponent(projectId)}` +
+              `&step_id=${encodeURIComponent(stepId)}` +
+              `&action_index=${encodeURIComponent(String(actionIdx))}` +
+              `&filename=${encodeURIComponent(fname)}`;
+            const resp = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": file.type || "application/octet-stream" },
+              body: file,
+            });
+            const res = await resp.json().catch(() => ({ ok: false, error: `HTTP ${resp.status}` }));
+            if (!resp.ok || !res.ok) {
+              throw new Error(res.error || `Upload failed (${resp.status})`);
+            }
+            lastRes = res;
+            refreshTrayArtifacts(trayEl, projectId, stepId, actionIdx, res.artifacts, res.total_artifacts);
+          }
+          if (lastRes?.artifact?.rel_path) {
+            toast(`Saved to ${lastRes.artifact.rel_path}`, 3200);
+          }
+        } catch (err) {
+          toast(String(err.message || err), 4200);
+        } finally {
+          trayEl?.classList.remove("is-uploading");
+        }
+      }
+
+      async function deleteProjectArtifactItem(projectId, stepId, actionIdx, artifactId, trayEl) {
+        try {
+          const res = await api("/api/projects/artifact/delete", {
+            method: "POST",
+            body: JSON.stringify({
+              project_id: projectId,
+              step_id: stepId,
+              action_index: actionIdx,
+              artifact_id: artifactId,
+              delete_file: true,
+            }),
+          });
+          if (!res.ok) throw new Error(res.error || "Delete failed");
+          refreshTrayArtifacts(trayEl, projectId, stepId, actionIdx, res.artifacts, res.total_artifacts);
+          toast("Artifact deleted");
+        } catch (err) {
+          toast(String(err.message || err), 3800);
+        }
+      }
+
+      async function pasteClipboardImageToTray(projectId, stepId, actionIdx, trayEl) {
+        try {
+          if (!navigator.clipboard || typeof navigator.clipboard.read !== "function") {
+            toast("Use Ctrl+V on this action to paste a screenshot", 3200);
+            return;
+          }
+          const items = await navigator.clipboard.read();
+          const files = [];
+          for (const item of items) {
+            const imgType = item.types.find((t) => t.startsWith("image/"));
+            if (!imgType) continue;
+            const blob = await item.getType(imgType);
+            const rawExt = imgType.split("/")[1] || "png";
+            const ext = rawExt === "jpeg" ? "jpg" : rawExt.replace(/[^a-z0-9]/gi, "") || "png";
+            files.push(new File([blob], `clipboard.${ext}`, { type: imgType }));
+          }
+          if (!files.length) {
+            toast("No image found in clipboard", 2800);
+            return;
+          }
+          await uploadProjectArtifactFiles(projectId, stepId, actionIdx, files, trayEl);
+        } catch (err) {
+          toast("Clipboard read blocked — click the action and press Ctrl+V", 3600);
+        }
+      }
+
+      function bindProjectArtifactTrayEvents(panel, activeProj) {
+        if (!panel || !activeProj) return;
+        panel.querySelectorAll("[data-artifact-tray]").forEach((trayEl) => {
+          const projectId = trayEl.getAttribute("data-proj-id") || activeProj.id;
+          const stepId = trayEl.getAttribute("data-step-id") || "";
+          const actionIdx = Number(trayEl.getAttribute("data-action-idx"));
+          trayEl.addEventListener("click", (e) => {
+            if (!e.target.closest("input[type='file']")) e.stopPropagation();
+            const actionEl = trayEl.closest(".proj-action-item");
+            if (actionEl) {
+              panel.querySelectorAll(".is-nav-active").forEach((o) => o.classList.remove("is-nav-active"));
+              actionEl.classList.add("is-nav-active");
+              state.projectNavKey = actionEl.getAttribute("data-nav-key") || "";
+              syncProjectFocusedStep(panel);
+            }
+          });
+          const fileInput = trayEl.querySelector(".proj-artifact-file-input");
+          fileInput?.addEventListener("change", async () => {
+            if (fileInput.files?.length) {
+              await uploadProjectArtifactFiles(projectId, stepId, actionIdx, fileInput.files, trayEl);
+              fileInput.value = "";
+            }
+          });
+          trayEl.querySelector("[data-artifact-paste]")?.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            await pasteClipboardImageToTray(projectId, stepId, actionIdx, trayEl);
+          });
+          trayEl.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            trayEl.classList.add("is-dragover");
+          });
+          trayEl.addEventListener("dragleave", (e) => {
+            if (!trayEl.contains(e.relatedTarget)) trayEl.classList.remove("is-dragover");
+          });
+          trayEl.addEventListener("drop", async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            trayEl.classList.remove("is-dragover");
+            const files = e.dataTransfer?.files;
+            if (files?.length) {
+              await uploadProjectArtifactFiles(projectId, stepId, actionIdx, files, trayEl);
+            }
+          });
+          bindArtifactListEvents(trayEl, projectId, stepId, actionIdx);
+        });
+      }
+
+      document.addEventListener("paste", async (e) => {
+        if (state.view !== "projects" || projMediaModalOpen() || projectCoverageModalOpen() || studyModalIsOpen()) return;
+        const t = e.target;
+        if (t && (t.matches?.("textarea, select") || (t.tagName === "INPUT" && t.type !== "checkbox"))) return;
+        const panel = document.getElementById("projectsPanel");
+        const activeEl = panel?.querySelector(".is-nav-active") || document.activeElement?.closest?.(".proj-action-item");
+        const trayEl = activeEl?.querySelector?.("[data-artifact-tray]");
+        if (!trayEl) return;
+        const files = [];
+        for (const item of Array.from(e.clipboardData?.items || [])) {
+          if (item.kind === "file" && (item.type.startsWith("image/") || item.type.startsWith("video/"))) {
+            const f = item.getAsFile();
+            if (f) {
+              const ext = (f.type.split("/")[1] || "png").replace("jpeg", "jpg");
+              files.push(f.name ? f : new File([f], `clipboard.${ext}`, { type: f.type }));
+            }
+          }
+        }
+        if (!files.length) return;
+        e.preventDefault();
+        await uploadProjectArtifactFiles(
+          trayEl.getAttribute("data-proj-id") || "",
+          trayEl.getAttribute("data-step-id") || "",
+          Number(trayEl.getAttribute("data-action-idx")),
+          files,
+          trayEl,
+        );
+      });
+
       function renderActiveProjectHtml(proj, categories) {
         const cats =
           categories && categories.length ? categories : DEFAULT_PROJ_ACTION_CATEGORIES;
@@ -8320,8 +8717,11 @@
                         `</ol>` +
                         `</div>`
                       : "";
+                    const artTrayHtml = act.accepts_artifacts
+                      ? renderProjectArtifactTrayHtml(proj.id, step.id, act)
+                      : "";
                     return (
-                      `<li class="proj-action-item${act.done ? " is-done" : ""}${hasDetails ? " has-details" : ""}" data-action-cat="${escAttr(cat.category)}" data-proj-nav-item="1" data-nav-key="action:${escAttr(step.id)}:${act.index}">` +
+                      `<li class="proj-action-item${act.done ? " is-done" : ""}${hasDetails ? " has-details" : ""}${act.accepts_artifacts ? " has-artifact-tray" : ""}" data-action-cat="${escAttr(cat.category)}" data-proj-nav-item="1" data-nav-key="action:${escAttr(step.id)}:${act.index}">` +
                       `<div class="proj-action-row">` +
                       toggleBtn +
                       `<label class="proj-action-check">` +
@@ -8331,6 +8731,7 @@
                       `<span class="proj-action-text">${renderProjectRichText(cat.displayText)}</span>` +
                       `</label>` +
                       `</div>` +
+                      artTrayHtml +
                       detailsHtml +
                       `</li>`
                     );
@@ -8430,6 +8831,13 @@
           `<div class="proj-progress-wrap">` +
           `<div class="proj-progress-bar" id="projProgressBar" style="--proj-pct:${proj.pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${proj.pct}"></div>` +
           `<span class="proj-progress-label" id="projProgressLabel">${proj.done_steps} / ${proj.total_steps} steps · ${proj.pct}%</span>` +
+          `</div>` +
+          `<div class="proj-repo-bar">` +
+          `<span class="proj-repo-label">${proj.artifacts_root_is_repo ? "Repo artifacts:" : "Fallback artifacts:"}</span>` +
+          `<code class="proj-repo-path" title="${escAttr(proj.artifacts_dir || proj.artifacts_root || "")}">${esc(proj.artifacts_dir || proj.artifacts_root || "")}</code>` +
+          `<span class="proj-repo-count" id="projRepoArtCount">${Number(proj.total_artifacts || 0)} saved</span>` +
+          `<button type="button" class="proj-repo-btn" id="btnProjOpenArtifacts" title="Open artifacts folder">Open folder</button>` +
+          `<button type="button" class="proj-repo-btn" id="btnProjSetRepo" title="Set or change local repository path for artifact uploads">${proj.repo_path ? "Change repo" : "Set repo"}</button>` +
           `</div>` +
           `</header>` +
           `<div class="proj-overview-grid">` +
@@ -8702,6 +9110,40 @@
               .catch(() => toast("Copy failed"));
           });
         });
+        panel.querySelector("#btnProjOpenArtifacts")?.addEventListener("click", async () => {
+          const candidates = [activeProj.artifacts_dir, activeProj.artifacts_root].filter(Boolean);
+          for (const target of candidates) {
+            try {
+              const res = await api("/api/open", {
+                method: "POST",
+                body: JSON.stringify({ target }),
+              });
+              if (res.ok) return;
+            } catch {
+              // try next fallback
+            }
+          }
+          toast("Folder does not exist yet — upload an artifact first to create it", 3200);
+        });
+        panel.querySelector("#btnProjSetRepo")?.addEventListener("click", async () => {
+          const entered = prompt(
+            "Local repository root folder for saving screenshots & videos (leave empty to use fallback output folder):",
+            activeProj.repo_path || "",
+          );
+          if (entered === null) return;
+          try {
+            const res = await api("/api/projects/repo", {
+              method: "POST",
+              body: JSON.stringify({ project_id: activeProj.id, repo_path: entered }),
+            });
+            if (!res.ok) throw new Error(res.error || "Could not update repo path");
+            toast(res.repo_path ? `Linked to ${res.repo_path}` : "Reset to fallback artifacts folder", 3200);
+            await renderProjects();
+          } catch (err) {
+            toast(String(err.message || err), 4000);
+          }
+        });
+        bindProjectArtifactTrayEvents(panel, activeProj);
         applyProjectCategoryFilter(panel, categories);
       }
 
@@ -9587,6 +10029,13 @@
           if (e.key === "Escape") {
             e.preventDefault();
             closePlanItemNotesModal();
+          }
+          return;
+        }
+        if (projMediaModalOpen()) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            closeProjMediaModal();
           }
           return;
         }

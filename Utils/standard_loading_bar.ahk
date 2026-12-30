@@ -568,6 +568,9 @@ StandardLoadingBar_Hide(delayMs := 0) {
         g_StandardLoadingBarHideTimerArmed := false
         StandardLoadingBar_StopActiveMonitorTracking()
         StandardLoadingBar_StopTimedProgress()
+        try ShowCopiedResponse_CleanupHtmlViewer()
+        catch {
+        }
         try StandardLoadingBar_DestroyPreviewContainer()
         catch {
         }
@@ -636,6 +639,9 @@ StandardLoadingBar_CloseKeysOverlay() {
     global g_StandardLoadingBarKeysEscapeActive, g_OnEscapePressed, g_StandardLoadingBarKeysEscapeUserCb
     StandardLoadingBar_CancelHideTimers()
     g_StandardLoadingBarIsKeysOverlay := false
+    try ShowCopiedResponse_CleanupHtmlViewer()
+    catch {
+    }
     try StandardLoadingBar_DestroyPreviewContainer()
     catch {
     }
@@ -1648,11 +1654,40 @@ ShowCopiedResponse_CapturePromptWorkArea() {
     return ""
 }
 
+global g_ShowCopiedResponseWb := 0
+global g_ShowCopiedResponseWbCtrl := 0
+global g_ShowCopiedResponseHtmlRevealTimer := 0
+global g_ShowCopiedResponseHtmlGui := 0
+global g_ShowCopiedResponseHtmlBorders := 0
+global g_ShowCopiedResponseHtmlFooter := 0
+global g_ShowCopiedResponseHtmlGeom := 0
+global g_ShowCopiedResponseHtmlTicks := 0
+
+ShowCopiedResponse_CleanupHtmlViewer() {
+    global g_ShowCopiedResponseWb, g_ShowCopiedResponseWbCtrl, g_ShowCopiedResponseHtmlRevealTimer
+    global g_ShowCopiedResponseHtmlGui, g_ShowCopiedResponseHtmlBorders, g_ShowCopiedResponseHtmlFooter
+    global g_ShowCopiedResponseHtmlGeom, g_ShowCopiedResponseHtmlTicks
+    if (IsObject(g_ShowCopiedResponseHtmlRevealTimer)) {
+        try SetTimer(g_ShowCopiedResponseHtmlRevealTimer, 0)
+        catch {
+        }
+    }
+    g_ShowCopiedResponseHtmlRevealTimer := 0
+    g_ShowCopiedResponseHtmlTicks := 0
+    g_ShowCopiedResponseHtmlGui := 0
+    g_ShowCopiedResponseHtmlBorders := 0
+    g_ShowCopiedResponseHtmlFooter := 0
+    g_ShowCopiedResponseHtmlGeom := 0
+    g_ShowCopiedResponseWbCtrl := 0
+    g_ShowCopiedResponseWb := 0
+}
+
 ; Full AI reply. anchor is a work-area {left,top,right,bottom} from the prompt the user
 ; answered, an hwnd for that window's monitor, or 0 for the foreground monitor.
-; Markdown (**bold**, headings, lists, code) is drawn as formatting, not raw asterisks.
+; Renders Gemini-styled HTML (tables, nested lists, inline code chips, bold/italic)
+; inside a dark Shell.Explorer ActiveX viewer, falling back to RichEdit50W on error.
 ; No auto-dismiss — user closes with Enter, E, or Escape.
-ShowCopiedResponseBanner(text, anchor := 0) {
+ShowCopiedResponseBanner(text, anchor := 0, richHtml := "") {
     global g_ShowCopiedResponseRichDll
     if (!text || StrLen(Trim(text)) = 0) {
         ShowCopiedResponse_LegacyBanner("Nothing to display")
@@ -1692,6 +1727,22 @@ ShowCopiedResponseBanner(text, anchor := 0) {
     } catch {
     }
     try {
+        bodyHtml := ShowCopiedResponse_ResolveHtml(text, richHtml)
+        ShowCopiedResponse_ShowHtmlPane(bodyHtml, text, ml, mt, mr, mb)
+        return
+    } catch {
+        try ShowCopiedResponse_CleanupHtmlViewer()
+        catch {
+        }
+        try {
+            if (g_StandardLoadingBarIsKeysOverlay)
+                StandardLoadingBar_CloseKeysOverlay()
+            else
+                StandardLoadingBar_Hide(0)
+        } catch {
+        }
+    }
+    try {
         if (!g_ShowCopiedResponseRichDll)
             g_ShowCopiedResponseRichDll := DllCall("LoadLibrary", "str", "msftedit.dll", "ptr")
         if (!g_ShowCopiedResponseRichDll)
@@ -1700,6 +1751,831 @@ ShowCopiedResponseBanner(text, anchor := 0) {
     } catch {
         ShowCopiedResponse_LegacyBanner(text)
     }
+}
+
+ShowCopiedResponse_ShowHtmlPane(bodyHtml, plainFallback, ml, mt, mr, mb) {
+    global g_StandardLoadingBarGui, g_StandardLoadingBarBorderGui, g_StandardLoadingBarValue
+    global g_ShowCopiedResponseWb, g_ShowCopiedResponseWbCtrl, g_ShowCopiedResponseHtmlRevealTimer
+    global g_ShowCopiedResponseHtmlGui, g_ShowCopiedResponseHtmlBorders, g_ShowCopiedResponseHtmlFooter
+    global g_ShowCopiedResponseHtmlGeom, g_ShowCopiedResponseHtmlTicks
+
+    dpi := ShowCopiedResponse_DpiAt(ml, mt, mr, mb)
+    layout := ShowCopiedResponse_Layout([], ml, mt, mr, mb, dpi)
+    workH := Max(1, mb - mt)
+    bodyPx := workH >= 1400 ? 17 : workH >= 1050 ? 16 : 14.5
+
+    fullDoc := ShowCopiedResponse_BuildFullHtmlDoc(bodyHtml, bodyPx)
+    htmlPath := A_Temp . "\ahk_copied_response_" . ProcessExist() . ".html"
+    f := FileOpen(htmlPath, "w", "UTF-8")
+    if (!IsObject(f))
+        throw Error("Could not write temporary HTML file")
+    f.Write(fullDoc)
+    f.Close()
+
+    urlPath := StrReplace(htmlPath, "\", "/")
+    urlPath := StrReplace(urlPath, "%", "%25")
+    urlPath := StrReplace(urlPath, " ", "%20")
+    urlPath := StrReplace(urlPath, "#", "%23")
+    urlPath := StrReplace(urlPath, "?", "%3F")
+    fileUrl := "file:///" . urlPath
+
+    border := 6
+    ; WS_CLIPCHILDREN (+0x02000000) prevents parent background erase from painting over ActiveX.
+    ; Use 4 non-overlapping edge controls for the accent frame instead of a full-area Static behind WebBrowser.
+    guiOpt := "+AlwaysOnTop -Caption +ToolWindow -DPIScale +0x02000000"
+    overlayGui := Gui(guiOpt)
+    overlayGui.BackColor := "1E1E2E"
+    overlayGui.MarginX := 0
+    overlayGui.MarginY := 0
+    fullW := layout.guiW + 2 * border
+    borderBg := " Background" . BANNER_ACCENT_INTERMEDIATE
+    bTop := overlayGui.Add("Text", "x0 y0 w" . fullW . " h" . border . borderBg, "")
+    bBot := overlayGui.Add("Text", "x0 y" . (layout.guiH + border) . " w" . fullW . " h" . border . borderBg, "")
+    bLeft := overlayGui.Add("Text", "x0 y" . border . " w" . border . " h" . layout.guiH . borderBg, "")
+    bRight := overlayGui.Add("Text", "x" . (layout.guiW + border) . " y" . border . " w" . border . " h" . layout.guiH . borderBg, "")
+    borders := { top: bTop, bottom: bBot, left: bLeft, right: bRight }
+
+    editX := border + layout.marginX
+    editY := border + layout.marginY
+    wbCtrl := overlayGui.Add("ActiveX", "x" . editX . " y" . editY . " w" . layout.editW . " h" . layout.editH .
+        " Hidden", "Shell.Explorer")
+    wb := wbCtrl.Value
+    if (!IsObject(wb))
+        throw Error("Shell.Explorer unavailable")
+    try wb.Silent := true
+    catch {
+    }
+    try wb.RegisterAsDropTarget := false
+    catch {
+    }
+
+    footerY := editY + layout.editH + 8
+    overlayGui.SetFont("s13 cA6ADC8", "Segoe UI")
+    footer := overlayGui.Add("Text", "x" . editX . " y" . footerY . " w" . layout.editW . " h" . layout.footerH .
+        " Center Background1E1E2E", "[Enter]    [E]    [Esc]    Close")
+
+    g_StandardLoadingBarBorderGui := 0
+    g_StandardLoadingBarGui := overlayGui
+    g_StandardLoadingBarValue := 0
+    g_ShowCopiedResponseWb := wb
+    g_ShowCopiedResponseWbCtrl := wbCtrl
+    g_ShowCopiedResponseHtmlGui := overlayGui
+    g_ShowCopiedResponseHtmlBorders := borders
+    g_ShowCopiedResponseHtmlFooter := footer
+    g_ShowCopiedResponseHtmlGeom := {
+        ml: ml, mt: mt, mr: mr, mb: mb,
+        border: border, marginX: layout.marginX, marginY: layout.marginY,
+        footerH: layout.footerH, gap: 8
+    }
+    g_ShowCopiedResponseHtmlTicks := 0
+
+    guiX := layout.guiX - border
+    guiY := layout.guiY - border
+    guiW := layout.guiW + 2 * border
+    guiH := layout.guiH + 2 * border
+    ShowCopiedResponse_LimitRect(&guiX, &guiY, &guiW, &guiH, ml, mt, mr, mb)
+    overlayGui.Show("x" . guiX . " y" . guiY . " w" . guiW . " h" . guiH . " NA")
+    StandardLoadingBar_RememberHwnd(overlayGui.Hwnd)
+    ShowCopiedResponse_ClampWindow(overlayGui, ml, mt, mr, mb)
+    ShowCopiedResponse_FitHtmlContents(overlayGui, borders, wbCtrl, footer, border, layout.marginX, layout.marginY,
+        layout.footerH, 8)
+    ShowCopiedResponse_ArmDismissKeys()
+    try StandardLoadingBar_CancelHideTimers()
+    catch {
+    }
+
+    wb.Navigate(fileUrl)
+    timerFn := ShowCopiedResponse_HtmlRevealTick
+    g_ShowCopiedResponseHtmlRevealTimer := timerFn
+    SetTimer(timerFn, 15)
+}
+
+ShowCopiedResponse_FitHtmlContents(gui, borders, wbCtrl, footer, border, marginX, marginY, footerH, gap) {
+    try WinGetClientPos(, , &cw, &ch, gui)
+    catch
+        return
+    innerW := Max(40, cw - 2 * border)
+    innerH := Max(40, ch - 2 * border)
+    if (IsObject(borders)) {
+        try borders.top.Move(0, 0, cw, border)
+        catch {
+        }
+        try borders.bottom.Move(0, Max(0, ch - border), cw, border)
+        catch {
+        }
+        try borders.left.Move(0, border, border, innerH)
+        catch {
+        }
+        try borders.right.Move(Max(0, cw - border), border, border, innerH)
+        catch {
+        }
+    }
+    editX := border + marginX
+    editY := border + marginY
+    editW := Max(40, innerW - 2 * marginX)
+    editH := innerH - marginY - gap - footerH - marginY
+    if (editH < 40)
+        editH := 40
+    try wbCtrl.Move(editX, editY, editW, editH)
+    catch {
+    }
+    footerTop := editY + editH + gap
+    if (footerTop + footerH > border + innerH)
+        footerTop := Max(border, border + innerH - footerH)
+    try footer.Move(editX, footerTop, editW, footerH)
+    catch {
+    }
+}
+
+ShowCopiedResponse_HtmlRevealTick() {
+    global g_StandardLoadingBarGui, g_ShowCopiedResponseWb, g_ShowCopiedResponseWbCtrl
+    global g_ShowCopiedResponseHtmlRevealTimer, g_ShowCopiedResponseHtmlGui
+    global g_ShowCopiedResponseHtmlBorders, g_ShowCopiedResponseHtmlFooter
+    global g_ShowCopiedResponseHtmlGeom, g_ShowCopiedResponseHtmlTicks
+
+    g_ShowCopiedResponseHtmlTicks += 1
+    if (!IsObject(g_ShowCopiedResponseHtmlGui) || !IsObject(g_StandardLoadingBarGui)
+        || g_StandardLoadingBarGui != g_ShowCopiedResponseHtmlGui || !IsObject(g_ShowCopiedResponseWb)) {
+        try SetTimer(ShowCopiedResponse_HtmlRevealTick, 0)
+        catch {
+        }
+        g_ShowCopiedResponseHtmlRevealTimer := 0
+        return
+    }
+    ready := false
+    try {
+        if (g_ShowCopiedResponseWb.ReadyState >= 4)
+            ready := true
+    } catch {
+        ready := false
+    }
+    if (!ready && g_ShowCopiedResponseHtmlTicks < 26)
+        return
+
+    try SetTimer(ShowCopiedResponse_HtmlRevealTick, 0)
+    catch {
+    }
+    g_ShowCopiedResponseHtmlRevealTimer := 0
+    try {
+        if IsObject(g_ShowCopiedResponseWbCtrl)
+            g_ShowCopiedResponseWbCtrl.Visible := true
+    } catch {
+    }
+    if (IsObject(g_ShowCopiedResponseHtmlGeom)) {
+        gm := g_ShowCopiedResponseHtmlGeom
+        ShowCopiedResponse_ClampWindow(g_ShowCopiedResponseHtmlGui, gm.ml, gm.mt, gm.mr, gm.mb)
+        ShowCopiedResponse_FitHtmlContents(g_ShowCopiedResponseHtmlGui, g_ShowCopiedResponseHtmlBorders,
+            g_ShowCopiedResponseWbCtrl, g_ShowCopiedResponseHtmlFooter,
+            gm.border, gm.marginX, gm.marginY, gm.footerH, gm.gap)
+    }
+    try {
+        if (IsObject(g_ShowCopiedResponseWbCtrl)) {
+            g_ShowCopiedResponseWbCtrl.GetPos(&wx, &wy, &ww, &wh)
+            ; HWND_TOP = 0, SWP_SHOWWINDOW = 0x0040
+            DllCall("user32\SetWindowPos", "ptr", g_ShowCopiedResponseWbCtrl.Hwnd, "ptr", 0, "int", wx, "int", wy, "int", ww, "int", wh, "uint", 0x0040)
+            ; RDW_INVALIDATE (0x01) | RDW_ERASE (0x04) | RDW_ALLCHILDREN (0x80) | RDW_UPDATENOW (0x100)
+            DllCall("user32\RedrawWindow", "ptr", g_ShowCopiedResponseWbCtrl.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0185)
+        }
+    } catch {
+    }
+    try g_ShowCopiedResponseWb.Document.parentWindow.focus()
+    catch {
+    }
+}
+
+ShowCopiedResponse_NormalizeCmp(s) {
+    out := StrReplace(String(s), "`r`n", "`n")
+    out := StrReplace(out, "`r", "`n")
+    return Trim(out, " `t`n")
+}
+
+ShowCopiedResponse_ResolveHtml(text, richHtml := "") {
+    global g_AiCompanionCDP_LastCopiedRich
+    if (Trim(richHtml) != "") {
+        san := ShowCopiedResponse_SanitizeHtml(richHtml)
+        if (Trim(san) != "")
+            return san
+    }
+    normText := ShowCopiedResponse_NormalizeCmp(text)
+    if (IsSet(g_AiCompanionCDP_LastCopiedRich) && IsObject(g_AiCompanionCDP_LastCopiedRich)) {
+        try {
+            if (g_AiCompanionCDP_LastCopiedRich.html != ""
+                && ShowCopiedResponse_NormalizeCmp(g_AiCompanionCDP_LastCopiedRich.text) = normText) {
+                san := ShowCopiedResponse_SanitizeHtml(g_AiCompanionCDP_LastCopiedRich.html)
+                if (Trim(san) != "")
+                    return san
+            }
+        } catch {
+        }
+    }
+    clipHtml := ShowCopiedResponse_TryReadClipboardHtml(text)
+    if (clipHtml != "") {
+        san := ShowCopiedResponse_SanitizeHtml(clipHtml)
+        if (Trim(san) != "")
+            return san
+    }
+    return ShowCopiedResponse_MarkdownToHtml(text)
+}
+
+ShowCopiedResponse_TryReadClipboardHtml(expectedText) {
+    normExpected := ShowCopiedResponse_NormalizeCmp(expectedText)
+    if (normExpected = "")
+        return ""
+    try {
+        if (ShowCopiedResponse_NormalizeCmp(A_Clipboard) != normExpected)
+            return ""
+    } catch {
+        return ""
+    }
+    cfHtml := DllCall("user32\RegisterClipboardFormatW", "wstr", "HTML Format", "uint")
+    if (!cfHtml)
+        return ""
+    if (!DllCall("user32\IsClipboardFormatAvailable", "uint", cfHtml, "int"))
+        return ""
+    opened := false
+    loop 4 {
+        if DllCall("user32\OpenClipboard", "ptr", 0, "int") {
+            opened := true
+            break
+        }
+        Sleep 10
+    }
+    if (!opened)
+        return ""
+    raw := ""
+    try {
+        hData := DllCall("user32\GetClipboardData", "uint", cfHtml, "ptr")
+        if (!hData)
+            return ""
+        byteSize := DllCall("kernel32\GlobalSize", "ptr", hData, "uptr")
+        if (byteSize <= 0)
+            return ""
+        pData := DllCall("kernel32\GlobalLock", "ptr", hData, "ptr")
+        if (!pData)
+            return ""
+        try {
+            raw := StrGet(pData, byteSize, "UTF-8")
+            ; Try exact UTF-8 byte-offset fragment slice first when markers are absent.
+            if (!InStr(raw, "<!--StartFragment-->")) {
+                if (RegExMatch(raw, "i)StartFragment:\s*(\d+)", &ms) && RegExMatch(raw, "i)EndFragment:\s*(\d+)", &me)) {
+                    sf := Integer(ms[1])
+                    ef := Integer(me[1])
+                    if (sf >= 0 && ef > sf && ef <= byteSize)
+                        return Trim(StrGet(pData + sf, ef - sf, "UTF-8"))
+                }
+            }
+        } finally {
+            DllCall("kernel32\GlobalUnlock", "ptr", hData)
+        }
+    } finally {
+        DllCall("user32\CloseClipboard")
+    }
+    if (raw = "")
+        return ""
+    sPos := InStr(raw, "<!--StartFragment-->")
+    ePos := InStr(raw, "<!--EndFragment-->")
+    if (sPos && ePos && ePos > sPos) {
+        sPos += StrLen("<!--StartFragment-->")
+        return Trim(SubStr(raw, sPos, ePos - sPos))
+    }
+    if RegExMatch(raw, "is)<body[^>]*>(.*)</body>", &bm)
+        return Trim(bm[1])
+    return ""
+}
+
+ShowCopiedResponse_HtmlEscape(s) {
+    out := StrReplace(String(s), "&", "&amp;")
+    out := StrReplace(out, "<", "&lt;")
+    out := StrReplace(out, ">", "&gt;")
+    out := StrReplace(out, '"', "&quot;")
+    return out
+}
+
+ShowCopiedResponse_SanitizeHtml(html) {
+    s := String(html)
+    ; Strip HTML comments
+    s := RegExReplace(s, "s)<!--.*?-->", "")
+    ; Strip dangerous / UI chrome container blocks
+    for tag in ["script", "style", "svg", "button", "noscript", "iframe", "object", "mat-icon", "mat-tooltip-component"]
+        s := RegExReplace(s, "is)<" . tag . "\b[^>]*>.*?</" . tag . ">", "")
+    ; Strip self-closing / void forbidden tags
+    for tag in ["script", "style", "svg", "button", "iframe", "object", "embed", "img", "input", "textarea", "select", "video", "audio", "canvas"]
+        s := RegExReplace(s, "is)</?" . tag . "\b[^>]*>", "")
+
+    ; Convert anchor tags to inert styled spans (no IE navigation on click)
+    s := ShowCopiedResponse_RewriteAnchors(s)
+
+    ; Filter remaining tags & attributes strictly against allowlist
+    s := ShowCopiedResponse_FilterHtmlTags(s)
+
+    ; Ensure every <table> is wrapped in <div class="table-wrap">...</div>
+    s := ShowCopiedResponse_EnsureTableWrap(s)
+    return Trim(s)
+}
+
+ShowCopiedResponse_RewriteAnchors(html) {
+    out := ""
+    pos := 1
+    while RegExMatch(html, "is)<a\b([^>]*)>", &m, pos) {
+        out .= SubStr(html, pos, m.Pos - pos)
+        attrs := m[1]
+        href := ""
+        if RegExMatch(attrs, 'is)\bhref\s*=\s*"([^"]*)"', &hm)
+            href := hm[1]
+        else if RegExMatch(attrs, "is)\bhref\s*=\s*'([^']*)'", &hm2)
+            href := hm2[1]
+        else if RegExMatch(attrs, 'is)\btitle\s*=\s*"([^"]*)"', &tm)
+            href := tm[1]
+        if (href != "") {
+            href := StrReplace(href, '"', "&quot;")
+            out .= '<span class="link" title="' . href . '">'
+        } else {
+            out .= '<span class="link">'
+        }
+        pos := m.Pos + m.Len
+    }
+    out .= SubStr(html, pos)
+    out := RegExReplace(out, "is)</a\s*>", "</span>")
+    return out
+}
+
+ShowCopiedResponse_FilterHtmlTags(html) {
+    static allowTags := Map(
+        "h1", 1, "h2", 1, "h3", 1, "h4", 1, "h5", 1, "h6", 1,
+        "p", 1, "ul", 1, "ol", 1, "li", 1, "blockquote", 1, "hr", 1, "br", 1,
+        "strong", 1, "b", 1, "em", 1, "i", 1, "u", 1, "s", 1, "del", 1, "ins", 1, "mark", 1,
+        "code", 1, "pre", 1, "sub", 1, "sup", 1,
+        "table", 1, "thead", 1, "tbody", 1, "tfoot", 1, "tr", 1, "th", 1, "td", 1,
+        "dl", 1, "dt", 1, "dd", 1, "div", 1, "span", 1
+    )
+    static allowClasses := Map("code-block", 1, "code-lang", 1, "table-wrap", 1, "link", 1)
+
+    out := ""
+    pos := 1
+    while RegExMatch(html, "s)<(/?)([A-Za-z][A-Za-z0-9-]*)\b([^>]*)>", &m, pos) {
+        out .= SubStr(html, pos, m.Pos - pos)
+        slash := m[1]
+        tag := StrLower(m[2])
+        attrs := m[3]
+        if (allowTags.Has(tag)) {
+            if (slash = "/") {
+                out .= "</" . tag . ">"
+            } else {
+                kept := ""
+                if (tag = "td" || tag = "th") {
+                    if (RegExMatch(attrs, "i)\bcolspan\s*=\s*[`"']?(\d+)", &cm) && Integer(cm[1]) > 1)
+                        kept .= ' colspan="' . cm[1] . '"'
+                    if (RegExMatch(attrs, "i)\browspan\s*=\s*[`"']?(\d+)", &rm) && Integer(rm[1]) > 1)
+                        kept .= ' rowspan="' . rm[1] . '"'
+                }
+                if (tag = "div" || tag = "span") {
+                    cls := ""
+                    if RegExMatch(attrs, 'i)\bclass\s*=\s*"([^"]*)"', &clm)
+                        cls := clm[1]
+                    else if RegExMatch(attrs, "i)\bclass\s*=\s*'([^']*)'", &clm2)
+                        cls := clm2[1]
+                    if (cls != "") {
+                        goodCls := ""
+                        for part in StrSplit(cls, " ") {
+                            p := Trim(part)
+                            if (p != "" && allowClasses.Has(p))
+                                goodCls .= (goodCls = "" ? "" : " ") . p
+                        }
+                        if (goodCls != "")
+                            kept .= ' class="' . goodCls . '"'
+                    }
+                }
+                if (tag = "span") {
+                    if RegExMatch(attrs, 'is)\btitle\s*=\s*"([^"]*)"', &tm)
+                        kept .= ' title="' . tm[1] . '"'
+                    else if RegExMatch(attrs, "is)\btitle\s*=\s*'([^']*)'", &tm2)
+                        kept .= ' title="' . StrReplace(tm2[1], '"', "&quot;") . '"'
+                }
+                out .= "<" . tag . kept . ">"
+            }
+        }
+        pos := m.Pos + m.Len
+    }
+    out .= SubStr(html, pos)
+    return out
+}
+
+ShowCopiedResponse_EnsureTableWrap(html) {
+    out := ""
+    pos := 1
+    while RegExMatch(html, "is)<table\b[^>]*>.*?</table>", &m, pos) {
+        before := SubStr(html, pos, m.Pos - pos)
+        out .= before
+        if (RegExMatch(RTrim(out, " `t`r`n"), 'i)<div class="table-wrap">$'))
+            out .= m[0]
+        else
+            out .= '<div class="table-wrap">' . m[0] . "</div>"
+        pos := m.Pos + m.Len
+    }
+    out .= SubStr(html, pos)
+    return out
+}
+
+ShowCopiedResponse_BuildFullHtmlDoc(bodyHtml, bodyPx) {
+    fontSize := Format("{:.1f}", bodyPx)
+    css :=
+        "html, body {"
+        . " margin: 0; padding: 0;"
+        . " background-color: #1E1E2E;"
+        . " color: #E3E6F0;"
+        . " font-family: 'Segoe UI', Arial, sans-serif;"
+        . " font-size: " . fontSize . "px;"
+        . " line-height: 1.62;"
+        . " overflow-x: hidden;"
+        . " overflow-y: auto;"
+        . " scrollbar-face-color: #45475A;"
+        . " scrollbar-track-color: #1E1E2E;"
+        . " scrollbar-arrow-color: #A6ADC8;"
+        . " scrollbar-shadow-color: #1E1E2E;"
+        . " scrollbar-highlight-color: #45475A;"
+        . " scrollbar-3dlight-color: #1E1E2E;"
+        . " scrollbar-darkshadow-color: #1E1E2E;"
+        . "}"
+        . " .content { width: 100%; box-sizing: border-box; padding: 6px 14px 20px 6px; }"
+        . " .content > :first-child { margin-top: 0; }"
+        . " h1, h2, h3, h4, h5, h6 { font-weight: 700; line-height: 1.35; margin: 20px 0 8px 0; }"
+        . " h1 { font-size: 1.48em; color: #FFFFFF; border-bottom: 1px solid #31344A; padding-bottom: 6px; }"
+        . " h2 { font-size: 1.28em; color: #F5F7FF; }"
+        . " h3 { font-size: 1.12em; color: #EEF1FC; }"
+        . " h4, h5, h6 { font-size: 1.02em; color: #E8ECFA; }"
+        . " p { margin: 0 0 11px 0; }"
+        . " strong, b { font-weight: 700; color: #FFFFFF; }"
+        . " em, i { font-style: italic; color: #DCE4FA; }"
+        . " s, del { text-decoration: line-through; color: #9399B2; }"
+        . " u, ins { text-decoration: underline; }"
+        . " mark { background-color: #4A4428; color: #FFF5C2; padding: 0 3px; border-radius: 3px; }"
+        . " code {"
+        . " font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;"
+        . " font-size: 0.88em;"
+        . " background-color: #2B2E42;"
+        . " color: #E2E8F0;"
+        . " border: 1px solid #383C54;"
+        . " border-radius: 5px;"
+        . " padding: 1px 6px;"
+        . " word-break: break-word;"
+        . "}"
+        . " .code-block {"
+        . " margin: 12px 0 14px 0;"
+        . " background-color: #141522;"
+        . " border: 1px solid #31344A;"
+        . " border-radius: 8px;"
+        . " overflow: hidden;"
+        . "}"
+        . " .code-lang {"
+        . " background-color: #232538;"
+        . " color: #A6ADC8;"
+        . " font-family: 'Segoe UI', Arial, sans-serif;"
+        . " font-size: 0.78em;"
+        . " font-weight: 600;"
+        . " letter-spacing: 0.03em;"
+        . " padding: 5px 14px;"
+        . " border-bottom: 1px solid #31344A;"
+        . "}"
+        . " pre {"
+        . " margin: 0;"
+        . " padding: 12px 14px;"
+        . " background-color: #141522;"
+        . " overflow-x: auto;"
+        . " white-space: pre;"
+        . " line-height: 1.48;"
+        . "}"
+        . " pre code {"
+        . " background-color: transparent;"
+        . " border: none;"
+        . " border-radius: 0;"
+        . " padding: 0;"
+        . " font-size: 0.88em;"
+        . " color: #D8E2F5;"
+        . " word-break: normal;"
+        . "}"
+        . " .table-wrap { width: 100%; overflow-x: auto; margin: 14px 0 16px 0; }"
+        . " table {"
+        . " width: 100%;"
+        . " border-collapse: collapse;"
+        . " border-spacing: 0;"
+        . " margin: 0;"
+        . "}"
+        . " thead th, th {"
+        . " text-align: left;"
+        . " font-weight: 700;"
+        . " color: #F0F3FA;"
+        . " border-bottom: 1px solid #454966;"
+        . " padding: 10px 16px 10px 6px;"
+        . " vertical-align: top;"
+        . " word-wrap: break-word;"
+        . " overflow-wrap: break-word;"
+        . "}"
+        . " td {"
+        . " color: #D8DEE9;"
+        . " border-bottom: 1px solid #2E3147;"
+        . " padding: 10px 16px 10px 6px;"
+        . " vertical-align: top;"
+        . " word-wrap: break-word;"
+        . " overflow-wrap: break-word;"
+        . "}"
+        . " tbody tr:hover td { background-color: #25273B; }"
+        . " ul, ol { margin: 6px 0 12px 0; padding-left: 26px; }"
+        . " ul { list-style-type: circle; }"
+        . " ul ul { list-style-type: disc; margin: 4px 0 4px 0; }"
+        . " ul ul ul { list-style-type: square; }"
+        . " ol ol { margin: 4px 0 4px 0; }"
+        . " li { margin: 5px 0; padding-left: 2px; }"
+        . " li > p { margin: 0 0 4px 0; }"
+        . " li > p:last-child { margin-bottom: 0; }"
+        . " blockquote {"
+        . " margin: 12px 0;"
+        . " padding: 8px 14px;"
+        . " border-left: 3px solid #89B4FA;"
+        . " background-color: #24273A;"
+        . " color: #BAC2DE;"
+        . " border-radius: 0 6px 6px 0;"
+        . "}"
+        . " blockquote > :last-child { margin-bottom: 0; }"
+        . " hr { border: none; border-top: 1px solid #383C54; margin: 16px 0; }"
+        . " .link { color: #89B4FA; text-decoration: underline; }"
+
+    return "<!DOCTYPE html>`n"
+        . "<html><head>`n"
+        . '<meta charset="utf-8">' . "`n"
+        . '<meta http-equiv="X-UA-Compatible" content="IE=edge">' . "`n"
+        . "<style>" . css . "</style>`n"
+        . '</head><body><div class="content">'
+        . bodyHtml
+        . "</div></body></html>"
+}
+
+ShowCopiedResponse_MarkdownToHtml(text) {
+    src := StrReplace(text, "`r`n", "`n")
+    src := StrReplace(src, "`r", "`n")
+    raw := StrSplit(src, "`n")
+    out := ""
+    i := 1
+    listStack := [] ; array of { tag: "ul"|"ol", indent: int }
+
+    closeAllLists() {
+        while (listStack.Length > 0) {
+            top := listStack.Pop()
+            out .= "</li></" . top.tag . ">"
+        }
+    }
+
+    while (i <= raw.Length) {
+        line := raw[i]
+        trimmed := Trim(line, " `t")
+
+        ; Fenced code block
+        if (RegExMatch(trimmed, "^``````(.*)$", &fm)) {
+            closeAllLists()
+            lang := Trim(fm[1])
+            i++
+            code := ""
+            while (i <= raw.Length && !RegExMatch(Trim(raw[i], " `t"), "^``````")) {
+                code .= (code = "" ? "" : "`n") . raw[i]
+                i++
+            }
+            if (i <= raw.Length)
+                i++
+            langHtml := lang != "" ? '<div class="code-lang">' . ShowCopiedResponse_HtmlEscape(lang) . "</div>" : ""
+            out .= '<div class="code-block">' . langHtml . "<pre><code>" . ShowCopiedResponse_HtmlEscape(code) . "</code></pre></div>"
+            continue
+        }
+
+        if (trimmed = "") {
+            closeAllLists()
+            i++
+            continue
+        }
+
+        ; Heading
+        if (RegExMatch(trimmed, "^(#{1,6})\s+(.*)$", &hm)) {
+            closeAllLists()
+            lvl := StrLen(hm[1])
+            out .= "<h" . lvl . ">" . ShowCopiedResponse_InlineToHtml(hm[2]) . "</h" . lvl . ">"
+            i++
+            continue
+        }
+
+        ; Horizontal rule
+        if (RegExMatch(trimmed, "^(-{3,}|\*{3,}|_{3,})$")) {
+            closeAllLists()
+            out .= "<hr>"
+            i++
+            continue
+        }
+
+        ; Pipe table
+        if (ShowCopiedResponse_IsTableLine(trimmed)) {
+            closeAllLists()
+            tRows := []
+            while (i <= raw.Length && ShowCopiedResponse_IsTableLine(Trim(raw[i], " `t"))) {
+                tRows.Push(Trim(raw[i], " `t"))
+                i++
+            }
+            out .= ShowCopiedResponse_MdTableToHtml(tRows)
+            continue
+        }
+
+        ; Blockquote
+        if (RegExMatch(trimmed, "^>\s?(.*)$", &qm)) {
+            closeAllLists()
+            qLines := [qm[1]]
+            i++
+            while (i <= raw.Length) {
+                nxt := Trim(raw[i], " `t")
+                if (nxt = "" || !RegExMatch(nxt, "^>\s?(.*)$", &qm2))
+                    break
+                qLines.Push(qm2[1])
+                i++
+            }
+            qHtml := ""
+            for ql in qLines
+                qHtml .= (qHtml = "" ? "" : "<br>") . ShowCopiedResponse_InlineToHtml(ql)
+            out .= "<blockquote><p>" . qHtml . "</p></blockquote>"
+            continue
+        }
+
+        ; List item (with nesting by leading indentation)
+        isUl := !!RegExMatch(line, "^([ \t]*)[-*+]\s+(.*)$", &ulm)
+        isOl := !isUl && !!RegExMatch(line, "^([ \t]*)\d+\.\s+(.*)$", &olm)
+        if (isUl || isOl) {
+            leadWs := isUl ? ulm[1] : olm[1]
+            itemText := isUl ? ulm[2] : olm[2]
+            tag := isUl ? "ul" : "ol"
+            indent := StrLen(StrReplace(leadWs, "`t", "  "))
+            if (listStack.Length = 0) {
+                out .= "<" . tag . "><li>"
+                listStack.Push({ tag: tag, indent: indent })
+            } else if (indent > listStack[listStack.Length].indent) {
+                out .= "<" . tag . "><li>"
+                listStack.Push({ tag: tag, indent: indent })
+            } else {
+                while (listStack.Length > 1 && indent < listStack[listStack.Length].indent) {
+                    top := listStack.Pop()
+                    out .= "</li></" . top.tag . ">"
+                }
+                if (listStack[listStack.Length].tag != tag) {
+                    top := listStack.Pop()
+                    out .= "</li></" . top.tag . "><" . tag . "><li>"
+                    listStack.Push({ tag: tag, indent: indent })
+                } else {
+                    out .= "</li><li>"
+                }
+            }
+            out .= ShowCopiedResponse_InlineToHtml(itemText)
+            i++
+            continue
+        }
+
+        ; Paragraph (preserve single line breaks with <br>)
+        closeAllLists()
+        pLines := [trimmed]
+        i++
+        while (i <= raw.Length) {
+            nxt := Trim(raw[i], " `t")
+            if (nxt = "" || ShowCopiedResponse_IsBlockStart(nxt))
+                break
+            pLines.Push(nxt)
+            i++
+        }
+        pHtml := ""
+        for pl in pLines
+            pHtml .= (pHtml = "" ? "" : "<br>") . ShowCopiedResponse_InlineToHtml(pl)
+        out .= "<p>" . pHtml . "</p>"
+    }
+    closeAllLists()
+    if (out = "")
+        out := "<p>" . ShowCopiedResponse_HtmlEscape(Trim(text)) . "</p>"
+    return out
+}
+
+ShowCopiedResponse_MdTableToHtml(rows) {
+    if (rows.Length = 0)
+        return ""
+    hasSep := (rows.Length >= 2 && !!RegExMatch(rows[2], "^\|?\s*:?-{2,}.*\|"))
+    parseRow := (rowStr) => ShowCopiedResponse_SplitMdTableRow(rowStr)
+    html := '<div class="table-wrap"><table>'
+    startIdx := 1
+    if (hasSep) {
+        hdrCells := parseRow(rows[1])
+        html .= "<thead><tr>"
+        for c in hdrCells
+            html .= "<th>" . ShowCopiedResponse_InlineToHtml(c) . "</th>"
+        html .= "</tr></thead>"
+        startIdx := 3
+    }
+    html .= "<tbody>"
+    idx := startIdx
+    while (idx <= rows.Length) {
+        row := rows[idx]
+        idx++
+        if (RegExMatch(row, "^\|?\s*:?-{2,}.*\|"))
+            continue
+        cells := parseRow(row)
+        if (cells.Length = 0)
+            continue
+        html .= "<tr>"
+        for c in cells
+            html .= "<td>" . ShowCopiedResponse_InlineToHtml(c) . "</td>"
+        html .= "</tr>"
+    }
+    html .= "</tbody></table></div>"
+    return html
+}
+
+ShowCopiedResponse_SplitMdTableRow(row) {
+    parts := StrSplit(row, "|")
+    cells := []
+    for p in parts {
+        t := Trim(p)
+        if (t = "" && (A_Index = 1 || A_Index = parts.Length))
+            continue
+        cells.Push(t)
+    }
+    return cells
+}
+
+ShowCopiedResponse_InlineToHtml(s) {
+    if (s = "")
+        return ""
+    out := ""
+    i := 1
+    n := StrLen(s)
+    while (i <= n) {
+        ch := SubStr(s, i, 1)
+        if (ch = "\" && i < n) {
+            nxt := SubStr(s, i + 1, 1)
+            if (InStr("*_``[]()#!~", nxt)) {
+                out .= ShowCopiedResponse_HtmlEscape(nxt)
+                i += 2
+                continue
+            }
+        }
+        if (ch = "``") {
+            close := InStr(s, "``", , i + 1)
+            if (close > i) {
+                inner := SubStr(s, i + 1, close - i - 1)
+                out .= "<code>" . ShowCopiedResponse_HtmlEscape(inner) . "</code>"
+                i := close + 1
+                continue
+            }
+        }
+        if (SubStr(s, i, 3) = "***") {
+            close := InStr(s, "***", , i + 3)
+            if (close) {
+                inner := SubStr(s, i + 3, close - (i + 3))
+                out .= "<strong><em>" . ShowCopiedResponse_InlineToHtml(inner) . "</em></strong>"
+                i := close + 3
+                continue
+            }
+        }
+        m2 := SubStr(s, i, 2)
+        if (m2 = "**" || m2 = "__") {
+            close := InStr(s, m2, , i + 2)
+            if (close) {
+                inner := SubStr(s, i + 2, close - (i + 2))
+                out .= "<strong>" . ShowCopiedResponse_InlineToHtml(inner) . "</strong>"
+                i := close + 2
+                continue
+            }
+        }
+        if (m2 = "~~") {
+            close := InStr(s, "~~", , i + 2)
+            if (close) {
+                inner := SubStr(s, i + 2, close - (i + 2))
+                out .= "<del>" . ShowCopiedResponse_InlineToHtml(inner) . "</del>"
+                i := close + 2
+                continue
+            }
+        }
+        if (ch = "*" || (ch = "_" && ShowCopiedResponse_UnderscoreOpens(s, i))) {
+            close := ShowCopiedResponse_FindSingleMarker(s, ch, i + 1)
+            if (close) {
+                inner := SubStr(s, i + 1, close - i - 1)
+                if (Trim(inner) != "") {
+                    out .= "<em>" . ShowCopiedResponse_InlineToHtml(inner) . "</em>"
+                    i := close + 1
+                    continue
+                }
+            }
+        }
+        if ((ch = "!" && SubStr(s, i + 1, 1) = "[") || ch = "[") {
+            bracketPos := ch = "!" ? i + 1 : i
+            link := ShowCopiedResponse_ReadLink(s, bracketPos)
+            if (IsObject(link)) {
+                out .= '<span class="link">' . ShowCopiedResponse_InlineToHtml(link.label) . "</span>"
+                i := link.next
+                continue
+            }
+        }
+        out .= ShowCopiedResponse_HtmlEscape(ch)
+        i++
+    }
+    return out
 }
 
 ShowCopiedResponse_LegacyBanner(text) {

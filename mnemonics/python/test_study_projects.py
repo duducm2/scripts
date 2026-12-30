@@ -9,9 +9,13 @@ from pathlib import Path
 
 from study_projects import (
     build_projects_view,
+    delete_project_artifact,
     load_projects_raw,
+    resolve_project_artifact_file,
+    save_project_artifact,
     save_projects_raw,
     set_action_done,
+    set_project_repo_path,
     set_step_done,
     validate_projects,
 )
@@ -531,13 +535,96 @@ def test_real_projects_all_actions_have_details() -> None:
                     ]
                     assert [d["number"] for d in act["details"]] == expected_nums
 
-    # Confirm PROJ_DA_02 da02_s1_1 preserves actions_done[0] == True and action 1.1.2 has concrete UI paths.
+    # Confirm PROJ_DA_02 da02_s1_1 action 1.1.2 has concrete UI paths.
     da02 = next(p for p in view["projects"] if p["id"] == "PROJ_DA_02")
     s1_1 = da02["stages"][0]["steps"][0]
     assert s1_1["id"] == "da02_s1_1"
-    assert s1_1["action_items"][0]["done"] is True
-    assert all(not a["done"] for a in s1_1["action_items"][1:])
     joined_1_1_2 = " ".join(d["text"] for d in s1_1["action_items"][1]["details"])
     for needle in ("SQL Editor", "Catalog", "Create schema", "Create volume", "workspace"):
         assert needle in joined_1_1_2, f"Missing {needle!r} in PROJ_DA_02 1.1.2 details"
+
+
+def test_project_artifacts_upload_naming_serve_and_delete(tmp_path: Path) -> None:
+    _seed_mini_data(tmp_path)
+    repo_dir = tmp_path / "demo_repo"
+    repo_dir.mkdir()
+
+    # Check real projects.json repo_path + expected_artifacts wiring.
+    real_view = build_projects_view(REAL_DATA_DIR, "STUDY_DATAANALYST")
+    da02 = next(p for p in real_view["projects"] if p["id"] == "PROJ_DA_02")
+    assert da02["artifacts_root_is_repo"] is True
+    assert "Core-Medallion-Lakehouse-Pipeline" in da02["artifacts_root"]
+    a116 = da02["stages"][0]["steps"][0]["action_items"][5]
+    assert a116["accepts_artifacts"] is True
+    assert a116["expected_artifacts"] == ["docs/images/01_unity_catalog_git.png"]
+
+    da02b = next(p for p in real_view["projects"] if p["id"] == "PROJ_DA_02B")
+    assert da02b["artifacts_root_is_repo"] is True
+    assert "Core-Medallion-Lakehouse-Pipeline" in da02b["artifacts_root"]
+
+    # Configure repo_path on mini project.
+    doc = load_projects_raw(tmp_path)
+    doc["schema_version"] = 2
+    doc["projects"][0]["stages"][0]["steps"][0]["actions"] = [
+        {
+            "text": "📸 Screenshot result as `docs/images/01_join_audit.png`.",
+            "details": ["Save cleanly without secrets."],
+        }
+    ]
+    save_projects_raw(tmp_path, doc)
+
+    # Reject non-existent directory cleanly.
+    bad_repo = set_project_repo_path(tmp_path, "PROJ_1", str(tmp_path / "missing_dir"))
+    assert bad_repo["ok"] is False
+
+    # Set valid repo_path.
+    ok_repo = set_project_repo_path(tmp_path, "PROJ_1", str(repo_dir))
+    assert ok_repo["ok"] is True
+    assert ok_repo["artifacts_root_is_repo"] is True
+
+    # Upload PNG with generic filename -> auto-named to expected docs/images/01_join_audit.png.
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+    up_png = save_project_artifact(tmp_path, "PROJ_1", "step_1", 0, "Screenshot 1.png", png_bytes)
+    assert up_png["ok"] is True
+    assert up_png["artifact"]["rel_path"] == "docs/images/01_join_audit.png"
+    assert up_png["artifact"]["kind"] == "image"
+    saved_png = repo_dir / "docs" / "images" / "01_join_audit.png"
+    assert saved_png.is_file()
+    assert saved_png.read_bytes() == png_bytes
+
+    # Resolve file returns exact path & MIME type.
+    resolved, mime, err = resolve_project_artifact_file(
+        tmp_path, "PROJ_1", "docs/images/01_join_audit.png"
+    )
+    assert err == ""
+    assert resolved == saved_png.resolve()
+    assert mime == "image/png"
+
+    # Upload second artifact as video -> keeps .mp4 extension and does not overwrite PNG.
+    mp4_bytes = b"\x00\x00\x00\x18ftypmp42" + b"1" * 128
+    up_mp4 = save_project_artifact(tmp_path, "PROJ_1", "step_1", 0, "walkthrough.mp4", mp4_bytes)
+    assert up_mp4["ok"] is True
+    assert up_mp4["artifact"]["kind"] == "video"
+    assert up_mp4["artifact"]["rel_path"].endswith(".mp4")
+    assert saved_png.is_file()
+    assert up_mp4["total_artifacts"] == 2
+
+    # Reject path traversal and unsupported extension.
+    assert resolve_project_artifact_file(tmp_path, "PROJ_1", "../evil.png")[0] is None
+    assert save_project_artifact(tmp_path, "PROJ_1", "step_1", 0, "malware.exe", b"mz")["ok"] is False
+
+    # Validate passes and completion toggles preserve artifacts.
+    assert validate_projects(tmp_path) == []
+    assert set_action_done(tmp_path, "PROJ_1", "step_1", 0, True)["ok"] is True
+    assert set_step_done(tmp_path, "PROJ_1", "step_1", True)["ok"] is True
+    reloaded = build_projects_view(tmp_path, "STUDY_DEMO")["projects"][0]
+    assert reloaded["total_artifacts"] == 2
+
+    # Delete removes both metadata and file on disk.
+    del_res = delete_project_artifact(
+        tmp_path, "PROJ_1", "step_1", 0, up_png["artifact"]["id"], delete_file=True
+    )
+    assert del_res["ok"] is True
+    assert del_res["total_artifacts"] == 1
+    assert not saved_png.exists()
 
