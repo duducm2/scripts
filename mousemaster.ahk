@@ -84,6 +84,7 @@ global MM_ActiveActionMode := "click"
 global MM_CapsPhysDown := false
 global MM_ShiftPhysDown := false
 global MM_CtrlPhysDown := false
+global MM_AltPhysDown := false
 global MM_MouseWatchArmed := false
 global MM_MouseOriginX := 0
 global MM_MouseOriginY := 0
@@ -97,6 +98,7 @@ global MM_ModeBannerHwnd := 0
 global MM_ModeBannerVisible := false
 global MM_ModeBannerLastDpi := 0
 global MM_ModeBannerLastAccent := ""
+global MM_ConfirmHook := ""
 global MM_WindowScanCache := Map()       ; hwnd -> { l, t, r, b, title, tick, rects: [{l,t,r,b}, ...] }
 global MM_BgCacheTtlMs := 45000          ; Persistent event-guarded background window cache TTL (45s)
 global MM_BgCacheMaxEntries := 24        ; Bounded background HWND cache entries
@@ -1535,7 +1537,9 @@ MM_GetModeBannerSpec(actionMode) {
     if (actionMode = "click_copy")
         return { text: "📄  MODO: CLICAR E COPIAR  [Shift 2× · ^C]   ·   Esc p/ fechar", accent: "16A085" }
     if (actionMode = "right_click")
-        return { text: "📑  MODO: MENU CONTEXTO  [Alt]   ·   Esc p/ fechar", accent: "F1C40F" }
+        return { text: "📑  MODO: MENU CONTEXTO  [Alt 1×]   ·   Esc p/ fechar", accent: "F1C40F" }
+    if (actionMode = "click_delete")
+        return { text: "🗑️  MODO: CLICAR E DELETAR  [Alt 2× · Del]   ·   Esc p/ fechar", accent: "C0392B" }
     if (actionMode = "middle_click")
         return { text: "🔘  MODO: CLIQUE DO MEIO  [Tab]   ·   Esc p/ fechar", accent: "00BCD4" }
     if (actionMode = "page_up")
@@ -1553,7 +1557,7 @@ MM_GetModeBannerSpec(actionMode) {
     return { text: "⏸️  MODO PAUSADO   ·   Esc p/ fechar", accent: "F1C40F" }
 }
 
-MM_ShowModeBanner(actionMode) {
+MM_ShowBannerOnMonitor(text, accent, targetMonOrd := 0) {
     global MM_MonitorOverlays, MM_ActiveSessionMonOrd, MM_OverlayHwndMap,
         MM_ModeBannerGui, MM_ModeBannerText, MM_ModeBannerHwnd, MM_ModeBannerVisible,
         MM_ModeBannerLastDpi, MM_ModeBannerLastAccent
@@ -1562,8 +1566,10 @@ MM_ShowModeBanner(actionMode) {
     if (MM_MonitorOverlays.Length = 0)
         return
 
-    local monOrd := (MM_ActiveSessionMonOrd >= 1 && MM_ActiveSessionMonOrd <= MM_MonitorOverlays.Length)
-        ? MM_ActiveSessionMonOrd : 1
+    local monOrd := (targetMonOrd >= 1 && targetMonOrd <= MM_MonitorOverlays.Length)
+        ? targetMonOrd
+        : ((MM_ActiveSessionMonOrd >= 1 && MM_ActiveSessionMonOrd <= MM_MonitorOverlays.Length)
+            ? MM_ActiveSessionMonOrd : 1)
     local ov := MM_MonitorOverlays[monOrd]
     local scale := ov.dpi / 96.0
     local baseScreenDpi := A_ScreenDPI ? A_ScreenDPI : 96
@@ -1573,30 +1579,29 @@ MM_ShowModeBanner(actionMode) {
     local borderPx := Max(2, Round(2 * scale))
     local bx := ov.l + ((ov.w - bannerW) // 2)
     local by := ov.t + Max(10, Round(12 * scale))
-    local spec := MM_GetModeBannerSpec(actionMode)
 
     if (!MM_ModeBannerGui || !MM_ModeBannerHwnd || !DllCall("user32\IsWindow", "ptr", MM_ModeBannerHwnd, "int")
         || MM_ModeBannerLastDpi != ov.dpi) {
         MM_DestroyModeBanner()
         local g := Gui("+ToolWindow +AlwaysOnTop -Caption +E0x20 +E0x08000000 -DPIScale", "MM_ModeBanner")
-        g.BackColor := spec.accent
+        g.BackColor := accent
         g.SetFont("s" fontPt " w700 cFFFFFF", "Segoe UI")
         local ctrl := g.Add("Text",
             "x" borderPx " y" borderPx " w" (bannerW - 2 * borderPx) " h" (bannerH - 2 * borderPx)
-            " 0x200 Background181C24 Center", spec.text)
+            " 0x200 Background181C24 Center", text)
         MM_ModeBannerGui := g
         MM_ModeBannerText := ctrl
         MM_ModeBannerHwnd := g.Hwnd
         MM_ModeBannerLastDpi := ov.dpi
-        MM_ModeBannerLastAccent := spec.accent
+        MM_ModeBannerLastAccent := accent
         MM_OverlayHwndMap[MM_ModeBannerHwnd] := true
     } else {
-        if (MM_ModeBannerLastAccent != spec.accent) {
-            MM_ModeBannerGui.BackColor := spec.accent
-            MM_ModeBannerLastAccent := spec.accent
+        if (MM_ModeBannerLastAccent != accent) {
+            MM_ModeBannerGui.BackColor := accent
+            MM_ModeBannerLastAccent := accent
         }
         MM_ModeBannerText.Move(borderPx, borderPx, bannerW - 2 * borderPx, bannerH - 2 * borderPx)
-        MM_ModeBannerText.Text := spec.text
+        MM_ModeBannerText.Text := text
     }
 
     DllCall("user32\SetWindowPos", "ptr", MM_ModeBannerHwnd, "ptr", -1,
@@ -1605,12 +1610,18 @@ MM_ShowModeBanner(actionMode) {
     MM_ModeBannerVisible := true
 }
 
+MM_ShowModeBanner(actionMode) {
+    global MM_ActiveSessionMonOrd
+    local spec := MM_GetModeBannerSpec(actionMode)
+    MM_ShowBannerOnMonitor(spec.text, spec.accent, MM_ActiveSessionMonOrd)
+}
+
 MM_PauseSessionTimeout(chordAction := "") {
     global MousemasterActive, MM_TimeoutPaused, MM_ActiveActionMode, MM_TriggerModsStillReleasing,
-        MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown
+        MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown
     if (!MousemasterActive || chordAction = "")
         return
-    if ((chordAction = "click_paste" || chordAction = "click_cut" || chordAction = "right_click") && MM_TriggerModsStillReleasing)
+    if ((chordAction = "click_paste" || chordAction = "click_cut" || chordAction = "right_click" || chordAction = "click_delete") && MM_TriggerModsStillReleasing)
         return
     if ((chordAction = "hover" || chordAction = "hover_focus") && GetKeyState("CapsLock", "P"))
         MM_CapsPhysDown := true
@@ -1618,11 +1629,13 @@ MM_PauseSessionTimeout(chordAction := "") {
         MM_ShiftPhysDown := true
     if ((chordAction = "click_paste" || chordAction = "click_cut") && GetKeyState("Ctrl", "P"))
         MM_CtrlPhysDown := true
+    if ((chordAction = "right_click" || chordAction = "click_delete") && GetKeyState("Alt", "P"))
+        MM_AltPhysDown := true
     if (!MM_TimeoutPaused || chordAction != MM_ActiveActionMode) {
         MM_TimeoutPaused := true
         MM_ActiveActionMode := chordAction
         SetTimer(MM_OnSessionTimeout, 0)
-        if ((chordAction = "right_click" || chordAction = "hover" || chordAction = "hover_focus")
+        if ((chordAction = "right_click" || chordAction = "click_delete" || chordAction = "hover" || chordAction = "hover_focus")
             && (GetKeyState("Alt") || GetKeyState("Alt", "P")))
             SendInput("{Blind}{vkE8}")
         ToolTip()
@@ -1778,11 +1791,12 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
     if (!activeMonOrd)
         activeMonOrd := (cursorMonOrd >= 1 && cursorMonOrd <= monCount) ? cursorMonOrd : targets[1].monOrd
 
-    global MM_ActiveSessionMonOrd, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown
+    global MM_ActiveSessionMonOrd, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown
     MM_ActiveSessionMonOrd := activeMonOrd
     MM_CapsPhysDown := false
     MM_ShiftPhysDown := false
     MM_CtrlPhysDown := false
+    MM_AltPhysDown := false
 
     ; Step A: Immediately reveal active monitor + all warm cached monitors (typically ALL 4 monitors in ~50-120ms!),
     ; and queue any uncached cold background monitors for 1-monitor-per-slice progressive atomic reveal.
@@ -1837,19 +1851,21 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
 ; Phase 4: Prefix-Free Input Interception (2 & 3 Letters + Delta Badge Filtering)
 ; ==============================================================================
 Mousemaster_OnKeyUp(hook, vk, sc) {
-    global MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown
+    global MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown
     if (vk = 0x14)
         MM_CapsPhysDown := false
     else if (vk = 0xA0 || vk = 0xA1 || vk = 0x10)
         MM_ShiftPhysDown := false
     else if (vk = 0xA2 || vk = 0xA3 || vk = 0x11)
         MM_CtrlPhysDown := false
+    else if (vk = 0xA4 || vk = 0xA5 || vk = 0x12)
+        MM_AltPhysDown := false
 }
 
 Mousemaster_OnKeyDown(hook, vk, sc) {
     global MM_ExactHintMap, MM_ValidPrefixMap, UserInputBuffer, MM_ActiveActionMode,
         MM_TriggerKeyPhysDown, MM_TriggerModsStillReleasing, MM_TimeoutPaused, MM_CapsPhysDown,
-        MM_ShiftPhysDown, MM_CtrlPhysDown
+        MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown
 
     ; Ignore OS key-repeat of 'C' while 'C' is still physically held from the initial Ctrl+Alt+Win+C chord
     if (vk = 0x43 && MM_TriggerKeyPhysDown)
@@ -1889,6 +1905,19 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
         if (!GetKeyState("Alt") && !GetKeyState("Shift")) {
             local nextCtrlMode := (MM_ActiveActionMode = "click_paste") ? "click_cut" : "click_paste"
             MM_PauseSessionTimeout(nextCtrlMode)
+        }
+        return
+    }
+
+    if (vk = 0xA4 || vk = 0xA5 || vk = 0x12) {
+        if (MM_TriggerModsStillReleasing || MM_AltPhysDown)
+            return
+        MM_AltPhysDown := true
+        if (!GetKeyState("Ctrl") && !GetKeyState("Shift")) {
+            local nextAltMode := (MM_ActiveActionMode = "right_click") ? "click_delete" : "right_click"
+            MM_PauseSessionTimeout(nextAltMode)
+        } else if (!GetKeyState("Ctrl") && GetKeyState("Shift")) {
+            MM_PauseSessionTimeout("hover")
         }
         return
     }
@@ -1982,7 +2011,8 @@ Mousemaster_OnEnd(hook) {
 Mousemaster_Deactivate(keepCascade := false) {
     global MousemasterActive, MM_MonitorOverlays, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
         MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn, MM_SessionGen,
-        MM_TimeoutPaused, MM_ActiveActionMode, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown
+        MM_TimeoutPaused, MM_ActiveActionMode, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown,
+        MM_ConfirmHook
 
     MM_SessionGen++
     SetTimer(MM_OnSessionTimeout, 0)
@@ -1992,6 +2022,7 @@ Mousemaster_Deactivate(keepCascade := false) {
     MM_CapsPhysDown := false
     MM_ShiftPhysDown := false
     MM_CtrlPhysDown := false
+    MM_AltPhysDown := false
     MM_HideModeBanner()
 
     if (MM_ActivateTimerFn) {
@@ -2009,6 +2040,9 @@ Mousemaster_Deactivate(keepCascade := false) {
     }
 
     if (!keepCascade) {
+        if (MM_ConfirmHook && MM_ConfirmHook.InProgress) {
+            try MM_ConfirmHook.Stop()
+        }
         if (MM_CascadePending) {
             SetTimer(Mousemaster_CascadeRetrigger, 0)
             MM_CascadePending := false
@@ -2392,6 +2426,193 @@ MM_TryScrollToEdgeAtPoint(cx, cy, toTop) {
     return false
 }
 
+MM_CancelExplorerInlineRenameIfActive(rootTarget) {
+    if (!rootTarget || !DllCall("user32\IsWindow", "ptr", rootTarget, "int"))
+        return false
+    local winCls := ""
+    try winCls := WinGetClass("ahk_id " rootTarget)
+    catch {
+        return false
+    }
+    if (winCls != "CabinetWClass" && winCls != "ExploreWClass")
+        return false
+    try {
+        local focused := UIA.GetFocusedElement()
+        if (!focused || focused.Type != 50004)
+            return false
+        local isRenameEdit := false
+        local walk := focused
+        loop 3 {
+            if (!walk)
+                break
+            local wType := 0
+            local wCls := ""
+            try wType := walk.Type
+            try wCls := walk.ClassName
+            if (wType = 50007 || wCls = "UIItemsView") {
+                isRenameEdit := true
+                break
+            }
+            try walk := walk.Parent
+            catch {
+                break
+            }
+        }
+        if (!isRenameEdit)
+            return false
+        local editHwnd := 0
+        try editHwnd := focused.NativeWindowHandle
+        if (!editHwnd) {
+            try editHwnd := ControlGetFocus("ahk_id " rootTarget)
+        }
+        if (editHwnd) {
+            ; Direct PostMessage bypasses AHK keyboard hooks so Mousemaster_CancelSession is never triggered
+            DllCall("user32\PostMessageW", "ptr", editHwnd, "uint", 0x0100, "uptr", 0x1B, "ptr", 0x00010001)
+            DllCall("user32\PostMessageW", "ptr", editHwnd, "uint", 0x0101, "uptr", 0x1B, "ptr", 0xC0010001)
+            Sleep(35)
+            return true
+        }
+    } catch {
+    }
+    return false
+}
+
+MM_TrySelectTargetItemSafely(cx, cy, rootTarget, &outItemName) {
+    outItemName := ""
+    if (!rootTarget || !DllCall("user32\IsWindow", "ptr", rootTarget, "int"))
+        return false
+    local winCls := ""
+    try winCls := WinGetClass("ahk_id " rootTarget)
+    catch {
+        return false
+    }
+
+    ; Case A: Windows File Explorer — select ListItem via UIA COM instead of clicking System.ItemNameDisplay
+    ; so Explorer NEVER triggers its ~500ms inline filename-rename box!
+    if (winCls = "CabinetWClass" || winCls = "ExploreWClass") {
+        MM_CancelExplorerInlineRenameIfActive(rootTarget)
+        try {
+            local el := UIA.ElementFromPoint(cx, cy, , false)
+            local itemEl := ""
+            local walk := el
+            loop 4 {
+                if (!walk)
+                    break
+                local wType := 0
+                try wType := walk.Type
+                if (wType = 50007) {
+                    local hasSel := false
+                    try hasSel := !!walk.IsSelectionItemPatternAvailable
+                    if (hasSel) {
+                        itemEl := walk
+                        break
+                    }
+                } else if (wType = 50024 && outItemName = "") {
+                    try outItemName := walk.Name
+                }
+                try walk := walk.Parent
+                catch {
+                    break
+                }
+            }
+            if (itemEl) {
+                try outItemName := itemEl.Name
+                local selectedOk := false
+                try {
+                    itemEl.SelectionItemPattern.Select()
+                    itemEl.SetFocus()
+                    selectedOk := !!itemEl.SelectionItemPattern.IsSelected
+                } catch {
+                    selectedOk := false
+                }
+                if (!selectedOk) {
+                    ; Fallback: click the left file-icon edge (strictly left of filename text, never enters rename)
+                    local rc := itemEl.BoundingRectangle
+                    local safeX := rc.l + 10
+                    local safeY := (rc.t + rc.b) // 2
+                    MM_ReleaseModifiersForAction()
+                    Sleep(12)
+                    DllCall("user32\SetCursorPos", "int", safeX, "int", safeY)
+                    Sleep(18)
+                    DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+                    Sleep(18)
+                    DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+                }
+                DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+                return true
+            }
+        } catch {
+        }
+        return false
+    }
+
+    ; Case B: Antigravity IDE / VS Code / Cursor — grab TreeItem name for delete confirm, let normal click focus ListService
+    if (winCls = "Chrome_WidgetWin_1") {
+        local exe := MM_GetProcessNameFast(rootTarget)
+        if (exe = "code.exe" || exe = "antigravity ide.exe" || exe = "antigravity.exe" || exe = "cursor.exe") {
+            try {
+                local el := UIA.ElementFromPoint(cx, cy, , false)
+                local walk := el
+                loop 3 {
+                    if (!walk)
+                        break
+                    local wType := 0
+                    try wType := walk.Type
+                    if (wType = 50024) {
+                        try outItemName := walk.Name
+                        break
+                    }
+                    try walk := walk.Parent
+                    catch {
+                        break
+                    }
+                }
+            } catch {
+            }
+        }
+    }
+    return false
+}
+
+MM_ConfirmDeletePrompt(monOrd := 0, itemName := "") {
+    global MM_ConfirmHook, MM_CancelRequested, MM_CascadePending
+
+    local promptText := "🗑️  CONFIRMAR EXCLUSÃO?   [Y / Enter] Sim   ·   [N / Esc] Não"
+    if (itemName != "") {
+        local displayName := (StrLen(itemName) > 36) ? (SubStr(itemName, 1, 35) "…") : itemName
+        promptText := "🗑️  DELETAR `"" displayName "`"?   [Y / Enter] Sim   ·   [N / Esc] Não"
+    }
+    MM_ShowBannerOnMonitor(promptText, "C0392B", monOrd)
+    local hook := InputHook("T8")
+    hook.KeyOpt("{All}", "S")
+    hook.KeyOpt("{Enter}{Escape}yn", "ES")
+    MM_ConfirmHook := hook
+    local result := "cancel"
+    try {
+        hook.Start()
+        hook.Wait()
+        if (MM_CancelRequested || !MM_CascadePending) {
+            result := "cancel"
+        } else if (hook.EndReason = "EndKey") {
+            local ek := StrLower(hook.EndKey)
+            if (ek = "y" || ek = "enter")
+                result := "yes"
+            else if (ek = "n")
+                result := "no"
+            else
+                result := "cancel"
+        } else {
+            result := "cancel"
+        }
+    } finally {
+        if (hook.InProgress)
+            try hook.Stop()
+        MM_ConfirmHook := ""
+        MM_HideModeBanner()
+    }
+    return result
+}
+
 Mousemaster_PerformAction(elementObject, actionMode := "click") {
     global ActiveWinID, MM_CascadePending, Mousemaster_CascadeDelayMs, MM_CancelRequested, MM_WindowScanCache,
         Mousemaster_PageWheelNotches, MM_PerformingAction, MM_HoverRecenterTimerFn
@@ -2500,7 +2721,7 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
                     Sleep(4)
             }
         }
-    } else if (actionMode = "click_paste" || actionMode = "click_copy" || actionMode = "click_cut") {
+    } else if (actionMode = "click_paste" || actionMode = "click_copy" || actionMode = "click_cut" || actionMode = "click_delete") {
         local rootTarget := targetHwnd ? DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr") : 0
         if (!rootTarget)
             rootTarget := targetHwnd
@@ -2519,26 +2740,58 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
         if (MM_CancelRequested || !MM_CascadePending)
             return
 
-        MM_ReleaseModifiersForAction()
-        Sleep(12) ; prevent lingering Ctrl/Shift from turning the click into Ctrl+Click or Shift+Click
-        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
-        Sleep(18)
+        local selectedItemName := ""
+        local selectedViaUia := MM_TrySelectTargetItemSafely(cx, cy, rootTarget, &selectedItemName)
+        if (!selectedViaUia) {
+            MM_ReleaseModifiersForAction()
+            Sleep(12) ; prevent lingering Ctrl/Shift from turning the click into Ctrl+Click or Shift+Click
+            DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+            Sleep(18)
 
-        if (MM_CancelRequested || !MM_CascadePending)
-            return
+            if (MM_CancelRequested || !MM_CascadePending)
+                return
 
-        DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
-        Sleep(18)
-        DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+            DllCall("user32\mouse_event", "uint", 0x0002, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+            Sleep(18)
+            DllCall("user32\mouse_event", "uint", 0x0004, "int", 0, "int", 0, "uint", 0, "uptr", 0)
+        }
 
         if (MM_WaitTargetForegroundForPaste(rootTarget, 360)) {
-            local settleMs := (actionMode = "click_paste") ? 45 : 95
+            local settleMs := selectedViaUia ? 50 : ((actionMode = "click_paste") ? 45 : 95)
             Sleep(settleMs) ; let clicked Explorer item / IDE tree / Edit commit selection before chord
             if (MM_CancelRequested || !MM_CascadePending)
                 return
             if (actionMode = "click_paste") {
+                MM_CancelExplorerInlineRenameIfActive(rootTarget)
                 MM_SendCtrlChord("v")
+            } else if (actionMode = "click_delete") {
+                local confirmRes := MM_ConfirmDeletePrompt(elementObject.monOrd, selectedItemName)
+                if (confirmRes = "yes") {
+                    if (MM_WaitTargetForegroundForPaste(rootTarget, 250)) {
+                        MM_CancelExplorerInlineRenameIfActive(rootTarget)
+                        ; Explicitly release Shift/Ctrl/Alt so Delete NEVER turns into permanent Shift+Delete!
+                        SendInput("{Blind}{vkE8}{LCtrl Up}{RCtrl Up}{LShift Up}{RShift Up}{LAlt Up}{RAlt Up}")
+                        Sleep(15)
+                        SendInput("{Delete down}")
+                        Sleep(18)
+                        SendInput("{Delete up}")
+                        if (!MM_CancelRequested) {
+                            ToolTip("🗑️ Deletado", 200, 40)
+                            SetTimer(() => ToolTip(), -1500)
+                        }
+                    }
+                } else if (confirmRes = "no") {
+                    if (!MM_CancelRequested) {
+                        ToolTip("❌ Exclusão cancelada", 200, 40)
+                        SetTimer(() => ToolTip(), -1500)
+                    }
+                } else {
+                    if (!MM_CancelRequested)
+                        Mousemaster_CancelSession()
+                    return
+                }
             } else {
+                MM_CancelExplorerInlineRenameIfActive(rootTarget)
                 local keyChar := (actionMode = "click_copy") ? "c" : "x"
                 local seqBefore := DllCall("user32\GetClipboardSequenceNumber", "uint")
                 MM_SendCtrlChord(keyChar)
@@ -2557,7 +2810,7 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
                 }
             }
         } else if (!MM_CancelRequested) {
-            local verb := (actionMode = "click_paste") ? "colar" : (actionMode = "click_copy") ? "copiar" : "recortar"
+            local verb := (actionMode = "click_paste") ? "colar" : (actionMode = "click_copy") ? "copiar" : (actionMode = "click_cut") ? "recortar" : "deletar"
             ToolTip("⚠️ Janela destino não focou a tempo p/ " verb, 200, 40)
             SetTimer(() => ToolTip(), -2000)
         }
