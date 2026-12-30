@@ -492,8 +492,43 @@ StopFocusModeWindowMonitor() {
 
 ; Pre-warm overlay GUI pool shortly after startup in the hotkey owner process (Shift keys.ahk / standalone Utils.ahk)
 ; so even the very first blackout skips CreateWindowEx latency.
-if (A_ScriptName = "Shift keys.ahk" || A_ScriptName = "Utils.ahk")
+FocusMode_OnExternalFocusHwnd(wParam, lParam, msg, hwnd) {
+    SetTimer(() => FocusMode_ApplyExternalFocusHwnd(wParam), -1)
+    return 1
+}
+
+FocusMode_ApplyExternalFocusHwnd(targetHwnd := 0) {
+    global g_FocusModeOn, g_FocusModeOverlays, g_FocusModeTrackedWindow, g_FocusModeAnchorHwnd
+    FocusMode_EnsureState()
+
+    local fg := targetHwnd ? targetHwnd : WinExist("A")
+    local monIdx := GetActiveMonitorIndex(fg)
+    if (!monIdx)
+        monIdx := GetActiveMonitorIndex(WinExist("A"))
+    if (!monIdx)
+        return
+
+    local isOn := g_FocusModeOn || (g_FocusModeOverlays.Length > 0)
+    if (isOn)
+        FocusMode_SetKeepMonitor(monIdx)
+    else
+        EnableFocusMode(monIdx)
+
+    if (fg) {
+        g_FocusModeTrackedWindow := fg
+        g_FocusModeAnchorHwnd := fg
+    }
+    try {
+        if (MonitorGetCount() > 1 && fg)
+            StartPdfFocusMonitor(fg, "Immediate")
+    } catch {
+    }
+}
+
+if (A_ScriptName = "Shift keys.ahk" || A_ScriptName = "Utils.ahk") {
     SetTimer(FocusMode_PrewarmOverlayPool, -100)
+    OnMessage(0x8020, FocusMode_OnExternalFocusHwnd)
+}
 
 global FOCUS_Y_HOLD_MS := 700
 global g_FocusY_DoubleTapArmed := false

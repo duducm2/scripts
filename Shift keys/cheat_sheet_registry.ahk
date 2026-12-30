@@ -1775,7 +1775,8 @@ GLOBAL_CHEAT_SHEET_RAW := "
     [PgDn] + Letters > Move mouse & Page Down / scroll down one page (tap or hold PgDn; pauses timer; ends session)
     [Home] + Letters > Move mouse & Home / scroll to top (tap or hold Home; pauses timer; ends session)
     [End] + Letters > Move mouse & End / scroll to bottom (tap or hold End; pauses timer; ends session)
-    [CapsLock] (or Alt+Shift) + Letters > Move cursor only / no click (keeps CapsLock case; pauses timer; ends session)
+    [CapsLock] (1× or Alt+Shift) + Letters > Move cursor only / no click (keeps CapsLock case; pauses timer; ends session)
+    [CapsLock 2×] + Letters > Move cursor to element & Focus Monitor (#!+Y blackout other monitors; pauses timer; ends session)
     [Backspace / Esc] > Undo last letter / cancel & exit (while paused, Esc closes)
     
     === COMMAND PALETTE BOOKMARKS ===

@@ -81,6 +81,14 @@ global MM_ColdTargetsByMon := Map()
 global MM_SessionGen := 0
 global MM_TimeoutPaused := false
 global MM_ActiveActionMode := "click"
+global MM_CapsPhysDown := false
+global MM_ActiveSessionMonOrd := 1
+global MM_ModeBannerGui := ""
+global MM_ModeBannerText := ""
+global MM_ModeBannerHwnd := 0
+global MM_ModeBannerVisible := false
+global MM_ModeBannerLastDpi := 0
+global MM_ModeBannerLastAccent := ""
 global MM_WindowScanCache := Map()       ; hwnd -> { l, t, r, b, title, tick, rects: [{l,t,r,b}, ...] }
 global MM_BgCacheTtlMs := 45000          ; Persistent event-guarded background window cache TTL (45s)
 global MM_BgCacheMaxEntries := 24        ; Bounded background HWND cache entries
@@ -125,6 +133,7 @@ MM_OnDisplayChange(wParam, lParam, msg, hwnd) {
 MM_OnScriptExit() {
     global MM_SessionEventHandle, MM_WinEventHook, MM_WinEventCbPtr
     try SetTimer(MM_IdlePrewarmPrevWindow, 0)
+    MM_DestroyModeBanner()
     if (MM_WinEventHook) {
         DllCall("user32\UnhookWinEvent", "ptr", MM_WinEventHook)
         MM_WinEventHook := 0
@@ -513,6 +522,7 @@ MM_InitInputHook() {
     MM_InputHook.KeyOpt("{PgUp}{PgDn}", "NS")
     MM_InputHook.KeyOpt("{Home}{End}", "NS")
     MM_InputHook.OnKeyDown := Mousemaster_OnKeyDown
+    MM_InputHook.OnKeyUp := Mousemaster_OnKeyUp
     MM_InputHook.OnEnd := Mousemaster_OnEnd
 }
 
@@ -576,6 +586,7 @@ MM_InitOverlay() {
 
     MM_SetPerMonitorDpi()
 
+    MM_DestroyModeBanner()
     for ov in MM_MonitorOverlays {
         try ov.gui.Destroy()
     }
@@ -1356,6 +1367,11 @@ MM_RevealMonitorOverlay(ov) {
 
     ; 4. Atomic single-frame reveal: full opacity color-key (LWA_COLORKEY = 1)
     DllCall("user32\SetLayeredWindowAttributes", "ptr", overlayHwnd, "uint", 0x00FF00, "uchar", 255, "uint", 1)
+
+    ; Keep the static mode indicator banner above any freshly revealed monitor overlay
+    global MM_ModeBannerVisible, MM_ModeBannerHwnd, MM_ActiveSessionMonOrd
+    if (MM_ModeBannerVisible && MM_ModeBannerHwnd && ov.ord = MM_ActiveSessionMonOrd)
+        DllCall("user32\SetWindowPos", "ptr", MM_ModeBannerHwnd, "ptr", -1, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
 }
 
 MM_ScanAndRevealSingleMonitor(monOrd, monTargets, myGen) {
@@ -1477,40 +1493,124 @@ MM_GetActionChordMode(vk := 0, physical := false) {
     return ""
 }
 
+MM_DestroyModeBanner() {
+    global MM_ModeBannerGui, MM_ModeBannerText, MM_ModeBannerHwnd, MM_ModeBannerVisible,
+        MM_ModeBannerLastDpi, MM_ModeBannerLastAccent, MM_OverlayHwndMap
+    if (MM_ModeBannerHwnd && MM_OverlayHwndMap.Has(MM_ModeBannerHwnd))
+        MM_OverlayHwndMap.Delete(MM_ModeBannerHwnd)
+    if (MM_ModeBannerGui) {
+        try MM_ModeBannerGui.Destroy()
+    }
+    MM_ModeBannerGui := ""
+    MM_ModeBannerText := ""
+    MM_ModeBannerHwnd := 0
+    MM_ModeBannerVisible := false
+    MM_ModeBannerLastDpi := 0
+    MM_ModeBannerLastAccent := ""
+}
+
+MM_HideModeBanner() {
+    global MM_ModeBannerVisible, MM_ModeBannerHwnd
+    if (MM_ModeBannerVisible && MM_ModeBannerHwnd) {
+        try DllCall("user32\ShowWindow", "ptr", MM_ModeBannerHwnd, "int", 0)
+    }
+    MM_ModeBannerVisible := false
+}
+
+MM_GetModeBannerSpec(actionMode) {
+    if (actionMode = "click_paste")
+        return { text: "📋  MODO: CLICAR E COLAR  [Ctrl]   ·   Esc p/ fechar", accent: "2980B9" }
+    if (actionMode = "double_click")
+        return { text: "🖱️  MODO: DUPLO CLIQUE  [Shift]   ·   Esc p/ fechar", accent: "27AE60" }
+    if (actionMode = "right_click")
+        return { text: "📑  MODO: MENU CONTEXTO  [Alt]   ·   Esc p/ fechar", accent: "F1C40F" }
+    if (actionMode = "middle_click")
+        return { text: "🔘  MODO: CLIQUE DO MEIO  [Tab]   ·   Esc p/ fechar", accent: "00BCD4" }
+    if (actionMode = "page_up")
+        return { text: "⬆️  MODO: PAGE UP  [PgUp]   ·   Esc p/ fechar", accent: "9B59B6" }
+    if (actionMode = "page_down")
+        return { text: "⬇️  MODO: PAGE DOWN  [PgDn]   ·   Esc p/ fechar", accent: "9B59B6" }
+    if (actionMode = "scroll_top")
+        return { text: "⏫  MODO: TOPO DA PÁGINA  [Home]   ·   Esc p/ fechar", accent: "E67E22" }
+    if (actionMode = "scroll_bottom")
+        return { text: "⏬  MODO: FIM DA PÁGINA  [End]   ·   Esc p/ fechar", accent: "E67E22" }
+    if (actionMode = "hover")
+        return { text: "🎯  MODO: MOVER SEM CLICAR  [CapsLock 1×]   ·   Esc p/ fechar", accent: "F1C40F" }
+    if (actionMode = "hover_focus")
+        return { text: "🔦  MODO: MOVER + FOCUS MONITOR  [CapsLock 2× · #!+Y]   ·   Esc p/ fechar", accent: "FF9800" }
+    return { text: "⏸️  MODO PAUSADO   ·   Esc p/ fechar", accent: "F1C40F" }
+}
+
+MM_ShowModeBanner(actionMode) {
+    global MM_MonitorOverlays, MM_ActiveSessionMonOrd, MM_OverlayHwndMap,
+        MM_ModeBannerGui, MM_ModeBannerText, MM_ModeBannerHwnd, MM_ModeBannerVisible,
+        MM_ModeBannerLastDpi, MM_ModeBannerLastAccent
+
+    MM_SetPerMonitorDpi()
+    if (MM_MonitorOverlays.Length = 0)
+        return
+
+    local monOrd := (MM_ActiveSessionMonOrd >= 1 && MM_ActiveSessionMonOrd <= MM_MonitorOverlays.Length)
+        ? MM_ActiveSessionMonOrd : 1
+    local ov := MM_MonitorOverlays[monOrd]
+    local scale := ov.dpi / 96.0
+    local baseScreenDpi := A_ScreenDPI ? A_ScreenDPI : 96
+    local fontPt := Max(9, Round(11 * ov.dpi / baseScreenDpi))
+    local bannerW := Min(ov.w - 40, Max(460, Round(560 * scale)))
+    local bannerH := Max(34, Round(38 * scale))
+    local borderPx := Max(2, Round(2 * scale))
+    local bx := ov.l + ((ov.w - bannerW) // 2)
+    local by := ov.t + Max(10, Round(12 * scale))
+    local spec := MM_GetModeBannerSpec(actionMode)
+
+    if (!MM_ModeBannerGui || !MM_ModeBannerHwnd || !DllCall("user32\IsWindow", "ptr", MM_ModeBannerHwnd, "int")
+        || MM_ModeBannerLastDpi != ov.dpi) {
+        MM_DestroyModeBanner()
+        local g := Gui("+ToolWindow +AlwaysOnTop -Caption +E0x20 +E0x08000000 -DPIScale", "MM_ModeBanner")
+        g.BackColor := spec.accent
+        g.SetFont("s" fontPt " w700 cFFFFFF", "Segoe UI")
+        local ctrl := g.Add("Text",
+            "x" borderPx " y" borderPx " w" (bannerW - 2 * borderPx) " h" (bannerH - 2 * borderPx)
+            " 0x200 Background181C24 Center", spec.text)
+        MM_ModeBannerGui := g
+        MM_ModeBannerText := ctrl
+        MM_ModeBannerHwnd := g.Hwnd
+        MM_ModeBannerLastDpi := ov.dpi
+        MM_ModeBannerLastAccent := spec.accent
+        MM_OverlayHwndMap[MM_ModeBannerHwnd] := true
+    } else {
+        if (MM_ModeBannerLastAccent != spec.accent) {
+            MM_ModeBannerGui.BackColor := spec.accent
+            MM_ModeBannerLastAccent := spec.accent
+        }
+        MM_ModeBannerText.Move(borderPx, borderPx, bannerW - 2 * borderPx, bannerH - 2 * borderPx)
+        MM_ModeBannerText.Text := spec.text
+    }
+
+    DllCall("user32\SetWindowPos", "ptr", MM_ModeBannerHwnd, "ptr", -1,
+        "int", bx, "int", by, "int", bannerW, "int", bannerH, "uint", 0x0050)
+    DllCall("user32\RedrawWindow", "ptr", MM_ModeBannerHwnd, "ptr", 0, "ptr", 0, "uint", 0x0585)
+    MM_ModeBannerVisible := true
+}
+
 MM_PauseSessionTimeout(chordAction := "") {
-    global MousemasterActive, MM_TimeoutPaused, MM_ActiveActionMode, MM_TriggerModsStillReleasing
+    global MousemasterActive, MM_TimeoutPaused, MM_ActiveActionMode, MM_TriggerModsStillReleasing,
+        MM_CapsPhysDown
     if (!MousemasterActive || chordAction = "")
         return
     if ((chordAction = "click_paste" || chordAction = "right_click") && MM_TriggerModsStillReleasing)
         return
+    if ((chordAction = "hover" || chordAction = "hover_focus") && GetKeyState("CapsLock", "P"))
+        MM_CapsPhysDown := true
     if (!MM_TimeoutPaused || chordAction != MM_ActiveActionMode) {
         MM_TimeoutPaused := true
         MM_ActiveActionMode := chordAction
         SetTimer(MM_OnSessionTimeout, 0)
-        if ((chordAction = "right_click" || chordAction = "hover")
+        if ((chordAction = "right_click" || chordAction = "hover" || chordAction = "hover_focus")
             && (GetKeyState("Alt") || GetKeyState("Alt", "P")))
             SendInput("{Blind}{vkE8}")
-        local tipText := "⏸️ Timer pausado (Esc p/ fechar)"
-        if (chordAction = "click_paste")
-            tipText := "⏸️ Clicar e colar [Ctrl] — Esc p/ fechar"
-        else if (chordAction = "double_click")
-            tipText := "⏸️ Duplo clique [Shift] — Esc p/ fechar"
-        else if (chordAction = "right_click")
-            tipText := "⏸️ Menu contexto [Alt] — Esc p/ fechar"
-        else if (chordAction = "middle_click")
-            tipText := "⏸️ Clique do meio [Tab] — Esc p/ fechar"
-        else if (chordAction = "page_up")
-            tipText := "⏸️ Page Up [PgUp] — Esc p/ fechar"
-        else if (chordAction = "page_down")
-            tipText := "⏸️ Page Down [PgDn] — Esc p/ fechar"
-        else if (chordAction = "scroll_top")
-            tipText := "⏸️ Topo [Home] — Esc p/ fechar"
-        else if (chordAction = "scroll_bottom")
-            tipText := "⏸️ Fim [End] — Esc p/ fechar"
-        else if (chordAction = "hover")
-            tipText := "⏸️ Mover sem clicar [CapsLock] — Esc p/ fechar"
-        ToolTip(tipText, 200, 40)
-        SetTimer(() => ToolTip(), -1500)
+        ToolTip()
+        MM_ShowModeBanner(chordAction)
     }
 }
 
@@ -1662,6 +1762,10 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
     if (!activeMonOrd)
         activeMonOrd := (cursorMonOrd >= 1 && cursorMonOrd <= monCount) ? cursorMonOrd : targets[1].monOrd
 
+    global MM_ActiveSessionMonOrd, MM_CapsPhysDown
+    MM_ActiveSessionMonOrd := activeMonOrd
+    MM_CapsPhysDown := false
+
     ; Step A: Immediately reveal active monitor + all warm cached monitors (typically ALL 4 monitors in ~50-120ms!),
     ; and queue any uncached cold background monitors for 1-monitor-per-slice progressive atomic reveal.
     local coldList := []
@@ -1713,9 +1817,15 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
 ; ==============================================================================
 ; Phase 4: Prefix-Free Input Interception (2 & 3 Letters + Delta Badge Filtering)
 ; ==============================================================================
+Mousemaster_OnKeyUp(hook, vk, sc) {
+    global MM_CapsPhysDown
+    if (vk = 0x14)
+        MM_CapsPhysDown := false
+}
+
 Mousemaster_OnKeyDown(hook, vk, sc) {
     global MM_ExactHintMap, MM_ValidPrefixMap, UserInputBuffer, MM_ActiveActionMode,
-        MM_TriggerKeyPhysDown, MM_TriggerModsStillReleasing, MM_TimeoutPaused
+        MM_TriggerKeyPhysDown, MM_TriggerModsStillReleasing, MM_TimeoutPaused, MM_CapsPhysDown
 
     ; Ignore OS key-repeat of 'C' while 'C' is still physically held from the initial Ctrl+Alt+Win+C chord
     if (vk = 0x43 && MM_TriggerKeyPhysDown)
@@ -1723,6 +1833,17 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
 
     if (GetKeyState("LWin") || GetKeyState("RWin") || vk = 0x5B || vk = 0x5C)
         return
+
+    if (vk = 0x14) {
+        if (MM_CapsPhysDown)
+            return
+        MM_CapsPhysDown := true
+        if (!GetKeyState("Ctrl") && !GetKeyState("Alt") && !GetKeyState("Shift")) {
+            local nextCapsMode := (MM_ActiveActionMode = "hover") ? "hover_focus" : "hover"
+            MM_PauseSessionTimeout(nextCapsMode)
+        }
+        return
+    }
 
     local isModKey := (vk = 0xA2 || vk = 0xA3 || vk = 0x11
         || vk = 0xA4 || vk = 0xA5 || vk = 0x12
@@ -1808,13 +1929,15 @@ Mousemaster_OnEnd(hook) {
 Mousemaster_Deactivate(keepCascade := false) {
     global MousemasterActive, MM_MonitorOverlays, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
         MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn, MM_SessionGen,
-        MM_TimeoutPaused, MM_ActiveActionMode
+        MM_TimeoutPaused, MM_ActiveActionMode, MM_CapsPhysDown
 
     MM_SessionGen++
     SetTimer(MM_OnSessionTimeout, 0)
     MM_StopColdMonitorQueue()
     MM_TimeoutPaused := false
     MM_ActiveActionMode := "click"
+    MM_CapsPhysDown := false
+    MM_HideModeBanner()
 
     if (MM_ActivateTimerFn) {
         SetTimer(MM_ActivateTimerFn, 0)
@@ -2133,6 +2256,33 @@ MM_WaitTargetForegroundForPaste(targetHwnd, timeoutMs := 360) {
     return (finalFg = rootTarget || finalFg = targetHwnd)
 }
 
+MM_TriggerFocusModeForWindow(targetHwnd := 0) {
+    local prevDetect := A_DetectHiddenWindows
+    local prevMatch := A_TitleMatchMode
+    DetectHiddenWindows(true)
+    SetTitleMatchMode(2)
+    local skHwnd := 0
+    try {
+        skHwnd := WinExist("Shift keys.ahk ahk_class AutoHotkey")
+        if (!skHwnd)
+            skHwnd := WinExist("Utils.ahk ahk_class AutoHotkey")
+    } finally {
+        DetectHiddenWindows(prevDetect)
+        SetTitleMatchMode(prevMatch)
+    }
+    if (skHwnd) {
+        try {
+            PostMessage(0x8020, targetHwnd, 0, , "ahk_id " skHwnd)
+            return true
+        } catch {
+        }
+    }
+    SendLevel(1)
+    try SendInput("#!+y")
+    finally SendLevel(0)
+    return false
+}
+
 MM_TryScrollToEdgeAtPoint(cx, cy, toTop) {
     try {
         local el := UIA.ElementFromPoint(cx, cy, , false)
@@ -2298,6 +2448,23 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
         }
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
         SetTimer(() => DllCall("user32\SetCursorPos", "int", cx, "int", cy), -70)
+    } else if (actionMode = "hover_focus") {
+        MM_ReleaseModifiersForAction()
+        local rootTarget := targetHwnd ? DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr") : 0
+        if (!rootTarget)
+            rootTarget := targetHwnd
+        if (rootTarget && DllCall("user32\GetForegroundWindow", "ptr") != rootTarget) {
+            local exStyle := DllCall("user32\GetWindowLongPtrW", "ptr", rootTarget, "int", -20, "ptr")
+            if !(exStyle & 0x08000000) {
+                try WinActivate("ahk_id " rootTarget)
+                MM_WaitTargetForegroundForPaste(rootTarget, 300)
+            }
+        }
+        DllCall("user32\SetCursorPos", "int", cx, "int", cy)
+        SetTimer(() => DllCall("user32\SetCursorPos", "int", cx, "int", cy), -70)
+        Mousemaster_Deactivate(false)
+        MM_TriggerFocusModeForWindow(rootTarget)
+        return
     }
 
     if (MM_CancelRequested || !MM_CascadePending)
