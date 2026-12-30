@@ -7647,6 +7647,14 @@
             const isFocused = focusedActionIndex !== null && Number(act.index) === Number(focusedActionIndex);
             const focusTag = isFocused ? "  << FOCUSED ACTIVITY" : "";
             lines.push(`  [${mark}] ${act.number} ${act.text}${focusTag}`);
+            if (isFocused && Array.isArray(act.details) && act.details.length) {
+              for (let dIdx = 0; dIdx < act.details.length; dIdx += 1) {
+                const det = act.details[dIdx];
+                const dNum = typeof det === "string" ? `${act.number}.${dIdx + 1}` : (det.number || `${act.number}.${dIdx + 1}`);
+                const dText = typeof det === "string" ? det : (det.text || "");
+                if (dText) lines.push(`      - ${dNum} ${dText}`);
+              }
+            }
           }
         }
 
@@ -7816,6 +7824,44 @@
           const box = el.querySelector('input[type="checkbox"]');
           if (box) box.focus({ preventScroll: true });
         }
+      }
+
+      function setProjectActionExpanded(actionEl, expanded, { scrollIntoView = false } = {}) {
+        if (!actionEl) return false;
+        const detailsEl = actionEl.querySelector(".proj-action-details");
+        if (!detailsEl) return false;
+        const next = !!expanded;
+        actionEl.classList.toggle("is-expanded", next);
+        detailsEl.hidden = !next;
+        actionEl.querySelectorAll("[data-action-toggle]").forEach((btn) => {
+          btn.setAttribute("aria-expanded", next ? "true" : "false");
+        });
+        if (next && scrollIntoView) {
+          detailsEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        return true;
+      }
+
+      function toggleFocusedProjectAccordion(expand) {
+        const panel = document.getElementById("projectsPanel");
+        const activeEl =
+          panel?.querySelector(".is-nav-active") ||
+          document.activeElement?.closest?.("[data-proj-nav-item]");
+        if (!activeEl || !panel?.contains(activeEl)) return false;
+        if (activeEl.classList.contains("proj-action-item")) {
+          return setProjectActionExpanded(activeEl, expand, { scrollIntoView: expand });
+        }
+        if (activeEl.classList.contains("proj-step-head")) {
+          const card = activeEl.closest(".proj-step-card");
+          if (!card) return false;
+          const items = Array.from(
+            card.querySelectorAll(".proj-action-item.has-details"),
+          ).filter((li) => !li.hidden);
+          if (!items.length) return false;
+          items.forEach((li) => setProjectActionExpanded(li, expand));
+          return true;
+        }
+        return false;
       }
 
       function stepProjectNav(dir) {
@@ -8232,20 +8278,60 @@
                       }));
                 const doneActCount = actionItems.filter((a) => a.done).length;
                 const totalActCount = actionItems.length;
+                const stepHasDetails = actionItems.some(
+                  (a) => Array.isArray(a.details) && a.details.length > 0,
+                );
                 const actionsHtml = actionItems
                   .map((act) => {
                     const cat = resolveActionCategory(act, cats);
                     const catBadge = cat.emoji
                       ? `<span class="proj-action-cat is-cat-${escAttr(cat.category)}" title="${escAttr(cat.label)}">${esc(cat.emoji)}</span>`
                       : "";
+                    const details = Array.isArray(act.details) ? act.details : [];
+                    const hasDetails = details.length > 0;
+                    const detailsId = `proj-act-details-${step.id}-${act.index}`;
+                    const toggleBtn = hasDetails
+                      ? `<button type="button" class="proj-action-toggle" data-action-toggle="1" aria-expanded="false" aria-controls="${escAttr(detailsId)}" title="Expand ${details.length} detailed sub-step${details.length === 1 ? "" : "s"} (→) · Collapse (←)"><span class="proj-action-caret" aria-hidden="true">▸</span><span class="proj-action-count">${details.length}</span></button>`
+                      : stepHasDetails
+                        ? `<span class="proj-action-toggle-spacer" aria-hidden="true"></span>`
+                        : "";
+                    const detailsHtml = hasDetails
+                      ? `<div class="proj-action-details" id="${escAttr(detailsId)}" hidden>` +
+                        `<div class="proj-details-head">` +
+                        `<span class="proj-details-label">Detailed guide</span>` +
+                        `<span class="proj-details-hint">← to collapse</span>` +
+                        `</div>` +
+                        `<ol class="proj-details-tree">` +
+                        details
+                          .map((det, dIdx) => {
+                            const dNum =
+                              typeof det === "string"
+                                ? `${act.number}.${dIdx + 1}`
+                                : det.number || `${act.number}.${dIdx + 1}`;
+                            const dText = typeof det === "string" ? det : det.text;
+                            return (
+                              `<li class="proj-detail-item">` +
+                              `<span class="proj-detail-num">${esc(dNum)}</span>` +
+                              `<span class="proj-detail-text">${renderProjectRichText(dText)}</span>` +
+                              `</li>`
+                            );
+                          })
+                          .join("") +
+                        `</ol>` +
+                        `</div>`
+                      : "";
                     return (
-                      `<li class="proj-action-item${act.done ? " is-done" : ""}" data-action-cat="${escAttr(cat.category)}" data-proj-nav-item="1" data-nav-key="action:${escAttr(step.id)}:${act.index}">` +
+                      `<li class="proj-action-item${act.done ? " is-done" : ""}${hasDetails ? " has-details" : ""}" data-action-cat="${escAttr(cat.category)}" data-proj-nav-item="1" data-nav-key="action:${escAttr(step.id)}:${act.index}">` +
+                      `<div class="proj-action-row">` +
+                      toggleBtn +
                       `<label class="proj-action-check">` +
                       `<input type="checkbox" data-proj-action="${act.index}" data-proj-step="${escAttr(step.id)}" data-proj-id="${escAttr(proj.id)}"${act.done ? " checked" : ""}/>` +
                       `<span class="proj-action-num">${esc(act.number)}</span>` +
                       catBadge +
                       `<span class="proj-action-text">${renderProjectRichText(cat.displayText)}</span>` +
                       `</label>` +
+                      `</div>` +
+                      detailsHtml +
                       `</li>`
                     );
                   })
@@ -8451,7 +8537,7 @@
           `</div>` +
           `<div class="proj-legend-list">${legendHtml}</div>` +
           `</div>` +
-          `<p class="proj-side-note">Shift+J Projects · Shift+←/→ Next/Prev activity · Space Toggle · Shift+Q Ask AI · Shift+R Agent Ref · Esc Practice.</p>` +
+          `<p class="proj-side-note">Shift+J Projects · Shift+←/→ Next/Prev activity · ←/→ Collapse/Expand details · Space Toggle · Shift+Q Ask AI · Shift+R Agent Ref · Esc Practice.</p>` +
           `</aside>` +
           `<main class="projects-main">${renderActiveProjectHtml(activeProj, categories)}</main>` +
           `</div>`;
@@ -8547,6 +8633,21 @@
               if (Number.isInteger(parsedIdx) && parsedIdx >= 0) actionIdx = parsedIdx;
             }
             copyAgentRefForProjectStep(activeProj.id, stepId, actionIdx);
+          });
+        });
+        panel.querySelectorAll("[data-action-toggle]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const actionEl = btn.closest(".proj-action-item");
+            if (!actionEl) return;
+            panel.querySelectorAll(".is-nav-active").forEach((other) => {
+              other.classList.remove("is-nav-active");
+            });
+            actionEl.classList.add("is-nav-active");
+            state.projectNavKey = actionEl.getAttribute("data-nav-key") || "";
+            syncProjectFocusedStep(panel);
+            const isOpen = actionEl.classList.contains("is-expanded");
+            setProjectActionExpanded(actionEl, !isOpen, { scrollIntoView: !isOpen });
           });
         });
         panel.querySelectorAll("[data-proj-nav-item]").forEach((node) => {
@@ -9562,6 +9663,26 @@
           e.preventDefault();
           stepProjectNav(e.key === "ArrowRight" ? 1 : -1);
           return;
+        }
+        if (
+          state.view === "projects" &&
+          !projectCoverageModalOpen() &&
+          !studyModalIsOpen() &&
+          !document.getElementById("overlay").classList.contains("open") &&
+          !e.shiftKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+          !(
+            e.target.matches("textarea, select") ||
+            (e.target.tagName === "INPUT" && e.target.type !== "checkbox")
+          )
+        ) {
+          if (toggleFocusedProjectAccordion(e.key === "ArrowRight")) {
+            e.preventDefault();
+            return;
+          }
         }
         if (
           state.view === "projects" &&

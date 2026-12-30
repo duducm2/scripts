@@ -145,6 +145,16 @@ def _plan_item_index(data_dir: Path, study_id: str) -> dict[str, dict[str, Any]]
     return index
 
 
+def _normalize_action(raw_action: Any) -> tuple[str, list[str]]:
+    if isinstance(raw_action, dict):
+        text = str(raw_action.get("text") or "")
+        raw_details = raw_action.get("details")
+        if isinstance(raw_details, list):
+            return text, [str(d) for d in raw_details]
+        return text, []
+    return str(raw_action or ""), []
+
+
 def _resolve_actions_done(raw_step: dict[str, Any], count: int) -> list[bool]:
     fallback = bool(raw_step.get("done"))
     raw_done = raw_step.get("actions_done")
@@ -165,6 +175,7 @@ def _enrich_project(
     done_steps = 0
     total_actions = 0
     done_actions = 0
+    total_details = 0
     category_counts: dict[str, int] = {c["id"]: 0 for c in ACTION_CATEGORIES}
     step_refs_by_item: dict[str, list[dict[str, str]]] = {}
 
@@ -221,13 +232,27 @@ def _enrich_project(
                     }
                 )
 
-            raw_actions = [str(a) for a in (raw_step.get("actions") or [])]
-            actions_done = _resolve_actions_done(raw_step, len(raw_actions))
+            normalized_actions = [
+                _normalize_action(a) for a in (raw_step.get("actions") or [])
+            ]
+            raw_actions = [text for text, _details in normalized_actions]
+            actions_done = _resolve_actions_done(raw_step, len(normalized_actions))
             action_items = []
-            for a_idx, text in enumerate(raw_actions):
+            step_total_details = 0
+            for a_idx, (text, details) in enumerate(normalized_actions):
                 cat_id, cat_emoji, cat_label, display_text = _parse_action_category(text)
                 if cat_id:
                     category_counts[cat_id] += 1
+                detail_items = [
+                    {
+                        "index": d_idx,
+                        "id": f"{step_id}__a{a_idx + 1}__d{d_idx + 1}",
+                        "number": f"{step_number}.{a_idx + 1}.{d_idx + 1}",
+                        "text": d_text,
+                    }
+                    for d_idx, d_text in enumerate(details)
+                ]
+                step_total_details += len(detail_items)
                 action_items.append(
                     {
                         "index": a_idx,
@@ -239,12 +264,15 @@ def _enrich_project(
                         "category_emoji": cat_emoji,
                         "category_label": cat_label,
                         "done": actions_done[a_idx],
+                        "details": detail_items,
+                        "detail_count": len(detail_items),
                     }
                 )
             step_done_actions = sum(1 for d in actions_done if d)
             step_total_actions = len(actions_done)
             total_actions += step_total_actions
             done_actions += step_done_actions
+            total_details += step_total_details
 
             step_out: dict[str, Any] = {
                 "id": step_id,
@@ -255,6 +283,7 @@ def _enrich_project(
                 "action_items": action_items,
                 "done_actions": step_done_actions,
                 "total_actions": step_total_actions,
+                "total_details": step_total_details,
                 "practicing": str(raw_step.get("practicing") or "").strip(),
                 "done_check": str(raw_step.get("done_check") or "").strip(),
                 "done": is_done,
@@ -371,6 +400,7 @@ def _enrich_project(
         "done_steps": done_steps,
         "total_actions": total_actions,
         "done_actions": done_actions,
+        "total_details": total_details,
         "category_counts": category_counts,
         "pct": pct,
         "stages": stages,
@@ -667,16 +697,35 @@ def validate_projects(data_dir: Path) -> list[str]:
                     if not str(step.get(req) or "").strip():
                         issues.append(f"Step {step_id or t_idx} is missing {req}.")
                 actions = step.get("actions")
-                if not isinstance(actions, list) or not all(
-                    isinstance(a, str) and a.strip() for a in actions
-                ):
+                if not isinstance(actions, list) or not actions:
                     issues.append(
-                        f"Step {step_id or t_idx} actions must be a non-empty list of strings."
+                        f"Step {step_id or t_idx} actions must be a non-empty list."
                     )
-                elif not actions:
-                    issues.append(
-                        f"Step {step_id or t_idx} must have at least one action."
-                    )
+                else:
+                    for a_idx, act in enumerate(actions, start=1):
+                        if isinstance(act, str):
+                            if not act.strip():
+                                issues.append(
+                                    f"Step {step_id or t_idx} action #{a_idx} string must be non-empty."
+                                )
+                        elif isinstance(act, dict):
+                            act_text = act.get("text")
+                            if not isinstance(act_text, str) or not act_text.strip():
+                                issues.append(
+                                    f"Step {step_id or t_idx} action #{a_idx} dict must have a non-empty text string."
+                                )
+                            if "details" in act:
+                                dets = act.get("details")
+                                if not isinstance(dets, list) or not all(
+                                    isinstance(d, str) and d.strip() for d in dets
+                                ):
+                                    issues.append(
+                                        f"Step {step_id or t_idx} action #{a_idx} details must be a list of non-empty strings."
+                                    )
+                        else:
+                            issues.append(
+                                f"Step {step_id or t_idx} action #{a_idx} must be a non-empty string or object with text."
+                            )
                 if "actions_done" in step:
                     ad = step.get("actions_done")
                     if (

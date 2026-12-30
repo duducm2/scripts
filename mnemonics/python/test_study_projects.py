@@ -255,7 +255,12 @@ def test_real_data_analyst_projects_hyperlinks() -> None:
             yield stage.get("summary", "")
             for step in stage.get("steps") or []:
                 for act in step.get("actions") or []:
-                    yield act
+                    if isinstance(act, dict):
+                        yield act.get("text", "")
+                        for det in act.get("details") or []:
+                            yield det
+                    else:
+                        yield act
                 yield step.get("practicing", "")
                 yield step.get("done_check", "")
 
@@ -272,7 +277,12 @@ def test_real_data_analyst_projects_hyperlinks() -> None:
         for stage in proj.get("stages") or []:
             for step in stage.get("steps") or []:
                 for act in step.get("actions") or []:
-                    action_link_count += len(md_link_re.findall(act))
+                    if isinstance(act, dict):
+                        action_link_count += len(md_link_re.findall(act.get("text", "")))
+                        for det in act.get("details") or []:
+                            action_link_count += len(md_link_re.findall(det))
+                    else:
+                        action_link_count += len(md_link_re.findall(act))
 
         for text in iter_non_dataset_prose_fields(proj):
             # Ensure no markdown links are nested inside backticks or bold markers.
@@ -442,4 +452,92 @@ def test_real_projects_all_actions_categorized() -> None:
                     assert "Portfolio Capture:" not in act["display_text"], (
                         f"Redundant label left in {proj['id']} {step['id']}: {act['display_text']}"
                     )
+                    for det in act.get("details") or []:
+                        assert "Portfolio Capture:" not in det["text"], (
+                            f"Redundant label left in {proj['id']} {step['id']} detail {det['number']}: {det['text']}"
+                        )
+
+
+def test_action_details_enrichment_validation_and_persistence(tmp_path: Path) -> None:
+    _seed_mini_data(tmp_path)
+    doc = load_projects_raw(tmp_path)
+    doc["schema_version"] = 2
+    doc["projects"][0]["stages"][0]["steps"][0]["actions"] = [
+        "⚙️ Run LEFT JOIN",
+        {
+            "text": "🛠️ Check NULL rows",
+            "details": [
+                "Open Query Tool and select database `olist_analytics`.",
+                "Run `WHERE right_table.id IS NULL` and note the count.",
+            ],
+        },
+    ]
+    save_projects_raw(tmp_path, doc)
+
+    assert validate_projects(tmp_path) == []
+
+    view = build_projects_view(tmp_path, "STUDY_DEMO")
+    proj = view["projects"][0]
+    step = proj["stages"][0]["steps"][0]
+    assert proj["total_details"] == 2
+    assert step["total_details"] == 2
+    assert step["actions"] == ["⚙️ Run LEFT JOIN", "🛠️ Check NULL rows"]
+
+    a0, a1 = step["action_items"]
+    assert a0["category"] == "setup"
+    assert a0["details"] == []
+    assert a0["detail_count"] == 0
+    assert a1["category"] == "build"
+    assert a1["detail_count"] == 2
+    assert [d["number"] for d in a1["details"]] == ["1.1.2.1", "1.1.2.2"]
+    assert a1["details"][0]["id"] == "step_1__a2__d1"
+
+    # Completion persistence preserves nested details intact.
+    assert set_action_done(tmp_path, "PROJ_1", "step_1", 1, True)["ok"] is True
+    assert set_step_done(tmp_path, "PROJ_1", "step_1", True)["ok"] is True
+    reloaded_step = build_projects_view(tmp_path, "STUDY_DEMO")["projects"][0]["stages"][0]["steps"][0]
+    assert len(reloaded_step["action_items"][1]["details"]) == 2
+    assert reloaded_step["action_items"][1]["details"][1]["text"].startswith("Run `WHERE")
+
+    # Validation catches bad action dicts cleanly.
+    bad = load_projects_raw(tmp_path)
+    bad["projects"][0]["stages"][0]["steps"][0]["actions"] = [
+        {"text": "   ", "details": ["ok"]},
+        {"text": "Valid", "details": "not-a-list"},
+        {"text": "Valid 2", "details": ["ok", "  "]},
+    ]
+    save_projects_raw(tmp_path, bad)
+    issues = validate_projects(tmp_path)
+    assert any("non-empty text string" in i for i in issues)
+    assert any("list of non-empty strings" in i for i in issues)
+
+
+def test_real_projects_all_actions_have_details() -> None:
+    doc = load_projects_raw(REAL_DATA_DIR)
+    assert doc["schema_version"] == 2
+
+    view = build_projects_view(REAL_DATA_DIR, "STUDY_DATAANALYST")
+    for proj in view["projects"]:
+        assert proj["total_details"] >= proj["total_actions"] * 2
+        for stage in proj["stages"]:
+            for step in stage["steps"]:
+                for act in step["action_items"]:
+                    assert act["detail_count"] >= 2, (
+                        f"Expected >= 2 details for {proj['id']} {act['number']}"
+                    )
+                    expected_nums = [
+                        f"{act['number']}.{d_idx}"
+                        for d_idx in range(1, act["detail_count"] + 1)
+                    ]
+                    assert [d["number"] for d in act["details"]] == expected_nums
+
+    # Confirm PROJ_DA_02 da02_s1_1 preserves actions_done[0] == True and action 1.1.2 has concrete UI paths.
+    da02 = next(p for p in view["projects"] if p["id"] == "PROJ_DA_02")
+    s1_1 = da02["stages"][0]["steps"][0]
+    assert s1_1["id"] == "da02_s1_1"
+    assert s1_1["action_items"][0]["done"] is True
+    assert all(not a["done"] for a in s1_1["action_items"][1:])
+    joined_1_1_2 = " ".join(d["text"] for d in s1_1["action_items"][1]["details"])
+    for needle in ("SQL Editor", "Catalog", "Create schema", "Create volume", "workspace"):
+        assert needle in joined_1_1_2, f"Missing {needle!r} in PROJ_DA_02 1.1.2 details"
 
