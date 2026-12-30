@@ -367,6 +367,7 @@ AutoSlot_Init() {
     g_AutoSlotPlaceMsg := DllCall("RegisterWindowMessage", "str", AUTOSLOT_PLACE_MSG_NAME, "uint")
     if (g_AutoSlotPlaceMsg)
         OnMessage(g_AutoSlotPlaceMsg, AutoSlot_OnPlaceHwndMsg)
+    OnMessage(0x8021, AutoSlot_OnSwapWindowSlotsMsg)
     AutoSlot_SeedHwndMonFromOccupancy()
     SetTimer(AutoSlot_CheckPlaceRequest, AutoSlot_PLACE_REQUEST_POLL_MS)
 }
@@ -3076,6 +3077,226 @@ AutoSlot_TryForegroundSwap_Impl(hwnd, sourceMon, destMon, mover, dest, role, mod
     }
     AutoSlot_ShowSwapModal(srcLabel, dstLabel, hwnd, displaced, customToast)
     return true
+}
+
+; Synchronous IPC handler (0x8021) from Mousemaster Alt 2×:
+; wParam = active source HWND, lParam = target HWND under hint combination.
+AutoSlot_OnSwapWindowSlotsMsg(wParam, lParam, msg, hwnd) {
+    srcHwnd := 0
+    dstHwnd := 0
+    try srcHwnd := Integer(wParam)
+    catch
+        srcHwnd := 0
+    try dstHwnd := Integer(lParam)
+    catch
+        dstHwnd := 0
+    if (!srcHwnd || !dstHwnd || srcHwnd = dstHwnd)
+        return 0
+    return AutoSlot_SwapExactWindowSlots(srcHwnd, dstHwnd) ? 1 : 0
+}
+
+AutoSlot_CaptureWindowSlot(hwnd, monIdx, roleObj) {
+    minMax := 0
+    try minMax := WinGetMinMax("ahk_id " hwnd)
+    catch
+        minMax := 0
+    rect := Buffer(16, 0)
+    x := 0, y := 0, w := 0, h := 0
+    if (DllCall("GetWindowRect", "ptr", hwnd, "ptr", rect)) {
+        x := NumGet(rect, 0, "int")
+        y := NumGet(rect, 4, "int")
+        w := NumGet(rect, 8, "int") - x
+        h := NumGet(rect, 12, "int") - y
+    }
+    pane := ""
+    try pane := AutoSlot_GetHwndPaneOnMonitor(hwnd, monIdx)
+    catch
+        pane := ""
+    return {
+        monIdx: monIdx,
+        minMax: minMax,
+        isFull: (roleObj.role = "full" || minMax = 1),
+        pane: pane,
+        x: x,
+        y: y,
+        w: w,
+        h: h
+    }
+}
+
+AutoSlot_PlaceIntoSingleSlot(hwnd, monIdx, slotInfo, activate := false) {
+    if (!hwnd || !DllCall("IsWindow", "ptr", hwnd) || monIdx < 1)
+        return false
+    if (slotInfo.isFull) {
+        if (AutoSlot_MaximizeOnMonitor(hwnd, monIdx, false, activate)) {
+            AutoSlot_RememberHwndMon(hwnd)
+            return true
+        }
+        return false
+    }
+    if (slotInfo.pane = "start" || slotInfo.pane = "end") {
+        axis := WM_GetSnapSplitAxis(monIdx)
+        rects := WM_ComputeSnapPairPaneRects(monIdx, axis)
+        if (rects.Has(slotInfo.pane)) {
+            r := rects[slotInfo.pane]
+            prepared := WM_PrepareHwndForTile(hwnd)
+            placed := false
+            if (prepared)
+                placed := !!WM_MoveHwndToRectGapless(hwnd, monIdx, r[1], r[2], r[3], r[4])
+            if (!placed)
+                placed := !!WM_ForceMoveHwndToRectSplit(hwnd, r[1], r[2], r[3] - r[1], r[4] - r[2])
+            if (placed) {
+                if (activate)
+                    AutoSlot_ActivateHwnd(hwnd)
+                AutoSlot_RememberHwndMon(hwnd)
+                return true
+            }
+        }
+    }
+    if (slotInfo.w > 20 && slotInfo.h > 20) {
+        try {
+            if (WinGetMinMax("ahk_id " hwnd) != 0)
+                WM_FastRestoreHwnd(hwnd, 50)
+        } catch {
+        }
+        if (WM_ForceMoveHwndToRectSplit(hwnd, slotInfo.x, slotInfo.y, slotInfo.w, slotInfo.h)) {
+            if (activate)
+                AutoSlot_ActivateHwnd(hwnd)
+            AutoSlot_RememberHwndMon(hwnd)
+            return true
+        }
+    }
+    return AutoSlot_MaximizeOnMonitor(hwnd, monIdx, false, activate)
+}
+
+; Explicit exact-window slot swap (works even if AutoSlot auto-placement is off).
+; Exchanges srcHwnd and dstHwnd directly, preserving 50/50 halves (and paired companions),
+; full-screen maximized slots, and floating rects.
+AutoSlot_SwapExactWindowSlots(srcHwnd, dstHwnd) {
+    if (!srcHwnd || !dstHwnd || srcHwnd = dstHwnd)
+        return false
+    if (!DllCall("IsWindow", "ptr", srcHwnd) || !DllCall("IsWindow", "ptr", dstHwnd))
+        return false
+    if (!DllCall("IsWindowVisible", "ptr", srcHwnd) || !DllCall("IsWindowVisible", "ptr", dstHwnd))
+        return false
+    try {
+        srcCls := WinGetClass("ahk_id " srcHwnd)
+        dstCls := WinGetClass("ahk_id " dstHwnd)
+        if (WM_IsDesktopOrTaskbarClass(srcCls) || WM_IsDesktopOrTaskbarClass(dstCls))
+            return false
+        if (WM_IsExcludedIndicatorWindow(srcHwnd) || WM_IsExcludedIndicatorWindow(dstHwnd))
+            return false
+    } catch {
+        return false
+    }
+
+    srcMon := AutoSlot_GetHwndMonitorIndex(srcHwnd)
+    dstMon := AutoSlot_GetHwndMonitorIndex(dstHwnd)
+    if (srcMon < 1 || dstMon < 1)
+        return false
+
+    StandardLoadingBar_BusyAllMonitors_Begin()
+    try {
+        srcRole := AutoSlot_ClassifyMoverRole(srcHwnd, srcMon)
+        dstRole := AutoSlot_ClassifyMoverRole(dstHwnd, dstMon)
+        srcComp := 0
+        dstComp := 0
+        if (srcRole.role = "half" && srcRole.HasOwnProp("companion")) {
+            try srcComp := Integer(srcRole.companion)
+            catch
+                srcComp := 0
+        }
+        if (dstRole.role = "half" && dstRole.HasOwnProp("companion")) {
+            try dstComp := Integer(dstRole.companion)
+            catch
+                dstComp := 0
+        }
+
+        srcSlot := AutoSlot_CaptureWindowSlot(srcHwnd, srcMon, srcRole)
+        dstSlot := AutoSlot_CaptureWindowSlot(dstHwnd, dstMon, dstRole)
+
+        WMAutomation_SuppressCursorCentering("autoslot_exact_swap", 900)
+        AutoSlot_BeginSwapQuiet()
+
+        parties := [srcHwnd, dstHwnd]
+        if (srcComp && srcComp != srcHwnd && srcComp != dstHwnd)
+            parties.Push(srcComp)
+        if (dstComp && dstComp != srcHwnd && dstComp != dstHwnd && dstComp != srcComp)
+            parties.Push(dstComp)
+        for h in parties {
+            AutoSlot_PairSuppressMark(h, AutoSlot_SWAP_PAIR_SUPPRESS_MS)
+            AutoSlot_ClearPairMaxPending(h)
+            AutoSlot_UnregisterSnapPair(h)
+        }
+
+        srcLabel := AutoSlot_OrderForMonitorIndex(srcMon)
+        dstLabel := AutoSlot_OrderForMonitorIndex(dstMon)
+        if (srcLabel < 1)
+            srcLabel := srcMon
+        if (dstLabel < 1)
+            dstLabel := dstMon
+
+        if (srcMon = dstMon) {
+            if (srcRole.role = "half" && dstRole.role = "half") {
+                srcPane := srcSlot.pane
+                dstPane := dstSlot.pane
+                if (srcPane != "start" && srcPane != "end")
+                    srcPane := (dstPane = "start") ? "end" : "start"
+                if (dstPane != "start" && dstPane != "end" || dstPane = srcPane)
+                    dstPane := (srcPane = "start") ? "end" : "start"
+                if (AutoSlot_ApplyPairOnMonitor(srcHwnd, dstHwnd, dstPane, srcPane, srcMon, false))
+                    AutoSlot_FinishSwappedPair(srcHwnd, dstHwnd)
+                else {
+                    AutoSlot_PlaceIntoSingleSlot(dstHwnd, srcMon, srcSlot, false)
+                    AutoSlot_PlaceIntoSingleSlot(srcHwnd, dstMon, dstSlot, true)
+                }
+            } else {
+                AutoSlot_PlaceIntoSingleSlot(dstHwnd, srcMon, srcSlot, false)
+                AutoSlot_PlaceIntoSingleSlot(srcHwnd, dstMon, dstSlot, true)
+            }
+            AutoSlot_ClaimMonitor(srcMon)
+            AutoSlot_ActivateHwnd(srcHwnd)
+            AutoSlot_Toast("🔀 Swapped slots (M" srcLabel ")")
+            return true
+        }
+
+        ; Cross-monitor exact slot swap (full↔half, half↔full, half↔half, full/float↔full/float)
+        if (srcRole.role = "half" && srcComp && srcComp != srcHwnd && srcComp != dstHwnd) {
+            srcPane := srcSlot.pane
+            srcCompPane := AutoSlot_GetHwndPaneOnMonitor(srcComp, srcMon)
+            if (srcPane != "start" && srcPane != "end")
+                srcPane := (srcCompPane = "start") ? "end" : "start"
+            srcCompPane := (srcPane = "start") ? "end" : "start"
+            if (AutoSlot_ApplyPairOnMonitor(dstHwnd, srcComp, srcPane, srcCompPane, srcMon, false))
+                AutoSlot_FinishSwappedPair(dstHwnd, srcComp)
+            else
+                AutoSlot_PlaceIntoSingleSlot(dstHwnd, srcMon, srcSlot, false)
+        } else {
+            AutoSlot_PlaceIntoSingleSlot(dstHwnd, srcMon, srcSlot, false)
+        }
+
+        if (dstRole.role = "half" && dstComp && dstComp != dstHwnd && dstComp != srcHwnd) {
+            dstPane := dstSlot.pane
+            dstCompPane := AutoSlot_GetHwndPaneOnMonitor(dstComp, dstMon)
+            if (dstPane != "start" && dstPane != "end")
+                dstPane := (dstCompPane = "start") ? "end" : "start"
+            dstCompPane := (dstPane = "start") ? "end" : "start"
+            if (AutoSlot_ApplyPairOnMonitor(srcHwnd, dstComp, dstPane, dstCompPane, dstMon, false))
+                AutoSlot_FinishSwappedPair(srcHwnd, dstComp)
+            else
+                AutoSlot_PlaceIntoSingleSlot(srcHwnd, dstMon, dstSlot, true)
+        } else {
+            AutoSlot_PlaceIntoSingleSlot(srcHwnd, dstMon, dstSlot, true)
+        }
+
+        AutoSlot_ClaimMonitor(dstMon)
+        AutoSlot_ClaimMonitor(srcMon)
+        AutoSlot_ActivateHwnd(srcHwnd)
+        AutoSlot_Toast("🔀 Swapped M" srcLabel " ↔ M" dstLabel)
+        return true
+    } finally {
+        StandardLoadingBar_BusyAllMonitors_End()
+    }
 }
 
 ; 50/50 via tile_snap gapless APIs (same engine as ^!#x / WM_SnapHalfPairActiveWindow).

@@ -1542,7 +1542,9 @@ MM_GetModeBannerSpec(actionMode) {
     if (actionMode = "middle_click")
         return { text: "🔘  MODO: CLIQUE DO MEIO  [Tab 2×]   ·   Esc p/ fechar", accent: "00BCD4" }
     if (actionMode = "right_click")
-        return { text: "📑  MODO: MENU CONTEXTO  [Alt]   ·   Esc p/ fechar", accent: "F1C40F" }
+        return { text: "📑  MODO: MENU CONTEXTO  [Alt 1×]   ·   Esc p/ fechar", accent: "F1C40F" }
+    if (actionMode = "swap_window")
+        return { text: "🔀  MODO: TROCAR JANELAS/SLOTS  [Alt 2×]   ·   Esc p/ fechar", accent: "8E44AD" }
     if (actionMode = "page_up")
         return { text: "⬆️  MODO: PAGE UP  [PgUp]   ·   Esc p/ fechar", accent: "9B59B6" }
     if (actionMode = "page_down")
@@ -1622,7 +1624,7 @@ MM_PauseSessionTimeout(chordAction := "") {
         MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown, MM_TabPhysDown
     if (!MousemasterActive || chordAction = "")
         return
-    if ((chordAction = "click_paste" || chordAction = "click_delete" || chordAction = "right_click") && MM_TriggerModsStillReleasing)
+    if ((chordAction = "click_paste" || chordAction = "click_delete" || chordAction = "right_click" || chordAction = "swap_window") && MM_TriggerModsStillReleasing)
         return
     if ((chordAction = "hover" || chordAction = "hover_focus") && GetKeyState("CapsLock", "P"))
         MM_CapsPhysDown := true
@@ -1632,13 +1634,13 @@ MM_PauseSessionTimeout(chordAction := "") {
         MM_ShiftPhysDown := true
     if ((chordAction = "click_paste" || chordAction = "click_delete") && GetKeyState("Ctrl", "P"))
         MM_CtrlPhysDown := true
-    if (chordAction = "right_click" && GetKeyState("Alt", "P"))
+    if ((chordAction = "right_click" || chordAction = "swap_window") && GetKeyState("Alt", "P"))
         MM_AltPhysDown := true
     if (!MM_TimeoutPaused || chordAction != MM_ActiveActionMode) {
         MM_TimeoutPaused := true
         MM_ActiveActionMode := chordAction
         SetTimer(MM_OnSessionTimeout, 0)
-        if ((chordAction = "right_click" || chordAction = "hover" || chordAction = "hover_focus")
+        if ((chordAction = "right_click" || chordAction = "swap_window" || chordAction = "hover" || chordAction = "hover_focus")
             && (GetKeyState("Alt") || GetKeyState("Alt", "P")))
             SendInput("{Blind}{vkE8}")
         ToolTip()
@@ -1931,7 +1933,8 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
             return
         MM_AltPhysDown := true
         if (!GetKeyState("Ctrl") && !GetKeyState("Shift")) {
-            MM_PauseSessionTimeout("right_click")
+            local nextAltMode := (MM_ActiveActionMode = "right_click") ? "swap_window" : "right_click"
+            MM_PauseSessionTimeout(nextAltMode)
         } else if (!GetKeyState("Ctrl") && GetKeyState("Shift")) {
             MM_PauseSessionTimeout("hover")
         }
@@ -2404,16 +2407,38 @@ MM_TriggerFocusModeForWindow(targetHwnd := 0) {
         SetTitleMatchMode(prevMatch)
     }
     if (skHwnd) {
-        try {
-            PostMessage(0x8020, targetHwnd, 0, , "ahk_id " skHwnd)
+        if (DllCall("user32\PostMessageW", "ptr", skHwnd, "uint", 0x8020, "uptr", targetHwnd, "ptr", 0, "int"))
             return true
-        } catch {
-        }
     }
     SendLevel(1)
     try SendInput("#!+y")
     finally SendLevel(0)
     return false
+}
+
+MM_SwapWindowSlotsWithWM(srcHwnd, dstHwnd) {
+    if (!srcHwnd || !dstHwnd || srcHwnd = dstHwnd)
+        return false
+    local prevDetect := A_DetectHiddenWindows
+    local prevMatch := A_TitleMatchMode
+    DetectHiddenWindows(true)
+    SetTitleMatchMode(2)
+    local wmHwnd := 0
+    try wmHwnd := WinExist("WindowManagement.ahk ahk_class AutoHotkey")
+    finally {
+        DetectHiddenWindows(prevDetect)
+        SetTitleMatchMode(prevMatch)
+    }
+    if (!wmHwnd)
+        return false
+    try {
+        local smRes := 0
+        local ok := DllCall("user32\SendMessageTimeoutW", "ptr", wmHwnd, "uint", 0x8021,
+            "uptr", srcHwnd, "ptr", dstHwnd, "uint", 0x0002, "uint", 3000, "uptr*", &smRes, "ptr")
+        return !!(ok && smRes = 1)
+    } catch {
+        return false
+    }
 }
 
 MM_TryScrollToEdgeAtPoint(cx, cy, toTop) {
@@ -2641,6 +2666,7 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
     MM_CancelRequested := false
     MM_BindEscape()
 
+    local prevActiveWinID := ActiveWinID
     local targetHwnd := elementObject.hwnd
     ActiveWinID := targetHwnd
     if (targetHwnd && MM_WindowScanCache.Has(targetHwnd))
@@ -2859,6 +2885,29 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
         MM_HoverRecenterTimerFn := () => MM_HoverRecenterTick(cx, cy)
         SetTimer(MM_HoverRecenterTimerFn, -70)
         MM_TriggerFocusModeForWindow(rootTarget)
+    } else if (actionMode = "swap_window") {
+        MM_ReleaseModifiersForAction()
+        local srcHwnd := prevActiveWinID ? prevActiveWinID : DllCall("user32\GetForegroundWindow", "ptr")
+        local srcRoot := srcHwnd ? DllCall("user32\GetAncestor", "ptr", srcHwnd, "uint", 2, "ptr") : 0
+        if (!srcRoot)
+            srcRoot := srcHwnd
+        local dstRoot := targetHwnd ? DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr") : 0
+        if (!dstRoot)
+            dstRoot := targetHwnd
+        if (!srcRoot || !dstRoot || srcRoot = dstRoot) {
+            if (!MM_CancelRequested) {
+                ToolTip("ℹ️ Mesma janela — nada para trocar", 200, 40)
+                SetTimer(() => ToolTip(), -1500)
+            }
+        } else {
+            local swappedOk := MM_SwapWindowSlotsWithWM(srcRoot, dstRoot)
+            MM_WindowScanCache := Map()
+            ActiveWinID := srcRoot
+            if (!swappedOk && !MM_CancelRequested) {
+                ToolTip("⚠️ Não foi possível trocar as janelas", 200, 40)
+                SetTimer(() => ToolTip(), -1500)
+            }
+        }
     }
     } finally {
         MM_PerformingAction := false

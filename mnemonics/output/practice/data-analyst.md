@@ -1,6 +1,41 @@
 # Data Analyst
 
 <details open>
+<summary><strong>Lakeflow Designer No-Code Visual Data Prep</strong> · Memory Palace 42: Lakeflow Designer Visual Data Prep · Character: — · 1 beast · 1 atom</summary>
+
+![Memory Palace 42](images/data-analyst/42.jpeg)
+
+<p><em>1 beast · 1 Knowledge Atom</em></p>
+
+#### Knowledge Atoms
+
+### [Eq] Ember Quetzalcoatl
+
+<img src="../../web/assets/beast-thumbs/adj_ember.png" alt="ember" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" /><img src="../../web/assets/beast-thumbs/quetzalcoatl.png" alt="Ember Quetzalcoatl" width="64" height="64" style="vertical-align:middle;height:64px;width:64px;" />
+
+**Concept**
+💡 [I use <img alt="[Lakeflow Designer]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5BLakeflow%20Designer%5D&color=9fd4ff" />(drawing tablet) to <img alt="[build]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bbuild%5D&color=ffd966" />(hammer)] [<img alt="[visual]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bvisual%5D&color=ffd966" />(glasses)] [<img alt="[no-code]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bno-code%5D&color=ffd966" />(blank sheet)] [<img alt="[data]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bdata%5D&color=ffd966" />(folder)] [<img alt="[pipelines]" src="https://img.shields.io/static/v1?style=flat-square&label=&message=%5Bpipelines%5D&color=ffd966" />(pipe).]
+
+**Note**
+Accessed under Visual Data Prep in the Databricks sidebar, it combines a drag-and-drop canvas (filter, join, aggregate, reshape, write), AI-native authoring with Genie Code, and step-by-step row previews. Workflows generate production Lakeflow Declarative Pipelines code that can be inspected, Git-versioned, extended with Python or SQL, scheduled as Databricks Jobs, and governed under Unity Catalog—removing the handoff gap between analysts and engineers.
+
+**Character**
+George
+
+**Justification**
+George understands design and draws futuristic logos on an iPad Pro with a glowing stylus, directly matching the drawing tablet keyword.
+
+#### Notes
+
+_No notes._
+
+#### Gallery
+
+_No gallery images._
+
+</details>
+
+<details open>
 <summary><strong>OneLake, Workspace Task Flows, Fabric Lakehouse, and Direct Lake Semantic Models</strong> · Memory Palace 41: Microsoft Fabric Core Architecture and Direct Lake · Character: — · 4 beasts · 4 atoms</summary>
 
 ![Memory Palace 41](images/data-analyst/41.png)

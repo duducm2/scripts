@@ -137,7 +137,7 @@ Utils_TryCloseMousemasterSentinel() {
                 SetTitleMatchMode(prevMatch)
             }
             if (mmHwnd) {
-                try PostMessage(0x8002, 0, 0, , "ahk_id " mmHwnd)
+                DllCall("user32\PostMessageW", "ptr", mmHwnd, "uint", 0x8002, "uptr", 0, "ptr", 0, "int")
             }
             return true
         }
