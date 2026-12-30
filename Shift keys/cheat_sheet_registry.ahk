@@ -1767,16 +1767,16 @@ GLOBAL_CHEAT_SHEET_RAW := "
     === MOUSEMASTER (Ctrl+Alt+Win+C) ===
     [Ctrl+Alt+Win+C] > 1× foreground hints across all 4 monitors (M1 AA..FZ · M2 GA..LZ · M3 MA..RZ · M4 SA..XZ · overflow YAA..ZZZ) · 2× active-window text-range search
     [Letters] > Left-click element (cascades)
-    [Ctrl] + Letters > Click + paste Ctrl+V (tap or hold Ctrl; pauses timer; ends session)
+    [Ctrl] + Letters > Click + paste Ctrl+V (tap or hold Ctrl; pauses timer; cascades)
     [Shift] + Letters > Double left-click (tap or hold Shift; pauses timer; cascades)
     [Alt] + Letters > Right-click context menu (tap or hold Alt; pauses timer; cascades)
     [Tab] + Letters > Middle-click / mouse wheel press (tap or hold Tab; pauses timer; cascades)
-    [PgUp] + Letters > Move mouse & Page Up / scroll up one page (tap or hold PgUp; pauses timer; ends session)
-    [PgDn] + Letters > Move mouse & Page Down / scroll down one page (tap or hold PgDn; pauses timer; ends session)
-    [Home] + Letters > Move mouse & Home / scroll to top (tap or hold Home; pauses timer; ends session)
-    [End] + Letters > Move mouse & End / scroll to bottom (tap or hold End; pauses timer; ends session)
-    [CapsLock] (1× or Alt+Shift) + Letters > Move cursor only / no click (keeps CapsLock case; pauses timer; ends session)
-    [CapsLock 2×] + Letters > Move cursor to element & Focus Monitor (#!+Y blackout other monitors; pauses timer; ends session)
+    [PgUp] + Letters > Move mouse & Page Up / scroll up one page (tap or hold PgUp; pauses timer; cascades)
+    [PgDn] + Letters > Move mouse & Page Down / scroll down one page (tap or hold PgDn; pauses timer; cascades)
+    [Home] + Letters > Move mouse & Home / scroll to top (tap or hold Home; pauses timer; cascades)
+    [End] + Letters > Move mouse & End / scroll to bottom (tap or hold End; pauses timer; cascades)
+    [CapsLock] (1× or Alt+Shift) + Letters > Move cursor only / no click (keeps CapsLock case; pauses timer; cascades)
+    [CapsLock 2×] + Letters > Move cursor to element & Focus Monitor (#!+Y blackout other monitors; pauses timer; cascades)
     [Backspace / Esc] > Undo last letter / cancel & exit (while paused, Esc closes)
     
     === COMMAND PALETTE BOOKMARKS ===

@@ -2462,19 +2462,11 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
         }
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
         SetTimer(() => DllCall("user32\SetCursorPos", "int", cx, "int", cy), -70)
-        Mousemaster_Deactivate(false)
         MM_TriggerFocusModeForWindow(rootTarget)
-        return
     }
 
     if (MM_CancelRequested || !MM_CascadePending)
         return
-
-    if (actionMode = "hover" || actionMode = "click_paste" || actionMode = "page_up" || actionMode = "page_down"
-        || actionMode = "scroll_top" || actionMode = "scroll_bottom") {
-        Mousemaster_Deactivate(false)
-        return
-    }
 
     SetTimer(Mousemaster_CascadeRetrigger, -Mousemaster_CascadeDelayMs)
 }
