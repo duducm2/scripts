@@ -85,6 +85,7 @@ global MM_CapsPhysDown := false
 global MM_ShiftPhysDown := false
 global MM_CtrlPhysDown := false
 global MM_AltPhysDown := false
+global MM_TabPhysDown := false
 global MM_MouseWatchArmed := false
 global MM_MouseOriginX := 0
 global MM_MouseOriginY := 0
@@ -1489,13 +1490,13 @@ MM_GetActionChordMode(vk := 0, physical := false) {
     if (pgDnHeld && !pgUpHeld && !homeHeld && !endHeld && !ctrlHeld && !altHeld && !shiftHeld && !capsHeld && !tabHeld)
         return "page_down"
     if (tabHeld && !ctrlHeld && !altHeld && !shiftHeld && !capsHeld)
-        return "middle_click"
+        return "double_click"
     if (capsHeld && !ctrlHeld && !altHeld && !shiftHeld)
         return "hover"
     if (ctrlHeld && !altHeld && !shiftHeld)
         return "click_paste"
     if (!ctrlHeld && !altHeld && shiftHeld)
-        return "double_click"
+        return "click_copy"
     if (!ctrlHeld && altHeld && !shiftHeld)
         return "right_click"
     if (!ctrlHeld && altHeld && shiftHeld)
@@ -1530,18 +1531,18 @@ MM_HideModeBanner() {
 MM_GetModeBannerSpec(actionMode) {
     if (actionMode = "click_paste")
         return { text: "📋  MODO: CLICAR E COLAR  [Ctrl 1× · ^V]   ·   Esc p/ fechar", accent: "2980B9" }
-    if (actionMode = "click_cut")
-        return { text: "✂️  MODO: CLICAR E RECORTAR  [Ctrl 2× · ^X]   ·   Esc p/ fechar", accent: "C0392B" }
-    if (actionMode = "double_click")
-        return { text: "🖱️  MODO: DUPLO CLIQUE  [Shift 1×]   ·   Esc p/ fechar", accent: "27AE60" }
-    if (actionMode = "click_copy")
-        return { text: "📄  MODO: CLICAR E COPIAR  [Shift 2× · ^C]   ·   Esc p/ fechar", accent: "16A085" }
-    if (actionMode = "right_click")
-        return { text: "📑  MODO: MENU CONTEXTO  [Alt 1×]   ·   Esc p/ fechar", accent: "F1C40F" }
     if (actionMode = "click_delete")
-        return { text: "🗑️  MODO: CLICAR E DELETAR  [Alt 2× · Del]   ·   Esc p/ fechar", accent: "C0392B" }
+        return { text: "🗑️  MODO: CLICAR E DELETAR  [Ctrl 2× · Del]   ·   Esc p/ fechar", accent: "C0392B" }
+    if (actionMode = "click_copy")
+        return { text: "📄  MODO: CLICAR E COPIAR  [Shift 1× · ^C]   ·   Esc p/ fechar", accent: "16A085" }
+    if (actionMode = "click_cut")
+        return { text: "✂️  MODO: CLICAR E RECORTAR  [Shift 2× · ^X]   ·   Esc p/ fechar", accent: "C0392B" }
+    if (actionMode = "double_click")
+        return { text: "🖱️  MODO: DUPLO CLIQUE  [Tab 1×]   ·   Esc p/ fechar", accent: "27AE60" }
     if (actionMode = "middle_click")
-        return { text: "🔘  MODO: CLIQUE DO MEIO  [Tab]   ·   Esc p/ fechar", accent: "00BCD4" }
+        return { text: "🔘  MODO: CLIQUE DO MEIO  [Tab 2×]   ·   Esc p/ fechar", accent: "00BCD4" }
+    if (actionMode = "right_click")
+        return { text: "📑  MODO: MENU CONTEXTO  [Alt]   ·   Esc p/ fechar", accent: "F1C40F" }
     if (actionMode = "page_up")
         return { text: "⬆️  MODO: PAGE UP  [PgUp]   ·   Esc p/ fechar", accent: "9B59B6" }
     if (actionMode = "page_down")
@@ -1618,24 +1619,26 @@ MM_ShowModeBanner(actionMode) {
 
 MM_PauseSessionTimeout(chordAction := "") {
     global MousemasterActive, MM_TimeoutPaused, MM_ActiveActionMode, MM_TriggerModsStillReleasing,
-        MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown
+        MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown, MM_TabPhysDown
     if (!MousemasterActive || chordAction = "")
         return
-    if ((chordAction = "click_paste" || chordAction = "click_cut" || chordAction = "right_click" || chordAction = "click_delete") && MM_TriggerModsStillReleasing)
+    if ((chordAction = "click_paste" || chordAction = "click_delete" || chordAction = "right_click") && MM_TriggerModsStillReleasing)
         return
     if ((chordAction = "hover" || chordAction = "hover_focus") && GetKeyState("CapsLock", "P"))
         MM_CapsPhysDown := true
-    if ((chordAction = "double_click" || chordAction = "click_copy") && GetKeyState("Shift", "P"))
+    if ((chordAction = "double_click" || chordAction = "middle_click") && GetKeyState("Tab", "P"))
+        MM_TabPhysDown := true
+    if ((chordAction = "click_copy" || chordAction = "click_cut") && GetKeyState("Shift", "P"))
         MM_ShiftPhysDown := true
-    if ((chordAction = "click_paste" || chordAction = "click_cut") && GetKeyState("Ctrl", "P"))
+    if ((chordAction = "click_paste" || chordAction = "click_delete") && GetKeyState("Ctrl", "P"))
         MM_CtrlPhysDown := true
-    if ((chordAction = "right_click" || chordAction = "click_delete") && GetKeyState("Alt", "P"))
+    if (chordAction = "right_click" && GetKeyState("Alt", "P"))
         MM_AltPhysDown := true
     if (!MM_TimeoutPaused || chordAction != MM_ActiveActionMode) {
         MM_TimeoutPaused := true
         MM_ActiveActionMode := chordAction
         SetTimer(MM_OnSessionTimeout, 0)
-        if ((chordAction = "right_click" || chordAction = "click_delete" || chordAction = "hover" || chordAction = "hover_focus")
+        if ((chordAction = "right_click" || chordAction = "hover" || chordAction = "hover_focus")
             && (GetKeyState("Alt") || GetKeyState("Alt", "P")))
             SendInput("{Blind}{vkE8}")
         ToolTip()
@@ -1791,12 +1794,13 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
     if (!activeMonOrd)
         activeMonOrd := (cursorMonOrd >= 1 && cursorMonOrd <= monCount) ? cursorMonOrd : targets[1].monOrd
 
-    global MM_ActiveSessionMonOrd, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown
+    global MM_ActiveSessionMonOrd, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown, MM_TabPhysDown
     MM_ActiveSessionMonOrd := activeMonOrd
     MM_CapsPhysDown := false
     MM_ShiftPhysDown := false
     MM_CtrlPhysDown := false
     MM_AltPhysDown := false
+    MM_TabPhysDown := false
 
     ; Step A: Immediately reveal active monitor + all warm cached monitors (typically ALL 4 monitors in ~50-120ms!),
     ; and queue any uncached cold background monitors for 1-monitor-per-slice progressive atomic reveal.
@@ -1851,9 +1855,11 @@ Mousemaster_Activate(WinID := 0, useCascadeCache := false) {
 ; Phase 4: Prefix-Free Input Interception (2 & 3 Letters + Delta Badge Filtering)
 ; ==============================================================================
 Mousemaster_OnKeyUp(hook, vk, sc) {
-    global MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown
+    global MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown, MM_TabPhysDown
     if (vk = 0x14)
         MM_CapsPhysDown := false
+    else if (vk = 0x09)
+        MM_TabPhysDown := false
     else if (vk = 0xA0 || vk = 0xA1 || vk = 0x10)
         MM_ShiftPhysDown := false
     else if (vk = 0xA2 || vk = 0xA3 || vk = 0x11)
@@ -1865,7 +1871,7 @@ Mousemaster_OnKeyUp(hook, vk, sc) {
 Mousemaster_OnKeyDown(hook, vk, sc) {
     global MM_ExactHintMap, MM_ValidPrefixMap, UserInputBuffer, MM_ActiveActionMode,
         MM_TriggerKeyPhysDown, MM_TriggerModsStillReleasing, MM_TimeoutPaused, MM_CapsPhysDown,
-        MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown
+        MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown, MM_TabPhysDown
 
     ; Ignore OS key-repeat of 'C' while 'C' is still physically held from the initial Ctrl+Alt+Win+C chord
     if (vk = 0x43 && MM_TriggerKeyPhysDown)
@@ -1885,12 +1891,23 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
         return
     }
 
+    if (vk = 0x09) {
+        if (MM_TabPhysDown)
+            return
+        MM_TabPhysDown := true
+        if (!GetKeyState("Ctrl") && !GetKeyState("Alt") && !GetKeyState("Shift")) {
+            local nextTabMode := (MM_ActiveActionMode = "double_click") ? "middle_click" : "double_click"
+            MM_PauseSessionTimeout(nextTabMode)
+        }
+        return
+    }
+
     if (vk = 0xA0 || vk = 0xA1 || vk = 0x10) {
         if (MM_ShiftPhysDown)
             return
         MM_ShiftPhysDown := true
         if (!GetKeyState("Ctrl") && !GetKeyState("Alt")) {
-            local nextShiftMode := (MM_ActiveActionMode = "double_click") ? "click_copy" : "double_click"
+            local nextShiftMode := (MM_ActiveActionMode = "click_copy") ? "click_cut" : "click_copy"
             MM_PauseSessionTimeout(nextShiftMode)
         } else if (!GetKeyState("Ctrl") && GetKeyState("Alt")) {
             MM_PauseSessionTimeout("hover")
@@ -1903,7 +1920,7 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
             return
         MM_CtrlPhysDown := true
         if (!GetKeyState("Alt") && !GetKeyState("Shift")) {
-            local nextCtrlMode := (MM_ActiveActionMode = "click_paste") ? "click_cut" : "click_paste"
+            local nextCtrlMode := (MM_ActiveActionMode = "click_paste") ? "click_delete" : "click_paste"
             MM_PauseSessionTimeout(nextCtrlMode)
         }
         return
@@ -1914,8 +1931,7 @@ Mousemaster_OnKeyDown(hook, vk, sc) {
             return
         MM_AltPhysDown := true
         if (!GetKeyState("Ctrl") && !GetKeyState("Shift")) {
-            local nextAltMode := (MM_ActiveActionMode = "right_click") ? "click_delete" : "right_click"
-            MM_PauseSessionTimeout(nextAltMode)
+            MM_PauseSessionTimeout("right_click")
         } else if (!GetKeyState("Ctrl") && GetKeyState("Shift")) {
             MM_PauseSessionTimeout("hover")
         }
@@ -2012,7 +2028,7 @@ Mousemaster_Deactivate(keepCascade := false) {
     global MousemasterActive, MM_MonitorOverlays, UserInputBuffer, MM_InputHook, MM_DoubleTapArmed,
         MM_CascadePending, MM_DoubleTapTimer, MM_ActivateTimerFn, MM_SessionGen,
         MM_TimeoutPaused, MM_ActiveActionMode, MM_CapsPhysDown, MM_ShiftPhysDown, MM_CtrlPhysDown, MM_AltPhysDown,
-        MM_ConfirmHook
+        MM_TabPhysDown, MM_ConfirmHook
 
     MM_SessionGen++
     SetTimer(MM_OnSessionTimeout, 0)
@@ -2023,6 +2039,7 @@ Mousemaster_Deactivate(keepCascade := false) {
     MM_ShiftPhysDown := false
     MM_CtrlPhysDown := false
     MM_AltPhysDown := false
+    MM_TabPhysDown := false
     MM_HideModeBanner()
 
     if (MM_ActivateTimerFn) {

@@ -13,9 +13,11 @@ global g_UtilityGitPushBusy := false
 global g_UtilityGitPullBusy := false
 global g_UtilityGitPullResultReport := ""
 global UTILITY_GIT_RESULT_BANNER_MS := 3000
+global UTILITY_GIT_ALERT_BANNER_MS := 5000
 global UTILITY_GIT_PUSH_WATCHDOG_MS := 180000
 global g_UtilityGitPushResultMsg := ""
 global g_UtilityGitPushResultAccent := ""
+global g_UtilityGitPushResultObj := ""
 global g_UtilityGitPushWatchdogArmed := false
 
 Utility_GitChimeStart() {
@@ -68,12 +70,61 @@ Utility_GitFirstErrorLine(r) {
     if (text = "")
         return "unknown error"
     text := StrReplace(StrReplace(text, "`r`n", "`n"), "`r", "`n")
+    firstNonEmpty := ""
     for line in StrSplit(text, "`n") {
         t := Trim(line)
-        if (t != "")
-            return SubStr(t, 1, 120)
+        if (t = "")
+            continue
+        if (firstNonEmpty = "")
+            firstNonEmpty := t
+        ; Skip bare "To <remote>" header so callers see the real rejection/fatal/error line.
+        if (RegExMatch(t, "^To\s+\S+"))
+            continue
+        return SubStr(t, 1, 140)
     }
-    return SubStr(Trim(text), 1, 120)
+    if (firstNonEmpty != "")
+        return SubStr(firstNonEmpty, 1, 140)
+    return SubStr(Trim(text), 1, 140)
+}
+
+Utility_GitFullErrorText(r, maxLines := 8, maxChars := 650) {
+    text := ""
+    if (IsObject(r)) {
+        if (r.HasProp("stderr") && r.stderr != "")
+            text := r.stderr
+        else if (r.HasProp("stdout") && r.stdout != "")
+            text := r.stdout
+    }
+    if (text = "")
+        return "unknown error"
+    text := StrReplace(StrReplace(text, "`r`n", "`n"), "`r", "`n")
+    outLines := []
+    for line in StrSplit(text, "`n") {
+        t := Trim(line)
+        if (t = "")
+            continue
+        outLines.Push(t)
+        if (outLines.Length >= maxLines)
+            break
+    }
+    out := ""
+    for i, lineText in outLines {
+        if (i > 1)
+            out .= "`n"
+        out .= lineText
+    }
+    if (out = "")
+        out := Trim(text)
+    if (StrLen(out) > maxChars)
+        out := SubStr(out, 1, maxChars) . "…"
+    lower := StrLower(out)
+    if (InStr(lower, "non-fast-forward") || InStr(lower, "fetch first") || InStr(lower, "rejected"))
+        out .= "`nHint: pull first (Alt+S or #!+W [J])."
+    else if (IsObject(r) && r.HasProp("exitCode") && r.exitCode = 124)
+        out .= "`nHint: timed out — check network or run git push in a terminal."
+    else if (InStr(lower, "authentication") || InStr(lower, "permission") || InStr(lower, "could not read"))
+        out .= "`nHint: sign in to git in a terminal."
+    return out
 }
 
 Utility_GitFormatPushError(r) {
@@ -234,6 +285,18 @@ Utility_GitPrepareExports(scriptsRoot) {
     return "ok"
 }
 
+; True if the repo has a configured upstream (@{u}) OR an 'origin' remote URL.
+; False means local-only repo (commit succeeds, push is skipped as an alert, not an error).
+Utility_GitHasPushOrigin(repo) {
+    upstream := GitCli_Run(repo, 'rev-parse --abbrev-ref --symbolic-full-name "@{u}"', 15000)
+    if (upstream.exitCode = 0 && Trim(upstream.stdout) != "")
+        return true
+    origin := GitCli_Run(repo, "remote get-url origin", 15000)
+    if (origin.exitCode = 0 && Trim(origin.stdout) != "")
+        return true
+    return false
+}
+
 ; Push current branch (setting upstream if needed). Returns "pushed" or "error:…"
 Utility_GitPushBranch(repo, label) {
     push := GitCli_Run(repo, "push", 120000)
@@ -242,16 +305,16 @@ Utility_GitPushBranch(repo, label) {
         if (branch != "") {
             pushUp := GitCli_Run(repo, 'push -u origin "' . StrReplace(branch, '"', '') . '"', 120000)
             if (pushUp.exitCode != 0)
-                return "error:" . label . " push failed: " . Utility_GitFormatPushError(pushUp)
+                return "error:" . label . " push failed:`n" . Utility_GitFullErrorText(pushUp)
         } else {
-            return "error:" . label . " push failed: " . Utility_GitFormatPushError(push)
+            return "error:" . label . " push failed:`n" . Utility_GitFullErrorText(push)
         }
     }
     return "pushed"
 }
 
 ; When working tree is clean, still push unpushed local commits if ahead of upstream (or unconfigured branch).
-; Returns "pushed", "noop", or "error:…"
+; Returns "pushed", "noop", "clean_no_origin", or "error:…"
 Utility_GitAheadOrPush(repo, label) {
     upstream := GitCli_Run(repo, 'rev-parse --abbrev-ref --symbolic-full-name "@{u}"', 15000)
     if (upstream.exitCode = 0 && upstream.stdout != "") {
@@ -262,6 +325,8 @@ Utility_GitAheadOrPush(repo, label) {
             return Utility_GitPushBranch(repo, label)
         return "noop"
     }
+    if (!Utility_GitHasPushOrigin(repo))
+        return "clean_no_origin"
     branch := GitCli_CaptureStdout(repo, "branch --show-current", 15000)
     if (branch = "")
         return "error:" . label . " is in detached HEAD state — cannot push"
@@ -274,7 +339,7 @@ Utility_GitIsSamePath(a, b) {
     return (ak != "" && bk != "" && ak = bk)
 }
 
-; Returns "pushed", "noop", or "error:…"
+; Returns "pushed", "noop", "committed_no_origin", "clean_no_origin", or "error:…"
 Utility_GitSyncPushOne(repoDir, label, commitMsg) {
     repo := GitCli_RevParseTopLevel(repoDir)
     if (repo = "")
@@ -315,10 +380,48 @@ Utility_GitSyncPushOne(repoDir, label, commitMsg) {
         err := Utility_GitFirstErrorLine(commit)
         if (InStr(StrLower(err), "nothing to commit"))
             return Utility_GitAheadOrPush(repo, label)
-        return "error:" . label . " commit failed: " . err
+        return "error:" . label . " commit failed:`n" . Utility_GitFullErrorText(commit)
     }
 
+    if (!Utility_GitHasPushOrigin(repo))
+        return "committed_no_origin"
+
     return Utility_GitPushBranch(repo, label)
+}
+
+Utility_GitPushModalMeta(overrides := "") {
+    meta := {
+        title: "Git Push Repos — Sync Log",
+        headlinePrefix: "Git push finished",
+        updatedLabel: "Pushed",
+        upToDateLabel: "Clean",
+        alertLabel: "No origin",
+        successVerb: "pushed",
+        moduleErrorTitle: "Git push error",
+        footerNote: ""
+    }
+    if (IsObject(overrides)) {
+        for key, val in overrides.OwnProps()
+            meta.%key% := val
+    }
+    return meta
+}
+
+Utility_GitPushMakeModuleErrorReport(errMsg) {
+    return {
+        ok: false,
+        envName: GitPushRepos_IsWorkEnv() ? "Work" : "Personal",
+        finishedAt: ActReposSync_Timestamp(),
+        totalConfigured: 0,
+        totalActive: 0,
+        updatedCount: 0,
+        upToDateCount: 0,
+        alertCount: 0,
+        failedCount: 0,
+        skippedDupCount: 0,
+        moduleError: errMsg,
+        items: []
+    }
 }
 
 Utility_GitPushCancelWatchdog() {
@@ -337,41 +440,85 @@ Utility_GitPushArmWatchdog(timeoutMs := 0) {
     g_UtilityGitPushWatchdogArmed := true
 }
 
-; If worker still busy after ~180s, force an explicit timeout result (never silent).
+; If worker still busy after timeout, force an explicit static modal result (never silent).
 Utility_GitPushWatchdog(*) {
     global g_UtilityGitPushBusy, g_UtilityGitPushWatchdogArmed
-    global g_UtilityGitPushResultMsg, g_UtilityGitPushResultAccent
     g_UtilityGitPushWatchdogArmed := false
     if (!g_UtilityGitPushBusy)
         return
     g_UtilityGitPushBusy := false
-    g_UtilityGitPushResultMsg := "❌ Push timed out — check network or git"
-    g_UtilityGitPushResultAccent := BANNER_ACCENT_ERROR
-    SetTimer(Utility_GitSyncPushShowResult, -50)
+    msg := "Push timed out — check network or git"
+    res := {
+        ok: false,
+        msg: "❌ " . msg,
+        accent: BANNER_ACCENT_ERROR,
+        pushed: [],
+        noop: [],
+        alerts: [],
+        failed: [{ name: "Push", error: msg }],
+        details: msg,
+        report: Utility_GitPushMakeModuleErrorReport(msg)
+    }
+    Utility_GitSyncPushScheduleResult(res)
 }
 
 ; Fresh-timer delivery so GUIs paint after a long blocking worker.
 Utility_GitSyncPushShowResult(*) {
-    global g_UtilityGitPushResultMsg, g_UtilityGitPushResultAccent
+    global g_UtilityGitPushResultMsg, g_UtilityGitPushResultAccent, g_UtilityGitPushResultObj
+    global UTILITY_GIT_RESULT_BANNER_MS, UTILITY_GIT_ALERT_BANNER_MS
+    res := g_UtilityGitPushResultObj
     msg := g_UtilityGitPushResultMsg
     accent := g_UtilityGitPushResultAccent
+    g_UtilityGitPushResultObj := ""
     g_UtilityGitPushResultMsg := ""
     g_UtilityGitPushResultAccent := ""
+
+    if (IsObject(res)) {
+        if (!res.ok) {
+            Utility_GitChimeEnd(false)
+            report := (res.HasProp("report") && IsObject(res.report))
+                ? res.report
+                : Utility_GitPushMakeModuleErrorReport(res.msg)
+            ActReposSync_ShowSummaryModal(report, Utility_GitPushModalMeta(), 0, false)
+            return
+        }
+        Utility_GitChimeEnd(true)
+        hasAlerts := (res.HasProp("alerts") && IsObject(res.alerts) && res.alerts.Length > 0)
+        ms := hasAlerts ? UTILITY_GIT_ALERT_BANNER_MS : UTILITY_GIT_RESULT_BANNER_MS
+        Utility_GitNotify(res.msg, ms, res.accent)
+        return
+    }
+
     if (msg = "")
         return
     if (accent = "")
         accent := BANNER_ACCENT_INFO
-    ok := (accent != BANNER_ACCENT_ERROR)
-    Utility_GitChimeEnd(ok)
+    if (accent = BANNER_ACCENT_ERROR) {
+        Utility_GitChimeEnd(false)
+        ActReposSync_ShowSummaryModal(
+            Utility_GitPushMakeModuleErrorReport(msg),
+            Utility_GitPushModalMeta(),
+            0, false)
+        return
+    }
+    Utility_GitChimeEnd(true)
     Utility_GitNotify(msg, , accent)
 }
 
-Utility_GitSyncPushScheduleResult(msg, accent) {
-    global g_UtilityGitPushResultMsg, g_UtilityGitPushResultAccent
-    if (msg = "")
-        return
-    g_UtilityGitPushResultMsg := msg
-    g_UtilityGitPushResultAccent := accent
+; Accepts either a full push result object (preferred) or legacy (msg, accent) pair.
+Utility_GitSyncPushScheduleResult(resultOrMsg, accent := "") {
+    global g_UtilityGitPushResultMsg, g_UtilityGitPushResultAccent, g_UtilityGitPushResultObj
+    if (IsObject(resultOrMsg)) {
+        g_UtilityGitPushResultObj := resultOrMsg
+        g_UtilityGitPushResultMsg := resultOrMsg.HasProp("msg") ? resultOrMsg.msg : ""
+        g_UtilityGitPushResultAccent := resultOrMsg.HasProp("accent") ? resultOrMsg.accent : BANNER_ACCENT_INFO
+    } else {
+        if (resultOrMsg = "")
+            return
+        g_UtilityGitPushResultObj := ""
+        g_UtilityGitPushResultMsg := resultOrMsg
+        g_UtilityGitPushResultAccent := accent
+    }
     try SetTimer(Utility_GitSyncPushShowResult, 0)
     catch {
     }
@@ -419,12 +566,19 @@ Utility_GitJoinNames(arr, sep := " + ") {
     return out
 }
 
-Utility_GitBuildDetails(pushed, noop, failed) {
+Utility_GitBuildDetails(pushed, noop, failed, alerts := "") {
     lines := []
     if (failed.Length > 0) {
         lines.Push("Failed (" . failed.Length . "):")
         for f in failed
             lines.Push("• ❌ " . f.error)
+    }
+    if (IsObject(alerts) && alerts.Length > 0) {
+        if (lines.Length > 0)
+            lines.Push("")
+        lines.Push("Alerts (" . alerts.Length . "):")
+        for a in alerts
+            lines.Push("• ⚠ " . a.detail)
     }
     if (pushed.Length > 0) {
         if (lines.Length > 0)
@@ -445,25 +599,70 @@ Utility_GitBuildDetails(pushed, noop, failed) {
     return out
 }
 
+Utility_GitFormatAlertBanner(pushed, alerts) {
+    committedNames := []
+    cleanNames := []
+    for a in alerts {
+        if (a.committed)
+            committedNames.Push(a.name)
+        else
+            cleanNames.Push(a.name)
+    }
+    if (alerts.Length = 1) {
+        alertPart := alerts[1].committed
+            ? (alerts[1].name . " committed (no origin)")
+            : (alerts[1].name . " has no origin")
+    } else if (committedNames.Length = alerts.Length) {
+        alertPart := alerts.Length . " repos committed (no origin)"
+    } else {
+        alertPart := alerts.Length . " repos have no origin"
+    }
+    if (pushed.Length = 0)
+        return "⚠ " . alertPart
+    if (pushed.Length <= 2)
+        pushPart := Utility_GitJoinNames(pushed, " + ") . " pushed"
+    else
+        pushPart := pushed.Length . " repos pushed"
+    return "⚠ " . pushPart . " · " . alertPart
+}
+
 ; Synchronous commit & push for all enabled repos in git_push_repos.ini
 ; (or reposOverride array for tests).
-; Returns { ok, msg, accent, pushed, noop, failed, details, scriptsResult, personalResult }.
+; Returns { ok, msg, accent, pushed, noop, alerts, failed, details, report, scriptsResult, personalResult }.
 Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
     commitMsg := Format("{:04d}-{:02d}-{:02d} {:02d}:{:02d}:{:02d}",
         A_YYYY, A_MM, A_DD, A_Hour, A_Min, A_Sec)
 
     allRepos := IsObject(reposOverride) ? reposOverride : GitPushRepos_Load(true)
     targets := GitPushRepos_ActiveForCurrentEnv(allRepos)
+    isWork := GitPushRepos_IsWorkEnv()
+    envName := isWork ? "Work" : "Personal"
 
     if (targets.Length = 0) {
+        emptyReport := {
+            ok: true,
+            envName: envName,
+            finishedAt: ActReposSync_Timestamp(),
+            totalConfigured: allRepos.Length,
+            totalActive: 0,
+            updatedCount: 0,
+            upToDateCount: 0,
+            alertCount: 0,
+            failedCount: 0,
+            skippedDupCount: 0,
+            moduleError: "",
+            items: []
+        }
         return {
             ok: true,
             msg: "ℹ No push repos configured",
             accent: BANNER_ACCENT_INFO,
             pushed: [],
             noop: [],
+            alerts: [],
             failed: [],
             details: "No enabled repositories configured for this environment.",
+            report: emptyReport,
             scriptsResult: "noop",
             personalResult: "noop"
         }
@@ -472,11 +671,13 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
     scriptsRoot := GitCli_RevParseTopLevel(A_ScriptDir)
     pushed := []
     noop := []
+    alerts := []
     failed := []
+    reportItems := []
     seenTops := Map()
+    skippedDupCount := 0
     scriptsResult := "noop"
     personalResult := "noop"
-    isWork := GitPushRepos_IsWorkEnv()
 
     for idx, entry in targets {
         label := (entry.HasProp("name") && Trim(entry.name) != "") ? Trim(entry.name) : ("Repo " . idx)
@@ -487,6 +688,15 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
         if (!DirExist(rawPath)) {
             errText := label . ": folder not found (" . rawPath . ")"
             failed.Push({ name: label, error: errText })
+            reportItems.Push({
+                name: label,
+                path: rawPath,
+                ok: false,
+                warn: false,
+                status: "Folder not found",
+                detail: "Directory does not exist on this PC.",
+                note: ""
+            })
             if (lowerLabel = "scripts")
                 scriptsResult := "error:" . errText
             else if (lowerLabel = "personal")
@@ -498,6 +708,15 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
         if (repoTop = "") {
             errText := label . ": not a git repository (" . rawPath . ")"
             failed.Push({ name: label, error: errText })
+            reportItems.Push({
+                name: label,
+                path: rawPath,
+                ok: false,
+                warn: false,
+                status: "Not a git repository",
+                detail: "Folder exists but git could not resolve a repository root.",
+                note: ""
+            })
             if (lowerLabel = "scripts")
                 scriptsResult := "error:" . errText
             else if (lowerLabel = "personal")
@@ -506,8 +725,10 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
         }
 
         topKey := GitPushRepos_NormalizePathKey(repoTop)
-        if (seenTops.Has(topKey))
+        if (seenTops.Has(topKey)) {
+            skippedDupCount += 1
             continue
+        }
         seenTops[topKey] := true
 
         isScriptsRepo := (scriptsRoot != "" && Utility_GitIsSamePath(repoTop, scriptsRoot))
@@ -517,6 +738,15 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
             if (SubStr(prep, 1, 6) = "error:") {
                 errText := SubStr(prep, 7)
                 failed.Push({ name: label, error: errText })
+                reportItems.Push({
+                    name: label,
+                    path: repoTop,
+                    ok: false,
+                    warn: false,
+                    status: "Scripts export failed",
+                    detail: errText,
+                    note: ""
+                })
                 scriptsResult := prep
                 continue
             }
@@ -531,19 +761,84 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
             personalResult := oneRes
 
         if (SubStr(oneRes, 1, 6) = "error:") {
-            failed.Push({ name: label, error: SubStr(oneRes, 7) })
+            errDetail := SubStr(oneRes, 7)
+            failed.Push({ name: label, error: errDetail })
+            reportItems.Push({
+                name: label,
+                path: repoTop,
+                ok: false,
+                warn: false,
+                status: "Commit / push failed",
+                detail: errDetail,
+                note: ""
+            })
+        } else if (oneRes = "committed_no_origin") {
+            alerts.Push({ name: label, committed: true, detail: label . ": committed locally — no 'origin' remote configured" })
+            reportItems.Push({
+                name: label,
+                path: repoTop,
+                ok: true,
+                warn: true,
+                status: "Committed locally (no 'origin' remote)",
+                detail: "Changes were committed locally, but no 'origin' remote is configured to push to.",
+                note: "Not an error — configure a remote with: git remote add origin <url>"
+            })
+        } else if (oneRes = "clean_no_origin") {
+            alerts.Push({ name: label, committed: false, detail: label . ": clean locally — no 'origin' remote configured" })
+            reportItems.Push({
+                name: label,
+                path: repoTop,
+                ok: true,
+                warn: true,
+                status: "Clean locally (no 'origin' remote)",
+                detail: "No uncommitted changes, and no 'origin' remote is configured to push to.",
+                note: "Not an error — configure a remote with: git remote add origin <url>"
+            })
         } else if (oneRes = "pushed") {
             pushed.Push(label)
+            reportItems.Push({
+                name: label,
+                path: repoTop,
+                ok: true,
+                warn: false,
+                status: "Committed & pushed",
+                detail: "",
+                note: ""
+            })
         } else {
             noop.Push(label)
+            reportItems.Push({
+                name: label,
+                path: repoTop,
+                ok: true,
+                warn: false,
+                status: "Clean (nothing to commit)",
+                detail: "",
+                note: ""
+            })
         }
     }
 
-    details := Utility_GitBuildDetails(pushed, noop, failed)
+    report := {
+        ok: (failed.Length = 0),
+        envName: envName,
+        finishedAt: ActReposSync_Timestamp(),
+        totalConfigured: allRepos.Length,
+        totalActive: targets.Length,
+        updatedCount: pushed.Length,
+        upToDateCount: noop.Length,
+        alertCount: alerts.Length,
+        failedCount: failed.Length,
+        skippedDupCount: skippedDupCount,
+        moduleError: "",
+        items: reportItems
+    }
+
+    details := Utility_GitBuildDetails(pushed, noop, failed, alerts)
 
     if (failed.Length > 0) {
         if (failed.Length = 1) {
-            msg := "❌ " . failed[1].error
+            msg := "❌ " . Utility_GitFirstErrorLine({ stderr: failed[1].error })
         } else {
             msg := "❌ " . failed.Length . " repos failed: " . failed[1].name . ", " . failed[2].name
             if (failed.Length > 2)
@@ -557,8 +852,26 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
             accent: BANNER_ACCENT_ERROR,
             pushed: pushed,
             noop: noop,
+            alerts: alerts,
             failed: failed,
             details: details,
+            report: report,
+            scriptsResult: scriptsResult,
+            personalResult: personalResult
+        }
+    }
+
+    if (alerts.Length > 0) {
+        return {
+            ok: true,
+            msg: Utility_GitFormatAlertBanner(pushed, alerts),
+            accent: BANNER_ACCENT_INTERMEDIATE,
+            pushed: pushed,
+            noop: noop,
+            alerts: alerts,
+            failed: failed,
+            details: details,
+            report: report,
             scriptsResult: scriptsResult,
             personalResult: personalResult
         }
@@ -574,8 +887,10 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
             accent: BANNER_ACCENT_INFO,
             pushed: pushed,
             noop: noop,
+            alerts: alerts,
             failed: failed,
             details: details,
+            report: report,
             scriptsResult: scriptsResult,
             personalResult: personalResult
         }
@@ -593,8 +908,10 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
         accent: BANNER_ACCENT_SUCCESS,
         pushed: pushed,
         noop: noop,
+        alerts: alerts,
         failed: failed,
         details: details,
+        report: report,
         scriptsResult: scriptsResult,
         personalResult: personalResult
     }
@@ -602,21 +919,28 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
 
 Utility_GitSyncPushWorker() {
     global g_UtilityGitPushBusy
-    resultMsg := ""
-    resultAccent := BANNER_ACCENT_INFO
+    res := ""
     try {
-        ; No mid-run loading bar — only the final all-monitors result banner below.
+        ; No mid-run loading bar — final banner on success/alert, static modal on error.
         res := Utility_GitSyncPushCore()
-        resultMsg := res.msg
-        resultAccent := res.accent
     } catch as e {
-        resultMsg := "❌ Push failed: " . e.Message
-        resultAccent := BANNER_ACCENT_ERROR
+        errMsg := "Push failed: " . e.Message
+        res := {
+            ok: false,
+            msg: "❌ " . errMsg,
+            accent: BANNER_ACCENT_ERROR,
+            pushed: [],
+            noop: [],
+            alerts: [],
+            failed: [{ name: "Push", error: errMsg }],
+            details: errMsg,
+            report: Utility_GitPushMakeModuleErrorReport(errMsg)
+        }
     } finally {
         Utility_GitPushCancelWatchdog()
         g_UtilityGitPushBusy := false
-        if (resultMsg != "")
-            Utility_GitSyncPushScheduleResult(resultMsg, resultAccent)
+        if (IsObject(res))
+            Utility_GitSyncPushScheduleResult(res)
     }
 }
 

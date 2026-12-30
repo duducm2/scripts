@@ -548,44 +548,74 @@ ActReposSync_FormatReport(report, actMeta := "") {
     failedCount := report.HasProp("failedCount") ? report.failedCount : 0
     updatedCount := report.HasProp("updatedCount") ? report.updatedCount : 0
     upToDateCount := report.HasProp("upToDateCount") ? report.upToDateCount : 0
+    alertCount := report.HasProp("alertCount") ? report.alertCount : 0
     envName := report.HasProp("envName") ? report.envName : ""
     finishedAt := report.HasProp("finishedAt") ? report.finishedAt : ActReposSync_Timestamp()
     prefix := (IsObject(actMeta) && actMeta.HasProp("headlinePrefix") && actMeta.headlinePrefix != "")
         ? actMeta.headlinePrefix
         : "Act finished"
+    updatedLabel := (IsObject(actMeta) && actMeta.HasProp("updatedLabel") && actMeta.updatedLabel != "")
+        ? actMeta.updatedLabel
+        : "Updated"
+    upToDateLabel := (IsObject(actMeta) && actMeta.HasProp("upToDateLabel") && actMeta.upToDateLabel != "")
+        ? actMeta.upToDateLabel
+        : "Up to date"
+    alertLabel := (IsObject(actMeta) && actMeta.HasProp("alertLabel") && actMeta.alertLabel != "")
+        ? actMeta.alertLabel
+        : "Alerts"
+    successVerb := (IsObject(actMeta) && actMeta.HasProp("successVerb") && actMeta.successVerb != "")
+        ? actMeta.successVerb
+        : "synced"
+    footerNote := (IsObject(actMeta) && actMeta.HasProp("footerNote") && actMeta.footerNote != "")
+        ? actMeta.footerNote
+        : ""
+    moduleErrorTitle := (IsObject(actMeta) && actMeta.HasProp("moduleErrorTitle") && actMeta.moduleErrorTitle != "")
+        ? actMeta.moduleErrorTitle
+        : "Repo sync module error"
     isActContext := (prefix = "Act finished")
 
     if (!report.ok || failedCount > 0 || hasModuleErr)
         accent := BANNER_ACCENT_ERROR
+    else if (alertCount > 0)
+        accent := BANNER_ACCENT_INTERMEDIATE
     else if (totalItems = 0)
         accent := BANNER_ACCENT_INFO
     else
         accent := BANNER_ACCENT_SUCCESS
 
     if (hasModuleErr) {
-        headline := "❌ " . prefix . " — Repo sync module error"
+        headline := "❌ " . prefix . " — " . moduleErrorTitle
     } else if (failedCount > 0) {
         headline := "❌ " . prefix . " — " . failedCount . " of " . totalItems
             . (totalItems = 1 ? " repo" : " repos") . " failed"
+        if (alertCount > 0)
+            headline .= " (" . alertCount . (alertCount = 1 ? " alert)" : " alerts)")
+    } else if (alertCount > 0) {
+        headline := "⚠ " . prefix . " — " . alertCount . (alertCount = 1 ? " alert" : " alerts")
     } else if (totalItems = 0) {
         headline := "ℹ " . prefix . " — No active push repos configured"
     } else {
         headline := "✅ " . prefix . " — All " . totalItems
-            . (totalItems = 1 ? " repo" : " repos") . " synced"
+            . (totalItems = 1 ? " repo " : " repos ") . successVerb
     }
 
     subtitle := envName
-        . "  ·  Updated: " . updatedCount
-        . "  ·  Up to date: " . upToDateCount
-        . "  ·  Failed: " . failedCount
+        . "  ·  " . updatedLabel . ": " . updatedCount
+        . "  ·  " . upToDateLabel . ": " . upToDateCount
+    if (alertCount > 0)
+        subtitle .= "  ·  " . alertLabel . ": " . alertCount
+    subtitle .= "  ·  Failed: " . failedCount
         . "  ·  " . finishedAt
     if (IsObject(actMeta) && actMeta.HasProp("clipAngelOk") && !actMeta.clipAngelOk)
         subtitle .= "  ·  ⚠ Clip Angel check failed"
 
     lines := []
     if (hasModuleErr) {
-        lines.Push("❌ Module error: " . report.moduleError)
-        if (isActContext) {
+        lines.Push("❌ Error: " . report.moduleError)
+        if (footerNote != "") {
+            lines.Push("")
+            lines.Push(footerNote)
+        } else if (isActContext) {
             lines.Push("")
             lines.Push("Other Act startup tasks continued normally.")
         }
@@ -596,14 +626,16 @@ ActReposSync_FormatReport(report, actMeta := "") {
         for i, item in report.items {
             if (i > 1)
                 lines.Push("")
-            icon := item.ok ? "✅" : "❌"
+            isWarn := item.ok && item.HasProp("warn") && item.warn
+            icon := !item.ok ? "❌" : (isWarn ? "⚠" : "✅")
             lines.Push("[" . i . "/" . totalItems . "] " . icon . " " . item.name)
             lines.Push("      Status: " . item.status)
             if (item.HasProp("detail") && item.detail != "") {
                 detailStr := StrReplace(StrReplace(String(item.detail), "`r`n", "`n"), "`r", "`n")
                 detailLines := StrSplit(detailStr, "`n")
+                detailLbl := isWarn ? "      Alert:  " : "      Error:  "
                 for di, dl in detailLines {
-                    prefixLine := (di = 1) ? "      Error:  " : "              "
+                    prefixLine := (di = 1) ? detailLbl : "              "
                     lines.Push(prefixLine . dl)
                 }
             }
@@ -614,7 +646,9 @@ ActReposSync_FormatReport(report, actMeta := "") {
         }
         if (failedCount > 0) {
             lines.Push("")
-            if (isActContext)
+            if (footerNote != "")
+                lines.Push(footerNote)
+            else if (isActContext)
                 lines.Push("Other Act startup steps continued normally. Manage repos in Win+Alt+Shift+W → [Y].")
             else
                 lines.Push("Manage repos in Win+Alt+Shift+W → [Y].")

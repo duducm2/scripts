@@ -151,13 +151,18 @@ MacroShutdownPc_Run(*) {
 
     if (!res.ok) {
         Utility_GitChimeEnd(false)
-        failBody := (res.HasProp("details") && res.details != "") ? res.details : res.msg
-        MsgBox(
-            "Turn off PC aborted — failed to commit and push all repositories.`n`n"
-            . failBody . "`n`n"
-            . "The PC will NOT turn off. Fix the git issue(s) (or adjust the list in #!+W → [Y]) and try again.",
-            "Turn off PC — Push failed",
-            "IconX 0x40000"
+        report := (res.HasProp("report") && IsObject(res.report))
+            ? res.report
+            : Utility_GitPushMakeModuleErrorReport(res.msg)
+        ActReposSync_ShowSummaryModal(
+            report,
+            Utility_GitPushModalMeta({
+                title: "Turn off PC — Push Failed",
+                headlinePrefix: "Turn off PC aborted",
+                footerNote: "The PC will NOT turn off. Fix the git issue(s) (or adjust the list in Win+Alt+Shift+W → [Y]) and try again."
+            }),
+            0,
+            false
         )
         return
     }
@@ -166,7 +171,9 @@ MacroShutdownPc_Run(*) {
     try StopResidentWebServers()
     catch {
     }
-    try ShowCenteredOverlay_Utils("🔌 " . res.msg . " — turning off PC…", 2000, BANNER_ACCENT_SUCCESS)
+    hasAlerts := (res.HasProp("alerts") && IsObject(res.alerts) && res.alerts.Length > 0)
+    doneAccent := hasAlerts ? BANNER_ACCENT_INTERMEDIATE : BANNER_ACCENT_SUCCESS
+    try ShowCenteredOverlay_Utils("🔌 " . res.msg . " — turning off PC…", 2000, doneAccent)
     catch {
     }
     Sleep 1200
