@@ -262,7 +262,7 @@ def test_real_data_analyst_projects_hyperlinks() -> None:
                     if isinstance(act, dict):
                         yield act.get("text", "")
                         for det in act.get("details") or []:
-                            yield det
+                            yield det.get("text", "") if isinstance(det, dict) else det
                     else:
                         yield act
                 yield step.get("practicing", "")
@@ -284,7 +284,8 @@ def test_real_data_analyst_projects_hyperlinks() -> None:
                     if isinstance(act, dict):
                         action_link_count += len(md_link_re.findall(act.get("text", "")))
                         for det in act.get("details") or []:
-                            action_link_count += len(md_link_re.findall(det))
+                            d_text = det.get("text", "") if isinstance(det, dict) else det
+                            action_link_count += len(md_link_re.findall(d_text))
                     else:
                         action_link_count += len(md_link_re.findall(act))
 
@@ -627,4 +628,82 @@ def test_project_artifacts_upload_naming_serve_and_delete(tmp_path: Path) -> Non
     assert del_res["ok"] is True
     assert del_res["total_artifacts"] == 1
     assert not saved_png.exists()
+
+
+def test_detail_snippets_enrichment_validation_and_persistence(tmp_path: Path) -> None:
+    _seed_mini_data(tmp_path)
+    repo_dir = tmp_path / "repo_snip"
+    repo_dir.mkdir()
+    doc = load_projects_raw(tmp_path)
+    doc["schema_version"] = 2
+    doc["projects"][0]["repo_path"] = str(repo_dir)
+    doc["projects"][0]["stages"][0]["steps"][0]["actions"] = [
+        {
+            "text": "📝 Write architecture diagram in `README.md`",
+            "details": [
+                "Open `README.md` in edit mode.",
+                {
+                    "text": "Paste the 4-box ASCII diagram:",
+                    "snippet": {
+                        "lang": "markdown",
+                        "label": "ASCII diagram",
+                        "code": "[A] -> [B] -> [C] -> [D]",
+                    },
+                },
+            ],
+        }
+    ]
+    save_projects_raw(tmp_path, doc)
+
+    assert validate_projects(tmp_path) == []
+
+    view = build_projects_view(tmp_path, "STUDY_DEMO")
+    act = view["projects"][0]["stages"][0]["steps"][0]["action_items"][0]
+    assert act["detail_snippet_count"] == 1
+    assert "snippet" not in act["details"][0]
+    assert act["details"][1]["snippet"]["code"] == "[A] -> [B] -> [C] -> [D]"
+    assert act["details"][1]["snippet"]["label"] == "ASCII diagram"
+
+    # Completion toggles and artifact upload preserve detail snippets intact.
+    assert set_action_done(tmp_path, "PROJ_1", "step_1", 0, True)["ok"] is True
+    assert set_step_done(tmp_path, "PROJ_1", "step_1", True)["ok"] is True
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+    assert save_project_artifact(tmp_path, "PROJ_1", "step_1", 0, "arch.png", png_bytes)["ok"] is True
+
+    reloaded_act = build_projects_view(tmp_path, "STUDY_DEMO")["projects"][0]["stages"][0]["steps"][0]["action_items"][0]
+    assert reloaded_act["detail_snippet_count"] == 1
+    assert reloaded_act["details"][1]["snippet"]["code"] == "[A] -> [B] -> [C] -> [D]"
+
+    # Validation catches malformed detail dicts & snippets.
+    bad = load_projects_raw(tmp_path)
+    bad["projects"][0]["stages"][0]["steps"][0]["actions"][0]["details"] = [
+        {"text": "   "},
+        {"text": "Valid", "snippet": "not-a-dict"},
+        {"text": "Valid 2", "snippet": {"lang": "sql", "code": "   "}},
+    ]
+    save_projects_raw(tmp_path, bad)
+    issues = validate_projects(tmp_path)
+    assert any("non-empty text string" in i for i in issues)
+    assert any("snippet must be an object" in i for i in issues)
+    assert any("snippet code must be a non-empty string" in i for i in issues)
+
+
+def test_real_projects_have_copyable_detail_snippets() -> None:
+    view = build_projects_view(REAL_DATA_DIR, "STUDY_DATAANALYST")
+    for proj in view["projects"]:
+        snip_count = sum(
+            act["detail_snippet_count"]
+            for stg in proj["stages"]
+            for st in stg["steps"]
+            for act in st["action_items"]
+        )
+        assert snip_count >= 3, f"Expected >= 3 detail snippets in {proj['id']}, found {snip_count}"
+
+    da02 = next(p for p in view["projects"] if p["id"] == "PROJ_DA_02")
+    d_1153 = da02["stages"][0]["steps"][0]["action_items"][4]["details"][2]
+    assert d_1153["number"] == "1.1.5.3"
+    assert "snippet" in d_1153
+    code = d_1153["snippet"]["code"]
+    for word in ("Storage", "Compute", "Unity Catalog", "Workspace"):
+        assert word in code, f"Missing {word!r} in PROJ_DA_02 1.1.5.3 snippet"
 

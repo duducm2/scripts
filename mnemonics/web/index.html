@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Memory Palace</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/dashboard.css?v=projects_v7" />
+    <link rel="stylesheet" href="/dashboard.css?v=projects_v8" />
     <style>
       /* Secondary app chrome — does not override Practice/Plans dashboard look */
       .app-more {
@@ -8649,6 +8649,22 @@
         );
       });
 
+      function findProjectDetailSnippet(proj, detailId) {
+        if (!proj || !detailId) return "";
+        for (const stage of proj.stages || []) {
+          for (const step of stage.steps || []) {
+            for (const act of step.action_items || []) {
+              for (const det of act.details || []) {
+                if (det && typeof det === "object" && det.id === detailId) {
+                  return det.snippet?.code || "";
+                }
+              }
+            }
+          }
+        }
+        return "";
+      }
+
       function renderActiveProjectHtml(proj, categories) {
         const cats =
           categories && categories.length ? categories : DEFAULT_PROJ_ACTION_CATEGORIES;
@@ -8706,10 +8722,30 @@
                                 ? `${act.number}.${dIdx + 1}`
                                 : det.number || `${act.number}.${dIdx + 1}`;
                             const dText = typeof det === "string" ? det : det.text;
+                            const dId =
+                              typeof det === "string"
+                                ? `${step.id}__a${act.index + 1}__d${dIdx + 1}`
+                                : det.id || `${step.id}__a${act.index + 1}__d${dIdx + 1}`;
+                            const dSnip =
+                              det && typeof det === "object" && det.snippet && det.snippet.code
+                                ? det.snippet
+                                : null;
+                            const dSnipHtml = dSnip
+                              ? `<div class="proj-detail-snippet">` +
+                                `<div class="proj-detail-snippet-head">` +
+                                `<span class="proj-detail-snippet-label">${esc(dSnip.label || dSnip.lang || "Copyable snippet")}</span>` +
+                                `<button type="button" class="btn-copy proj-detail-copy-btn" data-ico="copy" data-copy-detail-snippet="${escAttr(dId)}" title="Copy to clipboard">Copy</button>` +
+                                `</div>` +
+                                `<pre><code>${esc(dSnip.code)}</code></pre>` +
+                                `</div>`
+                              : "";
                             return (
-                              `<li class="proj-detail-item">` +
+                              `<li class="proj-detail-item${dSnip ? " has-snippet" : ""}">` +
                               `<span class="proj-detail-num">${esc(dNum)}</span>` +
+                              `<div class="proj-detail-content">` +
                               `<span class="proj-detail-text">${renderProjectRichText(dText)}</span>` +
+                              dSnipHtml +
+                              `</div>` +
                               `</li>`
                             );
                           })
@@ -9041,6 +9077,27 @@
               if (Number.isInteger(parsedIdx) && parsedIdx >= 0) actionIdx = parsedIdx;
             }
             copyAgentRefForProjectStep(activeProj.id, stepId, actionIdx);
+          });
+        });
+        panel.querySelectorAll("[data-copy-detail-snippet]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const detailId = btn.getAttribute("data-copy-detail-snippet") || "";
+            const code = findProjectDetailSnippet(activeProj, detailId);
+            if (!code) return;
+            const ok = await copyTextToClipboardWithFallback(code);
+            if (!ok) {
+              toast("Copy failed");
+              return;
+            }
+            toast("Copied to clipboard");
+            btn.classList.add("is-copied");
+            btn.textContent = "Copied ✓";
+            clearTimeout(btn._copyResetTimer);
+            btn._copyResetTimer = setTimeout(() => {
+              btn.classList.remove("is-copied");
+              btn.textContent = "Copy";
+            }, 1500);
           });
         });
         panel.querySelectorAll("[data-action-toggle]").forEach((btn) => {

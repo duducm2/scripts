@@ -181,14 +181,36 @@ def _plan_item_index(data_dir: Path, study_id: str) -> dict[str, dict[str, Any]]
     return index
 
 
-def _normalize_action(raw_action: Any) -> tuple[str, list[str]]:
+def _normalize_detail(raw_detail: Any) -> tuple[str, dict[str, str] | None]:
+    if isinstance(raw_detail, dict):
+        text = str(raw_detail.get("text") or "")
+        raw_snip = raw_detail.get("snippet")
+        snip: dict[str, str] | None = None
+        if isinstance(raw_snip, dict) and str(raw_snip.get("code") or "").strip():
+            snip = {
+                "lang": str(raw_snip.get("lang") or "").strip(),
+                "label": str(raw_snip.get("label") or "").strip(),
+                "code": str(raw_snip.get("code") or ""),
+            }
+        return text, snip
+    return str(raw_detail or ""), None
+
+
+def _normalize_action_details(
+    raw_action: Any,
+) -> tuple[str, list[tuple[str, dict[str, str] | None]]]:
     if isinstance(raw_action, dict):
         text = str(raw_action.get("text") or "")
         raw_details = raw_action.get("details")
         if isinstance(raw_details, list):
-            return text, [str(d) for d in raw_details]
+            return text, [_normalize_detail(d) for d in raw_details]
         return text, []
     return str(raw_action or ""), []
+
+
+def _normalize_action(raw_action: Any) -> tuple[str, list[str]]:
+    text, detail_pairs = _normalize_action_details(raw_action)
+    return text, [d_text for d_text, _snip in detail_pairs]
 
 
 def _extract_raw_artifacts(raw_action: Any) -> list[dict[str, Any]]:
@@ -442,26 +464,31 @@ def _enrich_project(
                 )
 
             raw_action_list = raw_step.get("actions") or []
-            normalized_actions = [
-                _normalize_action(a) for a in raw_action_list
+            normalized_action_details = [
+                _normalize_action_details(a) for a in raw_action_list
             ]
-            raw_actions = [text for text, _details in normalized_actions]
-            actions_done = _resolve_actions_done(raw_step, len(normalized_actions))
+            raw_actions = [text for text, _details in normalized_action_details]
+            actions_done = _resolve_actions_done(raw_step, len(normalized_action_details))
             action_items = []
             step_total_details = 0
-            for a_idx, (text, details) in enumerate(normalized_actions):
+            for a_idx, (text, detail_pairs) in enumerate(normalized_action_details):
                 cat_id, cat_emoji, cat_label, display_text = _parse_action_category(text)
                 if cat_id:
                     category_counts[cat_id] += 1
-                detail_items = [
-                    {
+                detail_items = []
+                detail_snippet_count = 0
+                for d_idx, (d_text, d_snip) in enumerate(detail_pairs):
+                    detail_entry: dict[str, Any] = {
                         "index": d_idx,
                         "id": f"{step_id}__a{a_idx + 1}__d{d_idx + 1}",
                         "number": f"{step_number}.{a_idx + 1}.{d_idx + 1}",
                         "text": d_text,
                     }
-                    for d_idx, d_text in enumerate(details)
-                ]
+                    if d_snip:
+                        detail_entry["snippet"] = d_snip
+                        detail_snippet_count += 1
+                    detail_items.append(detail_entry)
+                details = [d_text for d_text, _d_snip in detail_pairs]
                 step_total_details += len(detail_items)
                 expected_artifacts = _extract_expected_artifacts(text, details)
                 enriched_artifacts = [
@@ -483,6 +510,7 @@ def _enrich_project(
                         "done": actions_done[a_idx],
                         "details": detail_items,
                         "detail_count": len(detail_items),
+                        "detail_snippet_count": detail_snippet_count,
                         "artifacts": enriched_artifacts,
                         "expected_artifacts": expected_artifacts,
                         "accepts_artifacts": accepts_artifacts,
@@ -1243,12 +1271,44 @@ def validate_projects(data_dir: Path) -> list[str]:
                                 )
                             if "details" in act:
                                 dets = act.get("details")
-                                if not isinstance(dets, list) or not all(
-                                    isinstance(d, str) and d.strip() for d in dets
-                                ):
+                                if not isinstance(dets, list):
                                     issues.append(
-                                        f"Step {step_id or t_idx} action #{a_idx} details must be a list of non-empty strings."
+                                        f"Step {step_id or t_idx} action #{a_idx} details must be a list of non-empty strings or objects with text."
                                     )
+                                else:
+                                    for d_idx, det in enumerate(dets, start=1):
+                                        if isinstance(det, str):
+                                            if not det.strip():
+                                                issues.append(
+                                                    f"Step {step_id or t_idx} action #{a_idx} details item #{d_idx} string must be non-empty."
+                                                )
+                                        elif isinstance(det, dict):
+                                            det_text = det.get("text")
+                                            if not isinstance(det_text, str) or not det_text.strip():
+                                                issues.append(
+                                                    f"Step {step_id or t_idx} action #{a_idx} details item #{d_idx} dict must have a non-empty text string."
+                                                )
+                                            if "snippet" in det:
+                                                snip = det.get("snippet")
+                                                if not isinstance(snip, dict):
+                                                    issues.append(
+                                                        f"Step {step_id or t_idx} action #{a_idx} details item #{d_idx} snippet must be an object."
+                                                    )
+                                                else:
+                                                    snip_code = snip.get("code")
+                                                    if not isinstance(snip_code, str) or not snip_code.strip():
+                                                        issues.append(
+                                                            f"Step {step_id or t_idx} action #{a_idx} details item #{d_idx} snippet code must be a non-empty string."
+                                                        )
+                                                    for opt_k in ("label", "lang"):
+                                                        if opt_k in snip and not isinstance(snip.get(opt_k), str):
+                                                            issues.append(
+                                                                f"Step {step_id or t_idx} action #{a_idx} details item #{d_idx} snippet {opt_k} must be a string."
+                                                            )
+                                        else:
+                                            issues.append(
+                                                f"Step {step_id or t_idx} action #{a_idx} details item #{d_idx} must be a non-empty string or object with text."
+                                            )
                             if "artifacts" in act:
                                 arts = act.get("artifacts")
                                 if not isinstance(arts, list):

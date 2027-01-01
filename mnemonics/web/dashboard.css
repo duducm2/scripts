@@ -5295,9 +5295,72 @@ body.view-playlists #playlistsPanel {
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
-.proj-detail-text {
+.proj-detail-content {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+.proj-detail-text {
+  min-width: 0;
+}
+.proj-detail-snippet {
+  background: #0e0c09;
+  border: 1px solid rgba(212, 179, 106, 0.28);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.proj-detail-snippet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.24rem 0.52rem;
+  background: #1d1812;
+  border-bottom: 1px solid rgba(212, 179, 106, 0.2);
+}
+.proj-detail-snippet-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #dec899;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proj-detail-copy-btn {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.14rem 0.48rem;
+  border-radius: 3px;
+  border: 1px solid rgba(212, 179, 106, 0.42);
+  background: rgba(212, 160, 23, 0.14);
+  color: #f6df9e;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.proj-detail-copy-btn:hover {
+  background: rgba(212, 160, 23, 0.26);
+  border-color: rgba(212, 179, 106, 0.78);
+  color: #fff6de;
+}
+.proj-detail-copy-btn.is-copied {
+  background: rgba(96, 200, 152, 0.2);
+  border-color: rgba(96, 200, 152, 0.65);
+  color: #b7f5d5;
+}
+.proj-detail-snippet pre {
+  margin: 0;
+  padding: 0.48rem 0.6rem;
+  overflow: auto;
+  max-height: 220px;
+  font-size: 0.75rem;
+  line-height: 1.42;
+  color: #f2e8cf;
+  white-space: pre;
+}
+.proj-detail-snippet code {
+  font-family: Consolas, "Courier New", monospace;
 }
 .proj-action-item.is-done .proj-action-details {
   opacity: 0.78;

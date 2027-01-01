@@ -129,6 +129,13 @@
 🔲 Early V10 vaccine for my dog
 🔲 Early gripe canina vaccine for my dog
 🔲 Dog — Other non core vaccines
+⏳ Trocar o anel da panela de pressão.
+### Every 10 Years (Documents)
+
+⏳ Pelo menos fazer uma vez a manutenção preventiva da sua panela de pressão em alguma loja autorizada.
+### Every 5 Years
+
+⏳ Trocar a válvula da panela de pressão.
 ### Notes
 
 🔲 Birth date & age Birth date: July 19, 2026 Age: 3 months
