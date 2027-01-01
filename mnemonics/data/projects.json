@@ -1291,7 +1291,7 @@
               "actions_done": [
                 true,
                 true,
-                false,
+                true,
                 false,
                 false
               ]

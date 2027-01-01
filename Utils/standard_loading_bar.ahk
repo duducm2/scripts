@@ -1682,13 +1682,49 @@ ShowCopiedResponse_CleanupHtmlViewer() {
     g_ShowCopiedResponseWb := 0
 }
 
+; Darken all monitors except the one showing the AI response banner (same action as #!+Y).
+; Uses Focus Mode's 0x8020 IPC to Shift keys.ahk (or Utils.ahk) so an already-active Focus Mode
+; relocates to the banner's monitor rather than toggling off, with zero hotkey interference.
+ShowCopiedResponse_TriggerFocusMode(targetHwnd := 0) {
+    try {
+        if (MonitorGetCount() <= 1)
+            return false
+    } catch {
+        return false
+    }
+    prevDetect := A_DetectHiddenWindows
+    prevMatch := A_TitleMatchMode
+    DetectHiddenWindows(true)
+    SetTitleMatchMode(2)
+    skHwnd := 0
+    try {
+        skHwnd := WinExist("Shift keys.ahk ahk_class AutoHotkey")
+        if (!skHwnd)
+            skHwnd := WinExist("Utils.ahk ahk_class AutoHotkey")
+    } finally {
+        DetectHiddenWindows(prevDetect)
+        SetTitleMatchMode(prevMatch)
+    }
+    if (skHwnd) {
+        if (DllCall("user32\PostMessageW", "ptr", skHwnd, "uint", 0x8020, "uptr", targetHwnd, "ptr", 0, "int"))
+            return true
+    }
+    SendLevel(1)
+    try SendInput("#!+y")
+    catch {
+    } finally {
+        SendLevel(0)
+    }
+    return false
+}
+
 ; Full AI reply. anchor is a work-area {left,top,right,bottom} from the prompt the user
 ; answered, an hwnd for that window's monitor, or 0 for the foreground monitor.
 ; Renders Gemini-styled HTML (tables, nested lists, inline code chips, bold/italic)
 ; inside a dark Shell.Explorer ActiveX viewer, falling back to RichEdit50W on error.
 ; No auto-dismiss — user closes with Enter, E, or Escape.
 ShowCopiedResponseBanner(text, anchor := 0, richHtml := "") {
-    global g_ShowCopiedResponseRichDll
+    global g_ShowCopiedResponseRichDll, g_StandardLoadingBarGui
     if (!text || StrLen(Trim(text)) = 0) {
         ShowCopiedResponse_LegacyBanner("Nothing to display")
         return
@@ -1729,6 +1765,7 @@ ShowCopiedResponseBanner(text, anchor := 0, richHtml := "") {
     try {
         bodyHtml := ShowCopiedResponse_ResolveHtml(text, richHtml)
         ShowCopiedResponse_ShowHtmlPane(bodyHtml, text, ml, mt, mr, mb)
+        ShowCopiedResponse_TriggerFocusMode(IsObject(g_StandardLoadingBarGui) ? g_StandardLoadingBarGui.Hwnd : 0)
         return
     } catch {
         try ShowCopiedResponse_CleanupHtmlViewer()
@@ -1748,8 +1785,10 @@ ShowCopiedResponseBanner(text, anchor := 0, richHtml := "") {
         if (!g_ShowCopiedResponseRichDll)
             throw Error("msftedit.dll unavailable")
         ShowCopiedResponse_ShowReadingPane(text, ml, mt, mr, mb)
+        ShowCopiedResponse_TriggerFocusMode(IsObject(g_StandardLoadingBarGui) ? g_StandardLoadingBarGui.Hwnd : 0)
     } catch {
         ShowCopiedResponse_LegacyBanner(text)
+        ShowCopiedResponse_TriggerFocusMode(IsObject(g_StandardLoadingBarGui) ? g_StandardLoadingBarGui.Hwnd : 0)
     }
 }
 
