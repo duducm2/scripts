@@ -942,21 +942,20 @@
                   ]
                 },
                 {
-                  "text": "⚙️ Use your existing repository [Core-Medallion-Lakehouse-Pipeline](https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline) on GitHub and prepare authentication credentials.",
+                  "text": "⚙️ Confirm your existing [Core-Medallion-Lakehouse-Pipeline](https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline) repository is authorized in your linked Databricks GitHub integration.",
                   "details": [
-                    "Open [Core-Medallion-Lakehouse-Pipeline](https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline) on GitHub and confirm `main` is up to date (you do **not** need to create a new repository).",
-                    "Copy the HTTPS clone URL: `https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline.git`.",
-                    "Open [GitHub PAT settings](https://github.com/settings/tokens) → **Generate new token (classic)** (check the `repo` scope), OR create a fine-grained PAT with **Contents: Read and write** on `Core-Medallion-Lakehouse-Pipeline`, OR install the **Databricks GitHub App**.",
-                    "Copy the generated token immediately (GitHub only shows it once) and store it safely — never paste it into a notebook or README."
+                    "Open [Core-Medallion-Lakehouse-Pipeline](https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline) on GitHub to confirm `main` is up to date, and copy its HTTPS URL: `https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline.git`.",
+                    "In Databricks, open **Settings → User → Linked accounts → Git integration**, confirm your **GitHub (Linked)** (`GitHub default`) account is active (no Personal Access Token needed!), and click **`Configure in GitHub`** to open the Databricks GitHub App installation settings.",
+                    "Under **Repository access**, verify either **All repositories** is selected or **`Core-Medallion-Lakehouse-Pipeline`** is explicitly listed under **Only select repositories**, then click **Save** (if changed)."
                   ]
                 },
                 {
-                  "text": "⚙️ Link Git in Databricks (`Settings > Linked accounts > Git integration`) and clone `Core-Medallion-Lakehouse-Pipeline` via [Git folders](https://docs.databricks.com/en/repos/index.html).",
+                  "text": "⚙️ Clone `Core-Medallion-Lakehouse-Pipeline` into Databricks via [Git folders](https://docs.databricks.com/en/repos/index.html) using your linked GitHub account.",
                   "details": [
-                    "In Databricks, click your profile avatar (top-right) → **Settings** → in the left **User** menu click **Linked accounts** → **Git integration** → click **Add Git credential** (or **Update**).",
-                    "Choose **GitHub** (or **GitHub - Personal Access Token**), enter your GitHub username/email and paste your PAT (or complete OAuth if using the GitHub App), then click **Save**.",
+                    "Since **GitHub (Linked)** is already set as your **GitHub default** credential, skip `Add Git credential`.",
                     "Click **Workspace** in the left sidebar → open your **Home** folder (`/Workspace/Users/<you>`) → click **Create** (top-right) → **Git folder**.",
-                    "Paste your `https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline.git` URL (the folder name auto-fills to `Core-Medallion-Lakehouse-Pipeline`), then click **Create Git folder**."
+                    "Paste `https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline.git` (Git provider auto-detects **GitHub** and folder name auto-fills to `Core-Medallion-Lakehouse-Pipeline`), then click **Create Git folder**.",
+                    "If cloning reports a permission/not-found error, go back to **Settings → Linked accounts → `Configure in GitHub`** and confirm `Core-Medallion-Lakehouse-Pipeline` is granted repository access."
                   ]
                 },
                 {
@@ -1590,7 +1589,7 @@
                 {
                   "text": "⚙️ Link Git credentials in `dbw-nyc-mobility-dev` and clone `Core-Medallion-Lakehouse-Pipeline` via [Git folders](https://docs.databricks.com/en/repos/index.html).",
                   "details": [
-                    "In `dbw-nyc-mobility-dev`, click your avatar (top-right) → **Settings → Linked accounts → Git integration** → add your GitHub username and PAT (or GitHub App).",
+                    "In `dbw-nyc-mobility-dev`, click your avatar (top-right) → **Settings → Linked accounts → Git integration → Add Git credential → GitHub → Link Git account** (OAuth / Databricks GitHub App preferred; use a PAT only as an optional fallback).",
                     "Go to **Workspace → Home → Create → Git folder**, paste `https://github.com/duducm2/Core-Medallion-Lakehouse-Pipeline.git`, and click **Create Git folder**."
                   ]
                 },
