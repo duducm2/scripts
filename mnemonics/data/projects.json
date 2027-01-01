@@ -160,7 +160,14 @@
                   "text": "📝 Inspect the generated M `let ... in` steps in `Home > Advanced Editor` ([Power Query M reference](https://learn.microsoft.com/en-us/powerquery-m/)).",
                   "details": [
                     "Select `fact_targets_long` in the Queries pane and click **Home → Advanced Editor**.",
-                    "Read each step inside `let ... in` (`Source`, `Sheet`, `Promoted Headers`, `Unpivoted`, `Changed Type`) and note how each line references the previous step name.",
+                    {
+                      "text": "Read each step inside `let ... in` (`Source`, `Sheet`, `Promoted Headers`, `Unpivoted`, `Changed Type`) and note how each line references the previous step name.",
+                      "snippet": {
+                        "lang": "powerquery",
+                        "label": "Example M step snippet",
+                        "code": "let\n  Source = Excel.Workbook(File.Contents(\"olist_raw/category_targets_wide.xlsx\"), null, true),\n  Sheet = Source{[Item=\"Targets\",Kind=\"Sheet\"]}[Data],\n  Headers = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),\n  Unpivoted = Table.UnpivotOtherColumns(Headers, {\"category\"}, \"month_label\", \"target_revenue\"),\n  Typed = Table.TransformColumnTypes(Unpivoted, {{\"target_revenue\", Currency.Type}})\nin\n  Typed"
+                      }
+                    },
                     {
                       "text": "Add a short comment line (`// Update folder path below if moving olist_raw/`) right above `Source` so the query is self-documenting, then click **Done**.",
                       "snippet": {
@@ -181,11 +188,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "powerquery",
-                "label": "Example M step snippet",
-                "code": "let\n  Source = Excel.Workbook(File.Contents(\"olist_raw/category_targets_wide.xlsx\"), null, true),\n  Sheet = Source{[Item=\"Targets\",Kind=\"Sheet\"]}[Data],\n  Headers = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),\n  Unpivoted = Table.UnpivotOtherColumns(Headers, {\"category\"}, \"month_label\", \"target_revenue\"),\n  Typed = Table.TransformColumnTypes(Unpivoted, {{\"target_revenue\", Currency.Type}})\nin\n  Typed"
-              },
               "practicing": "Repeatable Power Query ETL, M language reading/editing, unpivoting wide spreadsheets, null handling, and multi-source merges.",
               "done_check": "Clicking `Data > Refresh All` cleanly updates both `dim_products_clean` and `fact_targets_long` with zero error cells or nulls in required keys.",
               "done": false,
@@ -207,7 +209,7 @@
                     "Create or paste a 5,000-row Excel Table (`Ctrl+T`) on `03_Model` containing `order_id`, `product_id`, `seller_id`, `price`, `delay_days`, and `review_score` for delivered orders (you can load and filter via Power Query `Keep Top Rows > 5000` to keep it fast).",
                     "Ensure `dim_products_clean` (from `02_Staging`) is loaded as an Excel Table named `dim_products` so structured references (`[@product_id]`, `dim_products[category_en]`) work cleanly.",
                     {
-                      "text": "Click the first empty column header to the right of your table, type `category_en`, press `Enter`, and enter the `XLOOKUP` formula from the starter snippet below (Excel auto-fills down the Table column).",
+                      "text": "Click the first empty column header to the right of your table, type `category_en`, press `Enter`, and enter the `XLOOKUP` formula below (Excel auto-fills down the Table column).",
                       "snippet": {
                         "label": "XLOOKUP category formula",
                         "lang": "excel",
@@ -237,7 +239,7 @@
                   "details": [
                     "Confirm `delay_days` is a numeric column computed as `order_delivered_customer_date - order_estimated_delivery_date` (negative = early, `0` = on time, positive = late).",
                     {
-                      "text": "Add column `delivery_status_tier` and paste the nested `IF` formula from the starter snippet: `\"Early\"`, `\"On Time\"`, `\"Late (1-5d)\"`, `\"Severe Late (>5d)\"`.",
+                      "text": "Add column `delivery_status_tier` and paste the nested `IF` formula below: `\"Early\"`, `\"On Time\"`, `\"Late (1-5d)\"`, `\"Severe Late (>5d)\"`.",
                       "snippet": {
                         "label": "Nested IF SLA tier formula",
                         "lang": "excel",
@@ -278,11 +280,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "excel",
-                "label": "Starter formulas",
-                "code": "=XLOOKUP([@product_id], dim_products[product_id], dim_products[category_en], \"Uncategorized\")\n=INDEX(dim_sellers[seller_state], MATCH([@seller_id], dim_sellers[seller_id], 0))\n=IF([@delay_days]<0, \"Early\", IF([@delay_days]=0, \"On Time\", IF([@delay_days]<=5, \"Late (1-5d)\", \"Severe Late (>5d)\")))"
-              },
               "practicing": "Exact XLOOKUP array order, flexible INDEX/MATCH lookups, and nested IF / logical operator conditional modeling.",
               "done_check": "All enriched columns calculate cleanly with zero `#N/A` or `#VALUE!` errors and your audit cell shows 100% agreement.",
               "done": false,
@@ -428,7 +425,14 @@
                 {
                   "text": "🧪 Run initial `SELECT ... FROM ... WHERE` sanity queries checking row counts, date range, and order status distribution.",
                   "details": [
-                    "Open a new Query Tool tab attached to `olist_analytics` and paste the sanity check query from the starter snippet.",
+                    {
+                      "text": "Open a new Query Tool tab attached to `olist_analytics` and paste the sanity check query below.",
+                      "snippet": {
+                        "label": "Order status sanity check query",
+                        "lang": "sql",
+                        "code": "SELECT order_status, COUNT(*) AS orders_cnt\nFROM raw.orders\nWHERE order_purchase_timestamp >= '2017-01-01'\nGROUP BY order_status\nORDER BY orders_cnt DESC;"
+                      }
+                    },
                     {
                       "text": "Run `UNION ALL` row-count queries across all 8 `raw.*` tables (expect ~99,441 rows in `raw.orders`, ~112,650 in `raw.order_items`, ~99,224 in `raw.order_reviews`).",
                       "snippet": {
@@ -449,11 +453,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "sql",
-                "label": "Sanity check query",
-                "code": "CREATE SCHEMA IF NOT EXISTS raw;\n\nSELECT order_status, COUNT(*) AS orders_cnt\nFROM raw.orders\nWHERE order_purchase_timestamp >= '2017-01-01'\nGROUP BY order_status\nORDER BY orders_cnt DESC;"
-              },
               "practicing": "Local PostgreSQL setup, relational schemas, PK/FK constraints, raw CSV ingestion, and SELECT/FROM/WHERE extraction.",
               "done_check": "All 8 tables load cleanly in `raw` with expected row counts and documented `01_schema_and_load.sql`.",
               "done": false,
@@ -501,7 +500,14 @@
                 {
                   "text": "🧪 Contrast `INNER JOIN` vs `LEFT JOIN` between `raw.orders` and `raw.order_items` / `order_reviews` ([PostgreSQL Joins docs](https://www.postgresql.org/docs/current/tutorial-join.html)).",
                   "details": [
-                    "Run the join comparison query from the starter snippet (`LEFT JOIN raw.order_items oi ON oi.order_id = o.order_id`) and inspect `unmatched_null_rows` per `order_status`.",
+                    {
+                      "text": "Run the join comparison query below (`LEFT JOIN raw.order_items oi ON oi.order_id = o.order_id`) and inspect `unmatched_null_rows` per `order_status`.",
+                      "snippet": {
+                        "lang": "sql",
+                        "label": "Join comparison check",
+                        "code": "SELECT\n  o.order_status,\n  COUNT(*) AS total_orders,\n  COUNT(oi.order_id) AS matched_item_orders,\n  SUM(CASE WHEN oi.order_id IS NULL THEN 1 ELSE 0 END) AS unmatched_null_rows\nFROM raw.orders o\nLEFT JOIN raw.order_items oi ON oi.order_id = o.order_id\nGROUP BY o.order_status;"
+                      }
+                    },
                     "Change `LEFT JOIN` to `INNER JOIN` in a duplicate query and compare the total row count — confirm canceled/unavailable orders disappear under `INNER JOIN`.",
                     "Repeat the same `LEFT JOIN` vs `INNER JOIN` check against `raw.order_reviews` to see how many orders never received a review."
                   ]
@@ -530,11 +536,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "sql",
-                "label": "Join comparison check",
-                "code": "SELECT\n  o.order_status,\n  COUNT(*) AS total_orders,\n  COUNT(oi.order_id) AS matched_item_orders,\n  SUM(CASE WHEN oi.order_id IS NULL THEN 1 ELSE 0 END) AS unmatched_null_rows\nFROM raw.orders o\nLEFT JOIN raw.order_items oi ON oi.order_id = o.order_id\nGROUP BY o.order_status;"
-              },
               "practicing": "GROUP BY/HAVING aggregation, SUM/AVG/COUNT/MIN/MAX, table aliases, and interpreting NULL non-matches across INNER, LEFT, and OUTER JOINs.",
               "done_check": "Your script quantifies exact unmatched order counts and untranslated categories, with short comments explaining each difference.",
               "done": false,
@@ -556,7 +557,14 @@
                   "text": "🛠️ Draft a nested subquery for top 3 revenue categories per month, then refactor it into readable named [CTEs](https://www.postgresql.org/docs/current/queries-with.html).",
                   "details": [
                     "Create `sql/03_cte_windows.sql` and start by writing a quick nested subquery computing monthly category revenue (feel how hard nested `FROM (SELECT ...)` is to read).",
-                    "Refactor the logic into linear `WITH` blocks: `clean_orders` (delivered filter), `monthly_sales` (grain: month × category), and `metrics` (window rankings & lag).",
+                    {
+                      "text": "Refactor the logic into linear `WITH` blocks: `clean_orders` (delivered filter), `monthly_sales` (grain: month × category), and `metrics` (window rankings & lag).",
+                      "snippet": {
+                        "lang": "sql",
+                        "label": "CTE + Window Function pattern",
+                        "code": "WITH monthly_sales AS (\n  SELECT\n    DATE_TRUNC('month', o.order_purchase_timestamp)::date AS order_month,\n    COALESCE(ct.product_category_name_english, 'uncategorized') AS category,\n    SUM(oi.price) AS revenue\n  FROM raw.orders o\n  JOIN raw.order_items oi ON oi.order_id = o.order_id\n  JOIN raw.products p ON p.product_id = oi.product_id\n  LEFT JOIN raw.category_translation ct ON ct.product_category_name = p.product_category_name\n  WHERE o.order_status = 'delivered'\n  GROUP BY 1, 2\n),\nmetrics AS (\n  SELECT\n    *,\n    RANK() OVER (PARTITION BY order_month ORDER BY revenue DESC) AS month_rank,\n    SUM(revenue) OVER (PARTITION BY category ORDER BY order_month) AS running_cat_rev,\n    LAG(revenue) OVER (PARTITION BY category ORDER BY order_month) AS prev_month_rev\n  FROM monthly_sales\n)\nSELECT\n  order_month,\n  category,\n  revenue,\n  running_cat_rev,\n  ROUND(100.0 * (revenue - prev_month_rev) / NULLIF(prev_month_rev, 0), 1) AS mom_pct\nFROM metrics\nWHERE month_rank <= 5\nORDER BY order_month, month_rank;"
+                      }
+                    },
                     "Run both queries side-by-side once to confirm they return identical row counts and revenue totals."
                   ]
                 },
@@ -593,11 +601,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "sql",
-                "label": "CTE + Window Function pattern",
-                "code": "WITH monthly_sales AS (\n  SELECT\n    DATE_TRUNC('month', o.order_purchase_timestamp)::date AS order_month,\n    COALESCE(ct.product_category_name_english, 'uncategorized') AS category,\n    SUM(oi.price) AS revenue\n  FROM raw.orders o\n  JOIN raw.order_items oi ON oi.order_id = o.order_id\n  JOIN raw.products p ON p.product_id = oi.product_id\n  LEFT JOIN raw.category_translation ct ON ct.product_category_name = p.product_category_name\n  WHERE o.order_status = 'delivered'\n  GROUP BY 1, 2\n),\nmetrics AS (\n  SELECT\n    *,\n    RANK() OVER (PARTITION BY order_month ORDER BY revenue DESC) AS month_rank,\n    SUM(revenue) OVER (PARTITION BY category ORDER BY order_month) AS running_cat_rev,\n    LAG(revenue) OVER (PARTITION BY category ORDER BY order_month) AS prev_month_rev\n  FROM monthly_sales\n)\nSELECT\n  order_month,\n  category,\n  revenue,\n  running_cat_rev,\n  ROUND(100.0 * (revenue - prev_month_rev) / NULLIF(prev_month_rev, 0), 1) AS mom_pct\nFROM metrics\nWHERE month_rank <= 5\nORDER BY order_month, month_rank;"
-              },
               "practicing": "Refactoring nested subqueries into CTEs, readable SQL formatting, ROW_NUMBER, RANK, PARTITION BY running totals, and LAG/LEAD comparisons.",
               "done_check": "`sql/03_cte_windows.sql` executes cleanly and outputs ranked top categories with running totals and MoM % changes.",
               "done": false,
@@ -853,7 +856,14 @@
                 {
                   "text": "🛠️ Write `Late Delivery Orders` with [CALCULATE](https://www.sqlbi.com/articles/introducing-calculate-in-dax/) + `FILTER`, and `Delivered Revenue` with `USERELATIONSHIP`.",
                   "details": [
-                    "Create `Late Delivery Orders` using `CALCULATE(DISTINCTCOUNT(FactOrderItems[order_id]), FILTER(FactOrderItems, FactOrderItems[delay_days] > 0))`.",
+                    {
+                      "text": "Create `Late Delivery Orders` using `CALCULATE(DISTINCTCOUNT(FactOrderItems[order_id]), FILTER(FactOrderItems, FactOrderItems[delay_days] > 0))`.",
+                      "snippet": {
+                        "label": "Late Delivery Orders & Rate %",
+                        "lang": "dax",
+                        "code": "Late Delivery Orders =\nCALCULATE(\n    DISTINCTCOUNT(FactOrderItems[order_id]),\n    FILTER(FactOrderItems, FactOrderItems[delay_days] > 0)\n)\n\nLate Order Rate % = DIVIDE([Late Delivery Orders], [Total Orders])"
+                      }
+                    },
                     "Create `Late Order Rate % = DIVIDE([Late Delivery Orders], [Total Orders])` and format as `0.0%`.",
                     {
                       "text": "Create `Delivered Revenue = CALCULATE([Total Revenue], USERELATIONSHIP(DimDate[Date], FactOrderItems[delivered_date]))` to switch filter flow to the dashed inactive relationship.",
@@ -868,7 +878,14 @@
                 {
                   "text": "🛠️ Add Time Intelligence measures using `DATEADD`: `Rev PM`, `Rev MoM %`, and `Rev PY`.",
                   "details": [
-                    "Create `Rev PM = CALCULATE([Total Revenue], DATEADD(DimDate[Date], -1, MONTH))`.",
+                    {
+                      "text": "Create `Rev PM = CALCULATE([Total Revenue], DATEADD(DimDate[Date], -1, MONTH))`.",
+                      "snippet": {
+                        "label": "Rev PM & Rev MoM % (DATEADD)",
+                        "lang": "dax",
+                        "code": "Rev PM =\nCALCULATE(\n    [Total Revenue],\n    DATEADD(DimDate[Date], -1, MONTH)\n)\n\nRev MoM % = DIVIDE([Total Revenue] - [Rev PM], [Rev PM])"
+                      }
+                    },
                     "Create `Rev MoM % = DIVIDE([Total Revenue] - [Rev PM], [Rev PM])` and format as `0.0%`.",
                     {
                       "text": "Create `Rev PY = CALCULATE([Total Revenue], DATEADD(DimDate[Date], -1, YEAR))`.",
@@ -890,11 +907,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "dax",
-                "label": "Core DAX measures",
-                "code": "Total Revenue = SUMX(FactOrderItems, FactOrderItems[price])\n\nLate Delivery Orders =\nCALCULATE(\n    DISTINCTCOUNT(FactOrderItems[order_id]),\n    FILTER(FactOrderItems, FactOrderItems[delay_days] > 0)\n)\n\nLate Order Rate % = DIVIDE([Late Delivery Orders], [Total Orders])\n\nRev PM =\nCALCULATE(\n    [Total Revenue],\n    DATEADD(DimDate[Date], -1, MONTH)\n)\n\nRev MoM % = DIVIDE([Total Revenue] - [Rev PM], [Rev PM])"
-              },
               "practicing": "Row vs filter context, SUMX iterators, CALCULATE & FILTER context modifiers, DATEADD time intelligence, and chaining SQL outputs into a Power BI executive model.",
               "done_check": "All measures evaluate correctly in a validation matrix by Month and State, including `Rev PM` and `Late Order Rate %`.",
               "done": false,
@@ -1109,7 +1121,7 @@
                   "text": "⚙️ Create catalog `nyc_mobility`, schemas `bronze`, `silver`, `gold`, and managed Volume `raw_files` (or use `workspace` fallback).",
                   "details": [
                     {
-                      "text": "**Fastest path — SQL Editor**: in the left sidebar click **SQL Editor** → in the top-right compute dropdown select your **Serverless Starter Warehouse** → paste the primary block from the **Unity Catalog setup SQL** snippet below → click **Run all** (`Ctrl+Shift+Enter`).",
+                      "text": "**Fastest path — SQL Editor**: in the left sidebar click **SQL Editor** → in the top-right compute dropdown select your **Serverless Starter Warehouse** → paste the primary Unity Catalog setup SQL below → click **Run all** (`Ctrl+Shift+Enter`).",
                       "snippet": {
                         "label": "Primary Unity Catalog setup SQL",
                         "lang": "sql",
@@ -1120,7 +1132,7 @@
                     "Click `nyc_mobility` in the left tree → click **Create schema** → name it `bronze` → **Create**; repeat twice to create `silver` and `gold`.",
                     "Open `nyc_mobility` → `bronze` → click **Create** (top-right blue button) → **Create volume** → name it `raw_files`, keep **Managed volume** selected, and click **Create**.",
                     {
-                      "text": "**If `CREATE CATALOG` fails with a storage-root / permission error on Free Edition**: use the pre-existing `workspace` catalog instead — click **workspace** in **Catalog** (or uncomment the `-- Fallback` lines in the **SQL Editor** snippet) and create schemas `workspace.bronze`, `workspace.silver`, `workspace.gold`, plus managed Volume `workspace.bronze.raw_files`.",
+                      "text": "**If `CREATE CATALOG` fails with a storage-root / permission error on Free Edition**: use the pre-existing `workspace` catalog instead — click **workspace** in **Catalog** (or run the workspace fallback SQL below in **SQL Editor**) to create schemas `workspace.bronze`, `workspace.silver`, `workspace.gold`, plus managed Volume `workspace.bronze.raw_files`.",
                       "snippet": {
                         "label": "Free Edition workspace fallback SQL",
                         "lang": "sql",
@@ -1164,10 +1176,10 @@
                       "snippet": {
                         "label": "4-box ASCII architecture diagram (README.md)",
                         "lang": "markdown",
-                        "code": "## Architecture Overview\n\n```text\n+-----------------------------------+      +------------------------------------+\n|            1. Storage             |      |             2. Compute             |\n|  Unity Catalog Managed Volume     | ---> |  Databricks Serverless Python/SQL  |\n|  /Volumes/<catalog>/bronze/       |      |  (2X-Small Serverless SQL WH)      |\n+-----------------------------------+      +------------------------------------+\n                 |                                            |\n                 v                                            v\n+-----------------------------------+      +------------------------------------+\n|         3. Unity Catalog          |      |     4. Workspace / Notebooks       |\n|  bronze -> silver -> gold Delta   | <--- |  Git Folders (feat/medallion-*)    |\n|  Lineage, Volumes, Governance     |      |  01_bronze -> 02_silver -> 04_gold |\n+-----------------------------------+      +------------------------------------+\n```\n\n> **Free Edition vs. Enterprise Azure Mapping**\n> - Part 1 runs on **Databricks Free Edition** serverless compute using public NYC TLC open data.\n> - In enterprise Azure deployments, **Azure ADLS Gen2** replaces the managed Volume storage root (`abfss://...`), **Microsoft Entra ID** + Access Connector RBAC govern secretless identity, and **Unity Catalog External Locations** bind them together (validated in Part 2)."
+                        "code": "## Architecture Overview\n\n```text\n+-----------------------------------+      +------------------------------------+\n|            1. Storage             |      |             2. Compute             |\n|  Unity Catalog Managed Volume     | ---> |  Databricks Serverless Python/SQL  |\n|  /Volumes/<catalog>/bronze/       |      |  (2X-Small Serverless SQL WH)      |\n+-----------------------------------+      +------------------------------------+\n                 |                                            |\n                 v                                            v\n+-----------------------------------+      +------------------------------------+\n|         3. Unity Catalog          |      |     4. Workspace / Notebooks       |\n|  bronze -> silver -> gold Delta   | <--- |  Git Folders (feat/medallion-*)    |\n|  Lineage, Volumes, Governance     |      |  01_bronze -> 02_silver -> 04_gold |\n+-----------------------------------+      +------------------------------------+\n```\n\n> Runs 100% on **Databricks Free Edition** serverless compute using public NYC TLC open data."
                       }
                     },
-                    "Include a short note explaining Part 1 runs on Databricks Free Edition serverless compute and conceptually mapping where **Azure ADLS Gen2** (storage) and **Entra ID** (identity) sit in enterprise deployments."
+                    "Include a short note summarizing how Bronze, Silver, and Gold Delta tables flow through Databricks Free Edition serverless compute and Unity Catalog Volumes."
                   ]
                 },
                 {
@@ -1176,17 +1188,22 @@
                     "Arrange Catalog Explorer expanded to show `nyc_mobility` (or `workspace` fallback) with `bronze`, `silver`, `gold`, and `bronze > Volumes > raw_files` visible.",
                     "Include your Git folder header showing the `feat/medallion-pipeline` branch pill (either side-by-side windows or stitched screenshot).",
                     "Keep emails, tokens, and URLs with personal IDs out of frame, then save to `docs/images/01_unity_catalog_git.png`."
+                  ],
+                  "artifacts": [
+                    {
+                      "id": "art_9259b2a269",
+                      "rel_path": "docs/images/01_unity_catalog_git.png",
+                      "filename": "01_unity_catalog_git.png",
+                      "kind": "image",
+                      "size_bytes": 436438,
+                      "uploaded_at": "2027-01-01T19:47:14Z"
+                    }
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "sql",
-                "label": "Unity Catalog setup SQL (with Free Edition fallback)",
-                "code": "-- Primary (preferred):\nCREATE CATALOG IF NOT EXISTS nyc_mobility;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.bronze;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.silver;\nCREATE SCHEMA IF NOT EXISTS nyc_mobility.gold;\nCREATE VOLUME IF NOT EXISTS nyc_mobility.bronze.raw_files;\n\n-- Fallback if CREATE CATALOG hits a storage-root error on Free Edition:\n-- CREATE SCHEMA IF NOT EXISTS workspace.bronze;\n-- CREATE SCHEMA IF NOT EXISTS workspace.silver;\n-- CREATE SCHEMA IF NOT EXISTS workspace.gold;\n-- CREATE VOLUME IF NOT EXISTS workspace.bronze.raw_files;"
-              },
-              "practicing": "Databricks Free Edition orientation, Unity Catalog hierarchy, conceptual Azure storage-compute-governance mapping, and Git Folders notebook versioning.",
-              "done_check": "Schemas `bronze`, `silver`, `gold` and Volume `raw_files` exist in Catalog Explorer, your Git folder sits on branch `feat/medallion-pipeline`, and `README.md` includes the 4-box ASCII diagram noting Free Edition vs Azure mapping.",
-              "done": false,
+              "practicing": "Databricks Free Edition orientation, Unity Catalog hierarchy, Medallion architecture documentation, and Git Folders notebook versioning.",
+              "done_check": "Schemas `bronze`, `silver`, `gold` and Volume `raw_files` exist in Catalog Explorer, your Git folder sits on branch `feat/medallion-pipeline`, and `README.md` includes the 4-box ASCII architecture diagram.",
+              "done": true,
               "plan_item_ids": [
                 "PITEM_0925",
                 "PITEM_0930",
@@ -1197,8 +1214,8 @@
                 true,
                 true,
                 true,
-                false,
-                false
+                true,
+                true
               ]
             },
             {
@@ -1244,7 +1261,7 @@
                     "Open **Workspace → Home → `Core-Medallion-Lakehouse-Pipeline`**, click **Create → Notebook**, and rename it `01_bronze_ingest` (Databricks exports `.ipynb` / Python format inside Git folders; confirm the top-left language selector is **Python**).",
                     "Click the top-right compute dropdown and choose **Serverless**.",
                     {
-                      "text": "Paste the **Parameterized Bronze Delta ingestion** snippet below into a cell (no RDD APIs, `dbfs:/FileStore`, or `createGlobalTempView` — serverless enforces Unity Catalog & DataFrame APIs).",
+                      "text": "Paste the parameterized Bronze Delta ingestion code below into a cell (no RDD APIs, `dbfs:/FileStore`, or `createGlobalTempView` — serverless enforces Unity Catalog & DataFrame APIs).",
                       "snippet": {
                         "label": "01_bronze_ingest.ipynb (full cell)",
                         "lang": "python",
@@ -1264,17 +1281,19 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "python",
-                "label": "Parameterized Bronze Delta ingestion (serverless Python)",
-                "code": "from pyspark.sql import functions as F\n\ndbutils.widgets.text(\"catalog_name\", \"nyc_mobility\", \"Unity Catalog name\")\ndbutils.widgets.text(\"raw_path\", \"/Volumes/nyc_mobility/bronze/raw_files\", \"Raw data path\")\n\ncatalog = dbutils.widgets.get(\"catalog_name\").strip()\nraw_path = dbutils.widgets.get(\"raw_path\").strip().rstrip(\"/\")\n\ntrips = (\n    spark.read.parquet(f\"{raw_path}/yellow_tripdata_2024-*.parquet\")\n    .withColumn(\"_ingested_at\", F.current_timestamp())\n    .withColumn(\"_source_file\", F.col(\"_metadata.file_path\"))\n)\ntrips.write.format(\"delta\").mode(\"overwrite\").saveAsTable(f\"{catalog}.bronze.yellow_trips_raw\")\n\nzones = spark.read.option(\"header\", True).csv(f\"{raw_path}/taxi_zone_lookup.csv\")\nzones.write.format(\"delta\").mode(\"overwrite\").saveAsTable(f\"{catalog}.bronze.taxi_zones_raw\")"
-              },
               "practicing": "Parameterized ingestion with widgets, Unity Catalog Volumes, Delta table creation with audit metadata, and Lakeflow Connect ingestion concepts.",
               "done_check": "Both Bronze Delta tables appear in Catalog Explorer with row counts matching the raw files, `_source_file` populated, and zero hardcoded paths.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0928",
                 "PITEM_0932"
+              ],
+              "actions_done": [
+                true,
+                false,
+                false,
+                false,
+                false
               ]
             }
           ]
@@ -1294,7 +1313,7 @@
                   "details": [
                     "Inside **Workspace → Home → `Core-Medallion-Lakehouse-Pipeline`**, click **Create → Notebook**, rename it `02_silver_clean`, and confirm language is **Python** and compute is **Serverless**.",
                     {
-                      "text": "Paste the `dbutils.widgets.text(\"catalog_name\", \"nyc_mobility\", \"Unity Catalog name\")` setup from the starter snippet at the top so the exact same notebook runs on Free Edition (`nyc_mobility`/`workspace`) and Azure Databricks.",
+                      "text": "Paste the `dbutils.widgets.text(\"catalog_name\", \"nyc_mobility\", \"Unity Catalog name\")` setup at the top so the exact same notebook runs cleanly across catalogs (`nyc_mobility` or `workspace`) without hardcoded names.",
                       "snippet": {
                         "label": "catalog_name widget setup",
                         "lang": "python",
@@ -1306,7 +1325,14 @@
                 {
                   "text": "🛠️ Apply vectorized PySpark DataFrame transforms, quality filters, deduplication, and zone lookup joins.",
                   "details": [
-                    "Copy the full Silver transform block from the starter snippet (strictly vectorized `pyspark.sql.functions` — no Python `for` loops, no RDDs, no Scala/R).",
+                    {
+                      "text": "Paste the full Silver transform block below (strictly vectorized `pyspark.sql.functions` — no Python `for` loops, no RDDs, no Scala/R).",
+                      "snippet": {
+                        "lang": "python",
+                        "label": "Parameterized Silver transform + Delta CHECK constraint",
+                        "code": "from pyspark.sql import functions as F\n\ndbutils.widgets.text(\"catalog_name\", \"nyc_mobility\", \"Unity Catalog name\")\ncatalog = dbutils.widgets.get(\"catalog_name\").strip()\n\nbronze_df = spark.table(f\"{catalog}.bronze.yellow_trips_raw\")\nzones_df = spark.table(f\"{catalog}.bronze.taxi_zones_raw\")\n\nsilver = (\n    bronze_df\n    .withColumn(\"trip_minutes\", (F.unix_timestamp(\"tpep_dropoff_datetime\") - F.unix_timestamp(\"tpep_pickup_datetime\")) / 60.0)\n    .withColumn(\"tip_pct\", F.when(F.col(\"fare_amount\") > 0, F.col(\"tip_amount\") / F.col(\"fare_amount\") * 100.0))\n    .filter(\"fare_amount > 0 AND trip_distance > 0 AND passenger_count BETWEEN 1 AND 8 AND trip_minutes BETWEEN 1 AND 240\")\n    .dropDuplicates([\"VendorID\", \"tpep_pickup_datetime\", \"tpep_dropoff_datetime\", \"PULocationID\", \"DOLocationID\", \"total_amount\"])\n    .join(zones_df.select(F.col(\"LocationID\").alias(\"PULocationID\"), F.col(\"Borough\").alias(\"pu_borough\"), F.col(\"Zone\").alias(\"pu_zone\")), \"PULocationID\", \"left\")\n    .join(zones_df.select(F.col(\"LocationID\").alias(\"DOLocationID\"), F.col(\"Borough\").alias(\"do_borough\"), F.col(\"Zone\").alias(\"do_zone\")), \"DOLocationID\", \"left\")\n)\n\ntarget = f\"{catalog}.silver.yellow_trips_clean\"\nsilver.write.format(\"delta\").mode(\"overwrite\").saveAsTable(target)\nspark.sql(f\"ALTER TABLE {target} ADD CONSTRAINT positive_fare CHECK (fare_amount > 0)\")\n\nb_cnt, s_cnt = bronze_df.count(), spark.table(target).count()\nprint(f\"Bronze: {b_cnt:,} | Silver: {s_cnt:,} | Dropped: {b_cnt - s_cnt:,} ({(b_cnt - s_cnt) / b_cnt * 100:.2f}%)\")"
+                      }
+                    },
                     "Verify each cleaning rule makes business sense: `trip_minutes` computed from pickup/dropoff timestamps, `tip_pct` guarded against division by zero, invalid distances/fares/passengers/durations filtered out, duplicates dropped.",
                     "Left-join `taxi_zones_raw` twice (once on `PULocationID`, once on `DOLocationID`) to enrich human-readable `pu_borough`, `pu_zone`, `do_borough`, and `do_zone`.",
                     "Click **Run cell** (`Shift+Enter`) and wait for `<catalog>.silver.yellow_trips_clean` to finish writing as a Delta table."
@@ -1315,7 +1341,7 @@
                 {
                   "text": "🧪 Add a Delta `CHECK` constraint (`positive_fare`) and verify a bad-row insert fails as expected.",
                   "details": [
-                    "Run `ALTER TABLE <catalog>.silver.yellow_trips_clean ADD CONSTRAINT positive_fare CHECK (fare_amount > 0);` (already included in the starter snippet — re-runs may say constraint already exists; drop or wrap if re-executing).",
+                    "Run `ALTER TABLE <catalog>.silver.yellow_trips_clean ADD CONSTRAINT positive_fare CHECK (fare_amount > 0);` (already included in the Silver transform block in 2.1.2.1 — re-runs may say constraint already exists; drop or wrap if re-executing).",
                     {
                       "text": "In a new test cell, attempt to insert a synthetic invalid row (e.g., `fare_amount = -5.00`) using `INSERT INTO` or `df.write.mode(\"append\")`.",
                       "snippet": {
@@ -1350,11 +1376,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "python",
-                "label": "Parameterized Silver transform + Delta CHECK constraint",
-                "code": "from pyspark.sql import functions as F\n\ndbutils.widgets.text(\"catalog_name\", \"nyc_mobility\", \"Unity Catalog name\")\ncatalog = dbutils.widgets.get(\"catalog_name\").strip()\n\nbronze_df = spark.table(f\"{catalog}.bronze.yellow_trips_raw\")\nzones_df = spark.table(f\"{catalog}.bronze.taxi_zones_raw\")\n\nsilver = (\n    bronze_df\n    .withColumn(\"trip_minutes\", (F.unix_timestamp(\"tpep_dropoff_datetime\") - F.unix_timestamp(\"tpep_pickup_datetime\")) / 60.0)\n    .withColumn(\"tip_pct\", F.when(F.col(\"fare_amount\") > 0, F.col(\"tip_amount\") / F.col(\"fare_amount\") * 100.0))\n    .filter(\"fare_amount > 0 AND trip_distance > 0 AND passenger_count BETWEEN 1 AND 8 AND trip_minutes BETWEEN 1 AND 240\")\n    .dropDuplicates([\"VendorID\", \"tpep_pickup_datetime\", \"tpep_dropoff_datetime\", \"PULocationID\", \"DOLocationID\", \"total_amount\"])\n    .join(zones_df.select(F.col(\"LocationID\").alias(\"PULocationID\"), F.col(\"Borough\").alias(\"pu_borough\"), F.col(\"Zone\").alias(\"pu_zone\")), \"PULocationID\", \"left\")\n    .join(zones_df.select(F.col(\"LocationID\").alias(\"DOLocationID\"), F.col(\"Borough\").alias(\"do_borough\"), F.col(\"Zone\").alias(\"do_zone\")), \"DOLocationID\", \"left\")\n)\n\ntarget = f\"{catalog}.silver.yellow_trips_clean\"\nsilver.write.format(\"delta\").mode(\"overwrite\").saveAsTable(target)\nspark.sql(f\"ALTER TABLE {target} ADD CONSTRAINT positive_fare CHECK (fare_amount > 0)\")\n\nb_cnt, s_cnt = bronze_df.count(), spark.table(target).count()\nprint(f\"Bronze: {b_cnt:,} | Silver: {s_cnt:,} | Dropped: {b_cnt - s_cnt:,} ({(b_cnt - s_cnt) / b_cnt * 100:.2f}%)\")"
-              },
               "practicing": "Parameterized PySpark DataFrame transformations, Medallion Bronze→Silver modeling, and Delta schema/data-quality enforcement.",
               "done_check": "Silver table exists, `positive_fare` constraint rejects an invalid insert, and dropped-row counts + percentages are printed.",
               "done": false,
@@ -1442,11 +1463,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "sql",
-                "label": "Time travel & RESTORE recovery",
-                "code": "DESCRIBE HISTORY nyc_mobility.silver.yellow_trips_clean;\n\nSELECT COUNT(*) AS rows_v0, ROUND(AVG(tip_amount), 2) AS avg_tip_v0\nFROM nyc_mobility.silver.yellow_trips_clean VERSION AS OF 0;\n\n-- After simulating a bad write on v1:\n-- RESTORE TABLE nyc_mobility.silver.yellow_trips_clean TO VERSION AS OF 0;"
-              },
               "practicing": "Delta transaction log inspection, Time Travel (`VERSION AS OF`), and safe rollback recovery.",
               "done_check": "`DESCRIBE HISTORY` shows multiple versions and your comparison confirms the restored table matches Version 0.",
               "done": false,
@@ -1540,7 +1556,7 @@
         {
           "id": "da02_stage_3",
           "title": "Gold Spark SQL, Lakeflow Orchestration & Power BI Serving",
-          "summary": "Publish business-ready Gold tables via parameterized Spark SQL, automate the full medallion flow with a sequential Lakeflow Job, connect Power BI Desktop to the 2X-Small serverless SQL Warehouse, and ship Part 1 on GitHub.",
+          "summary": "Publish business-ready Gold tables via parameterized Spark SQL, automate the full medallion flow with a sequential Lakeflow Job, connect Power BI Desktop to the 2X-Small serverless SQL Warehouse, and ship the finished pipeline on GitHub.",
           "steps": [
             {
               "id": "da02_s3_1",
@@ -1559,13 +1575,20 @@
                         "code": "CREATE WIDGET TEXT catalog_name DEFAULT 'nyc_mobility';"
                       }
                     },
-                    "Notice the starter snippet uses `IDENTIFIER(:catalog_name || '.gold....')` so zero hardcoded catalog names exist."
+                    "Notice the Gold SQL queries use `IDENTIFIER(:catalog_name || '.gold....')` so zero hardcoded catalog names exist."
                   ]
                 },
                 {
                   "text": "🛠️ Build `<catalog>.gold.borough_daily_kpi` aggregating trips, revenue, distance, and tip % per day and borough.",
                   "details": [
-                    "Paste and run the first `CREATE OR REPLACE TABLE` block from the **Parameterized Gold Spark SQL aggregation** snippet below.",
+                    {
+                      "text": "Paste and run the `borough_daily_kpi` SQL below.",
+                      "snippet": {
+                        "label": "Gold table: borough_daily_kpi",
+                        "lang": "sql",
+                        "code": "CREATE OR REPLACE TABLE IDENTIFIER(:catalog_name || '.gold.borough_daily_kpi') AS\nSELECT\n  DATE(tpep_pickup_datetime) AS trip_date,\n  pu_borough,\n  COUNT(*) AS trip_count,\n  ROUND(SUM(total_amount), 2) AS total_revenue,\n  ROUND(AVG(trip_distance), 2) AS avg_distance_mi,\n  ROUND(AVG(tip_pct), 2) AS avg_tip_pct\nFROM IDENTIFIER(:catalog_name || '.silver.yellow_trips_clean')\nGROUP BY 1, 2;"
+                      }
+                    },
                     {
                       "text": "Run `SELECT * FROM IDENTIFIER(:catalog_name || '.gold.borough_daily_kpi') ORDER BY trip_date, total_revenue DESC LIMIT 10;` to sanity-check output rows.",
                       "snippet": {
@@ -1579,7 +1602,14 @@
                 {
                   "text": "🛠️ Build `<catalog>.gold.hourly_demand_profile` aggregating demand by day-of-week and pickup hour.",
                   "details": [
-                    "Paste and run the second `CREATE OR REPLACE TABLE` block from the starter snippet below.",
+                    {
+                      "text": "Paste and run the `hourly_demand_profile` SQL below.",
+                      "snippet": {
+                        "label": "Gold table: hourly_demand_profile",
+                        "lang": "sql",
+                        "code": "CREATE OR REPLACE TABLE IDENTIFIER(:catalog_name || '.gold.hourly_demand_profile') AS\nSELECT\n  DAYOFWEEK(tpep_pickup_datetime) AS day_of_week,\n  HOUR(tpep_pickup_datetime) AS pickup_hour,\n  COUNT(*) AS trip_count,\n  ROUND(AVG(total_amount), 2) AS avg_total_amount\nFROM IDENTIFIER(:catalog_name || '.silver.yellow_trips_clean')\nGROUP BY 1, 2;"
+                      }
+                    },
                     "Confirm `day_of_week` (`1`–`7`) and `pickup_hour` (`0`–`23`) produce at most `168` summary rows — fast and lightweight for BI heatmaps."
                   ]
                 },
@@ -1607,11 +1637,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "sql",
-                "label": "Parameterized Gold Spark SQL aggregation",
-                "code": "-- Set catalog_name widget to nyc_mobility (or workspace on fallback)\nCREATE OR REPLACE TABLE IDENTIFIER(:catalog_name || '.gold.borough_daily_kpi') AS\nSELECT\n  DATE(tpep_pickup_datetime) AS trip_date,\n  pu_borough,\n  COUNT(*) AS trip_count,\n  ROUND(SUM(total_amount), 2) AS total_revenue,\n  ROUND(AVG(trip_distance), 2) AS avg_distance_mi,\n  ROUND(AVG(tip_pct), 2) AS avg_tip_pct\nFROM IDENTIFIER(:catalog_name || '.silver.yellow_trips_clean')\nGROUP BY 1, 2;\n\nCREATE OR REPLACE TABLE IDENTIFIER(:catalog_name || '.gold.hourly_demand_profile') AS\nSELECT\n  DAYOFWEEK(tpep_pickup_datetime) AS day_of_week,\n  HOUR(tpep_pickup_datetime) AS pickup_hour,\n  COUNT(*) AS trip_count,\n  ROUND(AVG(total_amount), 2) AS avg_total_amount\nFROM IDENTIFIER(:catalog_name || '.silver.yellow_trips_clean')\nGROUP BY 1, 2;"
-              },
               "practicing": "Querying lakehouse tables with Spark SQL, completing the Gold serving layer, and profiling queries on serverless compute.",
               "done_check": "Both Gold tables exist in Unity Catalog, reconcile cleanly against Silver totals, and Query Profile was inspected.",
               "done": false,
@@ -1675,7 +1700,7 @@
             },
             {
               "id": "da02_s3_3",
-              "title": "Connect Power BI Desktop to serverless SQL Warehouse and ship Part 1 README",
+              "title": "Connect Power BI Desktop to serverless SQL Warehouse and ship README",
               "tool": "Power BI Desktop + Databricks SQL + GitHub",
               "actions": [
                 {
@@ -1687,9 +1712,9 @@
                   ]
                 },
                 {
-                  "text": "⚙️ Connect [Power BI Desktop](https://powerbi.microsoft.com/) via `Get Data > Azure Databricks` using **Import mode** ([Power BI + Databricks docs](https://docs.databricks.com/en/partner-connect/power-bi.html)).",
+                  "text": "⚙️ Connect [Power BI Desktop](https://powerbi.microsoft.com/) to your Databricks SQL Warehouse using **Import mode** ([Power BI + Databricks docs](https://docs.databricks.com/en/partner-connect/power-bi.html)).",
                   "details": [
-                    "In Power BI Desktop, click **Home → Get Data → More…**, search `Databricks`, pick **Azure Databricks** → **Connect**.",
+                    "In Power BI Desktop, click **Home → Get Data → More…**, search `Databricks`, pick **Databricks** (listed as **Azure Databricks** in older Power BI Desktop builds) → **Connect**.",
                     "Paste **Server Hostname** and **HTTP Path**, choose **Import** under **Data Connectivity mode** (recommended so slicer clicks do not burn Free Edition daily fair-use compute quotas), and click **OK**.",
                     "Authenticate using **Microsoft/OAuth** or **Personal Access Token** (generate a short-lived token under Databricks **Settings → Developer → Access tokens** if needed), then click **Connect**.",
                     "In **Navigator**, expand `<catalog> → gold`, check `borough_daily_kpi` and `hourly_demand_profile`, and click **Load**."
@@ -1704,17 +1729,17 @@
                   ]
                 },
                 {
-                  "text": "📝 Commit & push `feat/medallion-pipeline`, merge a PR to `main` on [GitHub](https://github.com/), and write the Part 1 [README.md](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes).",
+                  "text": "📝 Commit & push `feat/medallion-pipeline`, merge a PR to `main` on [GitHub](https://github.com/), and write the commercial [README.md](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes).",
                   "details": [
                     "In Databricks **Workspace → `Core-Medallion-Lakehouse-Pipeline`**, click the `feat/medallion-pipeline` branch pill to open the **Git** dialog.",
                     "Review changed files (all 4 notebooks + `README.md`), enter a clear commit message, and click **Commit & Push**.",
                     "On GitHub, open the repo, click **Compare & pull request**, review diffs, click **Create pull request** → **Merge pull request** into `main`.",
                     {
-                      "text": "Ensure `README.md` Part 1 documents: **runtime metrics**, **data-quality gates**, **business findings**, **Free Edition vs enterprise Azure mapping**, and embedded screenshots from `docs/images/`.",
+                      "text": "Ensure `README.md` documents: **runtime metrics**, **data-quality gates**, **business findings**, **Delta Time Travel verification**, and embedded screenshots from `docs/images/`.",
                       "snippet": {
-                        "label": "Part 1 README.md section template",
+                        "label": "Project README.md section template",
                         "lang": "markdown",
-                        "code": "## Part 1: Core Medallion Lakehouse (Databricks Free Edition)\n\n- **Pipeline:** `01_bronze_ingest` -> `02_silver_clean` -> `04_gold_sql` (orchestrated via Lakeflow Job `nyc_taxi_medallion_daily`)\n- **Total Runtime:** `<X min Y sec>` (bronze: `<t1>`, silver: `<t2>`, gold: `<t3>`)\n- **Data Quality Gates:** Delta `CHECK (fare_amount > 0)` constraint + dropped-row audit (`<X.XX%>` filtered)\n- **Auditability:** Delta Lake Time Travel (`DESCRIBE HISTORY`, `VERSION AS OF`, `RESTORE TABLE`) verified\n- **Serving:** Power BI Desktop connected to 2X-Small Serverless SQL Warehouse (Import mode)"
+                        "code": "## Core Medallion Lakehouse (Databricks Free Edition)\n\n- **Pipeline:** `01_bronze_ingest` -> `02_silver_clean` -> `04_gold_sql` (orchestrated via Lakeflow Job `nyc_taxi_medallion_daily`)\n- **Total Runtime:** `<X min Y sec>` (bronze: `<t1>`, silver: `<t2>`, gold: `<t3>`)\n- **Data Quality Gates:** Delta `CHECK (fare_amount > 0)` constraint + dropped-row audit (`<X.XX%>` filtered)\n- **Auditability:** Delta Lake Time Travel (`DESCRIBE HISTORY`, `VERSION AS OF`, `RESTORE TABLE`) verified\n- **Serving:** Power BI Desktop connected to 2X-Small Serverless SQL Warehouse (Import mode)"
                       }
                     }
                   ]
@@ -1729,7 +1754,7 @@
                 }
               ],
               "practicing": "Connecting Power BI to Databricks SQL under fair-use quotas, Git PR workflow, and commercial-utility GitHub documentation.",
-              "done_check": "Power BI renders Gold data from your Databricks SQL Warehouse (Import mode), `main` on GitHub contains all 4 parameterized notebooks + screenshots + Part 1 README, and Part 2 Azure Lab is unblocked.",
+              "done_check": "Power BI renders Gold data from your Databricks SQL Warehouse (Import mode), and `main` on GitHub contains all 4 parameterized notebooks, screenshots, and a commercial README.",
               "done": false,
               "plan_item_ids": [
                 "PITEM_0935",
@@ -1761,9 +1786,9 @@
       ],
       "business_goal": "Prove enterprise Azure cloud administration and secretless storage governance on top of the working Core-Medallion-Lakehouse-Pipeline pipeline — validating ADLS Gen2 ingestion end-to-end under strict budget guardrails and clean teardown.",
       "dataset": {
-        "name": "One NYC TLC Yellow Taxi Parquet file + taxi_zone_lookup.csv (reused from Project 1)",
-        "source": "NYC Taxi & Limousine Commission official open data (reused locally from Project 1)",
-        "how_to_get": "Prerequisite: complete and push Project 1 (Core-Medallion-Lakehouse-Pipeline on GitHub) first; upload a single monthly Yellow Taxi Parquet file into your ADLS Gen2 container during Stage 2."
+        "name": "One NYC TLC Yellow Taxi Parquet file + taxi_zone_lookup.csv (reused from Project 2)",
+        "source": "NYC Taxi & Limousine Commission official open data (reused locally from Project 2)",
+        "how_to_get": "Prerequisite: complete and push Project 2 (Core-Medallion-Lakehouse-Pipeline on GitHub) first; upload a single monthly Yellow Taxi Parquet file into your ADLS Gen2 container during Stage 2."
       },
       "deliverables": [
         "Configured Azure Cost Management budget alert ($10–$20 USD equivalent) and isolated Resource Group `rg-nyc-mobility-lakehouse`.",
@@ -1786,7 +1811,7 @@
               "tool": "Azure Portal + ADLS Gen2 + Azure RBAC",
               "actions": [
                 {
-                  "text": "⚙️ Confirm Project 1 is merged on GitHub and verify your subscription type in [Azure Portal](https://portal.azure.com/).",
+                  "text": "⚙️ Confirm Project 2 is merged on GitHub and verify your subscription type in [Azure Portal](https://portal.azure.com/).",
                   "details": [
                     "Verify `Core-Medallion-Lakehouse-Pipeline` on GitHub has `01_bronze_ingest.ipynb` merged on `main` (ready to reuse unmodified).",
                     "In Azure Portal, click the top **global search bar**, type `Subscriptions`, and open `Azure subscription 1`.",
@@ -1896,11 +1921,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "sql",
-                "label": "Optional Azure managed-location catalog verification",
-                "code": "-- Optional after External Location passes Test connection:\nCREATE CATALOG IF NOT EXISTS nyc_mobility_azure\nMANAGED LOCATION 'abfss://raw-mobility@<storage-account>.dfs.core.windows.net/managed/';\nCREATE SCHEMA IF NOT EXISTS nyc_mobility_azure.bronze;"
-              },
               "practicing": "Deploying Azure Databricks Premium workspaces, registering Unity Catalog Storage Credentials, and validating secretless `abfss://` External Locations.",
               "done_check": "`dbw-nyc-mobility-dev` launches cleanly and Unity Catalog External Location passes all connection checks.",
               "done": false,
@@ -2007,9 +2027,9 @@
                     {
                       "text": "Document: why Part 2 reused the exact same `01_bronze_ingest.ipynb` unmodified, how secretless Access Connector RBAC replaces account keys, the $15 budget alert guardrail, and embedded screenshots `08`–`10`.",
                       "snippet": {
-                        "label": "Part 2 Azure Lab README.md template",
+                        "label": "Azure Cloud Wiring Lab README.md template",
                         "lang": "markdown",
-                        "code": "## Part 2: Enterprise Azure Cloud Wiring Lab\n\n- **Goal:** Prove secretless Azure storage governance reusing `01_bronze_ingest.ipynb` unmodified via widgets.\n- **Storage & RBAC:** ADLS Gen2 (`raw-mobility`, hierarchical namespace enabled) + Access Connector (`Storage Blob Data Contributor`, zero account keys).\n- **Governance:** Unity Catalog Storage Credential (`cred_nyc_adls`) + External Location (`ext_nyc_raw_mobility`) passing Read/Write/Delete/List checks.\n- **Cost Guardrail:** `$15` monthly Azure Cost Management budget alert scoped to `Azure subscription 1`.\n- **Lab Teardown Verified:** `rg-nyc-mobility-lakehouse` deleted on `<YYYY-MM-DD>` — zero running resources remain."
+                        "code": "## Enterprise Azure Cloud Wiring Lab\n\n- **Goal:** Prove secretless Azure storage governance reusing `01_bronze_ingest.ipynb` unmodified via widgets.\n- **Storage & RBAC:** ADLS Gen2 (`raw-mobility`, hierarchical namespace enabled) + Access Connector (`Storage Blob Data Contributor`, zero account keys).\n- **Governance:** Unity Catalog Storage Credential (`cred_nyc_adls`) + External Location (`ext_nyc_raw_mobility`) passing Read/Write/Delete/List checks.\n- **Cost Guardrail:** `$15` monthly Azure Cost Management budget alert scoped to `Azure subscription 1`.\n- **Lab Teardown Verified:** `rg-nyc-mobility-lakehouse` deleted on `<YYYY-MM-DD>` — zero running resources remain.\n\n### Free Edition vs. Enterprise Azure Mapping\n\n| Layer | Databricks Free Edition (Project 2) | Enterprise Azure (Project 3 Lab) |\n| --- | --- | --- |\n| **Storage** | Unity Catalog Managed Volume (`/Volumes/...`) | **Azure ADLS Gen2** (`abfss://...`) |\n| **Identity & Access** | Workspace default auth | **Microsoft Entra ID** + Access Connector RBAC |\n| **Governance Binding** | Managed table storage root | **Unity Catalog Storage Credential & External Location** |"
                       }
                     },
                     "Add a short **Lab Teardown Verified** note with the date you deleted `rg-nyc-mobility-lakehouse`.",
@@ -2208,7 +2228,7 @@
                   "details": [
                     "Inside `lh_retail_gold`, click **Open notebook → New notebook** in the top ribbon (it automatically attaches `lh_retail_gold` as its default Lakehouse).",
                     {
-                      "text": "Paste the **Fabric Spark transform using OneLake shortcut** snippet below into Cell 1.",
+                      "text": "Paste the Fabric Spark transform code below into Cell 1.",
                       "snippet": {
                         "label": "nb_transform_retail_gold cell",
                         "lang": "python",
@@ -2228,11 +2248,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "python",
-                "label": "Fabric Spark transform using OneLake shortcut",
-                "code": "from pyspark.sql import functions as F\n\norders = spark.read.option(\"header\", True).option(\"inferSchema\", True).csv(\"Files/raw_olist/olist_orders_dataset.csv\")\nitems = spark.read.option(\"header\", True).option(\"inferSchema\", True).csv(\"Files/raw_olist/olist_order_items_dataset.csv\")\nproducts = spark.table(\"dim_products\")  # OneLake zero-copy shortcut\n\nfact = (\n    orders.filter(F.col(\"order_status\") == \"delivered\")\n    .join(items, \"order_id\", \"inner\")\n    .join(products, \"product_id\", \"left\")\n    .withColumn(\"delivery_days\", F.datediff(\"order_delivered_customer_date\", \"order_purchase_timestamp\"))\n)\nfact.write.format(\"delta\").mode(\"overwrite\").saveAsTable(\"fact_retail_orders\")"
-              },
               "practicing": "Zero-copy data sharing via OneLake Shortcuts and building Delta fact tables inside Fabric Spark notebooks.",
               "done_check": "`dim_products` appears as a shortcut icon in `lh_retail_gold` with zero copied files, and `fact_retail_orders` queries cleanly.",
               "done": false,
@@ -2272,7 +2287,7 @@
                   "text": "🛠️ Add a final maintenance notebook running [Delta table maintenance](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-table-maintenance) (`OPTIMIZE` and `VACUUM`).",
                   "details": [
                     {
-                      "text": "Create a tiny notebook `nb_delta_maintenance` attached to `lh_retail_gold` containing a `%%sql` cell with `OPTIMIZE fact_retail_orders;` and `VACUUM fact_retail_orders;` (see starter snippet).",
+                      "text": "Create a tiny notebook `nb_delta_maintenance` attached to `lh_retail_gold` containing a `%%sql` cell with `OPTIMIZE fact_retail_orders;` and `VACUUM fact_retail_orders;` (see snippet below).",
                       "snippet": {
                         "label": "nb_delta_maintenance (%%sql cell)",
                         "lang": "sql",
@@ -2299,11 +2314,6 @@
                   ]
                 }
               ],
-              "snippet": {
-                "lang": "sql",
-                "label": "Delta Lake maintenance",
-                "code": "OPTIMIZE fact_retail_orders;\nVACUUM fact_retail_orders;"
-              },
               "practicing": "Pipeline orchestration in Fabric Data Factory and Delta table storage maintenance (`OPTIMIZE` and `VACUUM`).",
               "done_check": "`pl_retail_refresh` completes green across Dataflow → Spark Transform → Maintenance, and screenshots are saved.",
               "done": false,

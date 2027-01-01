@@ -707,3 +707,18 @@ def test_real_projects_have_copyable_detail_snippets() -> None:
     for word in ("Storage", "Compute", "Unity Catalog", "Workspace"):
         assert word in code, f"Missing {word!r} in PROJ_DA_02 1.1.5.3 snippet"
 
+    # Regression guard: zero detached step-level snippets remain across all real projects.
+    for proj in view["projects"]:
+        for stg in proj["stages"]:
+            for st in stg["steps"]:
+                assert not st.get("snippet"), (
+                    f"Detached step-level snippet found on {proj['id']} {st['id']}"
+                )
+
+    # Regression guard: Azure cloud wiring stays scoped to PROJ_DA_02B, not PROJ_DA_02.
+    da02_text = json.dumps(da02)
+    for forbidden in ("ADLS Gen2", "Entra ID", "Part 2"):
+        assert forbidden not in da02_text, (
+            f"Unexpected Azure/Part 2 reference {forbidden!r} left in PROJ_DA_02"
+        )
+

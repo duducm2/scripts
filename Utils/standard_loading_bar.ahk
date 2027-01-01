@@ -1762,7 +1762,7 @@ ShowCopiedResponse_ShowHtmlPane(bodyHtml, plainFallback, ml, mt, mr, mb) {
     dpi := ShowCopiedResponse_DpiAt(ml, mt, mr, mb)
     layout := ShowCopiedResponse_Layout([], ml, mt, mr, mb, dpi)
     workH := Max(1, mb - mt)
-    bodyPx := workH >= 1400 ? 27 : workH >= 1050 ? 25 : 23
+    bodyPx := workH >= 1400 ? 32 : workH >= 1050 ? 30 : 28
 
     fullDoc := ShowCopiedResponse_BuildFullHtmlDoc(bodyHtml, bodyPx)
     htmlPath := A_Temp . "\ahk_copied_response_" . ProcessExist() . ".html"
