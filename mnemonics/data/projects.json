@@ -992,8 +992,8 @@
               "actions_done": [
                 true,
                 true,
-                false,
-                false,
+                true,
+                true,
                 false,
                 false
               ]
