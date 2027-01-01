@@ -2468,6 +2468,117 @@ MM_TryScrollToEdgeAtPoint(cx, cy, toTop) {
     return false
 }
 
+MM_FocusScrollContainerAtPoint(cx, cy) {
+    ; Place keyboard focus inside the vertically scrollable container under (cx, cy) WITHOUT clicking
+    ; so repeated physical PgUp/PgDn/Home/End keep scrolling that exact container after Mousemaster closes.
+    try {
+        local el := UIA.ElementFromPoint(cx, cy, , false)
+        if (!el)
+            return false
+
+        local scrollEl := ""
+        local highestFocusInScroll := ""
+        local docEl := ""
+        local anyFocusEl := ""
+        local walk := el
+
+        loop 14 {
+            if (!walk)
+                break
+            local wType := 0
+            local wKf := false
+            local wSp := false
+            local wVs := false
+            try wType := walk.Type
+            try wKf := !!walk.IsKeyboardFocusable
+            try wSp := !!walk.IsScrollPatternAvailable
+            if (wSp) {
+                try wVs := !!walk.ScrollVerticallyScrollable
+            }
+
+            if (wType = 50030 && !docEl)
+                docEl := walk
+            if (wKf && wType != 50004 && wType != 50003 && wType != 50032 && !anyFocusEl)
+                anyFocusEl := walk
+
+            if (wSp && wVs) {
+                scrollEl := walk
+                break
+            }
+            if (wKf && wType != 50004 && wType != 50003 && wType != 50032)
+                highestFocusInScroll := walk
+
+            try walk := walk.Parent
+            catch {
+                break
+            }
+        }
+
+        if (scrollEl) {
+            local scrollKf := false
+            try scrollKf := !!scrollEl.IsKeyboardFocusable
+            if (scrollKf) {
+                try {
+                    scrollEl.SetFocus()
+                    return true
+                } catch {
+                }
+            }
+            if (highestFocusInScroll) {
+                try {
+                    highestFocusInScroll.SetFocus()
+                    return true
+                } catch {
+                }
+            }
+            try {
+                scrollEl.SetFocus()
+                if (scrollEl.HasKeyboardFocus)
+                    return true
+            } catch {
+            }
+            try {
+                local cond := UIA.CreateAndCondition(
+                    UIA.CreatePropertyCondition(30009, true),
+                    UIA.CreatePropertyCondition(30022, false)
+                )
+                local found := scrollEl.FindAll(cond)
+                local limit := Min(found.Length, 30)
+                loop limit {
+                    local cand := found[A_Index]
+                    local cType := 0
+                    try cType := cand.Type
+                    if (cType != 50004 && cType != 50003 && cType != 50032) {
+                        try {
+                            cand.SetFocus()
+                            return true
+                        } catch {
+                        }
+                    }
+                }
+            } catch {
+            }
+        }
+
+        if (docEl) {
+            try {
+                docEl.SetFocus()
+                return true
+            } catch {
+            }
+        }
+        if (anyFocusEl) {
+            try {
+                anyFocusEl.SetFocus()
+                return true
+            } catch {
+            }
+        }
+    } catch {
+    }
+    return false
+}
+
 MM_CancelExplorerInlineRenameIfActive(rootTarget) {
     if (!rootTarget || !DllCall("user32\IsWindow", "ptr", rootTarget, "int"))
         return false
@@ -2730,6 +2841,17 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
         Sleep(16)
         DllCall("user32\mouse_event", "uint", 0x0040, "int", 0, "int", 0, "uint", 0, "uptr", 0)
     } else if (actionMode = "page_up" || actionMode = "page_down") {
+        local rootTarget := targetHwnd ? DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr") : 0
+        if (!rootTarget)
+            rootTarget := targetHwnd
+        if (rootTarget && DllCall("user32\GetForegroundWindow", "ptr") != rootTarget) {
+            local exStyle := DllCall("user32\GetWindowLongPtrW", "ptr", rootTarget, "int", -20, "ptr")
+            if !(exStyle & 0x08000000) {
+                try WinActivate("ahk_id " rootTarget)
+                MM_WaitTargetForegroundForPaste(rootTarget, 300)
+            }
+        }
+
         MM_ReleaseModifiersForAction()
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
         Sleep(20)
@@ -2745,7 +2867,21 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
             if (A_Index < Mousemaster_PageWheelNotches)
                 Sleep(10)
         }
+        Sleep(35)
+        if (!MM_CancelRequested && MM_CascadePending)
+            MM_FocusScrollContainerAtPoint(cx, cy)
     } else if (actionMode = "scroll_top" || actionMode = "scroll_bottom") {
+        local rootTarget := targetHwnd ? DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr") : 0
+        if (!rootTarget)
+            rootTarget := targetHwnd
+        if (rootTarget && DllCall("user32\GetForegroundWindow", "ptr") != rootTarget) {
+            local exStyle := DllCall("user32\GetWindowLongPtrW", "ptr", rootTarget, "int", -20, "ptr")
+            if !(exStyle & 0x08000000) {
+                try WinActivate("ahk_id " rootTarget)
+                MM_WaitTargetForegroundForPaste(rootTarget, 300)
+            }
+        }
+
         MM_ReleaseModifiersForAction()
         DllCall("user32\SetCursorPos", "int", cx, "int", cy)
         Sleep(20)
@@ -2764,6 +2900,9 @@ Mousemaster_PerformAction(elementObject, actionMode := "click") {
                     Sleep(4)
             }
         }
+        Sleep(35)
+        if (!MM_CancelRequested && MM_CascadePending)
+            MM_FocusScrollContainerAtPoint(cx, cy)
     } else if (actionMode = "click_paste" || actionMode = "click_copy" || actionMode = "click_cut" || actionMode = "click_delete") {
         local rootTarget := targetHwnd ? DllCall("user32\GetAncestor", "ptr", targetHwnd, "uint", 2, "ptr") : 0
         if (!rootTarget)
