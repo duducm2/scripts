@@ -395,7 +395,7 @@ Utility_GitPushModalMeta(overrides := "") {
         headlinePrefix: "Git push finished",
         updatedLabel: "Pushed",
         upToDateLabel: "Clean",
-        alertLabel: "No origin",
+        alertLabel: "Warnings",
         successVerb: "pushed",
         moduleErrorTitle: "Git push error",
         footerNote: ""
@@ -600,22 +600,35 @@ Utility_GitBuildDetails(pushed, noop, failed, alerts := "") {
 }
 
 Utility_GitFormatAlertBanner(pushed, alerts) {
-    committedNames := []
-    cleanNames := []
+    missingCount := 0
+    noOriginCount := 0
+    committedCount := 0
     for a in alerts {
-        if (a.committed)
-            committedNames.Push(a.name)
-        else
-            cleanNames.Push(a.name)
+        kind := a.HasProp("kind") ? a.kind : "no_origin"
+        if (kind = "missing") {
+            missingCount += 1
+        } else {
+            noOriginCount += 1
+            if (a.committed)
+                committedCount += 1
+        }
     }
     if (alerts.Length = 1) {
-        alertPart := alerts[1].committed
-            ? (alerts[1].name . " committed (no origin)")
-            : (alerts[1].name . " has no origin")
-    } else if (committedNames.Length = alerts.Length) {
+        kind := alerts[1].HasProp("kind") ? alerts[1].kind : "no_origin"
+        if (kind = "missing")
+            alertPart := alerts[1].name . " not found (skipped)"
+        else if (alerts[1].committed)
+            alertPart := alerts[1].name . " committed (no origin)"
+        else
+            alertPart := alerts[1].name . " has no origin"
+    } else if (missingCount = alerts.Length) {
+        alertPart := alerts.Length . " repos not found (skipped)"
+    } else if (noOriginCount = alerts.Length && committedCount = alerts.Length) {
         alertPart := alerts.Length . " repos committed (no origin)"
-    } else {
+    } else if (noOriginCount = alerts.Length) {
         alertPart := alerts.Length . " repos have no origin"
+    } else {
+        alertPart := alerts.Length . " repo warnings (skipped / no origin)"
     }
     if (pushed.Length = 0)
         return "⚠ " . alertPart
@@ -686,21 +699,18 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
         lowerLabel := StrLower(label)
 
         if (!DirExist(rawPath)) {
-            errText := label . ": folder not found (" . rawPath . ")"
-            failed.Push({ name: label, error: errText })
+            alerts.Push({ name: label, committed: false, kind: "missing",
+                detail: label . ": folder not found on this PC — skipped" })
             reportItems.Push({
                 name: label,
                 path: rawPath,
-                ok: false,
-                warn: false,
-                status: "Folder not found",
-                detail: "Directory does not exist on this PC.",
-                note: ""
+                ok: true,
+                warn: true,
+                warnKind: "missing",
+                status: "Skipped (folder not found on this PC)",
+                detail: "Directory not found on this computer — skipped.",
+                note: "Not an error — manage repos in Win+Alt+Shift+W → [Y]."
             })
-            if (lowerLabel = "scripts")
-                scriptsResult := "error:" . errText
-            else if (lowerLabel = "personal")
-                personalResult := "error:" . errText
             continue
         }
 
@@ -773,23 +783,25 @@ Utility_GitSyncPushCore(onStatus := "", reposOverride := "") {
                 note: ""
             })
         } else if (oneRes = "committed_no_origin") {
-            alerts.Push({ name: label, committed: true, detail: label . ": committed locally — no 'origin' remote configured" })
+            alerts.Push({ name: label, committed: true, kind: "no_origin", detail: label . ": committed locally — no 'origin' remote configured" })
             reportItems.Push({
                 name: label,
                 path: repoTop,
                 ok: true,
                 warn: true,
+                warnKind: "no_origin",
                 status: "Committed locally (no 'origin' remote)",
                 detail: "Changes were committed locally, but no 'origin' remote is configured to push to.",
                 note: "Not an error — configure a remote with: git remote add origin <url>"
             })
         } else if (oneRes = "clean_no_origin") {
-            alerts.Push({ name: label, committed: false, detail: label . ": clean locally — no 'origin' remote configured" })
+            alerts.Push({ name: label, committed: false, kind: "no_origin", detail: label . ": clean locally — no 'origin' remote configured" })
             reportItems.Push({
                 name: label,
                 path: repoTop,
                 ok: true,
                 warn: true,
+                warnKind: "no_origin",
                 status: "Clean locally (no 'origin' remote)",
                 detail: "No uncommitted changes, and no 'origin' remote is configured to push to.",
                 note: "Not an error — configure a remote with: git remote add origin <url>"
@@ -953,17 +965,58 @@ Utility_GitSyncPullFormatBanner(report) {
     if (!IsObject(report) || !report.HasProp("items") || report.items.Length = 0)
         return { msg: "ℹ No pull repos configured", accent: BANNER_ACCENT_INFO }
 
+    updatedNames := []
+    warnItems := []
+    for item in report.items {
+        if (!item.ok)
+            continue
+        if (item.HasProp("warn") && item.warn)
+            warnItems.Push(item)
+        else if (item.pulledUpdated)
+            updatedNames.Push(item.name)
+    }
+
+    if (warnItems.Length > 0) {
+        missingCount := 0
+        noRemoteCount := 0
+        for wi in warnItems {
+            wk := wi.HasProp("warnKind") ? wi.warnKind : "no_remote"
+            if (wk = "missing")
+                missingCount += 1
+            else
+                noRemoteCount += 1
+        }
+        if (warnItems.Length = 1) {
+            wk := warnItems[1].HasProp("warnKind") ? warnItems[1].warnKind : "no_remote"
+            warnPart := (wk = "missing")
+                ? (warnItems[1].name . " not found (skipped)")
+                : (warnItems[1].name . " skipped (no remote)")
+        } else if (missingCount = warnItems.Length) {
+            warnPart := warnItems.Length . " repos not found (skipped)"
+        } else if (noRemoteCount = warnItems.Length) {
+            warnPart := warnItems.Length . " repos skipped (no remote)"
+        } else {
+            warnPart := warnItems.Length . " repos skipped (warnings)"
+        }
+        syncedPart := ""
+        if (updatedNames.Length > 0) {
+            if (updatedNames.Length <= 2)
+                syncedPart := Utility_GitJoinNames(updatedNames, " + ") . " pulled"
+            else
+                syncedPart := updatedNames.Length . " repos pulled"
+        } else if (report.upToDateCount > 0) {
+            syncedPart := report.upToDateCount . (report.upToDateCount = 1 ? " repo up to date" : " repos up to date")
+        }
+        msg := (syncedPart != "") ? ("⚠ " . syncedPart . " · " . warnPart) : ("⚠ " . warnPart)
+        return { msg: msg, accent: BANNER_ACCENT_INTERMEDIATE }
+    }
+
     if (report.updatedCount = 0) {
         if (report.items.Length = 1)
             return { msg: "ℹ " . report.items[1].name . " already up to date", accent: BANNER_ACCENT_INFO }
         return { msg: "ℹ All " . report.items.Length . " repos up to date", accent: BANNER_ACCENT_INFO }
     }
 
-    updatedNames := []
-    for item in report.items {
-        if (item.ok && item.pulledUpdated)
-            updatedNames.Push(item.name)
-    }
     if (updatedNames.Length <= 3) {
         msg := "✅ " . Utility_GitJoinNames(updatedNames, " + ") . " pulled"
         if (report.upToDateCount > 0)
@@ -976,7 +1029,7 @@ Utility_GitSyncPullFormatBanner(report) {
 }
 
 Utility_GitSyncPullShowResult(*) {
-    global g_UtilityGitPullResultReport
+    global g_UtilityGitPullResultReport, UTILITY_GIT_RESULT_BANNER_MS, UTILITY_GIT_ALERT_BANNER_MS
     report := g_UtilityGitPullResultReport
     g_UtilityGitPullResultReport := ""
     if (!IsObject(report))
@@ -984,7 +1037,9 @@ Utility_GitSyncPullShowResult(*) {
     if (report.ok) {
         Utility_GitChimeEnd(true)
         banner := Utility_GitSyncPullFormatBanner(report)
-        Utility_GitNotify(banner.msg, , banner.accent)
+        hasAlerts := (report.HasProp("alertCount") && report.alertCount > 0)
+        ms := hasAlerts ? UTILITY_GIT_ALERT_BANNER_MS : UTILITY_GIT_RESULT_BANNER_MS
+        Utility_GitNotify(banner.msg, ms, banner.accent)
         return
     }
     Utility_GitChimeEnd(false)
@@ -1031,6 +1086,7 @@ Utility_GitSyncPullWorker() {
             totalActive: 0,
             updatedCount: 0,
             upToDateCount: 0,
+            alertCount: 0,
             failedCount: 0,
             skippedDupCount: 0,
             moduleError: e.Message,

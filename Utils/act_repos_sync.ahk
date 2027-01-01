@@ -346,7 +346,16 @@ ActReposSync_RunOneRepo(flowPs1Path, repoDir, timeoutSec := 180, outerTimeoutMs 
     }
 }
 
-; Core fault-isolated runner for all enabled repositories in git_push_repos.ini.
+; True when the repo has at least one configured remote (e.g. origin).
+; False only when `git remote` succeeds with empty output (local-only repo).
+ActReposSync_HasAnyRemote(repoDir) {
+    r := GitCli_Run(repoDir, "remote", 15000)
+    if (r.exitCode != 0)
+        return true  ; let normal sync surface any real git/repo error
+    return (Trim(r.stdout, " `t`r`n") != "")
+}
+
+; Core fault-isolated runner for all enabled repositories in git_push_repos.ini
 ; Never throws and never calls ExitApp.
 ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "", outerTimeoutMsOverride := 0) {
     global ACT_REPOS_SYNC_STEP_TIMEOUT_SEC, ACT_REPOS_SYNC_OUTER_TIMEOUT_MS
@@ -359,6 +368,7 @@ ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "", out
         totalActive: 0,
         updatedCount: 0,
         upToDateCount: 0,
+        alertCount: 0,
         failedCount: 0,
         skippedDupCount: 0,
         moduleError: "",
@@ -409,19 +419,20 @@ ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "", out
                     "⏳ [" . idx . "/" . targets.Length . "] Stash & pull: " . label . "…")
 
                 if (rawPath = "" || !DirExist(rawPath)) {
+                    report.alertCount += 1
                     report.items.Push({
                         name: label,
                         path: rawPath,
-                        ok: false,
-                        status: "Folder not found",
-                        detail: "Directory does not exist on this PC.",
-                        note: "",
+                        ok: true,
+                        warn: true,
+                        warnKind: "missing",
+                        status: "Skipped (folder not found on this PC)",
+                        detail: "Directory not found on this computer — skipped.",
+                        note: "Not an error — manage repos in Win+Alt+Shift+W → [Y].",
                         didStash: false,
                         pulledUpdated: false,
-                        failedStep: "Repo"
+                        failedStep: ""
                     })
-                    report.failedCount += 1
-                    report.ok := false
                     continue
                 }
 
@@ -449,6 +460,24 @@ ActReposSync_Run(onStatus := "", reposOverride := "", flowPs1Override := "", out
                     continue
                 }
                 seenTops[topKey] := true
+
+                if (!ActReposSync_HasAnyRemote(repoTop)) {
+                    report.alertCount += 1
+                    report.items.Push({
+                        name: label,
+                        path: repoTop,
+                        ok: true,
+                        warn: true,
+                        warnKind: "no_remote",
+                        status: "Skipped pull (no remote repository)",
+                        detail: "This repository has no remote configured, so there is nothing to pull.",
+                        note: "Not an error — configure a remote with: git remote add origin <url>",
+                        didStash: false,
+                        pulledUpdated: false,
+                        failedStep: ""
+                    })
+                    continue
+                }
 
                 one := ActReposSync_RunOneRepo(tempFlowPs1, repoTop,
                     ACT_REPOS_SYNC_STEP_TIMEOUT_SEC, effectiveOuterMs)
@@ -562,7 +591,7 @@ ActReposSync_FormatReport(report, actMeta := "") {
         : "Up to date"
     alertLabel := (IsObject(actMeta) && actMeta.HasProp("alertLabel") && actMeta.alertLabel != "")
         ? actMeta.alertLabel
-        : "Alerts"
+        : "Warnings"
     successVerb := (IsObject(actMeta) && actMeta.HasProp("successVerb") && actMeta.successVerb != "")
         ? actMeta.successVerb
         : "synced"
@@ -576,8 +605,6 @@ ActReposSync_FormatReport(report, actMeta := "") {
 
     if (!report.ok || failedCount > 0 || hasModuleErr)
         accent := BANNER_ACCENT_ERROR
-    else if (alertCount > 0)
-        accent := BANNER_ACCENT_INTERMEDIATE
     else if (totalItems = 0)
         accent := BANNER_ACCENT_INFO
     else
@@ -589,11 +616,11 @@ ActReposSync_FormatReport(report, actMeta := "") {
         headline := "❌ " . prefix . " — " . failedCount . " of " . totalItems
             . (totalItems = 1 ? " repo" : " repos") . " failed"
         if (alertCount > 0)
-            headline .= " (" . alertCount . (alertCount = 1 ? " alert)" : " alerts)")
-    } else if (alertCount > 0) {
-        headline := "⚠ " . prefix . " — " . alertCount . (alertCount = 1 ? " alert" : " alerts")
+            headline .= " (" . alertCount . (alertCount = 1 ? " warning)" : " warnings)")
     } else if (totalItems = 0) {
         headline := "ℹ " . prefix . " — No active push repos configured"
+    } else if (alertCount > 0) {
+        headline := "✅ " . prefix
     } else {
         headline := "✅ " . prefix . " — All " . totalItems
             . (totalItems = 1 ? " repo " : " repos ") . successVerb
@@ -633,9 +660,9 @@ ActReposSync_FormatReport(report, actMeta := "") {
             if (item.HasProp("detail") && item.detail != "") {
                 detailStr := StrReplace(StrReplace(String(item.detail), "`r`n", "`n"), "`r", "`n")
                 detailLines := StrSplit(detailStr, "`n")
-                detailLbl := isWarn ? "      Alert:  " : "      Error:  "
+                detailLbl := isWarn ? "      Warning: " : "      Error:   "
                 for di, dl in detailLines {
-                    prefixLine := (di = 1) ? detailLbl : "              "
+                    prefixLine := (di = 1) ? detailLbl : "               "
                     lines.Push(prefixLine . dl)
                 }
             }

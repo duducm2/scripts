@@ -500,7 +500,7 @@ GitPushReposGui_OpenForm(editIndex := 0) {
                 if (!DirExist(activePath)) {
                     ans := MsgBoxYesNo(
                         "This folder does not exist on this PC:`n`n" . activePath
-                        . "`n`nSave it anyway? (It will fail on push/shutdown until the folder exists.)",
+                        . "`n`nSave it anyway? (It will be skipped with a warning until the folder exists.)",
                         title, "YesNo Icon! Default2" . ownerOpt
                     )
                     if (ans != "Yes")
