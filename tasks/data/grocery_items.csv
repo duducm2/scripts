@@ -65,10 +65,13 @@ GROC_0036,mercado_livre,bimonthly,Facial tissues (pocket packs),Soft packs,630,1
 GROC_0146,mercado_livre,bimonthly,Facial tissues (boxes),Soft packs,640,1,2026-12-14 21:00:20,GBRD_0081,paper_goods
 GROC_0037,mercado_livre,quarterly,Facial cleanser,Skincare,650,1,2026-12-14 21:00:20,GBRD_0172,skincare
 GROC_0038,mercado_livre,quarterly,Facial serum,Skincare,660,1,2026-12-14 21:00:20,GBRD_0083,skincare
+GROC_0183,mercado_livre,quarterly,Vitamin C serum (Vitamina C),Daily antioxidant serum · 10% Vitamin C + ferulic acid,662,1,2027-01-02 12:40:19,GBRD_0422,skincare
+GROC_0184,mercado_livre,quarterly,Tretinoin gel (Vitacid),"Daily night retinoid · tretinoína 0,25mg/g (25g)",665,1,2027-01-02 12:40:19,GBRD_0424,skincare
 GROC_0039,mercado_livre,quarterly,Body moisturizer,Fragrance-free lotion,670,1,2026-12-14 21:00:20,GBRD_0084,skincare
 GROC_0099,mercado_livre,quarterly,Skin repair ointment,Multipurpose repair cream,680,1,2026-12-14 21:00:20,GBRD_0085,skincare
 GROC_0040,mercado_livre,quarterly,Facial sunscreen,Daily facial SPF,690,1,2026-12-14 21:00:20,GBRD_0087,skincare
 GROC_0100,mercado_livre,quarterly,Body sunscreen,Bulk body SPF,700,1,2026-12-14 21:00:20,GBRD_0086,skincare
+GROC_0185,mercado_livre,quarterly,Baby mineral sunscreen (Neck / no-stain),Physical SPF for neck with white clothes · no yellow collar stains,705,1,2027-01-02 12:41:45,GBRD_0426,skincare
 GROC_0041,mercado_livre,quarterly,Hair conditioner,Curly hair,710,1,2026-12-14 21:00:20,GBRD_0089,hair_care
 GROC_0101,mercado_livre,quarterly,Leave-in styling cream,Curly hair,720,1,2026-12-14 21:00:20,GBRD_0090,hair_care
 GROC_0102,mercado_livre,quarterly,Hair mask,Deep conditioning,730,1,2026-12-14 21:00:20,GBRD_0091,hair_care
@@ -102,7 +105,8 @@ GROC_0047,mercado_livre,quarterly,Multi-purpose cleaner,Kitchen & home,920,1,202
 GROC_0113,mercado_livre,quarterly,Synthetic dish sponges,Kitchen sponges,930,1,2026-12-14 21:00:20,GBRD_0109,kitchen_cleaning
 GROC_0148,mercado_livre,quarterly,Natural loofah sponges (Bucha vegetal),Kitchen sponges,940,1,2026-12-14 21:00:20,GBRD_0110,kitchen_cleaning
 GROC_0048,mercado_livre,quarterly,Plastic wrap (PVC film),Kitchen roll,950,1,2026-12-14 21:00:20,GBRD_0111,kitchen_cleaning
-GROC_0114,mercado_livre,quarterly,Produce plastic bags,Perforated roll,960,1,2026-12-14 21:00:20,GBRD_0112,kitchen_cleaning
+GROC_0114,mercado_livre,quarterly,Produce plastic bags (20×30cm),Perforated roll · 20×30cm,960,1,2026-12-14 21:00:20,GBRD_0112,kitchen_cleaning
+GROC_0186,mercado_livre,quarterly,Produce plastic bags (40×60cm),Large perforated roll · 40×60cm,965,1,2027-01-02 12:46:10,GBRD_0428,kitchen_cleaning
 GROC_0050,mercado_livre,quarterly,Dog poop bags,Pet refills,970,1,2026-12-14 21:00:20,GBRD_0115,pet
 GROC_0115,mercado_livre,quarterly,Lint roller refills,Clothes care,980,1,2026-12-14 21:00:20,GBRD_0116,pet
 GROC_0051,mercado_livre,biannual,Water purifier filter,Electrolux,990,1,2026-12-14 21:00:20,GBRD_0117,appliance_filters
