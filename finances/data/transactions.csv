@@ -517,3 +517,4 @@ TX525,2026-12-28,New trash bin,"88,04",card_expense,CAT_MATERIAI,ACC_MERCADOP,CA
 TX526,2026-12-29,Oven repair,"260,00",expense,CAT_SERVICO,ACC_MERCADOP,,,1,1,,0
 TX527,2026-12-31,Groceries reimbursement from husband,"150,00",income,CAT_REEMBOLS,ACC_MERCADOP,,,1,1,,0
 TX528,2026-12-31,Groceries,"473,45",card_expense,CAT_MERCADO,ACC_MERCADOP,CARD_MP,,1,1,,0
+TX529,2027-01-01,Kit 308 adesivos strass flor pet (Shopee),"16,73",card_expense,CAT_PETS,ACC_MERCADOP,CARD_MP,,1,1,,0
