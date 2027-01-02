@@ -1859,6 +1859,26 @@
     <script>
       const LAST_STUDY_KEY = "palace_last_study_id";
       const LAST_PALACE_KEY = "palace_last_palace_id";
+      const LAST_PROJECT_BY_STUDY_KEY = "palace_last_project_by_study";
+      function loadSavedProjectsByStudy() {
+        try {
+          const raw = localStorage.getItem(LAST_PROJECT_BY_STUDY_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+      function saveSelectedProjectForStudy(studyId, projectId) {
+        if (!studyId || !projectId) return;
+        state.projectsSelectedByStudy[studyId] = projectId;
+        try {
+          localStorage.setItem(
+            LAST_PROJECT_BY_STUDY_KEY,
+            JSON.stringify(state.projectsSelectedByStudy),
+          );
+        } catch {}
+      }
       const PALACE_SPA_FULL_REFRESH = false;
       const PALACE_SPA_VERSIONED_REFRESH = true;
       const state = {
@@ -1903,7 +1923,7 @@
         plansRenderGen: 0,
         plansViewSig: "",
         plansViewStudyId: "",
-        projectsSelectedByStudy: {},
+        projectsSelectedByStudy: loadSavedProjectsByStudy(),
         projectsViewCache: null,
         projectsRenderGen: 0,
         projectCoverageContext: null,
@@ -8905,7 +8925,7 @@
         let activeProj = projects.find((p) => p.id === activeId);
         if (!activeProj) {
           activeProj = projects[0];
-          state.projectsSelectedByStudy[sid] = activeProj.id;
+          saveSelectedProjectForStudy(sid, activeProj.id);
         }
         const navItemsHtml = projects
           .map((p, idx) => {
@@ -8990,7 +9010,7 @@
           btn.addEventListener("click", () => {
             const pid = btn.getAttribute("data-project-id") || "";
             if (!pid) return;
-            state.projectsSelectedByStudy[sid] = pid;
+            saveSelectedProjectForStudy(sid, pid);
             state.projectNavKey = "";
             state.projectCategoryFilter = "";
             paintProjectsPanel(view, sid);
