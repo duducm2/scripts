@@ -1,5 +1,5 @@
 {
-  "style_reference": "C:\\Users\\fie7ca\\Documents\\scripts\\tasks\\data\\attachments\\grocery-icons\\_gemini_sheets\\style_reference.png",
+  "style_reference": "C:\\Users\\eduev\\Meu Drive\\17 - Projects\\scripts\\tasks\\data\\attachments\\grocery-icons\\_gemini_sheets\\style_reference.png",
   "sheets": [
     {
       "key": "sheet_01",
@@ -33,6 +33,55 @@
           "store": "grocery_store",
           "category": "bakery_wraps",
           "desc": "Classic square-shaped white sliced sandwich bread loaf (pao de forma Pullman) with smooth golden crust and neat vertical slices"
+        }
+      ]
+    },
+    {
+      "key": "sheet_02",
+      "rows": 2,
+      "cols": 3,
+      "slots": [
+        {
+          "id": "GROC_0187",
+          "name": "Dog joint supplement (Condroplex)",
+          "store": "mercado_livre",
+          "category": "pet",
+          "desc": "Veterinary white-and-emerald supplement pill bottle with a small subtle golden paw-and-bone emblem (no text) and three tan chewable joint tablets resting beside it"
+        },
+        {
+          "id": "GROC_0188",
+          "name": "Anti-hair loss shampoo (Energizante)",
+          "store": "mercado_livre",
+          "category": "hair_care",
+          "desc": "Tall sleek crimson-red and pearl-white energizing anti-hair loss shampoo bottle with a metallic gold cap and a tiny glowing golden spark-leaf emblem (no text), distinct from blue/green bottles"
+        },
+        {
+          "id": "GROC_0189",
+          "name": "Everyday shampoo (Normal)",
+          "store": "mercado_livre",
+          "category": "hair_care",
+          "desc": "Classic clean teal-blue and cream everyday shampoo pump/flip-top bottle with a few translucent shimmering soap bubbles floating around its base (no text)"
+        },
+        {
+          "id": "GROC_0190",
+          "name": "Finasteride 1mg (Finasterida)",
+          "store": "mercado_livre",
+          "category": "medications",
+          "desc": "Crisp pharmaceutical foil blister pack of small round dusty-rose/terracotta 1mg tablets resting beside a small sleek navy-blue night-pill bottle with a tiny crescent moon motif (no text)"
+        },
+        {
+          "id": "GROC_0191",
+          "name": "Fluvoxamine (Fluvoxamina)",
+          "store": "mercado_livre",
+          "category": "medications",
+          "desc": "Clean pharmacy white-and-lavender medicine box and foil blister strip with oval coated white prescription tablets arranged neatly beside a calm indigo crescent-moon accent (no text)"
+        },
+        {
+          "id": "GROC_0192",
+          "name": "Minoxidil",
+          "store": "mercado_livre",
+          "category": "medications",
+          "desc": "Sleek dark-cobalt glass apothecary hair-tonic bottle with a graduated glass pipette dropper leaning beside it and a glowing droplet of clear topical tonic at the tip (no text)"
         }
       ]
     }
