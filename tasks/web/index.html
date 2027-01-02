@@ -2036,10 +2036,10 @@
       }
       .groc-brand-seal {
         position: absolute;
-        top: -5px;
-        left: -5px;
-        width: 34px;
-        height: 34px;
+        top: -8px;
+        left: -8px;
+        width: 46px;
+        height: 46px;
         pointer-events: none;
         z-index: 4;
         transform-origin: center center;
@@ -2051,9 +2051,9 @@
       }
       .groc-brand-seal-photo {
         position: absolute;
-        inset: 17%;
-        width: 66%;
-        height: 66%;
+        inset: 7.5%;
+        width: 85%;
+        height: 85%;
         border-radius: 50%;
         object-fit: cover;
         background: #ffffff;
@@ -2069,7 +2069,7 @@
       }
       .groc-tile:hover .groc-brand-seal,
       .groc-cart-tile:hover .groc-brand-seal {
-        transform: translate(-12px, -12px) scale(1.65);
+        transform: translate(-14px, -14px) scale(1.45);
         z-index: 65;
       }
       .groc-brand-thumb {
@@ -3564,17 +3564,17 @@
       }
       .groc-seal-preview-empty {
         position: absolute;
-        inset: 17%;
-        width: 66%;
-        height: 66%;
+        inset: 7.5%;
+        width: 85%;
+        height: 85%;
         border-radius: 50%;
         background: rgba(255, 255, 255, 0.04);
         border: 1px dashed rgba(212, 175, 55, 0.4);
       }
       .groc-seal-preview-wrap .groc-brand-seal-photo {
-        inset: 17%;
-        width: 66%;
-        height: 66%;
+        inset: 7.5%;
+        width: 85%;
+        height: 85%;
       }
       .groc-seal-preview-wrap .groc-brand-seal-frame {
         position: absolute;
@@ -8157,7 +8157,7 @@
         }
 
         const GROC_BRAND_SEAL_FRAME_SRC =
-          "/data/attachments/grocery-ui/brand-seal-frame.png";
+          "/data/attachments/grocery-ui/brand-seal-frame.png?v=2";
         function groceryBrandImageSrc(brandId) {
           const ver =
             groceryData().brand_image_version || GROC_ICON_FALLBACK_VER;
