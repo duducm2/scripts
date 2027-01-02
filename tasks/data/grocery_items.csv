@@ -22,19 +22,19 @@ GROC_0133,mercado_livre,bimonthly,Oatcakes (vegan cheese),Oat biscuits,190,1,202
 GROC_0011,mercado_livre,bimonthly,Rice crackers (plain whole-grain),Rice snacks,200,1,2026-12-14 21:00:20,GBRD_0030,snacks_crackers,
 GROC_0138,mercado_livre,bimonthly,Rice crackers (cheese),Rice snacks,210,1,2026-12-14 21:00:20,GBRD_0029,snacks_crackers,
 GROC_0163,mercado_livre,bimonthly,Rice crackers (onion),Rice snacks,220,1,2026-12-14 21:00:20,GBRD_0195,snacks_crackers,
-GROC_0090,mercado_livre,bimonthly,Light toast,Integral toast,230,1,2026-12-14 21:00:20,GBRD_0031,snacks_crackers,
+GROC_0090,mercado_livre,bimonthly,Light toast,Integral toast,230,1,2026-12-14 21:00:20,GBRD_0031,snacks_crackers,1
 GROC_0012,mercado_livre,bimonthly,Nuts bar (cocoa),Zero sugar,240,1,2026-12-14 21:00:20,GBRD_0032,snacks_crackers,
 GROC_0139,mercado_livre,bimonthly,Nuts bar (banana & walnuts),Zero sugar,250,1,2026-12-14 21:00:20,GBRD_0033,snacks_crackers,
 GROC_0013,mercado_livre,bimonthly,Oat milk,Oat / almond / cashew,260,1,2026-12-14 21:00:20,GBRD_0034,plant_dairy,
 GROC_0140,mercado_livre,bimonthly,Cashew & oat barista milk,Oat / almond / cashew,270,1,2026-12-14 21:00:20,GBRD_0035,plant_dairy,
 GROC_0141,mercado_livre,bimonthly,Almond milk,Oat / almond / cashew,280,1,2026-12-14 21:00:20,GBRD_0036,plant_dairy,
-GROC_0142,mercado_livre,bimonthly,Concentrated cashew milk,Oat / almond / cashew,290,1,2026-12-14 21:00:20,GBRD_0037,plant_dairy,
+GROC_0142,mercado_livre,bimonthly,Concentrated cashew milk,Oat / almond / cashew,290,1,2026-12-14 21:00:20,GBRD_0037,plant_dairy,1
 GROC_0014,mercado_livre,bimonthly,Plant-based cream,Cooking cream,300,1,2026-12-14 21:00:20,GBRD_0039,plant_dairy,
 GROC_0015,mercado_livre,bimonthly,Dog dry food,15kg bag,310,1,2026-12-14 21:00:20,GBRD_0040,pet,
 GROC_0016,mercado_livre,bimonthly,Dog pee pads,80x60cm,320,1,2026-12-14 21:00:20,GBRD_0041,pet,
 GROC_0017,mercado_livre,bimonthly,Trash bags (50L–60L),Heavy duty,330,1,2026-12-14 21:00:20,GBRD_0043,household_bags,
-GROC_0018,mercado_livre,bimonthly,Omega 3 (Mega DHA),Supplement,340,1,2026-12-14 21:00:20,GBRD_0045,supplements,
-GROC_0019,mercado_livre,bimonthly,Vitamin D3 + K2,Supplement,350,1,2026-12-14 21:00:20,GBRD_0046,supplements,
+GROC_0018,mercado_livre,bimonthly,Omega 3 (Mega DHA),Supplement,340,1,2026-12-14 21:00:20,GBRD_0045,supplements,1
+GROC_0019,mercado_livre,bimonthly,Vitamin D3 + K2,Supplement,350,1,2026-12-14 21:00:20,GBRD_0046,supplements,1
 GROC_0143,mercado_livre,bimonthly,Vitamin D3 (standalone),Supplement,360,1,2026-12-14 21:00:20,GBRD_0047,supplements,
 GROC_0020,mercado_livre,bimonthly,Beetroot powder,Pre-workout / nitrate,370,1,2026-12-14 21:00:20,GBRD_0048,supplements,
 GROC_0021,mercado_livre,bimonthly,Cashew cocoa butter,Sweet spread,380,1,2026-12-14 21:00:20,GBRD_0049,sweeteners_cocoa,
@@ -63,15 +63,15 @@ GROC_0035,mercado_livre,bimonthly,Paper towels,Bulk rolls,610,1,2026-12-14 21:00
 GROC_0098,mercado_livre,bimonthly,Napkins,Double-ply bulk,620,1,2026-12-14 21:00:20,GBRD_0078,paper_goods,
 GROC_0036,mercado_livre,bimonthly,Facial tissues (pocket packs),Soft packs,630,1,2026-12-14 21:00:20,GBRD_0080,paper_goods,
 GROC_0146,mercado_livre,bimonthly,Facial tissues (boxes),Soft packs,640,1,2026-12-14 21:00:20,GBRD_0081,paper_goods,
-GROC_0037,mercado_livre,quarterly,Facial cleanser,Skincare,650,1,2026-12-14 21:00:20,GBRD_0172,skincare,
-GROC_0038,mercado_livre,quarterly,Facial serum,Skincare,660,1,2026-12-14 21:00:20,GBRD_0083,skincare,
-GROC_0183,mercado_livre,quarterly,Vitamin C serum (Vitamina C),Daily antioxidant serum · 10% Vitamin C + ferulic acid,662,1,2027-01-02 12:40:19,GBRD_0422,skincare,
+GROC_0037,mercado_livre,quarterly,Facial cleanser,Skincare,650,1,2026-12-14 21:00:20,GBRD_0172,skincare,1
+GROC_0038,mercado_livre,quarterly,Facial serum,Skincare,660,1,2026-12-14 21:00:20,GBRD_0083,skincare,1
+GROC_0183,mercado_livre,quarterly,Vitamin C serum (Vitamina C),Daily antioxidant serum · 10% Vitamin C + ferulic acid,662,1,2027-01-02 12:40:19,GBRD_0422,skincare,1
 GROC_0184,mercado_livre,quarterly,Tretinoin gel (Vitacid),"Daily night retinoid · tretinoína 0,25mg/g (25g)",665,1,2027-01-02 12:40:19,GBRD_0424,skincare,
 GROC_0039,mercado_livre,quarterly,Body moisturizer,Fragrance-free lotion,670,1,2026-12-14 21:00:20,GBRD_0084,skincare,
 GROC_0099,mercado_livre,quarterly,Skin repair ointment,Multipurpose repair cream,680,1,2026-12-14 21:00:20,GBRD_0085,skincare,
-GROC_0040,mercado_livre,quarterly,Facial sunscreen,Daily facial SPF,690,1,2026-12-14 21:00:20,GBRD_0087,skincare,
-GROC_0100,mercado_livre,quarterly,Body sunscreen,Bulk body SPF,700,1,2026-12-14 21:00:20,GBRD_0086,skincare,
-GROC_0185,mercado_livre,quarterly,Baby mineral sunscreen (Neck / no-stain),Physical SPF for neck with white clothes · no yellow collar stains,705,1,2027-01-02 12:41:45,GBRD_0426,skincare,
+GROC_0040,mercado_livre,quarterly,Facial sunscreen,Daily facial SPF,690,1,2026-12-14 21:00:20,GBRD_0087,skincare,1
+GROC_0100,mercado_livre,quarterly,Body sunscreen,Bulk body SPF,700,1,2026-12-14 21:00:20,GBRD_0086,skincare,1
+GROC_0185,mercado_livre,quarterly,Baby mineral sunscreen (Neck / no-stain),Physical SPF for neck with white clothes · no yellow collar stains,705,1,2027-01-02 12:41:45,GBRD_0426,skincare,1
 GROC_0041,mercado_livre,quarterly,Hair conditioner,Curly hair,710,1,2026-12-14 21:00:20,GBRD_0089,hair_care,
 GROC_0101,mercado_livre,quarterly,Leave-in styling cream,Curly hair,720,1,2026-12-14 21:00:20,GBRD_0090,hair_care,
 GROC_0102,mercado_livre,quarterly,Hair mask,Deep conditioning,730,1,2026-12-14 21:00:20,GBRD_0091,hair_care,

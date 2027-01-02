@@ -63,70 +63,255 @@ SelectExplorerSidebarFirstPinned_EX() {
 }
 
 ; Shift + F : Select first file - File
-+f::
-{
-    ; Send a right-click to shift focus into the main pane
-    Click "Right"
-    Sleep 100
-    ; Clear any in-place edits or text focus first
-    Send "{ESC}"
++f:: Explorer_SelectFirstItem()
 
-    EnsureItemsViewFocus()
+; Returns the focused child/control HWND for the given window's UI thread (<0.1ms).
+Explorer_GetThreadFocusHwnd(hwnd) {
+    if !hwnd
+        return 0
+    try {
+        tid := DllCall("user32\GetWindowThreadProcessId", "ptr", hwnd, "ptr", 0, "uint")
+        if !tid
+            return 0
+        gti := Buffer(8 + 6 * A_PtrSize + 16, 0)
+        NumPut("uint", gti.Size, gti, 0)
+        if !DllCall("user32\GetGUIThreadInfo", "uint", tid, "ptr", gti.Ptr, "int")
+            return 0
+        return NumGet(gti, 8 + A_PtrSize, "ptr")
+    } catch {
+        return 0
+    }
+}
+
+; Resolves the active Explorer tab or Desktop Shell COM context and HWNDs.
+; Returns 0 for non-folder explorer.exe windows (Taskbar, Start Menu, dialogs, etc.).
+Explorer_GetActiveShellContext(hwnd := 0) {
+    hwnd := hwnd ? hwnd : WinExist("A")
+    if !hwnd
+        return 0
+
+    winClass := ""
+    try winClass := WinGetClass(hwnd)
+    if !(winClass = "CabinetWClass" || winClass = "ExploreWClass" || winClass = "Progman" || winClass = "WorkerW")
+        return 0
+
+    targetWin := 0
+    targetSb := 0
+    sv := 0
+    defViewHwnd := 0
 
     try {
-        explorerEl := UIA.ElementFromHandle(WinExist("A"))
+        shell := ComObject("Shell.Application")
+        wins := shell.Windows
 
-        itemsView := (IsSet(EFF_EXPLORER_SINGLE_ITEMSVIEW_LOOKUP) && EFF_EXPLORER_SINGLE_ITEMSVIEW_LOOKUP)
-            ? Explorer_FindItemsView(explorerEl)
-            : (explorerEl.FindFirst({ AutomationId: "ItemsView", Type: "List" })
-                ? explorerEl.FindFirst({ AutomationId: "ItemsView", Type: "List" })
-                : explorerEl.FindFirst({ ClassName: "UIItemsView", Type: "List" })
-                    ? explorerEl.FindFirst({ ClassName: "UIItemsView", Type: "List" })
-                    : explorerEl.FindFirst({ Name: "Items View", Type: "List", matchmode: "Substring" }))
-
-        ; Fallback to entire window if we still did not find a dedicated list
-        listRoot := itemsView ? itemsView : explorerEl
-
-        ; Pick the very first ListItem inside that list root
-        firstItem := listRoot.FindFirst({ Type: "ListItem" })
-
-        if (firstItem) {
-            firstItem.ScrollIntoView()
-            firstItem.Select()
-            firstItem.SetFocus()
-            EnsureFocus()
-            return
+        if (winClass = "Progman" || winClass = "WorkerW") {
+            ; CSIDL_DESKTOP = 0, SWC_DESKTOP = 8, SWFO_NEEDDISPATCH = 1
+            hwndBuf := Buffer(4, 0)
+            targetWin := wins.FindWindowSW(0, 0, 8, ComValue(0x4003, hwndBuf.Ptr), 1)
+            if targetWin {
+                targetSb := ComObjQuery(targetWin, "{4C96BE40-915C-11CF-99D3-00AA004AE837}", "{000214E2-0000-0000-C000-000000000046}")
+            }
+        } else {
+            activeTab := 0
+            try activeTab := ControlGetHwnd("ShellTabWindowClass1", "ahk_id " hwnd)
+            fallbackWin := 0
+            fallbackSb := 0
+            for w in wins {
+                try {
+                    if (!w || Integer(w.hwnd) != hwnd)
+                        continue
+                    sb := ComObjQuery(w, "{4C96BE40-915C-11CF-99D3-00AA004AE837}", "{000214E2-0000-0000-C000-000000000046}")
+                    if !fallbackWin {
+                        fallbackWin := w
+                        fallbackSb := sb
+                    }
+                    if activeTab {
+                        ComCall(3, sb, "ptr*", &tabHwnd := 0) ; IOleWindow::GetWindow
+                        if (tabHwnd = activeTab) {
+                            targetWin := w
+                            targetSb := sb
+                            break
+                        }
+                    }
+                } catch {
+                }
+            }
+            if !targetSb {
+                targetWin := fallbackWin
+                targetSb := fallbackSb
+            }
         }
-    } catch Error {
-        ; swallow and fallback below
+
+        if targetSb {
+            ComCall(15, targetSb, "ptr*", &svPtr := 0) ; IShellBrowser::QueryActiveShellView
+            if svPtr {
+                sv := ComValue(13, svPtr) ; VT_UNKNOWN so AHK manages Release()
+                ComCall(3, sv, "ptr*", &defViewHwnd := 0) ; IShellView::GetWindow (SHELLDLL_DefView)
+            }
+        }
+    } catch {
     }
 
-    ; Last-chance fallback â€" press Home which works if focus is already inside the list
-    Send "{Home}"
-    EnsureFocus()
+    if !defViewHwnd {
+        try defViewHwnd := ControlGetHwnd("SHELLDLL_DefView1", "ahk_id " hwnd)
+    }
+
+    ; GW_CHILD = 5 -> DirectUIHWND (Explorer) or SysListView32 (Desktop)
+    listHwnd := defViewHwnd ? DllCall("user32\GetWindow", "ptr", defViewHwnd, "uint", 5, "ptr") : 0
+    return {
+        hwnd: hwnd,
+        winClass: winClass,
+        win: targetWin,
+        sb: targetSb,
+        sv: sv,
+        defViewHwnd: defViewHwnd,
+        listHwnd: listHwnd
+    }
+}
+
+Explorer_IsListFocused(ctx) {
+    if !ctx
+        return false
+    foc := Explorer_GetThreadFocusHwnd(ctx.hwnd)
+    return foc != 0 && (foc = ctx.listHwnd || foc = ctx.defViewHwnd)
+}
+
+Explorer_FocusListControl(ctx) {
+    if !ctx
+        return false
+    targetCtrl := ctx.listHwnd ? ctx.listHwnd : ctx.defViewHwnd
+
+    ; Attempt 1: fast path (0ms sleep, 0 keystrokes)
+    if ctx.sv {
+        try ComCall(7, ctx.sv, "uint", 2) ; IShellView::UIActivate(SVUIA_ACTIVATE_FOCUS = 2)
+    }
+    if targetCtrl {
+        try ControlFocus(targetCtrl)
+    }
+    if Explorer_IsListFocused(ctx)
+        return true
+
+    ; Attempt 2: dismiss popup/dropdown/in-place rename that may be holding focus
+    Send "{Esc}"
+    Sleep 30
+    if ctx.sv {
+        try ComCall(7, ctx.sv, "uint", 2)
+    }
+    if targetCtrl {
+        try ControlFocus(targetCtrl)
+    }
+    if Explorer_IsListFocused(ctx)
+        return true
+
+    ; Attempt 3: scoped UIA focus on the active list control only
+    if targetCtrl {
+        try UIA.ElementFromHandle(targetCtrl).SetFocus()
+        if Explorer_IsListFocused(ctx)
+            return true
+    }
+    return false
+}
+
+Explorer_IsViewGrouped(sv) {
+    if !sv
+        return false
+    try {
+        fv2 := ComObjQuery(sv, "{1AF3A467-214F-4298-908E-06B03E0B39F9}") ; IID_IFolderView2
+        pkey := Buffer(20, 0)
+        ComCall(18, fv2, "ptr", pkey.Ptr, "int*", &asc := 0) ; IFolderView2::GetGroupBy
+        return NumGet(pkey, 16, "uint") != 0 ; PROPERTYKEY.pid != 0 means grouped
+    } catch {
+        return false
+    }
+}
+
+Explorer_SelectFirstItemViaScopedUia(listHwnd) {
+    if !listHwnd
+        return false
+    try {
+        listEl := UIA.ElementFromHandle(listHwnd)
+        firstItem := listEl.FindFirst({ Type: "ListItem" })
+        if firstItem {
+            try firstItem.ScrollIntoView()
+            try firstItem.Select()
+            try firstItem.SetFocus()
+            return true
+        }
+    } catch {
+    }
+    return false
+}
+
+Explorer_SelectFirstItem() {
+    ctx := Explorer_GetActiveShellContext()
+    if !ctx
+        return
+
+    focused := Explorer_FocusListControl(ctx)
+
+    ; Primary path: native Shell COM IFolderView (fast, no right-click, no F6, no Down+Up flicker)
+    if ctx.sv {
+        try {
+            fv := ComObjQuery(ctx.sv, "{CDE725B0-CCC9-4519-917E-325D72FAB4CE}") ; IID_IFolderView
+            ComCall(7, fv, "uint", 2, "int*", &itemCount := -1) ; IFolderView::ItemCount(SVGIO_ALLVIEW = 2)
+            if (itemCount = 0)
+                return
+
+            ; Grouped views (Downloads/Home/This PC): prefer scoped UIA so visual group order wins
+            if Explorer_IsViewGrouped(ctx.sv) && ctx.listHwnd && Explorer_SelectFirstItemViaScopedUia(ctx.listHwnd)
+                return
+
+            ; SVSI_DESELECTOTHERS(4) | SVSI_ENSUREVISIBLE(8) | SVSI_FOCUSED(0x10) | SVSI_SELECTIONMARK(0x40)
+            ; + SVSI_KEYBOARDSELECT(0x401) = 0x045D; fallback + SVSI_SELECT(1) = 0x005D
+            try {
+                ComCall(15, fv, "int", 0, "uint", 0x045D) ; IFolderView::SelectItem
+            } catch {
+                ComCall(15, fv, "int", 0, "uint", 0x005D)
+            }
+            return
+        } catch {
+        }
+    }
+
+    ; Fallback 1: scoped UIA on the active tab's list HWND only
+    if ctx.listHwnd && Explorer_SelectFirstItemViaScopedUia(ctx.listHwnd)
+        return
+
+    ; Fallback 2: full-window ItemsView lookup
+    try {
+        itemsView := Explorer_FindItemsView(UIA.ElementFromHandle(ctx.hwnd))
+        if itemsView {
+            try itemsView.SetFocus()
+            firstItem := itemsView.FindFirst({ Type: "ListItem" })
+            if firstItem {
+                try firstItem.ScrollIntoView()
+                try firstItem.Select()
+                try firstItem.SetFocus()
+                return
+            }
+        }
+    } catch {
+    }
+
+    ; Last resort: only send Home if the list control actually holds focus
+    if focused
+        Send "{Home}"
 }
 
 ; Helper to force focus to the ItemsView pane (file list)
 EnsureItemsViewFocus() {
     try {
-        explorerHwnd := WinExist("A")
-        root := UIA.ElementFromHandle(explorerHwnd)
-
-        ; quick check â€" if ItemsView already has keyboard focus, we're done
-        useSingle := IsSet(EFF_EXPLORER_SINGLE_ITEMSVIEW_LOOKUP) && EFF_EXPLORER_SINGLE_ITEMSVIEW_LOOKUP
-        iv := useSingle ? Explorer_FindItemsView(root) : root.FindFirst({ AutomationId: "ItemsView", Type: "List" })
-        if iv && iv.HasKeyboardFocus
+        ctx := Explorer_GetActiveShellContext()
+        if (ctx && Explorer_FocusListControl(ctx))
             return
-
-        ; Send up to 6 F6 cycles to reach the pane
-        loop 6 {
-            Send "{F6}"
-            Sleep 120
-            iv := useSingle ? Explorer_FindItemsView(root) : root.FindFirst({ AutomationId: "ItemsView", Type: "List" })
-            if iv && iv.HasKeyboardFocus
-                break
-        }
-    } catch Error {
+    } catch {
+    }
+    try {
+        root := UIA.ElementFromHandle(WinExist("A"))
+        iv := Explorer_FindItemsView(root)
+        if iv
+            iv.SetFocus()
+    } catch {
     }
 }
 
