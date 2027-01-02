@@ -1278,12 +1278,22 @@
                     "In **Catalog**, expand `<catalog> > bronze > yellow_trips_raw`.",
                     "Capture the **Details** tab (showing `Type: MANAGED`, `Data source format: DELTA`, and row count if displayed) plus **Sample Data** scrolled right to show `_ingested_at` and `_source_file`.",
                     "Save to `docs/images/02_bronze_delta_audit.png`."
+                  ],
+                  "artifacts": [
+                    {
+                      "id": "art_3d3f35b243",
+                      "rel_path": "docs/images/02_bronze_delta_audit.png",
+                      "filename": "02_bronze_delta_audit.png",
+                      "kind": "image",
+                      "size_bytes": 841695,
+                      "uploaded_at": "2027-01-02T17:04:17Z"
+                    }
                   ]
                 }
               ],
               "practicing": "Parameterized ingestion with widgets, Unity Catalog Volumes, Delta table creation with audit metadata, and Lakeflow Connect ingestion concepts.",
               "done_check": "Both Bronze Delta tables appear in Catalog Explorer with row counts matching the raw files, `_source_file` populated, and zero hardcoded paths.",
-              "done": false,
+              "done": true,
               "plan_item_ids": [
                 "PITEM_0928",
                 "PITEM_0932"
@@ -1292,8 +1302,8 @@
                 true,
                 true,
                 true,
-                false,
-                false
+                true,
+                true
               ]
             }
           ]
