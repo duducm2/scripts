@@ -344,6 +344,30 @@ def _get_groceries_bundle(data_dir: Path) -> tuple[bytes, bytes, str]:
     return (raw, gz, etag)
 
 
+def _apply_brand_image_payload(
+    gstore: GroceryStore, bid: str, payload: dict[str, Any]
+) -> str | None:
+    if payload.get("clear_image"):
+        gstore.delete_brand_image(bid)
+        return None
+    if payload.get("image_base64"):
+        raw_b64 = str(payload.get("image_base64") or "").strip()
+        if "," in raw_b64 and raw_b64.startswith("data:"):
+            raw_b64 = raw_b64.split(",", 1)[1]
+        raw = base64.b64decode(raw_b64)
+        gstore.save_brand_image_bytes(bid, raw)
+        return None
+    if payload.get("fetch_image_url"):
+        fetch_u = str(payload.get("fetch_image_url") or "").strip()
+        if fetch_u.startswith(("http://", "https://")):
+            try:
+                data, _ = icon_commons.download_image(url=fetch_u)
+                gstore.save_brand_image_bytes(bid, data)
+            except Exception as img_exc:
+                return str(img_exc)
+    return None
+
+
 def _attachment_content_type(suffix: str) -> str:
     ext = suffix.lower()
     if ext in {".jpg", ".jpeg"}:
@@ -970,7 +994,34 @@ class TaskHandler(BaseHTTPRequestHandler):
                     self._json(200, gstore.upsert_item(payload))
                     return
                 if path == "/api/groceries/brands":
-                    self._json(200, gstore.upsert_brand(payload))
+                    res = gstore.upsert_brand(payload)
+                    if res.get("ok") and res.get("brand"):
+                        bid = res["brand"]["id"]
+                        if (
+                            payload.get("clear_image")
+                            or payload.get("image_base64")
+                            or payload.get("fetch_image_url")
+                        ):
+                            warning = _apply_brand_image_payload(gstore, bid, payload)
+                            if warning:
+                                res["image_warning"] = warning
+                            res["state"] = gstore.state()
+                    self._json(200, res)
+                    return
+                if path.startswith("/api/groceries/brands/") and path.endswith("/image"):
+                    bid = path[len("/api/groceries/brands/") : -len("/image")].strip("/")
+                    if not gstore.find("grocery_brands", bid):
+                        self._json(404, {"ok": False, "error": "brand not found"})
+                        return
+                    warning = _apply_brand_image_payload(gstore, bid, payload)
+                    out: dict[str, Any] = {
+                        "ok": True,
+                        "brand_id": bid,
+                        "state": gstore.state(),
+                    }
+                    if warning:
+                        out["image_warning"] = warning
+                    self._json(200, out)
                     return
                 if path == "/api/groceries/cart":
                     self._json(200, gstore.add_or_update_cart(payload))

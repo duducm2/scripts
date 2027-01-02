@@ -58,6 +58,7 @@ GROCERY_HEADERS = {
         "created_at",
         "highlighted_brand_id",
         "category",
+        "show_brand_seal",
     ],
     "grocery_brands": [
         "id",
@@ -642,6 +643,9 @@ class GroceryStore:
         self._smkt_logo_ids_cache: list[str] | None = None
         self._smkt_logo_ver_cache: str = "0"
         self._smkt_logo_dir_mtime: int = -1
+        self._brand_img_ids_cache: list[str] | None = None
+        self._brand_img_ver_cache: str = "0"
+        self._brand_img_dir_mtime: int = -1
         self.ensure_files()
 
     @staticmethod
@@ -663,7 +667,8 @@ class GroceryStore:
         csv_sigs = tuple(self._file_sig(self.path(k)) for k in GROCERY_HEADERS)
         icon_mt = self._dir_mtime_ns(self.data_dir / "attachments" / "grocery-icons")
         logo_mt = self._dir_mtime_ns(self.supermarket_logos_dir())
-        return (*csv_sigs, icon_mt, logo_mt)
+        brand_img_mt = self._dir_mtime_ns(self.brand_images_dir())
+        return (*csv_sigs, icon_mt, logo_mt, brand_img_mt)
 
     def path(self, kind: str) -> Path:
         return self.data_dir / f"{kind}.csv"
@@ -768,6 +773,71 @@ class GroceryStore:
         self._refresh_supermarket_logo_cache()
         return self._smkt_logo_ver_cache
 
+    def brand_images_dir(self) -> Path:
+        return self.data_dir / "attachments" / "grocery-brand-images"
+
+    def _refresh_brand_image_cache(self) -> None:
+        with self._lock:
+            img_dir = self.brand_images_dir()
+            mt = self._dir_mtime_ns(img_dir)
+            if mt < 0:
+                self._brand_img_ids_cache = []
+                self._brand_img_ver_cache = "0"
+                self._brand_img_dir_mtime = -1
+                return
+            if self._brand_img_ids_cache is not None and self._brand_img_dir_mtime == mt:
+                return
+            ids, ver = _scan_png_dir(img_dir)
+            self._brand_img_ids_cache = ids
+            self._brand_img_ver_cache = ver
+            self._brand_img_dir_mtime = mt
+            self._state_cache_sig = None
+
+    def brand_image_ids(self) -> list[str]:
+        self._refresh_brand_image_cache()
+        return list(self._brand_img_ids_cache or [])
+
+    def brand_image_version(self) -> str:
+        self._refresh_brand_image_cache()
+        return self._brand_img_ver_cache
+
+    def save_brand_image_bytes(self, brand_id: str, raw_bytes: bytes) -> Path:
+        bid = (brand_id or "").strip()
+        if not bid:
+            raise ValueError("brand id required")
+        img_dir = self.brand_images_dir()
+        img_dir.mkdir(parents=True, exist_ok=True)
+        out_path = img_dir / f"{bid}.png"
+        try:
+            import io as _io
+            from PIL import Image as _Image
+
+            im = _Image.open(_io.BytesIO(raw_bytes)).convert("RGBA")
+            im.thumbnail((256, 256), _Image.Resampling.LANCZOS)
+            im.save(out_path, format="PNG")
+        except Exception:
+            out_path.write_bytes(raw_bytes)
+        self._brand_img_dir_mtime = -1
+        self._state_cache_sig = None
+        return out_path
+
+    def delete_brand_image(self, brand_id: str) -> bool:
+        bid = (brand_id or "").strip()
+        if not bid:
+            return False
+        img_path = self.brand_images_dir() / f"{bid}.png"
+        removed = False
+        if img_path.is_file():
+            try:
+                img_path.unlink()
+                removed = True
+            except OSError:
+                pass
+        if removed:
+            self._brand_img_dir_mtime = -1
+            self._state_cache_sig = None
+        return removed
+
     def _sorted_supermarkets(self) -> list[dict[str, str]]:
         rows = [
             r
@@ -856,6 +926,8 @@ class GroceryStore:
             "supermarkets": supermarkets,
             "icon_ids": self.icon_ids(),
             "icon_version": self.icon_version(),
+            "brand_image_ids": self.brand_image_ids(),
+            "brand_image_version": self.brand_image_version(),
             "supermarket_logo_ids": self.supermarket_logo_ids(),
             "supermarket_logo_version": self.supermarket_logo_version(),
             "stores": dict(GROCERY_STORE_LABELS),
@@ -902,6 +974,22 @@ class GroceryStore:
             if "category" in payload
             else (existing.get("category") if existing else "") or ""
         ).strip()
+        if "show_brand_seal" in payload:
+            raw_seal = payload.get("show_brand_seal")
+            if isinstance(raw_seal, bool):
+                show_brand_seal = "1" if raw_seal else "0"
+            else:
+                show_brand_seal = (
+                    "1"
+                    if str(raw_seal or "").strip().lower() in {"1", "true", "yes"}
+                    else "0"
+                )
+        else:
+            show_brand_seal = (
+                "1"
+                if existing and str(existing.get("show_brand_seal") or "").strip() == "1"
+                else "0"
+            )
 
         if existing and highlighted_brand_id:
             hl_brand = self.find("grocery_brands", highlighted_brand_id)
@@ -922,6 +1010,7 @@ class GroceryStore:
                 "active": active,
                 "highlighted_brand_id": highlighted_brand_id,
                 "category": category,
+                "show_brand_seal": show_brand_seal,
             }
             out = [updated if r.get("id") == rid else r for r in rows]
             self.save("grocery_items", out)
@@ -939,6 +1028,7 @@ class GroceryStore:
                 "created_at": now_stamp(),
                 "highlighted_brand_id": highlighted_brand_id,
                 "category": category,
+                "show_brand_seal": show_brand_seal,
             }
             rows.append(item_row)
             self.save("grocery_items", rows)
@@ -989,8 +1079,16 @@ class GroceryStore:
             return {"ok": False, "error": "item not found"}
         self.save("grocery_items", kept_items)
 
-        brands = [r for r in self.load("grocery_brands") if r.get("item_id") != iid]
+        all_brands = self.load("grocery_brands")
+        removed_brand_ids = [
+            (r.get("id") or "").strip()
+            for r in all_brands
+            if r.get("item_id") == iid
+        ]
+        brands = [r for r in all_brands if r.get("item_id") != iid]
         self.save("grocery_brands", brands)
+        for bid in removed_brand_ids:
+            self.delete_brand_image(bid)
 
         cart = [r for r in self.load("grocery_cart") if r.get("item_id") != iid]
         self.save("grocery_cart", cart)
@@ -1114,6 +1212,7 @@ class GroceryStore:
         if len(kept) == len(brands):
             return {"ok": False, "error": "brand not found"}
         self.save("grocery_brands", kept)
+        self.delete_brand_image(bid)
 
         items = self.load("grocery_items")
         items_changed = False

@@ -2029,9 +2029,59 @@
         pointer-events: none;
       }
       .groc-cart-tile.is-copied .groc-tile-img,
-      .groc-cart-tile.is-copied .groc-tile-fallback {
+      .groc-cart-tile.is-copied .groc-tile-fallback,
+      .groc-cart-tile.is-copied .groc-brand-seal {
         opacity: 0.42;
         filter: grayscale(0.65);
+      }
+      .groc-brand-seal {
+        position: absolute;
+        top: -5px;
+        left: -5px;
+        width: 34px;
+        height: 34px;
+        pointer-events: none;
+        z-index: 4;
+        transform-origin: center center;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.72));
+        transition:
+          transform 0.16s ease,
+          opacity 0.16s ease,
+          filter 0.16s ease;
+      }
+      .groc-brand-seal-photo {
+        position: absolute;
+        inset: 17%;
+        width: 66%;
+        height: 66%;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #ffffff;
+        display: block;
+      }
+      .groc-brand-seal-frame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .groc-tile:hover .groc-brand-seal,
+      .groc-cart-tile:hover .groc-brand-seal {
+        transform: translate(-12px, -12px) scale(1.65);
+        z-index: 65;
+      }
+      .groc-brand-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #ffffff;
+        border: 1px solid rgba(212, 175, 55, 0.55);
+        flex: 0 0 18px;
+        display: inline-block;
+        vertical-align: middle;
       }
       .groc-cart-tile.is-copied::after {
         content: "";
@@ -3428,6 +3478,111 @@
         background: #232328;
         border: 1px solid rgba(255, 255, 255, 0.1);
         flex: 0 0 48px;
+      }
+      .groc-seal-card {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border: 1px solid rgba(212, 175, 55, 0.28);
+        border-radius: 10px;
+        background: linear-gradient(
+          160deg,
+          rgba(42, 48, 62, 0.32) 0%,
+          rgba(23, 23, 26, 0.96) 100%
+        );
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .groc-seal-toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0;
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--text);
+      }
+      .groc-toggle {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        flex: 0 0 auto;
+        cursor: pointer;
+      }
+      .groc-toggle input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+        margin: 0;
+      }
+      .groc-toggle-track {
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background: #2f2f36;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        position: relative;
+        transition:
+          background 0.16s ease,
+          border-color 0.16s ease;
+      }
+      .groc-toggle-track::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #d4d4d8;
+        transition:
+          transform 0.16s ease,
+          background 0.16s ease;
+      }
+      .groc-toggle input:checked + .groc-toggle-track {
+        background: rgba(212, 175, 55, 0.32);
+        border-color: rgba(212, 175, 55, 0.85);
+      }
+      .groc-toggle input:checked + .groc-toggle-track::after {
+        transform: translateX(16px);
+        background: var(--gold);
+      }
+      .groc-toggle input:focus-visible + .groc-toggle-track {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      .groc-seal-preview-wrap {
+        position: relative;
+        width: 52px;
+        height: 52px;
+        flex: 0 0 52px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .groc-seal-preview-empty {
+        position: absolute;
+        inset: 17%;
+        width: 66%;
+        height: 66%;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px dashed rgba(212, 175, 55, 0.4);
+      }
+      .groc-seal-preview-wrap .groc-brand-seal-photo {
+        inset: 17%;
+        width: 66%;
+        height: 66%;
+      }
+      .groc-seal-preview-wrap .groc-brand-seal-frame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
       }
       @property --groc-min-angle {
         syntax: "<angle>";
@@ -7856,6 +8011,8 @@
             g.supermarkets || [],
             g.icon_ids || [],
             g.icon_version || "",
+            g.brand_image_ids || [],
+            g.brand_image_version || "",
             g.supermarket_logo_ids || [],
             g.supermarket_logo_version || "",
           ]);
@@ -7874,6 +8031,8 @@
                 supermarkets: res.supermarkets,
                 icon_ids: res.icon_ids || [],
                 icon_version: res.icon_version || "",
+                brand_image_ids: res.brand_image_ids || [],
+                brand_image_version: res.brand_image_version || "",
                 supermarket_logo_ids: res.supermarket_logo_ids,
                 supermarket_logo_version: res.supermarket_logo_version || "",
                 stores: res.stores,
@@ -7995,6 +8154,35 @@
             grocIconCacheSet = new Set(Array.isArray(ids) ? ids : []);
           }
           return grocIconCacheSet;
+        }
+
+        const GROC_BRAND_SEAL_FRAME_SRC =
+          "/data/attachments/grocery-ui/brand-seal-frame.png";
+        function groceryBrandImageSrc(brandId) {
+          const ver =
+            groceryData().brand_image_version || GROC_ICON_FALLBACK_VER;
+          return `/data/attachments/grocery-brand-images/${esc(brandId)}.png?v=${encodeURIComponent(ver)}`;
+        }
+
+        let grocBrandImgCacheRef = null;
+        let grocBrandImgCacheSet = new Set();
+        function groceryBrandImageSet() {
+          const ids = groceryData().brand_image_ids;
+          if (ids !== grocBrandImgCacheRef) {
+            grocBrandImgCacheRef = ids || null;
+            grocBrandImgCacheSet = new Set(Array.isArray(ids) ? ids : []);
+          }
+          return grocBrandImgCacheSet;
+        }
+
+        function groceryBrandSealHtml(item, brand) {
+          if (!item || String(item.show_brand_seal || "") !== "1") return "";
+          if (!brand || !brand.id) return "";
+          if (!groceryBrandImageSet().has(brand.id)) return "";
+          return `<span class="groc-brand-seal" aria-hidden="true">
+            <img class="groc-brand-seal-photo" src="${groceryBrandImageSrc(brand.id)}" alt="" loading="lazy" decoding="async" />
+            <img class="groc-brand-seal-frame" src="${GROC_BRAND_SEAL_FRAME_SRC}" alt="" decoding="async" />
+          </span>`;
         }
 
         let grocIndexCacheRef = null;
@@ -8190,6 +8378,7 @@
           const total = groceryCartTotal(cartRows);
           const count = cartRows.reduce((sum, c) => sum + parseCartQty(c), 0);
           if (isShort) {
+            const idx = groceryIndex();
             const tilesHtml = hasItems
               ? cartRows
                   .map((c) => {
@@ -8197,6 +8386,16 @@
                     const copied = c.copied === "1";
                     const isCustom = !c.item_id;
                     const hasIcon = !!(c.item_id && iconSet.has(c.item_id));
+                    const cartItem = c.item_id ? idx.itemsById.get(c.item_id) : null;
+                    const cartBrand = c.brand_id
+                      ? idx.brandsById.get(c.brand_id)
+                      : cartItem
+                        ? groceryHighlightedBrand(
+                            cartItem,
+                            idx.brandsByItem.get(cartItem.id) || [],
+                          )
+                        : null;
+                    const sealHtml = groceryBrandSealHtml(cartItem, cartBrand);
                     const iconHtml = hasIcon
                       ? `<img class="groc-tile-img" src="${groceryIconSrc(c.item_id)}" alt="" decoding="async" />`
                       : `<span class="groc-tile-fallback">${esc(c.item_name)}</span>`;
@@ -8213,6 +8412,7 @@
                       : "L-click: +brand · R-click: item · Wheel: +1";
                     return `<div class="groc-cart-tile${copied ? " is-copied" : ""}${isCustom ? " is-custom" : ""}" data-groc-act="copy-cart-item" data-cid="${esc(c.id)}" data-groc-tip-name="${esc(tipName)}" data-groc-tip-brand="${esc(tipBrand)}" data-groc-tip-status="${esc(tipStatus)}" role="button" tabindex="0">
                       ${iconHtml}
+                      ${sealHtml}
                       ${copied ? `<span class="groc-cart-tile-check" data-groc-act="toggle-cart-copied" data-cid="${esc(c.id)}" title="Mark not copied">✓</span>` : ""}
                       ${qty > 1 ? `<span class="groc-cart-qty-badge" title="Quantity: ${qty}">×${qty}</span>` : ""}
                       <button type="button" class="groc-cart-tile-del" data-groc-act="del-cart-item" data-cid="${esc(c.id)}" title="Remove from cart">×</button>
@@ -8532,10 +8732,12 @@
           const bScore = parseGroceryHealthScore(b.health_score);
           const isBest = hasSpread && bScore !== null && bScore === stats.max;
           const isHl = !!(hlBrand && hlBrand.id === b.id);
+          const hasBrandImg = groceryBrandImageSet().has(b.id);
           const labelParts = [b.brand, b.variant].filter(Boolean);
           return `<span class="groc-brand-chip${inCart ? " in-cart" : ""}${isBest ? " is-healthiest" : ""}${isHl ? " is-highlighted" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(b.id)}" title="Click to toggle ${esc(b.brand)} in cart">
             <span class="groc-brand-top" title="${esc(labelParts.join(" "))}">
               <button type="button" class="groc-mini-btn groc-highlight-btn${isHl ? " is-active" : ""}" data-groc-act="set-highlighted-brand" data-iid="${esc(it.id)}" data-bid="${esc(b.id)}" title="${isHl ? "Highlighted brand for Short view" : "Set as highlighted brand for Short view"}">${isHl ? "●" : "○"}</button>
+              ${hasBrandImg ? `<img class="groc-brand-thumb" src="${groceryBrandImageSrc(b.id)}" alt="" loading="lazy" decoding="async" />` : ""}
               <span class="groc-brand-text">${esc(b.brand)}</span>
               ${b.variant ? `<span class="groc-brand-var">${esc(b.variant)}</span>` : ""}
               <button type="button" class="groc-mini-btn danger groc-brand-del" data-groc-act="del-brand" data-bid="${esc(b.id)}" data-label="${esc(labelParts.join(" "))}" title="Remove brand">×</button>
@@ -8879,6 +9081,7 @@
                             .toLowerCase();
                           return `<button type="button" class="groc-tile groc-item${inCart ? " in-cart" : ""}" data-groc-act="add-to-cart" data-store="${esc(storeKey)}" data-iid="${esc(it.id)}" data-bid="${esc(hlBrand?.id || "")}" data-search="${esc(searchBlob)}" data-groc-tip-name="${esc(it.name)}" data-groc-tip-brand="${esc(hlLabel)}">
                               ${hasIcon ? `<img class="groc-tile-img" src="${groceryIconSrc(it.id)}" alt="" loading="lazy" decoding="async" />` : `<span class="groc-tile-fallback">${esc(it.name)}</span>`}
+                              ${groceryBrandSealHtml(it, hlBrand)}
                             </button>`;
                         };
                         const tilesHtml = grocerySubclusterItems(cl.items)
@@ -9727,6 +9930,13 @@
         function groceryBrandModal(item, existing) {
           if (!item) return;
           const domVal = existing?.health_domain || "";
+          const curBrandImg =
+            existing?.id && groceryBrandImageSet().has(existing.id)
+              ? groceryBrandImageSrc(existing.id)
+              : "";
+          let stagedImgBase64 = "";
+          let stagedClearImg = false;
+
           modal(`<div class="modal"><h3>${existing ? "Edit" : "Add"} brand · ${esc(item.name)}</h3>
             <div class="modal-body">
               <label>Brand</label>
@@ -9753,18 +9963,88 @@
               </select>
               <label>Health Score Rationale</label>
               <input id="mGrocHealthReason" value="${esc(existing?.health_reason || "")}" placeholder="e.g. Proc 25 · Sugar 25 · Fats/Add 24 · Nutrients 20 — 100% peanuts" />
+              <label>Brand recall image (upload, Ctrl+V paste, or paste image URL)</label>
+              <div class="groc-smkt-logo-row">
+                <div class="groc-seal-preview-wrap">
+                  <span id="mBrandImgEmpty" class="groc-seal-preview-empty"${curBrandImg ? ' style="display:none"' : ""}></span>
+                  <img id="mBrandImgPreview" class="groc-brand-seal-photo" src="${curBrandImg || ""}" alt=""${curBrandImg ? "" : ' style="display:none"'} />
+                  <img class="groc-brand-seal-frame" src="${GROC_BRAND_SEAL_FRAME_SRC}" alt="" />
+                </div>
+                <div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px">
+                  <input id="mBrandImgFile" type="file" accept="image/*" style="font-size:11.5px;padding:3px" />
+                  <input id="mBrandImgUrl" value="" placeholder="Or paste direct image URL (https://…)" style="font-size:11.5px" />
+                </div>
+                <button type="button" id="mBrandImgClear" class="btn danger" data-m="clear-brand-img" style="padding:3px 8px;font-size:11px${curBrandImg ? "" : ";display:none"}">Clear</button>
+              </div>
             </div>
             <div class="modal-actions">
               <button class="btn" data-m="cancel">Cancel</button>
               <button class="btn" data-m="save-groc-brand">Save</button>
             </div>
           </div>`);
+
+          const bFileInp = $("#mBrandImgFile");
+          const bPrevImg = $("#mBrandImgPreview");
+          const bEmptyEl = $("#mBrandImgEmpty");
+          const bClearBtn = $("#mBrandImgClear");
+          const readBrandBlob = (file) =>
+            new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ""));
+              reader.onerror = () => reject(new Error("Could not read image"));
+              reader.readAsDataURL(file);
+            });
+          const applyBrandPreview = (dataUrl) => {
+            stagedImgBase64 = dataUrl;
+            stagedClearImg = false;
+            if (bPrevImg) {
+              bPrevImg.src = dataUrl;
+              bPrevImg.style.display = "";
+            }
+            if (bEmptyEl) bEmptyEl.style.display = "none";
+            if (bClearBtn) bClearBtn.style.display = "";
+          };
+
+          bFileInp?.addEventListener("change", async () => {
+            const f = bFileInp.files?.[0];
+            if (!f) return;
+            try {
+              applyBrandPreview(await readBrandBlob(f));
+            } catch (err) {
+              toast(err.message || String(err));
+            }
+          });
+
+          $("#modalHost").onpaste = async (ev) => {
+            const f = clipboardImageFile(ev.clipboardData);
+            if (!f) return;
+            ev.preventDefault();
+            try {
+              applyBrandPreview(await readBrandBlob(f));
+              toast("Brand image pasted from clipboard");
+            } catch (err) {
+              toast(err.message || String(err));
+            }
+          };
+
           $("#modalHost").onclick = async (e) => {
             if (
               e.target.dataset.m === "cancel" ||
               e.target.classList.contains("modal-bg")
             ) {
+              $("#modalHost").onpaste = null;
               closeModal();
+              return;
+            }
+            if (e.target.dataset.m === "clear-brand-img") {
+              stagedClearImg = true;
+              stagedImgBase64 = "";
+              if (bPrevImg) {
+                bPrevImg.src = "";
+                bPrevImg.style.display = "none";
+              }
+              if (bEmptyEl) bEmptyEl.style.display = "";
+              if (bClearBtn) bClearBtn.style.display = "none";
               return;
             }
             if (e.target.dataset.m === "save-groc-brand") {
@@ -9774,26 +10054,36 @@
                 $("#mGrocBrand")?.focus();
                 return;
               }
+              const fetchImgUrl = ($("#mBrandImgUrl")?.value || "").trim();
+              const payload = {
+                id: existing?.id || "",
+                item_id: item.id,
+                brand,
+                variant: $("#mGrocVariant")?.value || "",
+                unit_size: $("#mGrocUnit")?.value || "",
+                price: $("#mGrocPrice")?.value || "",
+                search_query: $("#mGrocSq")?.value || "",
+                health_note: $("#mGrocHealth")?.value || "",
+                health_score: $("#mGrocHealthScore")?.value || "",
+                health_domain: $("#mGrocHealthDomain")?.value || "",
+                health_reason: $("#mGrocHealthReason")?.value || "",
+              };
+              if (stagedClearImg) payload.clear_image = true;
+              else if (stagedImgBase64) payload.image_base64 = stagedImgBase64;
+              else if (fetchImgUrl) payload.fetch_image_url = fetchImgUrl;
               try {
                 const r = await api("/api/groceries/brands", {
                   method: "POST",
-                  body: JSON.stringify({
-                    id: existing?.id || "",
-                    item_id: item.id,
-                    brand,
-                    variant: $("#mGrocVariant")?.value || "",
-                    unit_size: $("#mGrocUnit")?.value || "",
-                    price: $("#mGrocPrice")?.value || "",
-                    search_query: $("#mGrocSq")?.value || "",
-                    health_note: $("#mGrocHealth")?.value || "",
-                    health_score: $("#mGrocHealthScore")?.value || "",
-                    health_domain: $("#mGrocHealthDomain")?.value || "",
-                    health_reason: $("#mGrocHealthReason")?.value || "",
-                  }),
+                  body: JSON.stringify(payload),
                 });
+                $("#modalHost").onpaste = null;
                 closeModal();
                 if (r.state) setGroceriesState(r.state);
-                toast("Brand saved");
+                toast(
+                  r?.image_warning
+                    ? `Brand saved (image URL failed: ${r.image_warning})`
+                    : "Brand saved",
+                );
               } catch (err) {
                 toast(err.message || String(err));
               }
@@ -9809,6 +10099,14 @@
             ? groceryIndex().brandsByItem.get(existing.id) || []
             : [];
           const hlBrand = existing ? groceryHighlightedBrand(existing, existingBrands) : null;
+          const showSealVal = existing ? String(existing.show_brand_seal || "") === "1" : false;
+          const brandImgSet = groceryBrandImageSet();
+          const curSealImg =
+            hlBrand?.id && brandImgSet.has(hlBrand.id)
+              ? groceryBrandImageSrc(hlBrand.id)
+              : "";
+          let stagedSealBase64 = "";
+          let stagedClearSealImg = false;
 
           const brandRowTpl = (b = {}) => `<div class="groc-modal-brand-row">
             <input type="text" class="gm-brand" placeholder="Brand" value="${esc(b.brand || "")}" />
@@ -9817,6 +10115,35 @@
             <input type="text" class="gm-health" placeholder="Health note" value="${esc(b.health_note || "")}" />
             <button type="button" class="btn danger" data-m="drop-brand-row" style="padding:4px 8px">×</button>
           </div>`;
+
+          const sealPanelHtml = existing
+            ? `<div class="groc-seal-card">
+                <label class="groc-seal-toggle-row" for="mGrocShowSeal">
+                  <span>Show highlighted brand seal on Short view</span>
+                  <span class="groc-toggle">
+                    <input id="mGrocShowSeal" type="checkbox"${showSealVal ? " checked" : ""} />
+                    <span class="groc-toggle-track"></span>
+                  </span>
+                </label>
+                ${
+                  hlBrand
+                    ? `<div class="groc-smkt-logo-row" style="margin-top:0">
+                        <div class="groc-seal-preview-wrap">
+                          <span id="mSealImgEmpty" class="groc-seal-preview-empty"${curSealImg ? ' style="display:none"' : ""}></span>
+                          <img id="mSealImgPreview" class="groc-brand-seal-photo" src="${curSealImg || ""}" alt=""${curSealImg ? "" : ' style="display:none"'} />
+                          <img class="groc-brand-seal-frame" src="${GROC_BRAND_SEAL_FRAME_SRC}" alt="" />
+                        </div>
+                        <div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px">
+                          <span style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(groceryBrandLabel(hlBrand))}">Highlighted: <strong style="color:var(--text)">${esc(hlBrand.brand)}</strong>${hlBrand.variant ? " · " + esc(hlBrand.variant) : ""}</span>
+                          <input id="mGrocSealFile" type="file" accept="image/*" style="font-size:11px;padding:3px" />
+                          <input id="mGrocSealUrl" value="" placeholder="Or paste URL / press Ctrl+V with an image" style="font-size:11px" />
+                        </div>
+                        <button type="button" id="mSealImgClear" class="btn danger" data-m="clear-hl-seal-img" style="padding:3px 8px;font-size:11px${curSealImg ? "" : ";display:none"}">Clear</button>
+                      </div>`
+                    : `<p class="empty" style="margin:0;font-size:11px">Add a brand first to attach a seal image.</p>`
+                }
+              </div>`
+            : "";
 
           const existingBrandsHtml = existing
             ? `<div class="groc-modal-brands">
@@ -9829,8 +10156,10 @@
                     ? `<ul class="plain-list" style="padding:0">${existingBrands
                         .map((b) => {
                           const isHl = !!(hlBrand && hlBrand.id === b.id);
+                          const hasImg = brandImgSet.has(b.id);
                           return `<li class="plain-row${isHl ? " is-highlighted" : ""}" style="padding:6px 4px">
                             <button type="button" class="groc-mini-btn groc-highlight-btn${isHl ? " is-active" : ""}" data-m="modal-highlight-brand" data-bid="${esc(b.id)}" title="${isHl ? "Highlighted brand for Short view" : "Set as highlighted brand for Short view"}">${isHl ? "●" : "○"}</button>
+                            ${hasImg ? `<img class="groc-brand-thumb" src="${groceryBrandImageSrc(b.id)}" alt="" loading="lazy" decoding="async" />` : ""}
                             <span class="title" style="cursor:default">${groceryScoreBadgeHtml(b)} ${esc(b.brand)}${b.variant ? " · " + esc(b.variant) : ""} <span class="groc-price">${esc(formatBrl(b.price))}</span></span>
                             <button type="button" class="btn" data-m="modal-edit-brand" data-bid="${esc(b.id)}" style="padding:2px 7px;font-size:11px">Edit</button>
                             <button type="button" class="btn danger" data-m="modal-del-brand" data-bid="${esc(b.id)}" style="padding:2px 7px;font-size:11px">Del</button>
@@ -9862,6 +10191,7 @@
               </select>
               <label>Notes (optional)</label>
               <input id="mGrocNotes" value="${esc(existing?.notes || "")}" placeholder="e.g. Sugar-free / 100% peanuts" />
+              ${sealPanelHtml}
               ${existingBrandsHtml}
             </div>
             <div class="modal-actions">
@@ -9870,10 +10200,72 @@
             </div>
           </div>`);
 
+          const sealFileInp = $("#mGrocSealFile");
+          const sealPrevImg = $("#mSealImgPreview");
+          const sealEmptyEl = $("#mSealImgEmpty");
+          const sealClearBtn = $("#mSealImgClear");
+          const sealToggleEl = $("#mGrocShowSeal");
+          const readSealBlob = (file) =>
+            new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ""));
+              reader.onerror = () => reject(new Error("Could not read image"));
+              reader.readAsDataURL(file);
+            });
+          const applySealPreview = (dataUrl) => {
+            stagedSealBase64 = dataUrl;
+            stagedClearSealImg = false;
+            if (sealPrevImg) {
+              sealPrevImg.src = dataUrl;
+              sealPrevImg.style.display = "";
+            }
+            if (sealEmptyEl) sealEmptyEl.style.display = "none";
+            if (sealClearBtn) sealClearBtn.style.display = "";
+            if (sealToggleEl && !sealToggleEl.checked) sealToggleEl.checked = true;
+          };
+
+          sealFileInp?.addEventListener("change", async () => {
+            const f = sealFileInp.files?.[0];
+            if (!f) return;
+            try {
+              applySealPreview(await readSealBlob(f));
+            } catch (err) {
+              toast(err.message || String(err));
+            }
+          });
+
+          if (existing && hlBrand) {
+            $("#modalHost").onpaste = async (ev) => {
+              const f = clipboardImageFile(ev.clipboardData);
+              if (!f) return;
+              ev.preventDefault();
+              try {
+                applySealPreview(await readSealBlob(f));
+                toast("Seal image pasted from clipboard");
+              } catch (err) {
+                toast(err.message || String(err));
+              }
+            };
+          } else {
+            $("#modalHost").onpaste = null;
+          }
+
           $("#modalHost").onclick = async (e) => {
             const act = e.target.dataset.m;
             if (act === "cancel" || e.target.classList.contains("modal-bg")) {
+              $("#modalHost").onpaste = null;
               closeModal();
+              return;
+            }
+            if (act === "clear-hl-seal-img") {
+              stagedClearSealImg = true;
+              stagedSealBase64 = "";
+              if (sealPrevImg) {
+                sealPrevImg.src = "";
+                sealPrevImg.style.display = "none";
+              }
+              if (sealEmptyEl) sealEmptyEl.style.display = "";
+              if (sealClearBtn) sealClearBtn.style.display = "none";
               return;
             }
             if (act === "add-brand-row") {
@@ -9886,11 +10278,13 @@
               return;
             }
             if (act === "modal-add-brand" && existing) {
+              $("#modalHost").onpaste = null;
               groceryBrandModal(existing, null);
               return;
             }
             if (act === "modal-highlight-brand" && existing) {
               const bid = e.target.dataset.bid || "";
+              $("#modalHost").onpaste = null;
               await setHighlightedBrand(existing.id, bid);
               const freshItem = groceryIndex().itemsById.get(existing.id);
               if (freshItem) groceryItemModal(freshItem);
@@ -9899,6 +10293,7 @@
             if (act === "modal-edit-brand" && existing) {
               const bid = e.target.dataset.bid;
               const b = groceryIndex().brandsById.get(bid);
+              $("#modalHost").onpaste = null;
               if (b) groceryBrandModal(existing, b);
               return;
             }
@@ -9909,6 +10304,7 @@
                 const r = await api("/api/groceries/brands/" + encodeURIComponent(bid), {
                   method: "DELETE",
                 });
+                $("#modalHost").onpaste = null;
                 if (r.state) setGroceriesState(r.state);
                 const freshItem = groceryIndex().itemsById.get(existing.id);
                 if (freshItem) groceryItemModal(freshItem);
@@ -9942,6 +10338,7 @@
                 if (latestExisting.category) {
                   payload.category = latestExisting.category;
                 }
+                payload.show_brand_seal = $("#mGrocShowSeal")?.checked ? "1" : "0";
               }
               if (!existing) {
                 const rows = [...document.querySelectorAll("#mGrocBrandsWrap .groc-modal-brand-row")];
@@ -9963,9 +10360,37 @@
                   method: "POST",
                   body: JSON.stringify(payload),
                 });
+                let latestState = r?.state || null;
+                let imgWarning = "";
+                const fetchSealUrl = ($("#mGrocSealUrl")?.value || "").trim();
+                if (
+                  existing &&
+                  hlBrand &&
+                  (stagedClearSealImg || stagedSealBase64 || fetchSealUrl)
+                ) {
+                  const imgPayload = stagedClearSealImg
+                    ? { clear_image: true }
+                    : stagedSealBase64
+                      ? { image_base64: stagedSealBase64 }
+                      : { fetch_image_url: fetchSealUrl };
+                  const imgRes = await api(
+                    "/api/groceries/brands/" + encodeURIComponent(hlBrand.id) + "/image",
+                    {
+                      method: "POST",
+                      body: JSON.stringify(imgPayload),
+                    },
+                  );
+                  if (imgRes?.state) latestState = imgRes.state;
+                  if (imgRes?.image_warning) imgWarning = imgRes.image_warning;
+                }
+                $("#modalHost").onpaste = null;
                 closeModal();
-                if (r.state) setGroceriesState(r.state);
-                toast("Saved");
+                if (latestState) setGroceriesState(latestState);
+                toast(
+                  imgWarning
+                    ? `Saved (seal image URL failed: ${imgWarning})`
+                    : "Saved",
+                );
               } catch (err) {
                 toast(err.message || String(err));
               }

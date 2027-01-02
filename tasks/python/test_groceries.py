@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import sys
 import tempfile
@@ -362,6 +363,68 @@ class GroceryStoreTests(unittest.TestCase):
         self.assertIn("GROC_0001", st2["icon_ids"])
         self.assertIn("GROC_0002", st2["icon_ids"])
         self.assertIn("GROC_0003", st2["icon_ids"])
+
+    def test_brand_seal_toggle_and_brand_image_lifecycle(self) -> None:
+        item_res = self.store.upsert_item(
+            {
+                "store": "mercado_livre",
+                "recurrence": "quarterly",
+                "name": "Vitamin C serum",
+                "category": "skincare",
+            }
+        )
+        self.assertTrue(item_res["ok"])
+        item = item_res["item"]
+        self.assertEqual(item["show_brand_seal"], "0")
+
+        b1 = self.store.upsert_brand(
+            {"item_id": item["id"], "brand": "Principia", "variant": "VC-10"}
+        )["brand"]
+        b2 = self.store.upsert_brand(
+            {"item_id": item["id"], "brand": "La Roche-Posay", "variant": "C10"}
+        )["brand"]
+
+        # Toggle on
+        toggled_on = self.store.upsert_item(
+            {"id": item["id"], "show_brand_seal": True}
+        )
+        self.assertTrue(toggled_on["ok"])
+        self.assertEqual(toggled_on["item"]["show_brand_seal"], "1")
+
+        # Partial update without show_brand_seal preserves "1"
+        patched = self.store.upsert_item({"id": item["id"], "notes": "AM routine"})
+        self.assertTrue(patched["ok"])
+        self.assertEqual(patched["item"]["show_brand_seal"], "1")
+
+        # Save brand images and verify state inventory
+        self.assertEqual(self.store.state()["brand_image_ids"], [])
+        self.store.save_brand_image_bytes(b1["id"], b"\x89PNG\r\n\x1a\nBRAND1")
+        self.store.save_brand_image_bytes(b2["id"], b"\x89PNG\r\n\x1a\nBRAND2")
+        st = self.store.state()
+        self.assertIn(b1["id"], st["brand_image_ids"])
+        self.assertIn(b2["id"], st["brand_image_ids"])
+        self.assertNotEqual(st["brand_image_version"], "0")
+
+        # Deleting one brand removes its image file and updates state
+        del_b1 = self.store.delete_brand(b1["id"])
+        self.assertTrue(del_b1["ok"])
+        self.assertNotIn(b1["id"], del_b1["state"]["brand_image_ids"])
+        self.assertIn(b2["id"], del_b1["state"]["brand_image_ids"])
+
+        # Toggle off
+        toggled_off = self.store.upsert_item(
+            {"id": item["id"], "show_brand_seal": "0"}
+        )
+        self.assertTrue(toggled_off["ok"])
+        self.assertEqual(toggled_off["item"]["show_brand_seal"], "0")
+
+        # Deleting owning item cleans up remaining brand image files
+        del_item = self.store.delete_item(item["id"])
+        self.assertTrue(del_item["ok"])
+        self.assertNotIn(b2["id"], del_item["state"]["brand_image_ids"])
+        self.assertFalse(
+            (self.store.brand_images_dir() / f"{b2['id']}.png").exists()
+        )
 
     def test_supermarket_crud_sorting_and_logo_inventory(self) -> None:
         s1 = self.store.upsert_supermarket(
@@ -827,6 +890,72 @@ class GroceryServerHttpTests(unittest.TestCase):
             urllib.request.urlopen(req2, timeout=5)
         self.assertEqual(ctx.exception.code, 304)
         self.assertEqual(ctx.exception.headers.get("ETag"), etag)
+        ctx.exception.close()
+
+    def test_brand_image_http_routes(self) -> None:
+        item_res = self._req(
+            "POST",
+            "/api/groceries/items",
+            {
+                "store": "mercado_livre",
+                "recurrence": "quarterly",
+                "name": "Produce bags 40x60",
+                "show_brand_seal": "1",
+            },
+        )
+        self.assertTrue(item_res["ok"])
+        iid = item_res["item"]["id"]
+        self.assertEqual(item_res["item"]["show_brand_seal"], "1")
+
+        fake_png = b"\x89PNG\r\n\x1a\nBRANDHTTP"
+        b64 = "data:image/png;base64," + base64.b64encode(fake_png).decode("ascii")
+        b_res = self._req(
+            "POST",
+            "/api/groceries/brands",
+            {
+                "item_id": iid,
+                "brand": "Bobina Picotada",
+                "variant": "40x60cm",
+                "image_base64": b64,
+            },
+        )
+        self.assertTrue(b_res["ok"])
+        bid = b_res["brand"]["id"]
+        self.assertIn(bid, b_res["state"]["brand_image_ids"])
+
+        url = f"http://127.0.0.1:{self.port}/data/attachments/grocery-brand-images/{bid}.png"
+        with urllib.request.urlopen(url, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.read(), fake_png)
+
+        fake_png2 = b"\x89PNG\r\n\x1a\nBRANDHTTP2"
+        b64_2 = base64.b64encode(fake_png2).decode("ascii")
+        upd_img = self._req(
+            "POST",
+            f"/api/groceries/brands/{bid}/image",
+            {"image_base64": b64_2},
+        )
+        self.assertTrue(upd_img["ok"])
+        with urllib.request.urlopen(url, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.read(), fake_png2)
+
+        cleared = self._req(
+            "POST",
+            "/api/groceries/brands",
+            {"id": bid, "clear_image": True},
+        )
+        self.assertTrue(cleared["ok"])
+        self.assertNotIn(bid, cleared["state"]["brand_image_ids"])
+
+        # Missing brand returns 404 on /image route
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req(
+                "POST",
+                "/api/groceries/brands/GBRD_9999/image",
+                {"clear_image": True},
+            )
+        self.assertEqual(ctx.exception.code, 404)
         ctx.exception.close()
 
 
